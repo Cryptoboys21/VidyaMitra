@@ -44,7 +44,7 @@ export const Navigation = () => {
               href="#features" 
               className="text-foreground/70 hover:text-foreground transition-colors font-medium relative group"
             >
-              Features
+              Solutions
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-primary group-hover:w-full transition-all duration-300" />
             </a>
             <a 
@@ -52,13 +52,6 @@ export const Navigation = () => {
               className="text-foreground/70 hover:text-foreground transition-colors font-medium relative group"
             >
               How It Works
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-primary group-hover:w-full transition-all duration-300" />
-            </a>
-            <a 
-              href="#pricing" 
-              className="text-foreground/70 hover:text-foreground transition-colors font-medium relative group"
-            >
-              Pricing
               <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-primary group-hover:w-full transition-all duration-300" />
             </a>
           </div>

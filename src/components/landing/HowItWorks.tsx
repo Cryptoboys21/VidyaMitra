@@ -1,33 +1,37 @@
 import { Card } from "@/components/ui/card";
-import { Upload, Wand2, GraduationCap, Trophy, ArrowRight } from "lucide-react";
+import { Upload, Sparkles, MessageSquare, TrendingUp, ArrowRight } from "lucide-react";
 
 const steps = [
   {
     icon: <Upload className="h-8 w-8" />,
     number: "01",
-    title: "Upload Your Syllabus",
-    description: "Take a photo of your textbook index or upload a PDF. Our AI extracts all topics instantly.",
+    title: "Upload Your Book's Index Page",
+    description: "Just take 1 photo of your textbook index. That's it.",
+    time: "Takes 30 seconds",
     color: "from-primary to-secondary"
   },
   {
-    icon: <Wand2 className="h-8 w-8" />,
+    icon: <Sparkles className="h-8 w-8" />,
     number: "02",
-    title: "AI Creates Your Path",
-    description: "Get a personalized learning roadmap with estimated timelines and difficulty levels.",
+    title: "AI Creates Your Personal Study Plan",
+    description: "AI maps every chapter, creates a timeline based on your exam date.",
+    time: "AI works in 2 minutes",
     color: "from-secondary to-accent"
   },
   {
-    icon: <GraduationCap className="h-8 w-8" />,
+    icon: <MessageSquare className="h-8 w-8" />,
     number: "03",
-    title: "Learn with AI Tutors",
-    description: "Study each topic with dedicated AI tutors. Get explanations, examples, and practice problems.",
+    title: "Learn with Your AI Tutor",
+    description: "AI teaches you step-by-step. Explains in your language. Tests before moving forward.",
+    time: "Study at your pace",
     color: "from-accent to-success"
   },
   {
-    icon: <Trophy className="h-8 w-8" />,
+    icon: <TrendingUp className="h-8 w-8" />,
     number: "04",
-    title: "Test & Progress",
-    description: "Take AI-generated quizzes. Pass tests to unlock new topics and track your mastery.",
+    title: "Parents Track Everything",
+    description: "Parents get daily updates: what was learned, test scores, weak topics.",
+    time: "Automated reports",
     color: "from-success to-primary"
   }
 ];
@@ -41,25 +45,26 @@ export const HowItWorks = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-block animate-fade-in">
             <span className="px-4 py-2 rounded-full bg-secondary/10 text-secondary text-sm font-semibold font-display">
-              🚀 Simple Process
+              🚀 Dead Simple Setup
             </span>
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
-            How <span className="text-gradient">LearnAI</span> Works
+            From Syllabus to{" "}
+            <span className="text-gradient">Mastery in 4 Steps</span>
           </h2>
-          <p className="text-xl text-muted-foreground animate-fade-up" style={{ animationDelay: '0.2s' }}>
-            From syllabus to mastery in four simple steps
+          <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
+            No complicated setup. No training videos. Just upload your book and start learning in 5 minutes.
           </p>
         </div>
         
-        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 relative">
+        <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 relative max-w-7xl mx-auto">
           {/* Connection lines */}
           <div className="hidden lg:block absolute top-1/2 left-0 right-0 h-0.5 bg-gradient-to-r from-primary via-secondary to-success opacity-20" style={{ transform: 'translateY(-50%)' }} />
           
           {steps.map((step, index) => (
             <Card 
               key={index}
-              className="group relative p-8 overflow-hidden hover:shadow-xl transition-all duration-500 border-0 bg-card/50 backdrop-blur hover:-translate-y-2 animate-fade-up"
+              className="group relative p-8 overflow-hidden hover:shadow-xl transition-all duration-500 border-0 bg-card/80 backdrop-blur hover:-translate-y-2 animate-fade-up"
               style={{ animationDelay: `${index * 0.15}s` }}
             >
               <div className="absolute top-0 right-0 text-[140px] font-bold opacity-5 leading-none font-display select-none">
@@ -76,16 +81,21 @@ export const HowItWorks = () => {
                   </div>
                 </div>
                 
-                <div className="space-y-3">
+                <div className="space-y-4">
                   <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10">
                     <span className="text-xs font-semibold text-primary font-display">Step {step.number}</span>
                   </div>
-                  <h3 className="text-xl font-semibold font-display group-hover:text-primary transition-colors duration-300">
+                  <h3 className="text-xl font-semibold font-display leading-snug">
                     {step.title}
                   </h3>
-                  <p className="text-muted-foreground leading-relaxed text-sm">
+                  <p className="text-sm text-muted-foreground leading-relaxed">
                     {step.description}
                   </p>
+                  <div className="pt-2">
+                    <span className="text-xs font-semibold text-success bg-success/10 px-3 py-1 rounded-full">
+                      ⚡ {step.time}
+                    </span>
+                  </div>
                 </div>
 
                 {index < steps.length - 1 && (
@@ -98,6 +108,18 @@ export const HowItWorks = () => {
               </div>
             </Card>
           ))}
+        </div>
+
+        {/* Bottom CTA */}
+        <div className="mt-16 text-center animate-fade-up" style={{ animationDelay: '0.8s' }}>
+          <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
+            <p className="text-2xl font-bold font-display mb-2">
+              Why waste months? Start seeing results this week.
+            </p>
+            <p className="text-muted-foreground">
+              First 1,000 students get 50% off for life. Offer ends soon.
+            </p>
+          </Card>
         </div>
       </div>
     </section>

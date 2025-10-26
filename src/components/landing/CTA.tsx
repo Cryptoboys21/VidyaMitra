@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Sparkles, Shield, Zap } from "lucide-react";
+import { ArrowRight, Shield, Clock, IndianRupee } from "lucide-react";
 
 export const CTA = () => {
   return (
@@ -16,59 +16,72 @@ export const CTA = () => {
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-5xl mx-auto">
           <div className="glass-effect rounded-3xl p-12 md:p-16 border border-white/20 shadow-xl">
-            <div className="text-center space-y-8">
-              <div className="inline-block animate-fade-in">
-                <div className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-white/20 backdrop-blur">
-                  <Sparkles className="h-4 w-4 text-white animate-pulse" />
-                  <span className="text-sm font-semibold text-white font-display">Limited Time Offer</span>
+            <div className="text-center space-y-10">
+              <div className="space-y-6">
+                <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-primary-foreground font-display leading-tight">
+                  Your Child Deserves Better
+                  <span className="block mt-3 text-3xl md:text-4xl opacity-90">
+                    Than Generic Videos & Expensive Tutors
+                  </span>
+                </h2>
+                
+                <p className="text-xl text-primary-foreground/90 max-w-3xl mx-auto leading-relaxed">
+                  10,000+ students already learning smarter. Their parents saving ₹60,000+ yearly. 
+                  <span className="block mt-2 font-semibold">Your child could be next.</span>
+                </p>
+              </div>
+
+              {/* Pricing Highlight */}
+              <div className="bg-white/10 backdrop-blur rounded-2xl p-8 border border-white/20">
+                <div className="flex items-center justify-center gap-3 mb-4">
+                  <IndianRupee className="h-8 w-8 text-white" />
+                  <div className="text-left">
+                    <div className="text-5xl font-bold text-white font-display">₹99</div>
+                    <div className="text-sm text-white/80">per month (limited time)</div>
+                  </div>
+                </div>
+                <div className="text-white/90 mb-4">
+                  Regular price: ₹299/month | Private tutor: ₹5,000-20,000/month
+                </div>
+                <div className="text-success font-semibold text-lg">
+                  Save ₹60,000+ yearly compared to private tutoring
                 </div>
               </div>
               
-              <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-primary-foreground font-display leading-tight animate-fade-up">
-                Ready to Transform
-                <span className="block mt-2">Your Learning Journey?</span>
-              </h2>
-              
-              <p className="text-xl text-primary-foreground/90 max-w-3xl mx-auto leading-relaxed animate-fade-up" style={{ animationDelay: '0.2s' }}>
-                Join thousands of students who are mastering their subjects with AI-powered personalized education. 
-                Start your free trial today—no credit card required.
-              </p>
-              
-              <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-up" style={{ animationDelay: '0.4s' }}>
+              <div className="flex flex-col sm:flex-row gap-4 justify-center">
                 <Button 
                   size="lg" 
-                  className="group relative overflow-hidden bg-white text-primary hover:bg-white/90 text-lg px-10 h-16 font-display font-semibold shadow-xl hover:shadow-glow hover:scale-105 transition-all duration-300"
+                  className="group relative overflow-hidden bg-white text-primary hover:bg-white/90 text-xl px-12 h-20 font-display font-semibold shadow-xl hover:shadow-glow hover:scale-105 transition-all duration-300"
                 >
                   <span className="relative z-10 flex items-center">
-                    Get Started Free
-                    <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-2 transition-transform duration-300" />
+                    Start Free 7-Day Trial
+                    <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform duration-300" />
                   </span>
-                </Button>
-                <Button 
-                  size="lg" 
-                  variant="outline"
-                  className="text-lg px-10 h-16 bg-white/10 hover:bg-white/20 text-white border-2 border-white/30 hover:border-white/50 font-display font-semibold backdrop-blur hover:scale-105 transition-all duration-300"
-                >
-                  <Zap className="mr-2 h-5 w-5" />
-                  Schedule Demo
                 </Button>
               </div>
               
-              <div className="flex flex-wrap items-center justify-center gap-8 pt-8 animate-fade-up" style={{ animationDelay: '0.6s' }}>
+              <div className="flex flex-wrap items-center justify-center gap-8 pt-6">
                 <div className="flex items-center gap-2 text-white/90">
                   <Shield className="h-5 w-5" />
-                  <span className="text-sm font-medium">No credit card required</span>
+                  <span className="text-sm font-medium">No credit card needed</span>
                 </div>
                 <div className="h-4 w-px bg-white/30" />
                 <div className="flex items-center gap-2 text-white/90">
-                  <Sparkles className="h-5 w-5" />
-                  <span className="text-sm font-medium">7-day free trial</span>
+                  <Clock className="h-5 w-5" />
+                  <span className="text-sm font-medium">Setup in 5 minutes</span>
                 </div>
                 <div className="h-4 w-px bg-white/30" />
                 <div className="flex items-center gap-2 text-white/90">
-                  <Zap className="h-5 w-5" />
+                  <IndianRupee className="h-5 w-5" />
                   <span className="text-sm font-medium">Cancel anytime</span>
                 </div>
+              </div>
+
+              {/* Urgency */}
+              <div className="bg-destructive/20 backdrop-blur border border-destructive/30 rounded-xl p-4">
+                <p className="text-white font-semibold">
+                  ⚠️ First 1,000 students get 50% off forever. Only 347 spots left.
+                </p>
               </div>
             </div>
           </div>
