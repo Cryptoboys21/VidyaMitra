@@ -65,7 +65,7 @@ const Features = () => {
     <div className="min-h-screen">
       <Navigation />
       <main className="pt-32 pb-16">
-        <section className="relative overflow-hidden">
+        <section className="py-20 relative overflow-hidden">
           <div className="absolute top-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" />
           
           <div className="container mx-auto px-4 relative z-10">
