@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { GraduationCap, Menu, Sparkles } from "lucide-react";
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 
 export const Navigation = () => {
   const [scrolled, setScrolled] = useState(false);
@@ -23,7 +24,7 @@ export const Navigation = () => {
     >
       <div className="container mx-auto px-4">
         <div className="flex items-center justify-between h-20">
-          <div className="flex items-center gap-3 group cursor-pointer">
+          <Link to="/" className="flex items-center gap-3 group cursor-pointer">
             <div className="relative">
               <div className="absolute inset-0 bg-gradient-primary rounded-xl blur opacity-50 group-hover:opacity-75 transition-opacity" />
               <div className="relative p-2.5 rounded-xl bg-gradient-primary shadow-soft group-hover:shadow-glow transition-shadow duration-300">
@@ -37,21 +38,21 @@ export const Navigation = () => {
               <Sparkles className="h-3 w-3 text-primary" />
               <span className="text-xs font-semibold text-primary">AI Powered</span>
             </div>
-          </div>
+          </Link>
           
           <div className="hidden md:flex items-center gap-8">
-            <a href="#features" className="text-sm font-medium hover:text-primary transition-colors">
-              Why Different
-            </a>
-            <a href="#how-it-works" className="text-sm font-medium hover:text-primary transition-colors">
+            <Link to="/features" className="text-sm font-medium hover:text-primary transition-colors">
+              Features
+            </Link>
+            <Link to="/how-it-works" className="text-sm font-medium hover:text-primary transition-colors">
               How It Works
-            </a>
-            <a href="#pricing" className="text-sm font-medium hover:text-primary transition-colors">
+            </Link>
+            <Link to="/pricing" className="text-sm font-medium hover:text-primary transition-colors">
               Pricing
-            </a>
-            <a href="#faq" className="text-sm font-medium hover:text-primary transition-colors">
+            </Link>
+            <Link to="/faq" className="text-sm font-medium hover:text-primary transition-colors">
               FAQ
-            </a>
+            </Link>
           </div>
           
           <div className="flex items-center gap-4">
