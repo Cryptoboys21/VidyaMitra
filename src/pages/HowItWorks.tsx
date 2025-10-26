@@ -75,7 +75,7 @@ const HowItWorks = () => {
                   className="group relative p-8 overflow-hidden hover:shadow-xl transition-all duration-500 border-0 bg-card/80 backdrop-blur hover:-translate-y-2 animate-fade-up"
                   style={{ animationDelay: `${index * 0.15}s` }}
                 >
-                  <div className="absolute top-0 right-0 text-[140px] font-bold opacity-5 leading-none font-display select-none">
+                  <div className="absolute top-2 -right-4 text-[120px] font-bold opacity-5 leading-none font-display select-none pointer-events-none">
                     {step.number}
                   </div>
                   
