@@ -18,7 +18,7 @@ export const Hero = () => {
   }, []);
 
   return (
-    <section className="relative min-h-[600px] md:min-h-[700px] lg:min-h-[800px] flex items-center justify-center overflow-hidden bg-background">
+    <section className="relative min-h-[600px] md:min-h-[700px] lg:min-h-[800px] flex items-center justify-center overflow-hidden bg-background pt-32">
       {/* Animated Background */}
       <div 
         className="absolute inset-0 bg-gradient-to-br from-primary/5 via-secondary/5 to-accent/5"
