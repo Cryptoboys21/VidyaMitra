@@ -12,10 +12,12 @@ import {
 const currencies = [
   { code: "INR", symbol: "₹", flag: "🇮🇳", name: "India" },
   { code: "USD", symbol: "$", flag: "🇺🇸", name: "United States" },
-  { code: "NGN", symbol: "₦", flag: "🇳🇬", name: "Nigeria" },
   { code: "PHP", symbol: "₱", flag: "🇵🇭", name: "Philippines" },
-  { code: "PKR", symbol: "Rs", flag: "🇵🇰", name: "Pakistan" },
-  { code: "BDT", symbol: "৳", flag: "🇧🇩", name: "Bangladesh" },
+  { code: "EUR", symbol: "€", flag: "🇪🇺", name: "Europe" },
+  { code: "GBP", symbol: "£", flag: "🇬🇧", name: "United Kingdom" },
+  { code: "AUD", symbol: "A$", flag: "🇦🇺", name: "Australia" },
+  { code: "CAD", symbol: "C$", flag: "🇨🇦", name: "Canada" },
+  { code: "SGD", symbol: "S$", flag: "🇸🇬", name: "Singapore" },
 ];
 
 export const Navigation = () => {
