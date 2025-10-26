@@ -14,7 +14,186 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      hints: {
+        Row: {
+          hint_text: string
+          id: string
+          level: number
+          question_id: string
+          revealed_at: string
+        }
+        Insert: {
+          hint_text: string
+          id?: string
+          level: number
+          question_id: string
+          revealed_at?: string
+        }
+        Update: {
+          hint_text?: string
+          id?: string
+          level?: number
+          question_id?: string
+          revealed_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "hints_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      parent_students: {
+        Row: {
+          created_at: string
+          id: string
+          parent_id: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          parent_id: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parent_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_students_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parent_students_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          created_at: string
+          email: string
+          full_name: string
+          grade: number | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          full_name: string
+          grade?: number | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          full_name?: string
+          grade?: number | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      questions: {
+        Row: {
+          created_at: string
+          hints_used: number
+          id: string
+          image_url: string | null
+          question_text: string | null
+          status: string
+          student_id: string
+          subject: string
+        }
+        Insert: {
+          created_at?: string
+          hints_used?: number
+          id?: string
+          image_url?: string | null
+          question_text?: string | null
+          status?: string
+          student_id: string
+          subject: string
+        }
+        Update: {
+          created_at?: string
+          hints_used?: number
+          id?: string
+          image_url?: string | null
+          question_text?: string | null
+          status?: string
+          student_id?: string
+          subject?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "questions_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_progress: {
+        Row: {
+          created_at: string
+          date: string
+          hints_used: number
+          id: string
+          questions_asked: number
+          student_id: string
+          subjects: Json
+          time_spent_minutes: number
+        }
+        Insert: {
+          created_at?: string
+          date?: string
+          hints_used?: number
+          id?: string
+          questions_asked?: number
+          student_id: string
+          subjects?: Json
+          time_spent_minutes?: number
+        }
+        Update: {
+          created_at?: string
+          date?: string
+          hints_used?: number
+          id?: string
+          questions_asked?: number
+          student_id?: string
+          subjects?: Json
+          time_spent_minutes?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
@@ -23,7 +202,7 @@ export type Database = {
       [_ in never]: never
     }
     Enums: {
-      [_ in never]: never
+      app_role: "student" | "parent"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -150,6 +329,8 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["student", "parent"],
+    },
   },
 } as const
