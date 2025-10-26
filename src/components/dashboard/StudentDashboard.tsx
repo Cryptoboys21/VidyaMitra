@@ -8,12 +8,14 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map } from "lucide-react";
+import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import TutorCard from "./TutorCard";
 import TutorChat from "./TutorChat";
 import CurriculumRoadmap from "./CurriculumRoadmap";
+import AnswerVerification from "./AnswerVerification";
+import ExamModeSelector from "./ExamModeSelector";
 
 interface StudentDashboardProps {
   profile: any;
@@ -35,6 +37,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [currentTutor, setCurrentTutor] = useState<string>('');
   const [showChat, setShowChat] = useState(false);
   const [activeTab, setActiveTab] = useState('questions');
+  const [showExamMode, setShowExamMode] = useState(false);
+  const [answerVerified, setAnswerVerified] = useState(false);
 
   const subjects = ['Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science'];
   const academicLevels = [
@@ -280,6 +284,27 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     setClassificationWarning(null);
     setCurrentTutor('');
     setShowChat(false);
+    setShowExamMode(false);
+    setAnswerVerified(false);
+  };
+
+  const handleExamModeSelect = (examType: string, tutorType: string) => {
+    setShowExamMode(false);
+    toast.info(`Switching to ${examType} mode with specialized tutor`);
+    // Update the subject based on tutor type mapping
+    const tutorToSubject: Record<string, string> = {
+      'jee-math': 'Math',
+      'jee-physics': 'Physics',
+      'jee-chemistry': 'Chemistry',
+      'neet-biology': 'Biology',
+      'neet-physics': 'Physics',
+      'neet-chemistry': 'Chemistry'
+    };
+    const mappedSubject = tutorToSubject[tutorType];
+    if (mappedSubject) {
+      setSubject(mappedSubject);
+    }
+    setAcademicLevel('competitive-exam');
   };
 
   const getQuotaBadgeColor = () => {
@@ -317,14 +342,19 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </TabsList>
 
         <TabsContent value="questions" className="space-y-6 mt-6">
-          {!currentQuestion ? (
+          {showExamMode ? (
+            <ExamModeSelector 
+              subject={subject}
+              onSelectMode={handleExamModeSelect}
+            />
+          ) : !currentQuestion ? (
             <>
               <Card>
                 <CardHeader>
                   <CardTitle>Choose Your Tutor</CardTitle>
                   <CardDescription>Each tutor specializes in their subject with unique teaching styles</CardDescription>
                 </CardHeader>
-                <CardContent>
+                <CardContent className="space-y-4">
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
                     {subjects.map((s) => (
                       <TutorCard
@@ -334,6 +364,16 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                         onClick={() => setSubject(s)}
                       />
                     ))}
+                  </div>
+
+                  <div className="pt-4 border-t">
+                    <Button 
+                      variant="outline" 
+                      className="w-full"
+                      onClick={() => setShowExamMode(true)}
+                    >
+                      🎯 Prepare for Competitive Exams (JEE/NEET/UPSC)
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -478,12 +518,35 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   <div className="space-y-4">
                     <div className="p-4 bg-primary/10 rounded-lg border border-primary">
                       <p className="text-center font-semibold mb-2">
-                        🎯 All hints revealed! Now try solving it yourself.
+                        🎯 All hints revealed! Now it's your turn.
                       </p>
                       <p className="text-center text-sm text-muted-foreground">
-                        Want to discuss further? Chat with your tutor for deeper understanding!
+                        Submit your answer for verification or chat with your tutor for deeper discussion!
                       </p>
                     </div>
+
+                    {!answerVerified && (
+                      <AnswerVerification
+                        questionId={currentQuestion.id}
+                        questionText={currentQuestion.question_text}
+                        subject={currentQuestion.subject}
+                        topic={currentQuestion.detected_topic || ''}
+                        onVerified={(isCorrect) => setAnswerVerified(true)}
+                      />
+                    )}
+
+                    {answerVerified && (
+                      <div className="p-4 bg-green-50 dark:bg-green-950/20 rounded-lg border border-green-500 flex items-center gap-3">
+                        <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0" />
+                        <div className="flex-1">
+                          <p className="font-semibold">Answer Submitted!</p>
+                          <p className="text-sm text-muted-foreground">
+                            Check feedback above. Want to discuss more?
+                          </p>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       <Button onClick={() => setShowChat(true)} variant="default" className="w-full">
                         <MessageCircle className="w-4 h-4 mr-2" />

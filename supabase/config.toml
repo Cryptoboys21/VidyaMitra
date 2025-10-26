@@ -32,3 +32,12 @@ verify_jwt = true
 
 [functions.chat-with-tutor]
 verify_jwt = true
+
+[functions.verify-answer]
+verify_jwt = true
+
+[functions.tutor-jee-math]
+verify_jwt = true
+
+[functions.tutor-neet-biology]
+verify_jwt = true

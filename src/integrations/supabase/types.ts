@@ -14,6 +14,50 @@ export type Database = {
   }
   public: {
     Tables: {
+      answer_verifications: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_correct: boolean | null
+          question_id: string
+          student_answer: string
+          student_id: string
+          tutor_feedback: string | null
+          verification_method: string
+          verified_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_correct?: boolean | null
+          question_id: string
+          student_answer: string
+          student_id: string
+          tutor_feedback?: string | null
+          verification_method: string
+          verified_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_correct?: boolean | null
+          question_id?: string
+          student_answer?: string
+          student_id?: string
+          tutor_feedback?: string | null
+          verification_method?: string
+          verified_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "answer_verifications_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       curriculum: {
         Row: {
           created_at: string | null
@@ -165,6 +209,111 @@ export type Database = {
           },
         ]
       }
+      practice_questions: {
+        Row: {
+          answered_at: string | null
+          created_at: string | null
+          difficulty: string
+          id: string
+          is_correct: boolean | null
+          question_id: string | null
+          question_text: string
+          session_id: string
+          student_answer: string | null
+          time_spent_seconds: number | null
+          topic: string | null
+        }
+        Insert: {
+          answered_at?: string | null
+          created_at?: string | null
+          difficulty: string
+          id?: string
+          is_correct?: boolean | null
+          question_id?: string | null
+          question_text: string
+          session_id: string
+          student_answer?: string | null
+          time_spent_seconds?: number | null
+          topic?: string | null
+        }
+        Update: {
+          answered_at?: string | null
+          created_at?: string | null
+          difficulty?: string
+          id?: string
+          is_correct?: boolean | null
+          question_id?: string | null
+          question_text?: string
+          session_id?: string
+          student_answer?: string | null
+          time_spent_seconds?: number | null
+          topic?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "practice_questions_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "practice_questions_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "practice_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      practice_sessions: {
+        Row: {
+          academic_level: string
+          completed_at: string | null
+          created_at: string | null
+          duration_minutes: number
+          exam_type: string | null
+          id: string
+          questions_count: number
+          score: number | null
+          started_at: string | null
+          status: string
+          student_id: string
+          subject: string
+          total_questions: number | null
+        }
+        Insert: {
+          academic_level: string
+          completed_at?: string | null
+          created_at?: string | null
+          duration_minutes?: number
+          exam_type?: string | null
+          id?: string
+          questions_count?: number
+          score?: number | null
+          started_at?: string | null
+          status?: string
+          student_id: string
+          subject: string
+          total_questions?: number | null
+        }
+        Update: {
+          academic_level?: string
+          completed_at?: string | null
+          created_at?: string | null
+          duration_minutes?: number
+          exam_type?: string | null
+          id?: string
+          questions_count?: number
+          score?: number | null
+          started_at?: string | null
+          status?: string
+          student_id?: string
+          subject?: string
+          total_questions?: number | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           created_at: string
@@ -206,6 +355,8 @@ export type Database = {
           academic_level: string | null
           created_at: string
           detected_topic: string | null
+          difficulty_level: string | null
+          exam_type: string | null
           hints_used: number
           id: string
           image_url: string | null
@@ -219,6 +370,8 @@ export type Database = {
           academic_level?: string | null
           created_at?: string
           detected_topic?: string | null
+          difficulty_level?: string | null
+          exam_type?: string | null
           hints_used?: number
           id?: string
           image_url?: string | null
@@ -232,6 +385,8 @@ export type Database = {
           academic_level?: string | null
           created_at?: string
           detected_topic?: string | null
+          difficulty_level?: string | null
+          exam_type?: string | null
           hints_used?: number
           id?: string
           image_url?: string | null
