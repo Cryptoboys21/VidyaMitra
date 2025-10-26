@@ -51,7 +51,7 @@ const HowItWorks = () => {
     <div className="min-h-screen">
       <Navigation />
       <main className="pt-32 pb-16">
-        <section className="relative overflow-hidden">
+        <section className="py-20 relative overflow-hidden">
           <div className="absolute bottom-0 left-0 w-96 h-96 bg-secondary/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
           
           <div className="container mx-auto px-4 relative z-10">
