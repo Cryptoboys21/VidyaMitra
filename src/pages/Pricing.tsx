@@ -10,17 +10,6 @@ const Pricing = () => {
     <div className="min-h-screen">
       <Navigation />
       <main className="pt-32 pb-16">
-        <div className="container mx-auto px-4">
-          <PageHero 
-            badge="Fair Pricing for Every Country"
-            badgeIcon="💰"
-            title="Choose Your"
-            titleHighlight="Learning Plan"
-            subtitle="Start with Starter, upgrade to Standard when ready. All plans include our unique teaching method."
-            badgeColor="bg-success/10 text-success"
-          />
-        </div>
-        
         <PricingSection />
         <Testimonials />
         <CTA />

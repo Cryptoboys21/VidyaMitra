@@ -9,17 +9,6 @@ const FAQ = () => {
     <div className="min-h-screen">
       <Navigation />
       <main className="pt-32 pb-16">
-        <div className="container mx-auto px-4">
-          <PageHero 
-            badge="Got Questions?"
-            badgeIcon="❓"
-            title="Answers to Your"
-            titleHighlight="Biggest Concerns"
-            subtitle="Everything parents and students ask before joining LearnAI."
-            badgeColor="bg-accent/10 text-accent"
-          />
-        </div>
-        
         <FAQSection />
         <CTA />
       </main>

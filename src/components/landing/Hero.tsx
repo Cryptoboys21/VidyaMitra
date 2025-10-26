@@ -18,7 +18,7 @@ export const Hero = () => {
   }, []);
 
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
+    <section className="relative min-h-[600px] md:min-h-[700px] lg:min-h-[800px] flex items-center justify-center overflow-hidden bg-background">
       {/* Animated Background */}
       <div 
         className="absolute inset-0 bg-gradient-to-br from-primary/5 via-secondary/5 to-accent/5"
@@ -33,7 +33,7 @@ export const Hero = () => {
       <div className="absolute bottom-20 right-20 w-96 h-96 bg-secondary/20 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }} />
       <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '4s' }} />
 
-      <div className="container mx-auto px-4 relative z-10 py-20">
+      <div className="container mx-auto px-4 relative z-10 py-12">
         <div className="max-w-6xl mx-auto space-y-12">
           {/* Headline */}
           <div className="text-center space-y-6 animate-fade-in">

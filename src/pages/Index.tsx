@@ -11,7 +11,7 @@ const Index = () => {
   return (
     <div className="min-h-screen">
       <Navigation />
-      <main className="pt-16">
+      <main>
         <Hero />
         
         {/* Quick Preview Cards Section */}

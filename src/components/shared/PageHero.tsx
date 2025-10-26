@@ -16,7 +16,7 @@ export const PageHero = ({
   badgeColor = "bg-primary/10 text-primary"
 }: PageHeroProps) => {
   return (
-    <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
+    <div className="text-center max-w-3xl mx-auto mb-24 space-y-6">
       <div className="inline-block animate-fade-in">
         <span className={`px-4 py-2 rounded-full ${badgeColor} text-sm font-semibold font-display`}>
           {badgeIcon && `${badgeIcon} `}{badge}
