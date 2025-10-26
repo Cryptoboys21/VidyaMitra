@@ -7,8 +7,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Upload, Image as ImageIcon } from "lucide-react";
+import { Upload, Image as ImageIcon, AlertCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import TutorCard from "./TutorCard";
 
 interface StudentDashboardProps {
   profile: any;
@@ -25,8 +27,19 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<any>(null);
   const [uploading, setUploading] = useState(false);
+  const [academicLevel, setAcademicLevel] = useState('high-school');
+  const [classificationWarning, setClassificationWarning] = useState<string | null>(null);
+  const [currentTutor, setCurrentTutor] = useState<string>('');
 
-  const subjects = ['Math', 'Physics', 'Chemistry', 'Biology'];
+  const subjects = ['Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science'];
+  const academicLevels = [
+    { value: 'K-5', label: 'Elementary (K-5)' },
+    { value: 'middle-school', label: 'Middle School (6-8)' },
+    { value: 'high-school', label: 'High School (9-12)' },
+    { value: 'college', label: 'College/University' },
+    { value: 'competitive-exam', label: 'Competitive Exams (JEE/NEET/UPSC)' },
+    { value: 'professional', label: 'Professional (MBA/CA/Law)' }
+  ];
 
   useEffect(() => {
     loadSubscription();
@@ -123,23 +136,55 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const handleSubmitQuestion = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
+    setClassificationWarning(null);
 
     try {
-      // Create question first
+      // Step 1: Classify the question
+      const { data: classificationData, error: classifyError } = await supabase.functions.invoke('classify-question', {
+        body: {
+          questionText,
+          subject
+        }
+      });
+
+      if (classifyError) throw classifyError;
+
+      const classification = classificationData;
+
+      // Check if question is appropriate
+      if (!classification.is_appropriate) {
+        toast.error("Question content is not appropriate for this platform.");
+        setLoading(false);
+        return;
+      }
+
+      // Warn if off-topic but allow to continue
+      if (classification.needs_redirection) {
+        setClassificationWarning(classification.redirection_message || 
+          `This seems like a ${classification.detected_subject} question. For best results, switch to the ${classification.detected_subject} tutor.`
+        );
+        // Give user 3 seconds to see warning before proceeding
+        await new Promise(resolve => setTimeout(resolve, 2000));
+      }
+
+      // Step 2: Create question in database
       const { data: question, error: questionError } = await supabase
         .from('questions')
         .insert({
           student_id: profile.id,
           subject,
           question_text: questionText,
-          status: 'active'
+          status: 'active',
+          tutor_type: classification.tutor_recommendation,
+          academic_level: academicLevel,
+          detected_topic: classification.topic
         })
         .select()
         .single();
 
       if (questionError) throw questionError;
 
-      // Upload image if provided
+      // Step 3: Upload image if provided
       let imageUrl = null;
       if (imageFile) {
         imageUrl = await uploadImage(question.id);
@@ -151,26 +196,28 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         }
       }
 
-      // Generate hints
-      const { data: hintsData, error: hintsError } = await supabase.functions.invoke('generate-hints', {
+      // Step 4: Route to specialized tutor
+      const tutorFunction = `tutor-${classification.tutor_recommendation}`;
+      const { data: hintsData, error: hintsError } = await supabase.functions.invoke(tutorFunction, {
         body: {
           questionId: question.id,
           questionText,
-          subject,
+          topic: classification.topic,
+          academicLevel: academicLevel,
           imageUrl
         }
       });
 
       if (hintsError) {
-        if (hintsError.message.includes('Daily question limit')) {
+        if (hintsError.message?.includes('Daily question limit')) {
           toast.error('Daily question limit reached! Upgrade to ask more questions.');
-          loadSubscription(); // Refresh subscription data
+          loadSubscription();
           return;
         }
         throw hintsError;
       }
 
-      // Track activity
+      // Step 5: Track activity
       await supabase.functions.invoke('track-student-activity', {
         body: {
           question_id: question.id,
@@ -181,9 +228,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       });
 
       setCurrentQuestion(question);
+      setCurrentTutor(hintsData.tutor || classification.tutor_recommendation);
       setRevealedLevel(0);
-      toast.success("Question submitted! Click to reveal hints one by one.");
-      loadSubscription(); // Refresh quota
+      setClassificationWarning(null);
+      toast.success(`${hintsData.tutor} is here to help! Reveal hints one by one.`);
+      loadSubscription();
       
     } catch (error: any) {
       toast.error(error.message || "Failed to submit question");
@@ -223,6 +272,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     setQuestionText('');
     setImageFile(null);
     setImagePreview(null);
+    setClassificationWarning(null);
+    setCurrentTutor('');
   };
 
   const getQuotaBadgeColor = () => {
@@ -248,86 +299,133 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       </div>
 
       {!currentQuestion ? (
-        <Card>
-          <CardHeader>
-            <CardTitle>Ask a Question</CardTitle>
-            <CardDescription>Get AI-powered hints to solve it yourself</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleSubmitQuestion} className="space-y-4">
-              <div className="space-y-2">
-                <Label htmlFor="subject">Subject</Label>
-                <Select value={subject} onValueChange={setSubject}>
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {subjects.map((s) => (
-                      <SelectItem key={s} value={s}>{s}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="question">Your Question</Label>
-                <Textarea
-                  id="question"
-                  placeholder="Type your homework question here..."
-                  value={questionText}
-                  onChange={(e) => setQuestionText(e.target.value)}
-                  required
-                  rows={4}
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="image">Upload Image (Optional)</Label>
-                <div className="flex items-center gap-4">
-                  <Input
-                    id="image"
-                    type="file"
-                    accept="image/*"
-                    onChange={handleImageSelect}
-                    className="hidden"
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle>Choose Your Tutor</CardTitle>
+              <CardDescription>Each tutor specializes in their subject with unique teaching styles</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {subjects.map((s) => (
+                  <TutorCard
+                    key={s}
+                    subject={s}
+                    isSelected={subject === s}
+                    onClick={() => setSubject(s)}
                   />
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => document.getElementById('image')?.click()}
-                  >
-                    <Upload className="w-4 h-4 mr-2" />
-                    {imageFile ? 'Change Image' : 'Upload Image'}
-                  </Button>
-                  {imageFile && (
-                    <span className="text-sm text-muted-foreground flex items-center gap-2">
-                      <ImageIcon className="w-4 h-4" />
-                      {imageFile.name}
-                    </span>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
+              <CardTitle>Ask a Question</CardTitle>
+              <CardDescription>Your {subject} tutor will guide you with progressive hints</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <form onSubmit={handleSubmitQuestion} className="space-y-4">
+                {classificationWarning && (
+                  <Alert>
+                    <AlertCircle className="h-4 w-4" />
+                    <AlertDescription>{classificationWarning}</AlertDescription>
+                  </Alert>
+                )}
+
+                <div className="space-y-2">
+                  <Label htmlFor="academic-level">Academic Level</Label>
+                  <Select value={academicLevel} onValueChange={setAcademicLevel}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {academicLevels.map((level) => (
+                        <SelectItem key={level.value} value={level.value}>
+                          {level.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="question">Your Question</Label>
+                  <Textarea
+                    id="question"
+                    placeholder={`Ask your ${subject} question here... Be specific about what you're struggling with.`}
+                    value={questionText}
+                    onChange={(e) => setQuestionText(e.target.value)}
+                    required
+                    rows={4}
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="image">Upload Image (Optional)</Label>
+                  <div className="flex items-center gap-4">
+                    <Input
+                      id="image"
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageSelect}
+                      className="hidden"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={() => document.getElementById('image')?.click()}
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      {imageFile ? 'Change Image' : 'Upload Image'}
+                    </Button>
+                    {imageFile && (
+                      <span className="text-sm text-muted-foreground flex items-center gap-2">
+                        <ImageIcon className="w-4 h-4" />
+                        {imageFile.name}
+                      </span>
+                    )}
+                  </div>
+                  {imagePreview && (
+                    <div className="mt-2">
+                      <img 
+                        src={imagePreview} 
+                        alt="Preview" 
+                        className="max-w-xs rounded-lg border"
+                      />
+                    </div>
                   )}
                 </div>
-                {imagePreview && (
-                  <div className="mt-2">
-                    <img 
-                      src={imagePreview} 
-                      alt="Preview" 
-                      className="max-w-xs rounded-lg border"
-                    />
-                  </div>
-                )}
-              </div>
 
-              <Button type="submit" className="w-full" disabled={loading || uploading}>
-                {loading ? 'Generating Hints...' : uploading ? 'Uploading Image...' : 'Get Hints'}
-              </Button>
-            </form>
-          </CardContent>
-        </Card>
+                <Button type="submit" className="w-full" disabled={loading || uploading}>
+                  {loading ? 'Analyzing & Generating Hints...' : uploading ? 'Uploading Image...' : `Get Help from ${subject} Tutor`}
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+        </>
       ) : (
         <Card>
           <CardHeader>
-            <CardTitle>Your Question: {currentQuestion.subject}</CardTitle>
-            <CardDescription>{currentQuestion.question_text}</CardDescription>
+            <div className="flex items-start justify-between">
+              <div className="flex-1">
+                <div className="flex items-center gap-2 mb-2">
+                  <CardTitle>Your Question: {currentQuestion.subject}</CardTitle>
+                  <Badge variant="secondary">{currentQuestion.academic_level}</Badge>
+                </div>
+                {currentTutor && (
+                  <div className="text-sm text-muted-foreground mb-2">
+                    🎓 Guided by: <span className="font-semibold text-primary">{currentTutor}</span>
+                  </div>
+                )}
+                {currentQuestion.detected_topic && (
+                  <Badge variant="outline" className="mb-2">
+                    Topic: {currentQuestion.detected_topic}
+                  </Badge>
+                )}
+              </div>
+            </div>
+            <CardDescription className="mt-2">{currentQuestion.question_text}</CardDescription>
             {currentQuestion.image_url && (
               <img 
                 src={currentQuestion.image_url} 
@@ -338,9 +436,9 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           </CardHeader>
           <CardContent className="space-y-4">
             {hints.slice(0, revealedLevel).map((hint, index) => (
-              <div key={hint.id} className="p-4 bg-secondary/20 rounded-lg border border-secondary">
-                <div className="font-semibold text-primary mb-2">Hint {hint.level}:</div>
-                <p>{hint.hint_text}</p>
+              <div key={hint.id} className="p-4 bg-secondary/20 rounded-lg border border-secondary animate-in fade-in slide-in-from-bottom-4 duration-500">
+                <div className="font-semibold text-primary mb-2">💡 Hint {hint.level}:</div>
+                <p className="leading-relaxed">{hint.hint_text}</p>
               </div>
             ))}
 
@@ -352,7 +450,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               <div className="space-y-4">
                 <div className="p-4 bg-primary/10 rounded-lg border border-primary">
                   <p className="text-center font-semibold">
-                    💡 All hints revealed! Try solving it now.
+                    🎯 All hints revealed! Now try solving it yourself. You've got this!
                   </p>
                 </div>
                 <Button onClick={startNewQuestion} className="w-full" variant="outline">

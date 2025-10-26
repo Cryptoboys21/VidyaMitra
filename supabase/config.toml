@@ -11,3 +11,21 @@ verify_jwt = true
 
 [functions.send-email]
 verify_jwt = true
+
+[functions.classify-question]
+verify_jwt = true
+
+[functions.tutor-math]
+verify_jwt = true
+
+[functions.tutor-physics]
+verify_jwt = true
+
+[functions.tutor-chemistry]
+verify_jwt = true
+
+[functions.tutor-biology]
+verify_jwt = true
+
+[functions.tutor-computer-science]
+verify_jwt = true

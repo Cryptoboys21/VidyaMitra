@@ -168,28 +168,34 @@ export type Database = {
       profiles: {
         Row: {
           created_at: string
+          curriculum_type: string | null
           email: string
           full_name: string
           grade: number | null
           id: string
+          preferred_language: string | null
           role: Database["public"]["Enums"]["app_role"]
           updated_at: string
         }
         Insert: {
           created_at?: string
+          curriculum_type?: string | null
           email: string
           full_name: string
           grade?: number | null
           id: string
+          preferred_language?: string | null
           role: Database["public"]["Enums"]["app_role"]
           updated_at?: string
         }
         Update: {
           created_at?: string
+          curriculum_type?: string | null
           email?: string
           full_name?: string
           grade?: number | null
           id?: string
+          preferred_language?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           updated_at?: string
         }
@@ -197,7 +203,9 @@ export type Database = {
       }
       questions: {
         Row: {
+          academic_level: string | null
           created_at: string
+          detected_topic: string | null
           hints_used: number
           id: string
           image_url: string | null
@@ -205,9 +213,12 @@ export type Database = {
           status: string
           student_id: string
           subject: string
+          tutor_type: string | null
         }
         Insert: {
+          academic_level?: string | null
           created_at?: string
+          detected_topic?: string | null
           hints_used?: number
           id?: string
           image_url?: string | null
@@ -215,9 +226,12 @@ export type Database = {
           status?: string
           student_id: string
           subject: string
+          tutor_type?: string | null
         }
         Update: {
+          academic_level?: string | null
           created_at?: string
+          detected_topic?: string | null
           hints_used?: number
           id?: string
           image_url?: string | null
@@ -225,6 +239,7 @@ export type Database = {
           status?: string
           student_id?: string
           subject?: string
+          tutor_type?: string | null
         }
         Relationships: [
           {
