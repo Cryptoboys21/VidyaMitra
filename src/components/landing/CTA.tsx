@@ -49,13 +49,15 @@ export const CTA = () => {
               </Card>
             </div>
 
-            <Button 
-              size="lg" 
-              className="text-base px-8 py-6 rounded-full shadow-2xl hover:shadow-glow transition-all duration-300 bg-gradient-to-r from-primary via-secondary to-accent hover:scale-105 group"
-            >
-              Upload Your Syllabus - Start Free Trial
-              <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
-            </Button>
+            <div className="flex justify-center">
+              <Button 
+                size="lg" 
+                className="text-base px-8 py-6 rounded-full shadow-2xl hover:shadow-glow transition-all duration-300 bg-gradient-to-r from-primary via-secondary to-accent hover:scale-105 group"
+              >
+                Upload Your Syllabus - Start Free Trial
+                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
+              </Button>
+            </div>
 
             <div className="flex flex-wrap justify-center gap-8 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
