@@ -2,3 +2,12 @@ project_id = "xjpimmssjqiqoogrzgpg"
 
 [functions.generate-hints]
 verify_jwt = true
+
+[functions.track-student-activity]
+verify_jwt = true
+
+[functions.check-quota]
+verify_jwt = true
+
+[functions.send-email]
+verify_jwt = true

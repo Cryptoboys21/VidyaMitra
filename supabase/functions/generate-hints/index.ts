@@ -44,6 +44,30 @@ serve(async (req) => {
       });
     }
 
+    // Check subscription quota
+    const quotaResponse = await fetch(`${supabaseUrl}/functions/v1/check-quota`, {
+      method: 'POST',
+      headers: {
+        'Authorization': authHeader,
+        'Content-Type': 'application/json'
+      }
+    });
+
+    const quotaData = await quotaResponse.json();
+    
+    if (!quotaData.allowed) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Daily question limit reached',
+          subscription: quotaData.subscription
+        }),
+        {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // Verify question belongs to user
     const { data: question, error: questionError } = await supabase
       .from('questions')

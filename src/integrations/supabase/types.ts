@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      curriculum: {
+        Row: {
+          created_at: string | null
+          difficulty: string
+          grade: number
+          id: string
+          order_index: number
+          prerequisites: string[] | null
+          subject: string
+          topic: string
+        }
+        Insert: {
+          created_at?: string | null
+          difficulty: string
+          grade: number
+          id?: string
+          order_index: number
+          prerequisites?: string[] | null
+          subject: string
+          topic: string
+        }
+        Update: {
+          created_at?: string | null
+          difficulty?: string
+          grade?: number
+          id?: string
+          order_index?: number
+          prerequisites?: string[] | null
+          subject?: string
+          topic?: string
+        }
+        Relationships: []
+      }
       hints: {
         Row: {
           hint_text: string
@@ -78,6 +111,56 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      payments: {
+        Row: {
+          amount: number
+          created_at: string | null
+          currency: string
+          gateway_order_id: string | null
+          gateway_payment_id: string | null
+          id: string
+          payment_gateway: string
+          status: string
+          subscription_id: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string | null
+          currency?: string
+          gateway_order_id?: string | null
+          gateway_payment_id?: string | null
+          id?: string
+          payment_gateway: string
+          status: string
+          subscription_id?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string | null
+          currency?: string
+          gateway_order_id?: string | null
+          gateway_payment_id?: string | null
+          id?: string
+          payment_gateway?: string
+          status?: string
+          subscription_id?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "payments_subscription_id_fkey"
+            columns: ["subscription_id"]
+            isOneToOne: false
+            referencedRelation: "subscriptions"
             referencedColumns: ["id"]
           },
         ]
@@ -194,12 +277,122 @@ export type Database = {
           },
         ]
       }
+      subscriptions: {
+        Row: {
+          created_at: string | null
+          current_period_end: string
+          current_period_start: string
+          id: string
+          plan_type: string
+          questions_limit: number
+          questions_used: number
+          reset_date: string
+          status: string
+          trial_ends_at: string | null
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          current_period_end?: string
+          current_period_start?: string
+          id?: string
+          plan_type: string
+          questions_limit?: number
+          questions_used?: number
+          reset_date?: string
+          status?: string
+          trial_ends_at?: string | null
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          current_period_end?: string
+          current_period_start?: string
+          id?: string
+          plan_type?: string
+          questions_limit?: number
+          questions_used?: number
+          reset_date?: string
+          status?: string
+          trial_ends_at?: string | null
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      unlocked_topics: {
+        Row: {
+          curriculum_id: string
+          id: string
+          mastery_level: number | null
+          questions_attempted: number | null
+          questions_correct: number | null
+          student_id: string
+          unlocked_at: string | null
+        }
+        Insert: {
+          curriculum_id: string
+          id?: string
+          mastery_level?: number | null
+          questions_attempted?: number | null
+          questions_correct?: number | null
+          student_id: string
+          unlocked_at?: string | null
+        }
+        Update: {
+          curriculum_id?: string
+          id?: string
+          mastery_level?: number | null
+          questions_attempted?: number | null
+          questions_correct?: number | null
+          student_id?: string
+          unlocked_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "unlocked_topics_curriculum_id_fkey"
+            columns: ["curriculum_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      user_roles: {
+        Row: {
+          created_at: string | null
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
       app_role: "student" | "parent"
