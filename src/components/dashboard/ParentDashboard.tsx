@@ -137,7 +137,21 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         .limit(10);
 
       if (questionsError) throw questionsError;
-      setQuestions(questionsData || []);
+
+      // Generate signed URLs for images
+      const questionsWithSignedUrls = await Promise.all(
+        (questionsData || []).map(async (q) => {
+          if (q.image_url) {
+            const { data: signedUrlData } = await supabase.storage
+              .from('question-images')
+              .createSignedUrl(q.image_url, 3600); // Valid for 1 hour
+            return { ...q, image_url: signedUrlData?.signedUrl || q.image_url };
+          }
+          return q;
+        })
+      );
+
+      setQuestions(questionsWithSignedUrls);
     } catch (error: any) {
       toast.error("Failed to load student data");
       console.error(error);

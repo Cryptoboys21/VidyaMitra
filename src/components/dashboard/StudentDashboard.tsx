@@ -63,6 +63,17 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
       if (error) throw error;
       setHints(data || []);
+
+      // Generate signed URL for image if present
+      if (currentQuestion.image_url) {
+        const { data: signedUrlData } = await supabase.storage
+          .from('question-images')
+          .createSignedUrl(currentQuestion.image_url, 3600); // Valid for 1 hour
+
+        if (signedUrlData?.signedUrl) {
+          setCurrentQuestion({ ...currentQuestion, image_url: signedUrlData.signedUrl });
+        }
+      }
     } catch (error) {
       console.error('Error loading hints:', error);
     }
@@ -98,11 +109,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
       if (uploadError) throw uploadError;
 
-      const { data: { publicUrl } } = supabase.storage
-        .from('question-images')
-        .getPublicUrl(fileName);
-
-      return publicUrl;
+      // Return only the path, not the full URL
+      return fileName;
     } catch (error: any) {
       toast.error('Failed to upload image');
       console.error(error);
