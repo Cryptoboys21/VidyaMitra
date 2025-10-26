@@ -101,8 +101,9 @@ export const Hero = () => {
                   </div>
                   <ArrowRight className="h-8 w-8 text-primary" />
                   <div className="text-center">
-                    <p className="text-5xl font-bold text-gradient">₹99</p>
+                    <p className="text-5xl font-bold text-gradient">₹49</p>
                     <p className="text-sm text-foreground font-semibold">LearnAI/month</p>
+                    <p className="text-xs text-muted-foreground">(Most choose ₹99 Standard)</p>
                   </div>
                 </div>
                 <p className="text-lg text-muted-foreground">

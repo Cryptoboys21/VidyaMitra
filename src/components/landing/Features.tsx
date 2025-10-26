@@ -167,8 +167,14 @@ export const Features = () => {
                     <td className="text-center p-4 text-muted-foreground">Limited</td>
                   </tr>
                   <tr>
+                    <td className="p-4">Question limits per day</td>
+                    <td className="text-center p-4 font-bold text-success">20-100+</td>
+                    <td className="text-center p-4 text-muted-foreground">Unlimited</td>
+                    <td className="text-center p-4 text-muted-foreground">Limited</td>
+                  </tr>
+                  <tr className="bg-muted/20">
                     <td className="p-4">Price per month</td>
-                    <td className="text-center p-4 font-bold text-success">₹99</td>
+                    <td className="text-center p-4 font-bold text-success">₹49-₹199</td>
                     <td className="text-center p-4 text-muted-foreground">$20</td>
                     <td className="text-center p-4 text-muted-foreground">₹1,500+</td>
                   </tr>

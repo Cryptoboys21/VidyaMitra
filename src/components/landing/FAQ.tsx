@@ -50,6 +50,18 @@ const faqs = [
   {
     question: "Do you have video lessons?",
     answer: "Currently, teaching is text-based with visual aids. Voice support is coming soon. Video explainers are planned for later this year. But our text-based teaching has proven highly effective."
+  },
+  {
+    question: "What happens if I exceed my daily question limit?",
+    answer: "You can upgrade to a higher plan instantly and continue studying right away. Or wait until tomorrow when your questions reset. Premium tier gets unlimited questions during exam mode, so you never have to stop during critical preparation."
+  },
+  {
+    question: "Can I switch plans anytime?",
+    answer: "Yes! Upgrades are instant - you can switch from Starter to Standard or Premium anytime and continue studying immediately. Downgrades take effect at the start of your next billing cycle, so you keep your current benefits until then."
+  },
+  {
+    question: "Which plan should I choose?",
+    answer: "Starter (₹49) is great for trying out 1-2 subjects. Standard (₹99) is our most popular - unlimited subjects, 50 questions/day covers full curriculum for most students. Premium (₹199) is for intensive exam prep with 100+ questions/day and weekly tutor calls. Start with Starter, upgrade when you need more."
   }
 ];
 
