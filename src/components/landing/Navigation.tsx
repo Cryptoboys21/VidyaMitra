@@ -1,10 +1,26 @@
 import { Button } from "@/components/ui/button";
-import { GraduationCap, Menu, Sparkles } from "lucide-react";
+import { GraduationCap, Menu, Sparkles, Globe } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+const currencies = [
+  { code: "INR", symbol: "₹", flag: "🇮🇳", name: "India" },
+  { code: "USD", symbol: "$", flag: "🇺🇸", name: "United States" },
+  { code: "NGN", symbol: "₦", flag: "🇳🇬", name: "Nigeria" },
+  { code: "PHP", symbol: "₱", flag: "🇵🇭", name: "Philippines" },
+  { code: "PKR", symbol: "Rs", flag: "🇵🇰", name: "Pakistan" },
+  { code: "BDT", symbol: "৳", flag: "🇧🇩", name: "Bangladesh" },
+];
 
 export const Navigation = () => {
   const [scrolled, setScrolled] = useState(false);
+  const [selectedCurrency, setSelectedCurrency] = useState(currencies[0]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -56,6 +72,32 @@ export const Navigation = () => {
           </div>
           
           <div className="flex items-center gap-4">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="sm"
+                  className="hidden md:inline-flex gap-2 font-medium hover:bg-primary/10 hover:text-primary transition-colors"
+                >
+                  <Globe className="h-4 w-4" />
+                  <span>{selectedCurrency.flag} {selectedCurrency.symbol}</span>
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-48 bg-background z-50">
+                {currencies.map((currency) => (
+                  <DropdownMenuItem
+                    key={currency.code}
+                    onClick={() => setSelectedCurrency(currency)}
+                    className="cursor-pointer"
+                  >
+                    <span className="mr-2">{currency.flag}</span>
+                    <span className="flex-1">{currency.name}</span>
+                    <span className="text-muted-foreground">{currency.symbol}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
+            
             <Button 
               variant="ghost" 
               className="hidden md:inline-flex font-medium hover:bg-primary/10 hover:text-primary transition-colors"

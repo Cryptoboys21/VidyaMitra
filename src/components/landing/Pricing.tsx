@@ -206,37 +206,8 @@ export const Pricing = () => {
             </Card>
           </div>
 
-          {/* Regional Pricing */}
-          <div className="animate-fade-up" style={{ animationDelay: '0.7s' }}>
-            <div className="text-center mb-12">
-              <div className="flex items-center justify-center gap-2 mb-4">
-                <Globe className="h-6 w-6 text-primary" />
-                <h3 className="text-2xl font-bold font-display">Fair Pricing by Region</h3>
-              </div>
-              <p className="text-muted-foreground">All plans adjusted based on your location. Standard plan shown.</p>
-            </div>
-
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-              {regions.map((region, index) => (
-                <Card key={index} className="p-6 text-center hover:shadow-lg transition-shadow">
-                  <p className="text-4xl mb-3">{region.flag}</p>
-                  <p className="text-sm font-semibold mb-3">{region.country}</p>
-                  <div className="space-y-1">
-                    <p className="text-xs text-muted-foreground">Starter</p>
-                    <p className="text-sm font-bold">{region.priceStarter}</p>
-                    <p className="text-xs text-muted-foreground">Standard</p>
-                    <p className="text-2xl font-bold text-gradient">{region.priceStandard}</p>
-                    <p className="text-xs text-muted-foreground">Premium</p>
-                    <p className="text-sm font-bold">{region.pricePremium}</p>
-                  </div>
-                  <p className="text-xs text-muted-foreground mt-2">/month</p>
-                </Card>
-              ))}
-            </div>
-          </div>
-
           {/* Money Back Guarantee */}
-          <div className="text-center animate-fade-up" style={{ animationDelay: '0.9s' }}>
+          <div className="text-center animate-fade-up" style={{ animationDelay: '0.7s' }}>
             <Card className="inline-block p-8 bg-gradient-to-r from-success/10 to-primary/10 border-2 border-success/20">
               <div className="space-y-4">
                 <p className="text-3xl font-bold font-display">60-Day Money-Back Guarantee</p>
