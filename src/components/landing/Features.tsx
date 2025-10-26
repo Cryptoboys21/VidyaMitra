@@ -3,6 +3,9 @@ import { Brain, Bot, TrendingUp, BookOpen, Camera, Video } from "lucide-react";
 import personalizedIcon from "@/assets/feature-personalized.jpg";
 import tutorIcon from "@/assets/feature-tutor.jpg";
 import progressIcon from "@/assets/feature-progress.jpg";
+import stepsIcon from "@/assets/feature-steps.jpg";
+import cameraIcon from "@/assets/feature-camera.jpg";
+import videoIcon from "@/assets/feature-video.jpg";
 
 const features = [
   {
@@ -28,18 +31,21 @@ const features = [
   },
   {
     icon: <BookOpen className="h-8 w-8" />,
+    image: stepsIcon,
     title: "Step-by-Step Teaching",
     description: "Learn concepts systematically. Master each topic before moving forward with AI-verified tests.",
     color: "from-accent to-primary"
   },
   {
     icon: <Camera className="h-8 w-8" />,
+    image: cameraIcon,
     title: "Image Question Solver",
     description: "Stuck on a problem? Upload a photo and get instant hints, explanations, and guided solutions.",
     color: "from-primary to-success"
   },
   {
     icon: <Video className="h-8 w-8" />,
+    image: videoIcon,
     title: "AI Video Explainers",
     description: "Visual learner? Generate custom video explanations for any topic in multiple languages.",
     color: "from-secondary to-primary"
@@ -80,25 +86,17 @@ export const Features = () => {
               <div className="absolute inset-[1px] bg-card rounded-[calc(1rem-1px)]" />
               
               <div className="relative z-10">
-                {feature.image ? (
-                  <div className="mb-6 rounded-xl overflow-hidden h-48 relative">
-                    <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
-                    <img 
-                      src={feature.image} 
-                      alt={feature.title}
-                      className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
-                    />
-                    <div className="absolute top-4 left-4 p-3 rounded-xl glass-effect text-primary shadow-soft">
-                      {feature.icon}
-                    </div>
+                <div className="mb-6 rounded-xl overflow-hidden h-48 relative">
+                  <div className="absolute inset-0 bg-gradient-to-br from-primary/20 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 z-10" />
+                  <img 
+                    src={feature.image} 
+                    alt={feature.title}
+                    className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-700"
+                  />
+                  <div className="absolute top-4 left-4 p-3 rounded-xl glass-effect text-primary shadow-soft">
+                    {feature.icon}
                   </div>
-                ) : (
-                  <div className={`mb-6 p-4 rounded-xl bg-gradient-to-br ${feature.color} w-fit shadow-soft group-hover:shadow-glow transition-shadow duration-500`}>
-                    <div className="text-primary-foreground group-hover:scale-110 transition-transform duration-300">
-                      {feature.icon}
-                    </div>
-                  </div>
-                )}
+                </div>
                 <h3 className="text-xl font-semibold mb-3 font-display group-hover:text-primary transition-colors duration-300">
                   {feature.title}
                 </h3>
