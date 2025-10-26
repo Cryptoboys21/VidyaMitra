@@ -2,8 +2,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Upload, Clock, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
+import { useNavigate } from "react-router-dom";
 
 export const Hero = () => {
+  const navigate = useNavigate();
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   
   useEffect(() => {
@@ -118,6 +120,7 @@ export const Hero = () => {
             <Button 
               size="lg" 
               className="text-lg px-12 py-8 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-r from-primary to-secondary hover:scale-105"
+              onClick={() => navigate('/auth')}
             >
               Upload Your Syllabus - See Learning Path in 60 Seconds
             </Button>
