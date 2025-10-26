@@ -51,10 +51,10 @@ export const CTA = () => {
 
             <Button 
               size="lg" 
-              className="text-xl px-16 py-10 rounded-full shadow-2xl hover:shadow-glow transition-all duration-300 bg-gradient-to-r from-primary via-secondary to-accent hover:scale-105 group"
+              className="text-base px-8 py-6 rounded-full shadow-2xl hover:shadow-glow transition-all duration-300 bg-gradient-to-r from-primary via-secondary to-accent hover:scale-105 group"
             >
               Upload Your Syllabus - Start Free Trial
-              <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-1 transition-transform" />
+              <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
             </Button>
 
             <div className="flex flex-wrap justify-center gap-8 text-sm text-muted-foreground">
