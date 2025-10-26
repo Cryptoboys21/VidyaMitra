@@ -1,89 +1,82 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Shield, Clock, IndianRupee } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Upload, ArrowRight, Clock } from "lucide-react";
 
 export const CTA = () => {
   return (
-    <section className="py-32 relative overflow-hidden">
-      {/* Animated background */}
-      <div className="absolute inset-0 bg-gradient-primary" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_50%,rgba(255,255,255,0.1),transparent_50%)]" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_70%_50%,rgba(255,255,255,0.1),transparent_50%)]" />
-      
-      {/* Floating elements */}
-      <div className="absolute top-10 left-10 w-64 h-64 bg-white/10 rounded-full blur-3xl animate-float" />
-      <div className="absolute bottom-10 right-10 w-96 h-96 bg-white/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }} />
+    <section className="py-32 relative overflow-hidden bg-gradient-to-b from-background to-muted/30">
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-gradient-to-br from-primary/20 via-secondary/20 to-accent/20 rounded-full blur-3xl animate-glow" />
       
       <div className="container mx-auto px-4 relative z-10">
-        <div className="max-w-5xl mx-auto">
-          <div className="glass-effect rounded-3xl p-12 md:p-16 border border-white/20 shadow-xl">
-            <div className="text-center space-y-10">
-              <div className="space-y-6">
-                <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold text-primary-foreground font-display leading-tight">
-                  Your Child Deserves Better
-                  <span className="block mt-3 text-3xl md:text-4xl opacity-90">
-                    Than Generic Videos & Expensive Tutors
-                  </span>
-                </h2>
-                
-                <p className="text-xl text-primary-foreground/90 max-w-3xl mx-auto leading-relaxed">
-                  10,000+ students already learning smarter. Their parents saving ₹60,000+ yearly. 
-                  <span className="block mt-2 font-semibold">Your child could be next.</span>
-                </p>
-              </div>
+        <div className="max-w-5xl mx-auto space-y-12">
+          <div className="text-center space-y-6 animate-fade-in">
+            <div className="inline-block">
+              <span className="px-4 py-2 rounded-full bg-destructive/10 text-destructive text-sm font-semibold font-display">
+                ⚠️ Your Child's Future Depends on This Decision
+              </span>
+            </div>
+            <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display leading-tight">
+              Stop Paying ₹15,000/Month for{" "}
+              <span className="text-gradient">Mediocre Results</span>
+            </h2>
+            <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+              Upload your textbook's index. Get a personalized AI tutor that teaches step-by-step. See results in weeks, not months.
+            </p>
+          </div>
 
-              {/* Pricing Highlight */}
-              <div className="bg-white/10 backdrop-blur rounded-2xl p-8 border border-white/20">
-                <div className="flex items-center justify-center gap-3 mb-4">
-                  <IndianRupee className="h-8 w-8 text-white" />
-                  <div className="text-left">
-                    <div className="text-5xl font-bold text-white font-display">₹99</div>
-                    <div className="text-sm text-white/80">per month (limited time)</div>
+          <div className="text-center space-y-8 animate-fade-up" style={{ animationDelay: '0.3s' }}>
+            <div className="inline-block">
+              <Card className="px-8 py-6 bg-gradient-to-r from-success/10 to-primary/10 border-2 border-success/20">
+                <div className="flex flex-col md:flex-row items-center gap-6">
+                  <div className="text-center md:text-left">
+                    <p className="text-sm text-muted-foreground mb-1">YOU PAY</p>
+                    <p className="text-5xl font-bold text-gradient">₹99</p>
+                    <p className="text-sm text-muted-foreground">per month</p>
+                  </div>
+                  <div className="hidden md:block h-16 w-px bg-border" />
+                  <div className="text-center md:text-left">
+                    <p className="text-sm text-muted-foreground mb-1">OTHERS CHARGE</p>
+                    <p className="text-4xl font-bold text-destructive line-through">₹15,000</p>
+                    <p className="text-sm text-muted-foreground">private tutors</p>
+                  </div>
+                  <div className="hidden md:block h-16 w-px bg-border" />
+                  <div className="text-center md:text-left">
+                    <p className="text-sm text-muted-foreground mb-1">YOU SAVE</p>
+                    <p className="text-4xl font-bold text-success">99%</p>
+                    <p className="text-sm text-muted-foreground">₹1,78,800/year</p>
                   </div>
                 </div>
-                <div className="text-white/90 mb-4">
-                  Regular price: ₹299/month | Private tutor: ₹5,000-20,000/month
-                </div>
-                <div className="text-success font-semibold text-lg">
-                  Save ₹60,000+ yearly compared to private tutoring
-                </div>
-              </div>
-              
-              <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                <Button 
-                  size="lg" 
-                  className="group relative overflow-hidden bg-white text-primary hover:bg-white/90 text-xl px-12 h-20 font-display font-semibold shadow-xl hover:shadow-glow hover:scale-105 transition-all duration-300"
-                >
-                  <span className="relative z-10 flex items-center">
-                    Start Free 7-Day Trial
-                    <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-2 transition-transform duration-300" />
-                  </span>
-                </Button>
-              </div>
-              
-              <div className="flex flex-wrap items-center justify-center gap-8 pt-6">
-                <div className="flex items-center gap-2 text-white/90">
-                  <Shield className="h-5 w-5" />
-                  <span className="text-sm font-medium">No credit card needed</span>
-                </div>
-                <div className="h-4 w-px bg-white/30" />
-                <div className="flex items-center gap-2 text-white/90">
-                  <Clock className="h-5 w-5" />
-                  <span className="text-sm font-medium">Setup in 5 minutes</span>
-                </div>
-                <div className="h-4 w-px bg-white/30" />
-                <div className="flex items-center gap-2 text-white/90">
-                  <IndianRupee className="h-5 w-5" />
-                  <span className="text-sm font-medium">Cancel anytime</span>
-                </div>
-              </div>
+              </Card>
+            </div>
 
-              {/* Urgency */}
-              <div className="bg-destructive/20 backdrop-blur border border-destructive/30 rounded-xl p-4">
-                <p className="text-white font-semibold">
-                  ⚠️ First 1,000 students get 50% off forever. Only 347 spots left.
-                </p>
+            <Button 
+              size="lg" 
+              className="text-xl px-16 py-10 rounded-full shadow-2xl hover:shadow-glow transition-all duration-300 bg-gradient-to-r from-primary via-secondary to-accent hover:scale-105 group"
+            >
+              Upload Your Syllabus - Start Free Trial
+              <ArrowRight className="ml-2 h-6 w-6 group-hover:translate-x-1 transition-transform" />
+            </Button>
+
+            <div className="flex flex-wrap justify-center gap-8 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-success" />
+                <span>7-day free trial</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-success" />
+                <span>No credit card required</span>
+              </div>
+              <div className="flex items-center gap-2">
+                <div className="w-2 h-2 rounded-full bg-success" />
+                <span>60-day money-back guarantee</span>
               </div>
             </div>
+
+            <Card className="inline-block px-6 py-3 bg-destructive/10 border-destructive/20 animate-pulse">
+              <p className="text-sm font-semibold text-destructive">
+                🔥 First 1,000 students get 50% off for life. Only 127 spots left!
+              </p>
+            </Card>
           </div>
         </div>
       </div>

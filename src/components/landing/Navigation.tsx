@@ -40,19 +40,17 @@ export const Navigation = () => {
           </div>
           
           <div className="hidden md:flex items-center gap-8">
-            <a 
-              href="#features" 
-              className="text-foreground/70 hover:text-foreground transition-colors font-medium relative group"
-            >
-              Solutions
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-primary group-hover:w-full transition-all duration-300" />
+            <a href="#features" className="text-sm font-medium hover:text-primary transition-colors">
+              Why Different
             </a>
-            <a 
-              href="#how-it-works" 
-              className="text-foreground/70 hover:text-foreground transition-colors font-medium relative group"
-            >
+            <a href="#how-it-works" className="text-sm font-medium hover:text-primary transition-colors">
               How It Works
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-primary group-hover:w-full transition-all duration-300" />
+            </a>
+            <a href="#pricing" className="text-sm font-medium hover:text-primary transition-colors">
+              Pricing
+            </a>
+            <a href="#faq" className="text-sm font-medium hover:text-primary transition-colors">
+              FAQ
             </a>
           </div>
           

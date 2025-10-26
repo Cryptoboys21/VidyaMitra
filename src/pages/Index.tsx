@@ -1,7 +1,11 @@
 import { Navigation } from "@/components/landing/Navigation";
 import { Hero } from "@/components/landing/Hero";
 import { Features } from "@/components/landing/Features";
+import { Comparison } from "@/components/landing/Comparison";
 import { HowItWorks } from "@/components/landing/HowItWorks";
+import { Testimonials } from "@/components/landing/Testimonials";
+import { Pricing } from "@/components/landing/Pricing";
+import { FAQ } from "@/components/landing/FAQ";
 import { CTA } from "@/components/landing/CTA";
 
 const Index = () => {
@@ -13,8 +17,16 @@ const Index = () => {
         <div id="features">
           <Features />
         </div>
+        <Comparison />
         <div id="how-it-works">
           <HowItWorks />
+        </div>
+        <Testimonials />
+        <div id="pricing">
+          <Pricing />
+        </div>
+        <div id="faq">
+          <FAQ />
         </div>
         <CTA />
       </main>

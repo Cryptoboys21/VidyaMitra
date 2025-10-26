@@ -1,37 +1,41 @@
 import { Card } from "@/components/ui/card";
-import { Upload, Sparkles, MessageSquare, TrendingUp, ArrowRight } from "lucide-react";
+import { Upload, Calendar, GraduationCap, Lock, Unlock, CheckCircle2, BarChart3, ArrowRight, Camera } from "lucide-react";
 
 const steps = [
   {
-    icon: <Upload className="h-8 w-8" />,
+    icon: <Camera className="h-8 w-8" />,
     number: "01",
-    title: "Upload Your Book's Index Page",
-    description: "Just take 1 photo of your textbook index. That's it.",
-    time: "Takes 30 seconds",
+    title: "Upload Your Textbook's Index Page",
+    description: "Take 1 photo of your book's table of contents. AI extracts all chapters and topics automatically.",
+    visual: "Photo → AI Reads → Structured Topics",
+    time: "30 seconds",
     color: "from-primary to-secondary"
   },
   {
-    icon: <Sparkles className="h-8 w-8" />,
+    icon: <Calendar className="h-8 w-8" />,
     number: "02",
-    title: "AI Creates Your Personal Study Plan",
-    description: "AI maps every chapter, creates a timeline based on your exam date.",
-    time: "AI works in 2 minutes",
+    title: "AI Creates Your Timeline",
+    description: "Set your exam date. AI creates a personalized study schedule: \"Complete Chapter 1 in 15 days, Chapter 2 in 20 days...\"",
+    visual: "Exam Date → AI Plans → Study Timeline",
+    time: "2 minutes",
     color: "from-secondary to-accent"
   },
   {
-    icon: <MessageSquare className="h-8 w-8" />,
+    icon: <GraduationCap className="h-8 w-8" />,
     number: "03",
-    title: "Learn with Your AI Tutor",
-    description: "AI teaches you step-by-step. Explains in your language. Tests before moving forward.",
-    time: "Study at your pace",
+    title: "Learn → Test → Unlock",
+    description: "Study Topic A with AI tutor. Take test. Pass (70%+)? Topic B unlocks. Fail? AI gives more practice. Can't skip ahead.",
+    visual: "Learn 📚 → Test ✍️ → Pass ✓ → Unlock 🔓",
+    time: "Your pace (time-bounded)",
     color: "from-accent to-success"
   },
   {
-    icon: <TrendingUp className="h-8 w-8" />,
+    icon: <BarChart3 className="h-8 w-8" />,
     number: "04",
-    title: "Parents Track Everything",
-    description: "Parents get daily updates: what was learned, test scores, weak topics.",
-    time: "Automated reports",
+    title: "Parents Get Daily Dashboard",
+    description: "Every day: \"Today your child studied 45 mins, completed Quadratic Equations, scored 85% on test, struggling with word problems.\"",
+    visual: "Daily Update 📊 → Full Visibility",
+    time: "Automated daily",
     color: "from-success to-primary"
   }
 ];
@@ -45,15 +49,15 @@ export const HowItWorks = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-block animate-fade-in">
             <span className="px-4 py-2 rounded-full bg-secondary/10 text-secondary text-sm font-semibold font-display">
-              🚀 Dead Simple Setup
+              🚀 From Index Photo to Learning in 5 Minutes
             </span>
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
-            From Syllabus to{" "}
-            <span className="text-gradient">Mastery in 4 Steps</span>
+            How LearnAI{" "}
+            <span className="text-gradient">Actually Works</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
-            No complicated setup. No training videos. Just upload your book and start learning in 5 minutes.
+            No generic videos. No skipping around. Just your textbook, your pace, your success.
           </p>
         </div>
         
@@ -91,6 +95,12 @@ export const HowItWorks = () => {
                   <p className="text-sm text-muted-foreground leading-relaxed">
                     {step.description}
                   </p>
+                  
+                  {/* Visual Flow */}
+                  <div className="p-3 rounded-lg bg-muted/50 border">
+                    <p className="text-xs font-mono text-center">{step.visual}</p>
+                  </div>
+
                   <div className="pt-2">
                     <span className="text-xs font-semibold text-success bg-success/10 px-3 py-1 rounded-full">
                       ⚡ {step.time}
@@ -110,14 +120,52 @@ export const HowItWorks = () => {
           ))}
         </div>
 
+        {/* Progressive Learning Visualization */}
+        <div className="mt-20 max-w-4xl mx-auto animate-fade-up" style={{ animationDelay: '0.6s' }}>
+          <Card className="p-8 bg-card/80 backdrop-blur">
+            <h3 className="text-2xl font-bold font-display text-center mb-8">
+              The Learn → Test → Unlock Cycle
+            </h3>
+            
+            <div className="grid md:grid-cols-4 gap-4">
+              <Card className="p-6 bg-primary/5 border-primary/20 text-center">
+                <Lock className="h-8 w-8 mx-auto mb-3 text-primary" />
+                <p className="font-semibold mb-2">Topic Locked</p>
+                <p className="text-xs text-muted-foreground">Can't access until previous topic passed</p>
+              </Card>
+              
+              <Card className="p-6 bg-secondary/5 border-secondary/20 text-center">
+                <GraduationCap className="h-8 w-8 mx-auto mb-3 text-secondary" />
+                <p className="font-semibold mb-2">Learn with AI</p>
+                <p className="text-xs text-muted-foreground">Step-by-step teaching, examples, practice</p>
+              </Card>
+              
+              <Card className="p-6 bg-accent/5 border-accent/20 text-center">
+                <CheckCircle2 className="h-8 w-8 mx-auto mb-3 text-accent" />
+                <p className="font-semibold mb-2">Take Test</p>
+                <p className="text-xs text-muted-foreground">Must score 70%+ to unlock next topic</p>
+              </Card>
+              
+              <Card className="p-6 bg-success/5 border-success/20 text-center">
+                <Unlock className="h-8 w-8 mx-auto mb-3 text-success" />
+                <p className="font-semibold mb-2">Unlocked!</p>
+                <p className="text-xs text-muted-foreground">Move to next topic in your timeline</p>
+              </Card>
+            </div>
+          </Card>
+        </div>
+
         {/* Bottom CTA */}
         <div className="mt-16 text-center animate-fade-up" style={{ animationDelay: '0.8s' }}>
           <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
             <p className="text-2xl font-bold font-display mb-2">
-              Why waste months? Start seeing results this week.
+              Stop wasting time on generic videos. Learn from YOUR textbook.
             </p>
-            <p className="text-muted-foreground">
-              First 1,000 students get 50% off for life. Offer ends soon.
+            <p className="text-muted-foreground mb-4">
+              Upload your index page. See your personalized learning path in 60 seconds.
+            </p>
+            <p className="text-sm text-success font-semibold">
+              First 1,000 students get 50% off lifetime. Limited spots remaining.
             </p>
           </Card>
         </div>

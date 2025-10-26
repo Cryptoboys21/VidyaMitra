@@ -1,140 +1,149 @@
 import { Button } from "@/components/ui/button";
-import { ArrowRight, AlertCircle, CheckCircle2 } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Upload, Clock, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
 
 export const Hero = () => {
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
-
+  
   useEffect(() => {
     const handleMouseMove = (e: MouseEvent) => {
       setMousePosition({
-        x: (e.clientX / window.innerWidth - 0.5) * 20,
-        y: (e.clientY / window.innerHeight - 0.5) * 20,
+        x: (e.clientX / window.innerWidth) * 20,
+        y: (e.clientY / window.innerHeight) * 20,
       });
     };
     window.addEventListener("mousemove", handleMouseMove);
     return () => window.removeEventListener("mousemove", handleMouseMove);
   }, []);
 
-  const painPoints = [
-    "Struggling to understand complex topics alone",
-    "Can't afford expensive private tutors",
-    "Lost track of syllabus and exam preparation"
-  ];
-
-  const solutions = [
-    "Get instant AI help 24/7 in your language",
-    "World-class tutoring for ₹99/month",
-    "AI tracks your syllabus and creates personalized study plans"
-  ];
-
   return (
-    <section className="relative min-h-screen flex items-center overflow-hidden">
-      {/* Animated background */}
-      <div className="absolute inset-0 bg-gradient-secondary opacity-50" />
+    <section className="relative min-h-screen flex items-center justify-center overflow-hidden bg-background">
+      {/* Animated Background */}
       <div 
-        className="absolute inset-0 bg-gradient-glow animate-glow"
+        className="absolute inset-0 bg-gradient-to-br from-primary/5 via-secondary/5 to-accent/5"
         style={{
           transform: `translate(${mousePosition.x}px, ${mousePosition.y}px)`,
-          transition: "transform 0.3s ease-out",
+          transition: 'transform 0.3s ease-out'
         }}
       />
       
-      {/* Floating orbs */}
-      <div className="absolute top-20 left-10 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-float" />
-      <div className="absolute bottom-20 right-10 w-96 h-96 bg-secondary/20 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }} />
+      {/* Floating Orbs */}
+      <div className="absolute top-20 left-20 w-72 h-72 bg-primary/20 rounded-full blur-3xl animate-float" />
+      <div className="absolute bottom-20 right-20 w-96 h-96 bg-secondary/20 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }} />
+      <div className="absolute top-1/2 left-1/2 w-80 h-80 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '4s' }} />
 
-      <div className="container mx-auto px-4 py-20 relative z-10">
-        <div className="max-w-5xl mx-auto">
-          {/* Problem Statement */}
-          <div className="text-center mb-12 space-y-6 animate-fade-up">
-            <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full glass-effect border border-destructive/30">
-              <AlertCircle className="h-4 w-4 text-destructive" />
-              <span className="text-sm font-semibold text-destructive font-display">The Reality Most Students Face</span>
+      <div className="container mx-auto px-4 relative z-10 py-20">
+        <div className="max-w-6xl mx-auto space-y-12">
+          {/* Headline */}
+          <div className="text-center space-y-6 animate-fade-in">
+            <div className="inline-block">
+              <span className="px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-semibold font-display">
+                🎓 The Only AI That Teaches, Never Just Answers
+              </span>
             </div>
-            
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold leading-tight font-display">
-              Your Child is Falling Behind.
-              <span className="block mt-3 text-muted-foreground text-3xl md:text-4xl">Private tutors cost ₹5,000-20,000/month.</span>
-              <span className="block mt-3 text-gradient text-4xl md:text-5xl lg:text-6xl">But there's a better way.</span>
+            <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold font-display leading-tight">
+              The Only AI Tutor That{" "}
+              <span className="text-gradient">Teaches Step-by-Step,</span><br />
+              Never Gives Direct Answers
             </h1>
+            <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
+              Upload your textbook's index. Our AI creates a personalized learning path. Study at your pace. Parents track everything.
+            </p>
           </div>
 
-          {/* Pain vs Solution */}
-          <div className="grid md:grid-cols-2 gap-8 mb-12">
-            {/* Pain Points */}
-            <div className="glass-effect rounded-2xl p-8 border border-destructive/20 space-y-6 animate-fade-up" style={{ animationDelay: '0.2s' }}>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-destructive/10">
-                  <AlertCircle className="h-6 w-6 text-destructive" />
+          {/* How It Works - Quick */}
+          <div className="grid md:grid-cols-3 gap-4 max-w-4xl mx-auto animate-fade-up" style={{ animationDelay: '0.2s' }}>
+            <Card className="p-6 bg-card/50 backdrop-blur border-primary/20">
+              <div className="flex flex-col items-center text-center space-y-3">
+                <div className="p-3 rounded-full bg-primary/10">
+                  <Upload className="h-6 w-6 text-primary" />
                 </div>
-                <h3 className="text-2xl font-bold font-display">The Problem</h3>
-              </div>
-              {painPoints.map((pain, index) => (
-                <div key={index} className="flex gap-3">
-                  <div className="mt-1 text-destructive">✗</div>
-                  <p className="text-muted-foreground leading-relaxed">{pain}</p>
+                <div>
+                  <p className="font-semibold">1. Upload Index</p>
+                  <p className="text-xs text-muted-foreground">30 seconds</p>
                 </div>
-              ))}
-              <div className="pt-4 border-t border-destructive/20">
-                <p className="text-sm text-destructive font-semibold">Result: Falling grades, exam stress, parents spending lakhs on coaching</p>
               </div>
-            </div>
-
-            {/* Solutions */}
-            <div className="glass-effect rounded-2xl p-8 border border-success/30 bg-gradient-to-br from-success/5 to-transparent space-y-6 animate-fade-up" style={{ animationDelay: '0.4s' }}>
-              <div className="flex items-center gap-3 mb-4">
-                <div className="p-2 rounded-lg bg-success/10">
-                  <CheckCircle2 className="h-6 w-6 text-success" />
+            </Card>
+            <Card className="p-6 bg-card/50 backdrop-blur border-secondary/20">
+              <div className="flex flex-col items-center text-center space-y-3">
+                <div className="p-3 rounded-full bg-secondary/10">
+                  <Clock className="h-6 w-6 text-secondary" />
                 </div>
-                <h3 className="text-2xl font-bold font-display">LearnAI Solution</h3>
-              </div>
-              {solutions.map((solution, index) => (
-                <div key={index} className="flex gap-3">
-                  <div className="mt-1 text-success">✓</div>
-                  <p className="leading-relaxed font-medium">{solution}</p>
+                <div>
+                  <p className="font-semibold">2. AI Creates Timeline</p>
+                  <p className="text-xs text-muted-foreground">2 minutes</p>
                 </div>
-              ))}
-              <div className="pt-4 border-t border-success/20">
-                <p className="text-sm text-success font-semibold">Result: Better grades, confident learning, save ₹60,000+ yearly</p>
               </div>
-            </div>
+            </Card>
+            <Card className="p-6 bg-card/50 backdrop-blur border-success/20">
+              <div className="flex flex-col items-center text-center space-y-3">
+                <div className="p-3 rounded-full bg-success/10">
+                  <ArrowRight className="h-6 w-6 text-success" />
+                </div>
+                <div>
+                  <p className="font-semibold">3. Start Learning</p>
+                  <p className="text-xs text-muted-foreground">Your pace</p>
+                </div>
+              </div>
+            </Card>
           </div>
 
-          {/* Social Proof Stats */}
-          <div className="glass-effect rounded-2xl p-8 mb-8 animate-fade-up" style={{ animationDelay: '0.6s' }}>
-            <div className="grid sm:grid-cols-3 gap-8 text-center">
-              <div>
-                <div className="text-4xl md:text-5xl font-bold text-gradient font-display mb-2">10,000+</div>
-                <div className="text-sm text-muted-foreground">Students Learning Daily</div>
+          {/* Value Proposition */}
+          <div className="text-center space-y-8 animate-fade-up" style={{ animationDelay: '0.4s' }}>
+            <Card className="inline-block p-8 bg-gradient-to-r from-success/10 to-primary/10 border-2 border-success/20">
+              <div className="space-y-4">
+                <p className="text-sm text-muted-foreground font-semibold">SAVE 99% VS PRIVATE TUTORS</p>
+                <div className="flex items-center justify-center gap-8">
+                  <div className="text-center">
+                    <p className="text-4xl font-bold text-muted-foreground line-through">₹15,000</p>
+                    <p className="text-sm text-muted-foreground">Private Tutor/month</p>
+                  </div>
+                  <ArrowRight className="h-8 w-8 text-primary" />
+                  <div className="text-center">
+                    <p className="text-5xl font-bold text-gradient">₹99</p>
+                    <p className="text-sm text-foreground font-semibold">LearnAI/month</p>
+                  </div>
+                </div>
+                <p className="text-lg text-muted-foreground">
+                  Yearly Savings: <span className="text-success font-bold">₹1,78,800</span>
+                </p>
               </div>
-              <div className="border-l border-r border-border/50">
-                <div className="text-4xl md:text-5xl font-bold text-gradient font-display mb-2">95%</div>
-                <div className="text-sm text-muted-foreground">Improved Their Grades</div>
-              </div>
-              <div>
-                <div className="text-4xl md:text-5xl font-bold text-gradient font-display mb-2">₹60K</div>
-                <div className="text-sm text-muted-foreground">Average Yearly Savings</div>
-              </div>
-            </div>
+            </Card>
           </div>
 
           {/* CTA */}
-          <div className="flex flex-col sm:flex-row gap-4 justify-center animate-fade-up" style={{ animationDelay: '0.8s' }}>
+          <div className="text-center space-y-6 animate-fade-up" style={{ animationDelay: '0.6s' }}>
             <Button 
               size="lg" 
-              className="group relative overflow-hidden bg-gradient-primary hover:shadow-glow transition-all duration-500 text-lg px-10 h-16 font-display font-semibold hover:scale-105"
+              className="text-lg px-12 py-8 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-r from-primary to-secondary hover:scale-105"
             >
-              <span className="relative z-10 flex items-center">
-                Start Free 7-Day Trial
-                <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-2 transition-transform duration-300" />
-              </span>
+              Upload Your Syllabus - See Learning Path in 60 Seconds
             </Button>
+            <p className="text-sm text-muted-foreground">
+              ✓ 7-day free trial • ✓ No credit card • ✓ Setup in 5 minutes
+            </p>
           </div>
 
-          <p className="text-center text-sm text-muted-foreground mt-4 animate-fade-up" style={{ animationDelay: '1s' }}>
-            No credit card required • Works in Hindi, English & 10+ languages • Cancel anytime
-          </p>
+          {/* Social Proof */}
+          <div className="grid md:grid-cols-4 gap-6 animate-fade-up" style={{ animationDelay: '0.8s' }}>
+            <Card className="p-6 text-center bg-card/50 backdrop-blur">
+              <p className="text-3xl font-bold text-gradient mb-2">Step-by-Step</p>
+              <p className="text-sm text-muted-foreground">Teaching Method</p>
+            </Card>
+            <Card className="p-6 text-center bg-card/50 backdrop-blur">
+              <p className="text-3xl font-bold text-gradient mb-2">No Answers</p>
+              <p className="text-sm text-muted-foreground">Only Hints & Guidance</p>
+            </Card>
+            <Card className="p-6 text-center bg-card/50 backdrop-blur">
+              <p className="text-3xl font-bold text-gradient mb-2">Daily Reports</p>
+              <p className="text-sm text-muted-foreground">For Parents</p>
+            </Card>
+            <Card className="p-6 text-center bg-card/50 backdrop-blur">
+              <p className="text-3xl font-bold text-gradient mb-2">10+ Languages</p>
+              <p className="text-sm text-muted-foreground">Global Platform</p>
+            </Card>
+          </div>
         </div>
       </div>
     </section>
