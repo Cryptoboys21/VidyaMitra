@@ -1,0 +1,201 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { questionId, conversationId, userMessage, tutorType, topic, academicLevel } = await req.json();
+    
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL');
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    
+    if (!LOVABLE_API_KEY || !supabaseUrl || !supabaseKey) {
+      throw new Error('Missing environment variables');
+    }
+
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Verify authorization
+    const authHeader = req.headers.get('authorization');
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+    
+    if (userError || !user) {
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Fetch or create conversation
+    let conversation;
+    if (conversationId) {
+      const { data, error } = await supabase
+        .from('tutor_conversations')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      
+      if (error) throw error;
+      conversation = data;
+    } else {
+      // Create new conversation
+      const { data, error } = await supabase
+        .from('tutor_conversations')
+        .insert({
+          question_id: questionId,
+          student_id: user.id,
+          tutor_type: tutorType,
+          messages: JSON.stringify([])
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      conversation = data;
+    }
+
+    // Fetch relevant real-world examples from database
+    const { data: examples } = await supabase
+      .from('real_world_examples')
+      .select('*')
+      .eq('subject', tutorType === 'computer-science' ? 'Computer Science' : tutorType.charAt(0).toUpperCase() + tutorType.slice(1))
+      .eq('academic_level', academicLevel)
+      .limit(3);
+
+    const examplesContext = examples?.map(ex => 
+      `Example: ${ex.example_title} - ${ex.example_description}`
+    ).join('\n') || '';
+
+    // Build conversation history
+    const conversationHistory = JSON.parse(conversation.messages as any);
+    conversationHistory.push({
+      role: 'user',
+      content: userMessage,
+      timestamp: new Date().toISOString()
+    });
+
+    // Socratic dialogue system prompt
+    const systemPrompt = `You are conducting a Socratic dialogue with a student. Your goal is to help them THINK and DISCOVER answers through guided questioning.
+
+SOCRATIC METHOD RULES:
+1. NEVER give direct answers - ask leading questions instead
+2. Break down their problem into smaller conceptual questions
+3. Guide them to connect concepts they already know
+4. If stuck, provide a tiny hint, then ask what they think
+5. Celebrate correct reasoning: "Great thinking! Now consider..."
+6. For wrong reasoning, ask: "What if we looked at it this way..."
+7. Use analogies and real-world examples (especially from India)
+8. Keep responses under 80 words - short, focused questions
+9. End with a question that moves them forward
+
+CONTEXT:
+- Subject: ${tutorType}
+- Topic: ${topic}
+- Academic Level: ${academicLevel}
+
+REAL-WORLD EXAMPLES YOU CAN REFERENCE:
+${examplesContext}
+
+DIALOGUE TECHNIQUES:
+- "What do you know about [concept]?"
+- "How does this relate to [familiar thing]?"
+- "What would happen if...?"
+- "Can you explain why...?"
+- "Let's think about [analogy]..."
+
+Remember: Your job is to make them THINK, not to solve it for them!`;
+
+    // Build messages for AI
+    const aiMessages = [
+      { role: 'system', content: systemPrompt }
+    ];
+
+    // Add conversation history (last 6 messages for context)
+    const recentMessages = conversationHistory.slice(-6);
+    for (const msg of recentMessages) {
+      aiMessages.push({
+        role: msg.role === 'user' ? 'user' : 'assistant',
+        content: msg.content
+      });
+    }
+
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: aiMessages,
+        temperature: 0.8, // Slightly more creative for dialogue
+        max_tokens: 200
+      }),
+    });
+
+    if (!response.ok) {
+      if (response.status === 429 || response.status === 402) {
+        return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
+          status: response.status,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      throw new Error('Chat generation failed');
+    }
+
+    const aiData = await response.json();
+    const tutorResponse = aiData.choices[0]?.message?.content;
+
+    if (!tutorResponse) {
+      throw new Error('No response from tutor');
+    }
+
+    // Add tutor response to conversation
+    conversationHistory.push({
+      role: 'assistant',
+      content: tutorResponse,
+      timestamp: new Date().toISOString()
+    });
+
+    // Update conversation in database
+    await supabase
+      .from('tutor_conversations')
+      .update({
+        messages: JSON.stringify(conversationHistory),
+        updated_at: new Date().toISOString()
+      })
+      .eq('id', conversation.id);
+
+    return new Response(JSON.stringify({
+      conversationId: conversation.id,
+      tutorResponse,
+      messageCount: conversationHistory.length
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
+  } catch (error) {
+    console.error('Error in chat-with-tutor:', error);
+    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});

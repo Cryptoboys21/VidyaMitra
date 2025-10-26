@@ -5,12 +5,15 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Upload, Image as ImageIcon, AlertCircle } from "lucide-react";
+import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import TutorCard from "./TutorCard";
+import TutorChat from "./TutorChat";
+import CurriculumRoadmap from "./CurriculumRoadmap";
 
 interface StudentDashboardProps {
   profile: any;
@@ -30,6 +33,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [academicLevel, setAcademicLevel] = useState('high-school');
   const [classificationWarning, setClassificationWarning] = useState<string | null>(null);
   const [currentTutor, setCurrentTutor] = useState<string>('');
+  const [showChat, setShowChat] = useState(false);
+  const [activeTab, setActiveTab] = useState('questions');
 
   const subjects = ['Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science'];
   const academicLevels = [
@@ -274,6 +279,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     setImagePreview(null);
     setClassificationWarning(null);
     setCurrentTutor('');
+    setShowChat(false);
   };
 
   const getQuotaBadgeColor = () => {
@@ -298,169 +304,206 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         )}
       </div>
 
-      {!currentQuestion ? (
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle>Choose Your Tutor</CardTitle>
-              <CardDescription>Each tutor specializes in their subject with unique teaching styles</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                {subjects.map((s) => (
-                  <TutorCard
-                    key={s}
-                    subject={s}
-                    isSelected={subject === s}
-                    onClick={() => setSubject(s)}
-                  />
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="questions" className="flex items-center gap-2">
+            <MessageCircle className="w-4 h-4" />
+            Ask Questions
+          </TabsTrigger>
+          <TabsTrigger value="roadmap" className="flex items-center gap-2">
+            <Map className="w-4 h-4" />
+            Learning Roadmap
+          </TabsTrigger>
+        </TabsList>
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Ask a Question</CardTitle>
-              <CardDescription>Your {subject} tutor will guide you with progressive hints</CardDescription>
-            </CardHeader>
-            <CardContent>
-              <form onSubmit={handleSubmitQuestion} className="space-y-4">
-                {classificationWarning && (
-                  <Alert>
-                    <AlertCircle className="h-4 w-4" />
-                    <AlertDescription>{classificationWarning}</AlertDescription>
-                  </Alert>
-                )}
-
-                <div className="space-y-2">
-                  <Label htmlFor="academic-level">Academic Level</Label>
-                  <Select value={academicLevel} onValueChange={setAcademicLevel}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {academicLevels.map((level) => (
-                        <SelectItem key={level.value} value={level.value}>
-                          {level.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="question">Your Question</Label>
-                  <Textarea
-                    id="question"
-                    placeholder={`Ask your ${subject} question here... Be specific about what you're struggling with.`}
-                    value={questionText}
-                    onChange={(e) => setQuestionText(e.target.value)}
-                    required
-                    rows={4}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="image">Upload Image (Optional)</Label>
-                  <div className="flex items-center gap-4">
-                    <Input
-                      id="image"
-                      type="file"
-                      accept="image/*"
-                      onChange={handleImageSelect}
-                      className="hidden"
-                    />
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => document.getElementById('image')?.click()}
-                    >
-                      <Upload className="w-4 h-4 mr-2" />
-                      {imageFile ? 'Change Image' : 'Upload Image'}
-                    </Button>
-                    {imageFile && (
-                      <span className="text-sm text-muted-foreground flex items-center gap-2">
-                        <ImageIcon className="w-4 h-4" />
-                        {imageFile.name}
-                      </span>
-                    )}
+        <TabsContent value="questions" className="space-y-6 mt-6">
+          {!currentQuestion ? (
+            <>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Choose Your Tutor</CardTitle>
+                  <CardDescription>Each tutor specializes in their subject with unique teaching styles</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    {subjects.map((s) => (
+                      <TutorCard
+                        key={s}
+                        subject={s}
+                        isSelected={subject === s}
+                        onClick={() => setSubject(s)}
+                      />
+                    ))}
                   </div>
-                  {imagePreview && (
-                    <div className="mt-2">
-                      <img 
-                        src={imagePreview} 
-                        alt="Preview" 
-                        className="max-w-xs rounded-lg border"
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Ask a Question</CardTitle>
+                  <CardDescription>Your {subject} tutor will guide you with progressive hints</CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <form onSubmit={handleSubmitQuestion} className="space-y-4">
+                    {classificationWarning && (
+                      <Alert>
+                        <AlertCircle className="h-4 w-4" />
+                        <AlertDescription>{classificationWarning}</AlertDescription>
+                      </Alert>
+                    )}
+
+                    <div className="space-y-2">
+                      <Label htmlFor="academic-level">Academic Level</Label>
+                      <Select value={academicLevel} onValueChange={setAcademicLevel}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {academicLevels.map((level) => (
+                            <SelectItem key={level.value} value={level.value}>
+                              {level.label}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="question">Your Question</Label>
+                      <Textarea
+                        id="question"
+                        placeholder={`Ask your ${subject} question here... Be specific about what you're struggling with.`}
+                        value={questionText}
+                        onChange={(e) => setQuestionText(e.target.value)}
+                        required
+                        rows={4}
                       />
                     </div>
-                  )}
-                </div>
 
-                <Button type="submit" className="w-full" disabled={loading || uploading}>
-                  {loading ? 'Analyzing & Generating Hints...' : uploading ? 'Uploading Image...' : `Get Help from ${subject} Tutor`}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </>
-      ) : (
-        <Card>
-          <CardHeader>
-            <div className="flex items-start justify-between">
-              <div className="flex-1">
-                <div className="flex items-center gap-2 mb-2">
-                  <CardTitle>Your Question: {currentQuestion.subject}</CardTitle>
-                  <Badge variant="secondary">{currentQuestion.academic_level}</Badge>
+                    <div className="space-y-2">
+                      <Label htmlFor="image">Upload Image (Optional)</Label>
+                      <div className="flex items-center gap-4">
+                        <Input
+                          id="image"
+                          type="file"
+                          accept="image/*"
+                          onChange={handleImageSelect}
+                          className="hidden"
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          onClick={() => document.getElementById('image')?.click()}
+                        >
+                          <Upload className="w-4 h-4 mr-2" />
+                          {imageFile ? 'Change Image' : 'Upload Image'}
+                        </Button>
+                        {imageFile && (
+                          <span className="text-sm text-muted-foreground flex items-center gap-2">
+                            <ImageIcon className="w-4 h-4" />
+                            {imageFile.name}
+                          </span>
+                        )}
+                      </div>
+                      {imagePreview && (
+                        <div className="mt-2">
+                          <img 
+                            src={imagePreview} 
+                            alt="Preview" 
+                            className="max-w-xs rounded-lg border"
+                          />
+                        </div>
+                      )}
+                    </div>
+
+                    <Button type="submit" className="w-full" disabled={loading || uploading}>
+                      {loading ? 'Analyzing & Generating Hints...' : uploading ? 'Uploading Image...' : `Get Help from ${subject} Tutor`}
+                    </Button>
+                  </form>
+                </CardContent>
+              </Card>
+            </>
+          ) : showChat ? (
+            <TutorChat
+              questionId={currentQuestion.id}
+              tutorType={currentQuestion.tutor_type}
+              tutorName={currentTutor}
+              topic={currentQuestion.detected_topic}
+              academicLevel={currentQuestion.academic_level}
+              onClose={() => setShowChat(false)}
+            />
+          ) : (
+            <Card>
+              <CardHeader>
+                <div className="flex items-start justify-between">
+                  <div className="flex-1">
+                    <div className="flex items-center gap-2 mb-2">
+                      <CardTitle>Your Question: {currentQuestion.subject}</CardTitle>
+                      <Badge variant="secondary">{currentQuestion.academic_level}</Badge>
+                    </div>
+                    {currentTutor && (
+                      <div className="text-sm text-muted-foreground mb-2">
+                        🎓 Guided by: <span className="font-semibold text-primary">{currentTutor}</span>
+                      </div>
+                    )}
+                    {currentQuestion.detected_topic && (
+                      <Badge variant="outline" className="mb-2">
+                        Topic: {currentQuestion.detected_topic}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
-                {currentTutor && (
-                  <div className="text-sm text-muted-foreground mb-2">
-                    🎓 Guided by: <span className="font-semibold text-primary">{currentTutor}</span>
+                <CardDescription className="mt-2">{currentQuestion.question_text}</CardDescription>
+                {currentQuestion.image_url && (
+                  <img 
+                    src={currentQuestion.image_url} 
+                    alt="Question" 
+                    className="mt-4 max-w-md rounded-lg border"
+                  />
+                )}
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {hints.slice(0, revealedLevel).map((hint, index) => (
+                  <div key={hint.id} className="p-4 bg-secondary/20 rounded-lg border border-secondary animate-in fade-in slide-in-from-bottom-4 duration-500">
+                    <div className="font-semibold text-primary mb-2">💡 Hint {hint.level}:</div>
+                    <p className="leading-relaxed">{hint.hint_text}</p>
+                  </div>
+                ))}
+
+                {revealedLevel < 3 ? (
+                  <Button onClick={revealNextHint} className="w-full">
+                    Reveal Hint {revealedLevel + 1} of 3
+                  </Button>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="p-4 bg-primary/10 rounded-lg border border-primary">
+                      <p className="text-center font-semibold mb-2">
+                        🎯 All hints revealed! Now try solving it yourself.
+                      </p>
+                      <p className="text-center text-sm text-muted-foreground">
+                        Want to discuss further? Chat with your tutor for deeper understanding!
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                      <Button onClick={() => setShowChat(true)} variant="default" className="w-full">
+                        <MessageCircle className="w-4 h-4 mr-2" />
+                        Chat with Tutor
+                      </Button>
+                      <Button onClick={startNewQuestion} className="w-full" variant="outline">
+                        Ask Another Question
+                      </Button>
+                    </div>
                   </div>
                 )}
-                {currentQuestion.detected_topic && (
-                  <Badge variant="outline" className="mb-2">
-                    Topic: {currentQuestion.detected_topic}
-                  </Badge>
-                )}
-              </div>
-            </div>
-            <CardDescription className="mt-2">{currentQuestion.question_text}</CardDescription>
-            {currentQuestion.image_url && (
-              <img 
-                src={currentQuestion.image_url} 
-                alt="Question" 
-                className="mt-4 max-w-md rounded-lg border"
-              />
-            )}
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {hints.slice(0, revealedLevel).map((hint, index) => (
-              <div key={hint.id} className="p-4 bg-secondary/20 rounded-lg border border-secondary animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <div className="font-semibold text-primary mb-2">💡 Hint {hint.level}:</div>
-                <p className="leading-relaxed">{hint.hint_text}</p>
-              </div>
-            ))}
+              </CardContent>
+            </Card>
+          )}
+        </TabsContent>
 
-            {revealedLevel < 3 ? (
-              <Button onClick={revealNextHint} className="w-full">
-                Reveal Hint {revealedLevel + 1} of 3
-              </Button>
-            ) : (
-              <div className="space-y-4">
-                <div className="p-4 bg-primary/10 rounded-lg border border-primary">
-                  <p className="text-center font-semibold">
-                    🎯 All hints revealed! Now try solving it yourself. You've got this!
-                  </p>
-                </div>
-                <Button onClick={startNewQuestion} className="w-full" variant="outline">
-                  Ask Another Question
-                </Button>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+        <TabsContent value="roadmap" className="mt-6">
+          <CurriculumRoadmap profile={profile} subject={subject} />
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

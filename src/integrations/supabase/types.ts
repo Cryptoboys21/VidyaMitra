@@ -251,6 +251,45 @@ export type Database = {
           },
         ]
       }
+      real_world_examples: {
+        Row: {
+          academic_level: string
+          context: string
+          created_at: string | null
+          difficulty: string
+          example_description: string
+          example_title: string
+          id: string
+          subject: string
+          tags: string[] | null
+          topic: string
+        }
+        Insert: {
+          academic_level: string
+          context: string
+          created_at?: string | null
+          difficulty: string
+          example_description: string
+          example_title: string
+          id?: string
+          subject: string
+          tags?: string[] | null
+          topic: string
+        }
+        Update: {
+          academic_level?: string
+          context?: string
+          created_at?: string | null
+          difficulty?: string
+          example_description?: string
+          example_title?: string
+          id?: string
+          subject?: string
+          tags?: string[] | null
+          topic?: string
+        }
+        Relationships: []
+      }
       student_progress: {
         Row: {
           created_at: string
@@ -336,6 +375,47 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      tutor_conversations: {
+        Row: {
+          created_at: string | null
+          id: string
+          is_active: boolean | null
+          messages: Json
+          question_id: string
+          student_id: string
+          tutor_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          messages?: Json
+          question_id: string
+          student_id: string
+          tutor_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          messages?: Json
+          question_id?: string
+          student_id?: string
+          tutor_type?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "tutor_conversations_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       unlocked_topics: {
         Row: {
