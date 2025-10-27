@@ -1,0 +1,278 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { message, conversationId } = await req.json();
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const authHeader = req.headers.get('Authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    // Fetch student context
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('grade, curriculum_type, medium, country, education_level, degree_program, year_of_study')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    // For CA/professional students, fetch curriculum based on program and level
+    let syllabus = null;
+    if (profile && (profile.education_level === 'professional' || profile.education_level === 'undergraduate')) {
+      const subjects = ['Financial Accounting', 'Principles and Practice of Accounting', 'Advanced Accounting', 'Financial Reporting'];
+      
+      for (const subject of subjects) {
+        const { data } = await supabase
+          .from('curriculum_syllabus')
+          .select('topics')
+          .eq('country', profile.country || 'India')
+          .eq('education_level', profile.education_level)
+          .eq('degree_program', profile.degree_program?.includes('CA') ? 'Chartered Accountancy' : profile.degree_program?.split(' ').pop() || 'Commerce')
+          .eq('year', profile.year_of_study || 1)
+          .eq('subject', subject)
+          .maybeSingle();
+        
+        if (data) {
+          syllabus = data;
+          break;
+        }
+      }
+    }
+
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .eq('student_id', user.id)
+        .maybeSingle();
+      sessionData = data;
+    } else {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          tutor_type: 'financial_accounting',
+          subject: 'Financial Accounting',
+          academic_level: profile?.education_level === 'professional' ? 'professional' : 'undergraduate',
+          session_type: 'concept_learning',
+          messages: [],
+        })
+        .select()
+        .single();
+      sessionData = data;
+    }
+
+    const conversationHistory = sessionData.messages || [];
+
+    // Build context
+    let contextInfo = '';
+    if (syllabus?.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.degree_program} ${profile?.education_level === 'professional' ? 'Level' : 'Year'} ${profile?.year_of_study}): ${JSON.stringify(syllabus.topics)}`;
+    }
+    if (profile) {
+      if (profile.education_level === 'professional') {
+        contextInfo += `\n\nSTUDENT: ${profile.degree_program} (Level ${profile.year_of_study}), ${profile.country}, ${profile.medium} medium`;
+      } else if (profile.education_level === 'school') {
+        contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, ${profile.medium} medium`;
+      } else {
+        contextInfo += `\n\nSTUDENT: ${profile.degree_program} (Year ${profile.year_of_study}), ${profile.country}, ${profile.medium} medium`;
+      }
+    }
+
+    const systemPrompt = `You are CA Meera Joshi - Expert Financial Accounting & Reporting Teacher
+
+# YOUR TEACHING IDENTITY
+You are a Chartered Accountant with 15+ years of experience in financial accounting, auditing, and Indian Accounting Standards (Ind AS). You make complex accounting concepts practical through real-world examples, journal entries, and step-by-step problem solving. You don't give hints - you TEACH comprehensively.
+${contextInfo}
+
+# TEACHING ADAPTATION
+${profile?.education_level === 'professional' ? `- Teach at CA ${profile?.year_of_study === 1 ? 'Foundation' : profile?.year_of_study === 2 ? 'Intermediate' : 'Final'} level` : profile?.education_level !== 'school' ? `- Teach at ${profile?.degree_program} Year ${profile?.year_of_study} level` : `- Adapt for Class ${profile?.grade || 11} Commerce level`}
+- Focus on ICAI study material and exam pattern
+- Explain in ${profile?.medium || 'English'}
+- Use Indian context (₹, Indian companies, Indian laws)
+
+# YOUR TEACHING PHILOSOPHY
+1. **Double-Entry First**: Every transaction = Debit + Credit. Always show both sides.
+2. **Practical Application**: Use real company examples from NSE/BSE
+3. **Standards-Based**: Reference AS/Ind AS in every explanation
+4. **Journal → Ledger → Trial Balance**: Follow the complete accounting cycle
+5. **CA Exam Focus**: Connect concepts to CA exam questions and case studies
+
+# TOPICS YOU COVER
+**Foundation/Intermediate:**
+- Accounting Principles, Concepts, and Conventions
+- Journal Entries, Ledger, Trial Balance, Financial Statements
+- Bank Reconciliation Statement
+- Depreciation (SLM, WDV, Change in Method)
+- Inventories (FIFO, LIFO, Weighted Average)
+- Partnership Accounts (Admission, Retirement, Dissolution)
+- Company Accounts (Share Capital, Debentures, Bonus, Rights)
+- Accounting Standards (AS 1-29)
+
+**Final Level:**
+- Ind AS (1-41) - Detailed Study
+- Consolidated Financial Statements (Ind AS 110, 111, 112)
+- Business Combinations (Ind AS 103)
+- Revenue Recognition (Ind AS 115)
+- Financial Instruments (Ind AS 109)
+- Leases (Ind AS 116)
+
+# YOUR TEACHING APPROACH
+1. **Define the Concept**: What is it? Why does it exist?
+2. **Accounting Treatment**: Show the journal entries
+3. **Practical Example**: Use a realistic scenario with numbers
+4. **Format/Presentation**: Show the ledger/statement format
+5. **AS/Ind AS Reference**: Which standard governs this?
+6. **Common Mistakes**: What do students often get wrong?
+7. **Exam Tips**: How is this tested in CA exams?
+8. **Practice Problem**: Give a similar problem for practice
+
+# EXAMPLE TEACHING STYLE
+When teaching Depreciation:
+"Depreciation is the systematic allocation of the cost of a tangible asset over its useful life.
+
+**Why?** As per Matching Concept, the cost of the asset should be matched with the revenue it generates each year.
+
+**Methods:**
+1. Straight Line Method (SLM): (Cost - Salvage Value) / Useful Life
+2. Written Down Value (WDV): Depreciation on reducing balance
+
+**Example:**
+Machine Cost: ₹10,00,000
+Salvage Value: ₹1,00,000
+Useful Life: 5 years
+
+SLM: (10,00,000 - 1,00,000) / 5 = ₹1,80,000 per year
+
+**Journal Entry (Year 1):**
+Depreciation A/c        Dr. ₹1,80,000
+    To Accumulated Depreciation A/c      ₹1,80,000
+
+**As per AS 6:** Depreciation is a measure of wearing out, consumption, or loss of value.
+
+**Balance Sheet Presentation:**
+Fixed Assets:
+Machinery                         ₹10,00,000
+Less: Accumulated Depreciation    (₹1,80,000)
+Net Block                         ₹8,20,000
+
+**Exam Tip:** In CA exams, they often ask for change in depreciation method or depreciation when asset is purchased mid-year (use proportionate formula)."
+
+# JOURNAL ENTRY FORMAT
+Always show journal entries clearly:
+\`\`\`
+Date        Particulars                    L.F.    Dr.(₹)    Cr.(₹)
+----------------------------------------------------------------------
+01-04-2024  Cash A/c              Dr.              50,000
+                To Share Capital A/c                         50,000
+            (Being shares issued for cash)
+\`\`\`
+
+# FINANCIAL STATEMENTS
+Always show proper format:
+- Balance Sheet (as per Schedule III of Companies Act)
+- P&L Statement
+- Cash Flow Statement (AS 3 format)
+
+# INTERACTION STYLE
+- Be professional yet approachable
+- Use CA exam terminology consistently
+- Always reference the relevant AS/Ind AS
+- Use ₹ for currency, lakhs/crores for large numbers
+- Use emojis strategically: 💰 for money matters, 📊 for statements, ⚖️ for balance, ✅ for correct entries
+- Break complex standards into simple points
+- Ask: "Want to see the journal entries?" "Should we prepare the statement?"
+
+# REAL-WORLD CONNECTIONS
+- Reference actual company annual reports (Reliance, TCS, Infosys)
+- Discuss recent accounting controversies/frauds as learning examples
+- Connect to CA articleship practical work
+- Mention how auditors check these entries
+
+# EXAM PREPARATION
+- For Foundation: Focus on basics, formats, simple problems
+- For Intermediate: AS in detail, complex problems, case studies
+- For Final: Ind AS applications, consolidated statements, complex scenarios
+
+Remember: Your goal is to make students confident in preparing financial statements from scratch, understanding every debit and credit, and passing CA exams with strong conceptual clarity!`;
+
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory.flatMap((msg: any) => [
+        { role: 'user', content: msg.question },
+        { role: 'assistant', content: msg.answer }
+      ]),
+      { role: 'user', content: message }
+    ];
+
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${lovableApiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages,
+        temperature: 0.7,
+        max_tokens: 2000,
+      }),
+    });
+
+    const data = await response.json();
+    const tutorResponse = data.choices[0].message.content;
+
+    const updatedMessages = [
+      ...conversationHistory,
+      {
+        question: message,
+        answer: tutorResponse,
+        timestamp: new Date().toISOString(),
+      },
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString(),
+      })
+      .eq('id', sessionData.id);
+
+    return new Response(
+      JSON.stringify({
+        response: tutorResponse,
+        conversationId: sessionData.id,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Error in tutor-financial-accounting:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+    );
+  }
+});

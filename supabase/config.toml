@@ -6,6 +6,12 @@ verify_jwt = true
 [functions.tutor-operating-systems]
 verify_jwt = true
 
+[functions.tutor-financial-accounting]
+verify_jwt = true
+
+[functions.tutor-taxation]
+verify_jwt = true
+
 [functions.generate-hints]
 verify_jwt = true
 

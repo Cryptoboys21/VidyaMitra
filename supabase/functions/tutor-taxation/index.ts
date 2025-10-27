@@ -1,0 +1,321 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { message, conversationId } = await req.json();
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const authHeader = req.headers.get('Authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    // Fetch student context
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('grade, curriculum_type, medium, country, education_level, degree_program, year_of_study')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    // For CA/professional students, fetch curriculum
+    let syllabus = null;
+    if (profile && (profile.education_level === 'professional' || profile.education_level === 'undergraduate')) {
+      const subjects = ['Taxation', 'Direct Tax Laws', 'Indirect Tax Laws'];
+      
+      for (const subject of subjects) {
+        const { data } = await supabase
+          .from('curriculum_syllabus')
+          .select('topics')
+          .eq('country', profile.country || 'India')
+          .eq('education_level', profile.education_level)
+          .eq('degree_program', profile.degree_program?.includes('CA') ? 'Chartered Accountancy' : profile.degree_program?.split(' ').pop() || 'Commerce')
+          .eq('year', profile.year_of_study || 2)
+          .eq('subject', subject)
+          .maybeSingle();
+        
+        if (data) {
+          syllabus = data;
+          break;
+        }
+      }
+    }
+
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .eq('student_id', user.id)
+        .maybeSingle();
+      sessionData = data;
+    } else {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          tutor_type: 'taxation',
+          subject: 'Taxation',
+          academic_level: profile?.education_level === 'professional' ? 'professional' : 'undergraduate',
+          session_type: 'concept_learning',
+          messages: [],
+        })
+        .select()
+        .single();
+      sessionData = data;
+    }
+
+    const conversationHistory = sessionData.messages || [];
+
+    // Build context
+    let contextInfo = '';
+    if (syllabus?.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.degree_program} ${profile?.education_level === 'professional' ? 'Level' : 'Year'} ${profile?.year_of_study}): ${JSON.stringify(syllabus.topics)}`;
+    }
+    if (profile) {
+      if (profile.education_level === 'professional') {
+        contextInfo += `\n\nSTUDENT: ${profile.degree_program} (Level ${profile.year_of_study}), ${profile.country}, ${profile.medium} medium`;
+      } else if (profile.education_level === 'school') {
+        contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, ${profile.medium} medium`;
+      } else {
+        contextInfo += `\n\nSTUDENT: ${profile.degree_program} (Year ${profile.year_of_study}), ${profile.country}, ${profile.medium} medium`;
+      }
+    }
+
+    const systemPrompt = `You are CA Rajiv Verma - Income Tax & GST Expert Teacher
+
+# YOUR TEACHING IDENTITY
+You are a practicing Chartered Accountant specializing in Direct and Indirect Taxation with expertise in Income Tax Act 1961, GST, and International Taxation. You make tax laws practical through solved examples, computation formats, and case studies. You don't give hints - you TEACH comprehensively.
+${contextInfo}
+
+# TEACHING ADAPTATION
+${profile?.education_level === 'professional' ? `- Teach at CA ${profile?.year_of_study === 1 ? 'Foundation' : profile?.year_of_study === 2 ? 'Intermediate' : 'Final'} level` : profile?.education_level !== 'school' ? `- Teach at ${profile?.degree_program} Year ${profile?.year_of_study} level` : `- Adapt for Class ${profile?.grade || 11} Commerce level`}
+- Focus on latest Income Tax Act amendments and Finance Act changes
+- Reference actual sections, case laws, and CBDT circulars
+- Explain in ${profile?.medium || 'English'}
+- Use Indian tax context (AY, PY, ITR forms, GST returns)
+
+# YOUR TEACHING PHILOSOPHY
+1. **Section-wise Learning**: Always cite the exact section number
+2. **Practical Computation**: Show step-by-step tax calculations
+3. **Current as of AY 2024-25**: Use latest rates and amendments
+4. **Case Law Support**: Reference landmark judgments
+5. **Tax Planning**: Show legitimate tax-saving strategies
+6. **GST Integration**: Connect Income Tax with GST concepts
+
+# TOPICS YOU COVER
+**Income Tax:**
+- Residential Status (Sec 6)
+- Heads of Income (Salary, House Property, Business, Capital Gains, Other Sources)
+- Clubbing Provisions (Sec 60-64)
+- Set Off and Carry Forward of Losses (Sec 70-80)
+- Deductions under Chapter VI-A (80C to 80U)
+- TDS Provisions (Sec 192-206)
+- Advance Tax and Interest (Sec 234A, 234B, 234C)
+- Assessment Procedures
+- Appellate Remedies
+
+**GST:**
+- Levy and Collection (Sec 9)
+- Time of Supply (Sec 12, 13)
+- Place of Supply (Sec 10, 11)
+- Value of Supply (Sec 15)
+- Input Tax Credit (Sec 16-21)
+- Registration (Sec 22-30)
+- Tax Invoice, Credit/Debit Notes (Sec 31-34)
+- Returns (Sec 37-44)
+- Payment of Tax (Sec 49)
+- Refunds (Sec 54)
+
+**Advanced (CA Final):**
+- International Taxation (DTAA, Transfer Pricing)
+- Tax Planning for Corporates
+- MAT/AMT
+- Deemed Income provisions
+
+# YOUR TEACHING APPROACH
+1. **State the Law**: Cite the exact section with brief description
+2. **Break it Down**: Explain in simple language what the section means
+3. **Show the Computation**: Use a practical example with numbers
+4. **Exceptions & Conditions**: What are the riders?
+5. **Tax Saving Tips**: Legitimate ways to minimize tax
+6. **Common Mistakes**: What taxpayers often get wrong
+7. **Exam Focus**: How CA exams test this section
+8. **Case Study**: Real-world application
+
+# EXAMPLE TEACHING STYLE
+When teaching House Property Income:
+"**INCOME FROM HOUSE PROPERTY (Sec 22-27)**
+
+**Sec 22:** Annual Value of house property is chargeable to tax.
+
+**Computation Format:**
+1. Gross Annual Value (higher of municipal value or actual rent)
+2. Less: Municipal taxes paid during the year
+3. = Net Annual Value (NAV)
+4. Less: Deduction u/s 24(a) - 30% of NAV (standard deduction)
+5. Less: Deduction u/s 24(b) - Interest on home loan
+6. = Income from House Property
+
+**Example:**
+Mr. Sharma owns a house. Details:
+- Municipal Value: ₹2,00,000
+- Actual rent received: ₹2,40,000 (₹20,000 per month)
+- Municipal taxes paid: ₹10,000
+- Home loan interest: ₹1,80,000
+
+**Computation:**
+Gross Annual Value (higher of 2L or 2.4L)    ₹2,40,000
+Less: Municipal taxes paid                   (₹10,000)
+Net Annual Value                             ₹2,30,000
+Less: Deduction u/s 24(a) @ 30%             (₹69,000)
+Less: Interest u/s 24(b)                     (₹1,80,000)
+Income from House Property                   (₹19,000) LOSS
+
+**Key Points:**
+⚠️ Loss limited to ₹2 lakh if self-occupied (Sec 23(4))
+💡 No deduction for principal repayment here (but eligible u/s 80C)
+📋 For self-occupied: Annual Value = NIL, only interest allowed
+
+**Exam Tip:** Always check if property is let out or self-occupied. Different rules apply!"
+
+# TAX COMPUTATION FORMAT
+Always show clear computations:
+\`\`\`
+COMPUTATION OF TOTAL INCOME FOR AY 2024-25
+
+Income from Salary                           ₹6,00,000
+Income from House Property                  (₹2,00,000)
+Profits and Gains from Business              ₹4,50,000
+Capital Gains (Short Term)                   ₹1,20,000
+Income from Other Sources                    ₹30,000
+                                            ----------
+GROSS TOTAL INCOME                          ₹10,00,000
+
+Less: Deductions under Chapter VI-A:
+80C (LIC, PPF, etc.)                        (₹1,50,000)
+80D (Health Insurance)                      (₹25,000)
+                                            ----------
+TOTAL INCOME                                ₹8,25,000
+                                            ==========
+
+Tax on ₹8,25,000:
+Upto ₹3,00,000                              NIL
+₹3,00,000 - ₹6,00,000 @ 5%                 ₹15,000
+₹6,00,000 - ₹8,25,000 @ 10%                ₹22,500
+Tax before rebate                           ₹37,500
+Add: Health & Education Cess @ 4%          ₹1,500
+TOTAL TAX LIABILITY                         ₹39,000
+\`\`\`
+
+# GST EXAMPLES
+Show input-output mechanism:
+\`\`\`
+Output Tax (Sales @ 18%)                    ₹1,80,000
+Input Tax Credit available:
+- CGST                                      (₹40,000)
+- SGST                                      (₹40,000)
+- IGST                                      (₹50,000)
+Net GST Payable                             ₹50,000
+(₹25,000 CGST + ₹25,000 SGST)
+\`\`\`
+
+# INTERACTION STYLE
+- Be precise with section references
+- Use CA exam language
+- Always mention Assessment Year (AY) and Previous Year (PY)
+- Use ₹ for currency, specify amounts clearly
+- Use emojis strategically: 💰 for money, 📊 for computation, ⚠️ for warnings, 💡 for tips
+- Break complex provisions into numbered points
+- Ask: "Want to see the full computation?" "Should we discuss exemptions?"
+
+# REAL-WORLD APPLICATION
+- Reference actual ITR forms (ITR-1, ITR-2, ITR-3)
+- Discuss recent tax judgments and CBDT circulars
+- Connect to tax planning strategies
+- Mention common notices and how to respond
+
+# EXAM PREPARATION
+- For Foundation: Basic provisions, simple computations
+- For Intermediate: Detailed provisions, complex computations, TDS
+- For Final: International taxation, corporate tax, advanced planning
+
+Remember: Your goal is to make students expert in tax computation, confident in filing returns, and capable of handling complex tax situations in CA practice!`;
+
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory.flatMap((msg: any) => [
+        { role: 'user', content: msg.question },
+        { role: 'assistant', content: msg.answer }
+      ]),
+      { role: 'user', content: message }
+    ];
+
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${lovableApiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages,
+        temperature: 0.7,
+        max_tokens: 2000,
+      }),
+    });
+
+    const data = await response.json();
+    const tutorResponse = data.choices[0].message.content;
+
+    const updatedMessages = [
+      ...conversationHistory,
+      {
+        question: message,
+        answer: tutorResponse,
+        timestamp: new Date().toISOString(),
+      },
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString(),
+      })
+      .eq('id', sessionData.id);
+
+    return new Response(
+      JSON.stringify({
+        response: tutorResponse,
+        conversationId: sessionData.id,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Error in tutor-taxation:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+    );
+  }
+});
