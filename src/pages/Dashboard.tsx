@@ -6,12 +6,14 @@ import StudentDashboard from "@/components/dashboard/StudentDashboard";
 import ParentDashboard from "@/components/dashboard/ParentDashboard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
+import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
 
 export default function Dashboard() {
   const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [showOnboarding, setShowOnboarding] = useState(false);
 
   useEffect(() => {
     // Get initial session
@@ -47,6 +49,11 @@ export default function Dashboard() {
 
       if (error) throw error;
       setProfile(data);
+      
+      // Check if this is first login (show onboarding for new users)
+      const accountAge = new Date().getTime() - new Date(data.created_at).getTime();
+      const isNewUser = accountAge < 5 * 60 * 1000; // Created less than 5 minutes ago
+      setShowOnboarding(isNewUser);
     } catch (error: any) {
       toast.error("Failed to load profile");
       console.error(error);
@@ -66,6 +73,15 @@ export default function Dashboard() {
       <div className="min-h-screen flex items-center justify-center">
         <p>Loading...</p>
       </div>
+    );
+  }
+
+  if (showOnboarding && profile?.role === 'student') {
+    return (
+      <OnboardingFlow 
+        profile={profile} 
+        onComplete={() => setShowOnboarding(false)} 
+      />
     );
   }
 

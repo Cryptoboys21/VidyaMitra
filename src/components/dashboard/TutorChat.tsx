@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Send, Loader2, MessageCircle } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
+import RealWorldExamples from "./RealWorldExamples";
 
 interface TutorChatProps {
   questionId: string;
@@ -150,6 +151,12 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
+        <RealWorldExamples 
+          subject={tutorType}
+          topic={topic}
+          academicLevel={academicLevel}
+        />
+        
         <ScrollArea className="flex-1 pr-4" ref={scrollRef}>
           <div className="space-y-4">
             {messages.map((msg, idx) => (

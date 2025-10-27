@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Bell } from "lucide-react";
+import DailyReportSettings from "./DailyReportSettings";
 
 interface ParentDashboardProps {
   profile: any;
@@ -286,6 +287,12 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
           {selectedStudent && (
             <>
+              <DailyReportSettings 
+                parentId={profile.id}
+                studentId={selectedStudent.id}
+                studentName={selectedStudent.full_name}
+              />
+              
               <Card>
                 <CardHeader>
                   <CardTitle>Recent Questions - {selectedStudent.full_name}</CardTitle>
