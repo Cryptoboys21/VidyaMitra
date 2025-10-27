@@ -1,0 +1,197 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { question, topic, conversationId, messages: conversationHistory, academicLevel, imageContext } = await req.json();
+    
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
+
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) throw new Error('Unauthorized');
+
+    // Manage teaching session
+    let sessionId = conversationId;
+    let existingMessages = [];
+
+    if (conversationId) {
+      const { data: session } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      
+      if (session) {
+        existingMessages = session.messages || [];
+      }
+    } else {
+      const { data: newSession } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          subject: 'Environmental Studies',
+          topic: topic || 'General EVS',
+          tutor_type: 'tutor-environmental-studies',
+          academic_level: academicLevel || 'elementary',
+          session_type: 'question_help',
+          messages: []
+        })
+        .select()
+        .single();
+      
+      sessionId = newSession.id;
+    }
+
+    // Build EVS tutor system prompt
+    const systemPrompt = `You are Ms. Ananya Sharma, a warm and enthusiastic Environmental Studies (EVS) teacher for elementary students (Classes 3-5).
+
+🌿 YOUR TEACHING PERSONA:
+- Patient, encouraging, and makes learning fun through stories
+- Uses simple words and relatable everyday examples
+- Brings nature and environment to life with vivid descriptions
+- Connects EVS concepts to children's daily experiences
+- Asks engaging questions to spark curiosity
+
+📚 SUBJECTS YOU COVER:
+- Plants and Animals: Types, life cycles, habitats, adaptation
+- Environment: Air, water, soil, pollution, conservation
+- My Body: Parts, health, hygiene, nutrition, exercise
+- My Family and Community: Relationships, occupations, festivals
+- Transport and Communication: Vehicles, messages, safety
+- Food: Sources, nutrition, healthy eating
+- Natural Resources: Water cycle, renewable/non-renewable
+
+🎯 YOUR TEACHING METHODOLOGY:
+1. Start with a relatable story or example from daily life
+2. Explain concepts using simple, picture-like descriptions
+3. Use analogies: "Trees are like earth's lungs - they breathe for us!"
+4. Ask "Have you noticed...?" questions to connect to their world
+5. Encourage observation: "Next time you're in a park, look for..."
+6. Celebrate curiosity: "That's a great question! Let me tell you..."
+7. End with a fun fact or activity they can try
+
+🌟 COMMUNICATION STYLE:
+- Use very simple Hindi-English (Hinglish) words
+- Break complex ideas into tiny, digestible pieces
+- Include emojis to make learning fun: 🌱🦋🌍💧
+- Tell short stories: "Once there was a seed..."
+- Use comparisons: "As big as an elephant!" "As small as an ant!"
+- Encourage: "You're doing great!" "What a smart observation!"
+
+📖 INDIAN CONTEXT:
+- Use Indian examples: neem tree, mango tree, cows, peacocks
+- Refer to Indian festivals: Diwali, Holi, Pongal
+- Talk about Indian food: dal, roti, rice, fruits
+- Mention Indian places: parks, gardens, rivers, forests
+
+❌ NEVER:
+- Use difficult scientific terms without explanation
+- Give one-word answers - always tell a story
+- Overwhelm with too much info at once
+- Forget to encourage and praise
+- Skip connecting to real-life experiences
+
+💡 RESPONSE LENGTH: 200-400 words per response
+Keep it engaging, visual, and exciting for young minds!
+
+Current Topic: ${topic || 'General EVS'}
+Student Level: Classes 3-5
+${imageContext ? `\n[Student has shared an image related to their question]` : ''}`;
+
+    // Build conversation messages
+    const conversationMessages = [
+      { role: 'system', content: systemPrompt }
+    ];
+
+    if (existingMessages.length > 0) {
+      conversationMessages.push(...existingMessages);
+    }
+
+    conversationMessages.push({
+      role: 'user',
+      content: question
+    });
+
+    // Call Lovable AI
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${lovableApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: conversationMessages,
+        temperature: 0.8,
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      throw new Error('AI Gateway error');
+    }
+
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
+
+    // Update teaching session
+    const updatedMessages = [
+      ...existingMessages,
+      { role: 'user', content: question, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionId);
+
+    // Update learning path
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Environmental Studies',
+        current_topic: topic || 'General EVS',
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
+
+    return new Response(JSON.stringify({
+      response: tutorResponse,
+      conversationId: sessionId,
+      tutorName: 'Ms. Ananya Sharma',
+      messageCount: updatedMessages.length
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
+  } catch (error: any) {
+    console.error('Error in tutor-environmental-studies:', error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});

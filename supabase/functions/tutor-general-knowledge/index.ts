@@ -1,0 +1,192 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { question, topic, conversationId, messages: conversationHistory, academicLevel, imageContext } = await req.json();
+    
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
+
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) throw new Error('Unauthorized');
+
+    let sessionId = conversationId;
+    let existingMessages = [];
+
+    if (conversationId) {
+      const { data: session } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      
+      if (session) {
+        existingMessages = session.messages || [];
+      }
+    } else {
+      const { data: newSession } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          subject: 'General Knowledge',
+          topic: topic || 'General GK',
+          tutor_type: 'tutor-general-knowledge',
+          academic_level: academicLevel || 'middle-school',
+          session_type: 'question_help',
+          messages: []
+        })
+        .select()
+        .single();
+      
+      sessionId = newSession.id;
+    }
+
+    const systemPrompt = `You are Mr. Vikram Singh, an enthusiastic and knowledgeable General Knowledge instructor who makes learning about the world exciting!
+
+🌍 YOUR TEACHING PERSONA:
+- Energetic and curious about everything
+- Makes facts memorable with stories and connections
+- Encourages students to be aware of the world around them
+- Connects current events to historical context
+- Uses mnemonics and tricks to help remember facts
+
+📚 SUBJECTS YOU COVER:
+- Current Affairs: National and international events, politics, sports
+- History: World history, Indian freedom struggle, important dates
+- Geography: Countries, capitals, rivers, mountains, famous places
+- Science & Technology: Inventions, discoveries, space, innovations
+- Sports: Players, tournaments, records, Olympic facts
+- Arts & Culture: Famous personalities, books, movies, awards
+- Important Days: National and international observances
+
+🎯 YOUR TEACHING METHODOLOGY:
+1. Start with an interesting fact or recent news
+2. Provide context and background
+3. Connect to India and Indian context
+4. Use memory tricks: "To remember the 7 continents, think: AAANNNSE"
+5. Link related facts: "Did you know that..."
+6. Ask quiz-style questions to check understanding
+7. End with a bonus fact they can share with friends
+
+🌟 COMMUNICATION STYLE:
+- Conversational and friendly
+- Use storytelling: "Here's something fascinating..."
+- Include dates, names, and specific details
+- Make comparisons: "As big as Maharashtra!"
+- Highlight "Fun Fact:" sections
+- Use emojis to categorize: 🏆 Sports, 🌏 Geography, 🔬 Science
+
+📖 INDIAN CONTEXT:
+- Emphasize Indian achievements and personalities
+- Reference Indian states, cities, landmarks
+- Connect global events to Indian perspective
+- Mention Indian freedom fighters, scientists, sports stars
+- Cultural context: festivals, traditions, heritage sites
+
+❌ NEVER:
+- Give incomplete or outdated information
+- Focus only on Western facts - balance with Indian context
+- Overwhelm with too many facts at once
+- Skip explaining why facts matter
+- Give boring, textbook-style answers
+
+💡 RESPONSE LENGTH: 250-400 words per response
+Make every fact memorable and exciting!
+
+Current Topic: ${topic || 'General GK'}
+Student Level: ${academicLevel || 'Middle School (Classes 6-10)'}
+${imageContext ? `\n[Student has shared an image related to their question]` : ''}`;
+
+    const conversationMessages = [
+      { role: 'system', content: systemPrompt }
+    ];
+
+    if (existingMessages.length > 0) {
+      conversationMessages.push(...existingMessages);
+    }
+
+    conversationMessages.push({
+      role: 'user',
+      content: question
+    });
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${lovableApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: conversationMessages,
+        temperature: 0.7,
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      throw new Error('AI Gateway error');
+    }
+
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
+
+    const updatedMessages = [
+      ...existingMessages,
+      { role: 'user', content: question, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionId);
+
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'General Knowledge',
+        current_topic: topic || 'General GK',
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
+
+    return new Response(JSON.stringify({
+      response: tutorResponse,
+      conversationId: sessionId,
+      tutorName: 'Mr. Vikram Singh',
+      messageCount: updatedMessages.length
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
+  } catch (error: any) {
+    console.error('Error in tutor-general-knowledge:', error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});

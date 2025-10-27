@@ -145,6 +145,36 @@ export type Database = {
         }
         Relationships: []
       }
+      curriculum_syllabus: {
+        Row: {
+          board: string
+          created_at: string
+          grade: number
+          id: string
+          subject: string
+          topics: Json
+          updated_at: string
+        }
+        Insert: {
+          board: string
+          created_at?: string
+          grade: number
+          id?: string
+          subject: string
+          topics?: Json
+          updated_at?: string
+        }
+        Update: {
+          board?: string
+          created_at?: string
+          grade?: number
+          id?: string
+          subject?: string
+          topics?: Json
+          updated_at?: string
+        }
+        Relationships: []
+      }
       hints: {
         Row: {
           hint_text: string
@@ -429,7 +459,10 @@ export type Database = {
           created_at: string | null
           duration_minutes: number
           exam_type: string | null
+          hint_penalty_percentage: number | null
+          hints_allowed: boolean | null
           id: string
+          mode: string | null
           questions_count: number
           score: number | null
           started_at: string | null
@@ -444,7 +477,10 @@ export type Database = {
           created_at?: string | null
           duration_minutes?: number
           exam_type?: string | null
+          hint_penalty_percentage?: number | null
+          hints_allowed?: boolean | null
           id?: string
+          mode?: string | null
           questions_count?: number
           score?: number | null
           started_at?: string | null
@@ -459,7 +495,10 @@ export type Database = {
           created_at?: string | null
           duration_minutes?: number
           exam_type?: string | null
+          hint_penalty_percentage?: number | null
+          hints_allowed?: boolean | null
           id?: string
+          mode?: string | null
           questions_count?: number
           score?: number | null
           started_at?: string | null
@@ -478,8 +517,10 @@ export type Database = {
           full_name: string
           grade: number | null
           id: string
+          medium: string | null
           preferred_language: string | null
           role: Database["public"]["Enums"]["app_role"]
+          state: string | null
           updated_at: string
         }
         Insert: {
@@ -489,8 +530,10 @@ export type Database = {
           full_name: string
           grade?: number | null
           id: string
+          medium?: string | null
           preferred_language?: string | null
           role: Database["public"]["Enums"]["app_role"]
+          state?: string | null
           updated_at?: string
         }
         Update: {
@@ -500,11 +543,76 @@ export type Database = {
           full_name?: string
           grade?: number | null
           id?: string
+          medium?: string | null
           preferred_language?: string | null
           role?: Database["public"]["Enums"]["app_role"]
+          state?: string | null
           updated_at?: string
         }
         Relationships: []
+      }
+      question_attempts: {
+        Row: {
+          answered_at: string | null
+          base_score: number | null
+          created_at: string
+          final_score: number | null
+          hint_penalty: number | null
+          hints_used_count: number | null
+          id: string
+          is_correct: boolean | null
+          question_id: string | null
+          session_id: string | null
+          student_answer: string | null
+          student_id: string
+          time_taken_seconds: number | null
+        }
+        Insert: {
+          answered_at?: string | null
+          base_score?: number | null
+          created_at?: string
+          final_score?: number | null
+          hint_penalty?: number | null
+          hints_used_count?: number | null
+          id?: string
+          is_correct?: boolean | null
+          question_id?: string | null
+          session_id?: string | null
+          student_answer?: string | null
+          student_id: string
+          time_taken_seconds?: number | null
+        }
+        Update: {
+          answered_at?: string | null
+          base_score?: number | null
+          created_at?: string
+          final_score?: number | null
+          hint_penalty?: number | null
+          hints_used_count?: number | null
+          id?: string
+          is_correct?: boolean | null
+          question_id?: string | null
+          session_id?: string | null
+          student_answer?: string | null
+          student_id?: string
+          time_taken_seconds?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "question_attempts_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "question_attempts_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "practice_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       questions: {
         Row: {

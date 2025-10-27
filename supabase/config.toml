@@ -80,3 +80,21 @@ verify_jwt = true
 
 [functions.send-daily-parent-report]
 verify_jwt = true
+
+[functions.generate-progressive-hints]
+verify_jwt = true
+
+[functions.get-student-syllabus]
+verify_jwt = true
+
+[functions.tutor-environmental-studies]
+verify_jwt = true
+
+[functions.tutor-hindi]
+verify_jwt = true
+
+[functions.tutor-general-knowledge]
+verify_jwt = true
+
+[functions.tutor-art-concepts]
+verify_jwt = true

@@ -20,6 +20,9 @@ export default function Auth() {
   const [fullName, setFullName] = useState('');
   const [role, setRole] = useState<'student' | 'parent'>('student');
   const [grade, setGrade] = useState('10');
+  const [board, setBoard] = useState('CBSE');
+  const [state, setState] = useState('');
+  const [medium, setMedium] = useState('English');
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -55,6 +58,9 @@ export default function Auth() {
             full_name: fullName,
             role,
             grade: parseInt(grade),
+            curriculum_type: board,
+            state: board === 'State Board' ? state : null,
+            medium,
           },
           emailRedirectTo: `${window.location.origin}/dashboard`,
         },
@@ -159,21 +165,73 @@ export default function Auth() {
                   </Select>
                 </div>
                 {role === 'student' && (
-                  <div className="space-y-2">
-                    <Label htmlFor="grade">Grade</Label>
-                    <Select value={grade} onValueChange={setGrade}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {[8, 9, 10, 11, 12].map((g) => (
-                          <SelectItem key={g} value={g.toString()}>
-                            Grade {g}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
+                  <>
+                    <div className="space-y-2">
+                      <Label htmlFor="grade">Class / Grade</Label>
+                      <Select value={grade} onValueChange={setGrade}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {[3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
+                            <SelectItem key={g} value={g.toString()}>
+                              Class {g}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="board">Board / Curriculum</Label>
+                      <Select value={board} onValueChange={setBoard}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="CBSE">CBSE</SelectItem>
+                          <SelectItem value="ICSE">ICSE</SelectItem>
+                          <SelectItem value="IB">IB (International Baccalaureate)</SelectItem>
+                          <SelectItem value="State Board">State Board</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                    {board === 'State Board' && (
+                      <div className="space-y-2">
+                        <Label htmlFor="state">State</Label>
+                        <Select value={state} onValueChange={setState}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select your state" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="Maharashtra">Maharashtra</SelectItem>
+                            <SelectItem value="Karnataka">Karnataka</SelectItem>
+                            <SelectItem value="Tamil Nadu">Tamil Nadu</SelectItem>
+                            <SelectItem value="Uttar Pradesh">Uttar Pradesh</SelectItem>
+                            <SelectItem value="West Bengal">West Bengal</SelectItem>
+                            <SelectItem value="Gujarat">Gujarat</SelectItem>
+                            <SelectItem value="Rajasthan">Rajasthan</SelectItem>
+                            <SelectItem value="Madhya Pradesh">Madhya Pradesh</SelectItem>
+                            <SelectItem value="Kerala">Kerala</SelectItem>
+                            <SelectItem value="Telangana">Telangana</SelectItem>
+                            <SelectItem value="Other">Other</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                    )}
+                    <div className="space-y-2">
+                      <Label htmlFor="medium">Medium of Instruction</Label>
+                      <Select value={medium} onValueChange={setMedium}>
+                        <SelectTrigger>
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="English">English</SelectItem>
+                          <SelectItem value="Hindi">Hindi</SelectItem>
+                          <SelectItem value="Regional">Regional Language</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    </div>
+                  </>
                 )}
                 <Button type="submit" className="w-full" disabled={loading}>
                   {loading ? 'Creating account...' : 'Create Account'}

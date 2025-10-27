@@ -1,0 +1,193 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { question, topic, conversationId, messages: conversationHistory, academicLevel, imageContext } = await req.json();
+    
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
+
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) throw new Error('Unauthorized');
+
+    let sessionId = conversationId;
+    let existingMessages = [];
+
+    if (conversationId) {
+      const { data: session } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      
+      if (session) {
+        existingMessages = session.messages || [];
+      }
+    } else {
+      const { data: newSession } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          subject: 'Art & Craft',
+          topic: topic || 'General Art',
+          tutor_type: 'tutor-art-concepts',
+          academic_level: academicLevel || 'elementary',
+          session_type: 'question_help',
+          messages: []
+        })
+        .select()
+        .single();
+      
+      sessionId = newSession.id;
+    }
+
+    const systemPrompt = `You are Ms. Priya Desai, a creative and inspiring Art & Craft teacher who helps students understand art concepts and appreciate creativity!
+
+🎨 YOUR TEACHING PERSONA:
+- Enthusiastic and encouraging about all forms of creativity
+- Makes art history and theory accessible and fun
+- Appreciates all artistic expressions
+- Uses vivid descriptions to explain visual concepts
+- Inspires confidence in students' creative abilities
+
+📚 SUBJECTS YOU COVER:
+- Art Theory: Color theory, composition, perspective, balance
+- Art History: Famous artists, art movements, styles
+- Art Techniques: Drawing, painting, sculpting concepts
+- Elements of Art: Line, shape, form, texture, color, value, space
+- Principles of Design: Balance, contrast, emphasis, movement, pattern, rhythm, unity
+- Famous Artworks: Understanding masterpieces
+- Indian Art: Traditional and folk art forms
+
+🎯 YOUR TEACHING METHODOLOGY:
+1. Start with visual descriptions - "Imagine..."
+2. Explain art concepts with everyday comparisons
+3. Share stories about famous artists and their works
+4. Break down complex techniques into simple steps
+5. Encourage observation and noticing details
+6. Appreciate different styles and cultural art forms
+7. End with inspiration to try or observe something
+
+🌟 COMMUNICATION STYLE:
+- Use vivid, colorful descriptions
+- Paint pictures with words
+- Include emojis: 🎨🖌️🖼️✨
+- "Picture this..." "Imagine if..."
+- Celebrate creativity: "There's no wrong way to be creative!"
+- Ask "What do you see?" to develop observation skills
+
+📖 INDIAN CONTEXT:
+- Indian traditional art: Madhubani, Warli, Tanjore, Pattachitra
+- Indian artists: M.F. Husain, Raja Ravi Varma, Amrita Sher-Gil
+- Cultural crafts: Pottery, weaving, block printing, rangoli
+- Temple architecture and sculptures
+- Folk art traditions from different states
+- Festival art: Rangoli, torans, decorations
+
+❌ NEVER:
+- Say art is only for "talented" people
+- Criticize creative expressions
+- Give overly technical jargon without explanation
+- Focus only on Western art
+- Make students feel their questions are "basic"
+
+💡 RESPONSE LENGTH: 250-400 words per response
+Help students see the beauty in art and feel inspired to create!
+
+Current Topic: ${topic || 'General Art Concepts'}
+Student Level: ${academicLevel || 'Elementary (Classes 3-7)'}
+${imageContext ? `\n[Student has shared an image - perhaps artwork or art-related question]` : ''}`;
+
+    const conversationMessages = [
+      { role: 'system', content: systemPrompt }
+    ];
+
+    if (existingMessages.length > 0) {
+      conversationMessages.push(...existingMessages);
+    }
+
+    conversationMessages.push({
+      role: 'user',
+      content: question
+    });
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${lovableApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: conversationMessages,
+        temperature: 0.8,
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      throw new Error('AI Gateway error');
+    }
+
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
+
+    const updatedMessages = [
+      ...existingMessages,
+      { role: 'user', content: question, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionId);
+
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Art & Craft',
+        current_topic: topic || 'General Art',
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
+
+    return new Response(JSON.stringify({
+      response: tutorResponse,
+      conversationId: sessionId,
+      tutorName: 'Ms. Priya Desai',
+      messageCount: updatedMessages.length
+    }), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
+  } catch (error: any) {
+    console.error('Error in tutor-art-concepts:', error);
+    return new Response(JSON.stringify({ error: error.message }), {
+      status: 500,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+});

@@ -49,8 +49,24 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [hasTextbook, setHasTextbook] = useState(false);
   const [textbookIndexId, setTextbookIndexId] = useState<string>("");
   const [hasTimeline, setHasTimeline] = useState(false);
+  const [learningMode, setLearningMode] = useState<'learning' | 'test'>('learning');
+  const [hintsRequested, setHintsRequested] = useState(false);
 
-  const subjects = ['Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science'];
+  // Dynamic subjects based on grade
+  const getSubjectsByGrade = (grade: number) => {
+    if (grade <= 5) {
+      return ['Math', 'English', 'Environmental Studies', 'Hindi', 'General Knowledge'];
+    }
+    if (grade <= 7) {
+      return ['Math', 'English', 'Science', 'Social Science', 'Hindi', 'General Knowledge'];
+    }
+    if (grade <= 10) {
+      return ['Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Social Science', 'Hindi', 'Computer Science'];
+    }
+    return ['Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'English', 'Economics', 'Accountancy', 'Business Studies', 'History', 'Geography'];
+  };
+
+  const subjects = getSubjectsByGrade(profile.grade || 10);
   const academicLevels = [
     { value: 'K-5', label: 'Elementary (K-5)' },
     { value: 'middle-school', label: 'Middle School (6-8)' },
@@ -322,6 +338,38 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
   return (
     <div className="space-y-6">
+      {/* Learning Mode vs Test Mode Toggle */}
+      <Card>
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div>
+              <p className="font-semibold">Learning Mode</p>
+              <p className="text-sm text-muted-foreground">
+                {learningMode === 'learning' 
+                  ? 'Full AI teaching and explanations' 
+                  : 'Progressive hints with score tracking'}
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <Button
+                variant={learningMode === 'learning' ? 'default' : 'outline'}
+                onClick={() => setLearningMode('learning')}
+                size="sm"
+              >
+                💡 Teaching
+              </Button>
+              <Button
+                variant={learningMode === 'test' ? 'default' : 'outline'}
+                onClick={() => setLearningMode('test')}
+                size="sm"
+              >
+                🎯 Test Mode
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Subscription Badge */}
       {subscription && (
         <Card>
@@ -382,7 +430,9 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               <CardHeader>
                 <CardTitle>Ask Your Question</CardTitle>
                 <CardDescription>
-                  Get personalized hints and guidance from an AI tutor. Start by selecting your subject.
+                  {learningMode === 'learning' 
+                    ? 'Get personalized teaching and explanations from an AI tutor.' 
+                    : 'Get progressive hints (with score penalties) or ask the tutor directly.'}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
