@@ -16,7 +16,9 @@ import {
   BarChart3,
   Calendar,
   Star,
-  BookOpen
+  BookOpen,
+  History,
+  Activity
 } from "lucide-react";
 import LearningStreaks from "./LearningStreaks";
 
@@ -340,6 +342,111 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
           </CardContent>
         </Card>
       )}
+
+      {/* Study Time Breakdown - NEW */}
+      {overallProgress && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Clock className="h-5 w-5" />
+              Study Time Breakdown
+            </CardTitle>
+            <CardDescription>How you spend your learning time</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+              <Card className="bg-blue-50">
+                <CardContent className="pt-6">
+                  <div className="text-center">
+                    <p className="text-sm text-muted-foreground">Total Hours</p>
+                    <p className="text-3xl font-bold text-blue-600">
+                      {Math.round(overallProgress.totalTimeMinutes / 60)}h
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="bg-green-50">
+                <CardContent className="pt-6">
+                  <div className="text-center">
+                    <p className="text-sm text-muted-foreground">Avg per Day</p>
+                    <p className="text-3xl font-bold text-green-600">
+                      {Math.round(overallProgress.totalTimeMinutes / Math.max(overallProgress.daysActive, 1))} min
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+              <Card className="bg-purple-50">
+                <CardContent className="pt-6">
+                  <div className="text-center">
+                    <p className="text-sm text-muted-foreground">Avg per Question</p>
+                    <p className="text-3xl font-bold text-purple-600">
+                      {Math.round(overallProgress.totalTimeMinutes / Math.max(overallProgress.totalQuestions, 1))} min
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Learning Velocity & Completion - NEW */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Activity className="h-5 h-5" />
+              Learning Velocity
+            </CardTitle>
+            <CardDescription>Your learning pace over time</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-sm text-muted-foreground">This Week</span>
+                <span className="font-bold">
+                  {weeklyActivity.filter(a => {
+                    const weekAgo = new Date();
+                    weekAgo.setDate(weekAgo.getDate() - 7);
+                    return new Date(a.date) >= weekAgo;
+                  }).reduce((sum, a) => sum + a.questions_asked, 0)} questions
+                </span>
+              </div>
+              <Progress value={weeklyActivity.length > 0 ? 75 : 0} />
+            </div>
+            <div className="text-sm text-muted-foreground">
+              {overallProgress && (
+                <p>
+                  📈 You're asking ~{Math.round(overallProgress.totalQuestions / Math.max(overallProgress.daysActive, 1))} questions per active day
+                </p>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <History className="h-5 w-5" />
+              Session Completion
+            </CardTitle>
+            <CardDescription>Track your lesson completion</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="text-center py-4">
+              <p className="text-4xl font-bold text-green-600">
+                {weeklyActivity.length > 0 ? Math.round((weeklyActivity.filter(a => a.questions_asked > 0).length / weeklyActivity.length) * 100) : 0}%
+              </p>
+              <p className="text-sm text-muted-foreground mt-2">
+                Active days with questions asked
+              </p>
+            </div>
+            <div className="text-sm text-muted-foreground text-center">
+              💪 Keep up the consistency!
+            </div>
+          </CardContent>
+        </Card>
+      </div>
 
       {/* Recommendations */}
       <Card className="border-primary">

@@ -27,6 +27,9 @@ import PaymentIntegration from "./PaymentIntegration";
 import BoardGradeDisplay from "./BoardGradeDisplay";
 import LanguageSelector from "./LanguageSelector";
 import CollaborativeFeatures from "./CollaborativeFeatures";
+import LearningHistory from "./LearningHistory";
+import SessionDetails from "./SessionDetails";
+import ConceptMastery from "./ConceptMastery";
 
 interface StudentDashboardProps {
   profile: any;
@@ -55,6 +58,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [hasTimeline, setHasTimeline] = useState(false);
   const [learningMode, setLearningMode] = useState<'learning' | 'test'>('learning');
   const [hintsRequested, setHintsRequested] = useState(false);
+  const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
   // Dynamic subjects based on grade
   const getSubjectsByGrade = (grade: number) => {
@@ -405,10 +409,12 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-8">
+        <TabsList className="grid w-full grid-cols-9 lg:grid-cols-11">
           <TabsTrigger value="unlock">🔓 Unlock</TabsTrigger>
           <TabsTrigger value="textbook">📚 Textbook</TabsTrigger>
           <TabsTrigger value="questions">💬 Questions</TabsTrigger>
+          <TabsTrigger value="history">📖 History</TabsTrigger>
+          <TabsTrigger value="concepts">🧠 Concepts</TabsTrigger>
           <TabsTrigger value="roadmap">🗺️ Roadmap</TabsTrigger>
           <TabsTrigger value="analytics">📊 Analytics</TabsTrigger>
           <TabsTrigger value="community">👥 Community</TabsTrigger>
@@ -761,6 +767,29 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
         <TabsContent value="analytics" className="space-y-6">
           <ProgressAnalytics profile={profile} />
+        </TabsContent>
+
+        <TabsContent value="history" className="space-y-6">
+          {selectedSessionId ? (
+            <SessionDetails
+              sessionId={selectedSessionId}
+              onBack={() => setSelectedSessionId(null)}
+              onResume={() => {
+                // Find the question and open chat
+                setActiveTab('questions');
+                setShowChat(true);
+              }}
+            />
+          ) : (
+            <LearningHistory
+              studentId={profile.id}
+              onSessionSelect={(sessionId) => setSelectedSessionId(sessionId)}
+            />
+          )}
+        </TabsContent>
+
+        <TabsContent value="concepts" className="space-y-6">
+          <ConceptMastery studentId={profile.id} />
         </TabsContent>
 
         <TabsContent value="community" className="space-y-6">
