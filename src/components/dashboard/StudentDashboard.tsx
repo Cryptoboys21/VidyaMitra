@@ -567,9 +567,19 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                 <>
                   <Card>
                     <CardHeader>
-                      <CardTitle>Hints ({revealedHints.length}/{hints.length})</CardTitle>
+                      <CardTitle className="flex items-center justify-between">
+                        <span>💡 Hints from {currentQuestion.tutor_type === 'tutor-math' ? 'Professor Akash' :
+                          currentQuestion.tutor_type === 'tutor-physics' ? 'Dr. Priya Sharma' :
+                          currentQuestion.tutor_type === 'tutor-chemistry' ? 'Prof. Rajesh Kumar' :
+                          currentQuestion.tutor_type === 'tutor-biology' ? 'Dr. Meera Patel' :
+                          currentQuestion.tutor_type === 'tutor-computer-science' ? 'Arjun Singh' :
+                          currentQuestion.tutor_type === 'tutor-jee-math' ? 'Professor Vikram' :
+                          currentQuestion.tutor_type === 'tutor-neet-biology' ? 'Dr. Anjali Reddy' :
+                          'Your Tutor'}</span>
+                        <Badge variant="secondary">{currentQuestion.subject}</Badge>
+                      </CardTitle>
                       <CardDescription>
-                        Reveal hints one at a time to guide your thinking
+                        Reveal hints progressively to build understanding ({revealedHints.length}/{hints.length})
                       </CardDescription>
                     </CardHeader>
                     <CardContent className="space-y-4">
