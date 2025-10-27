@@ -98,3 +98,6 @@ verify_jwt = true
 
 [functions.tutor-art-concepts]
 verify_jwt = true
+
+[functions.get-student-context]
+verify_jwt = true

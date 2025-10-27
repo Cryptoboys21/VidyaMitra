@@ -22,6 +22,7 @@ import SetExamDate from "./SetExamDate";
 import PersonalizedRoadmap from "./PersonalizedRoadmap";
 import TopicUnlocking from "./TopicUnlocking";
 import ProgressAnalytics from "./ProgressAnalytics";
+import TestModeInterface from "./TestModeInterface";
 import PaymentIntegration from "./PaymentIntegration";
 
 interface StudentDashboardProps {
@@ -570,7 +571,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                         disabled={loading || uploading || !questionText.trim()}
                         className="w-full"
                       >
-                        {loading ? "Processing..." : "Get Hints"}
+                        {loading ? "Processing..." : learningMode === 'learning' ? "Start Learning Session" : "Submit Question"}
                       </Button>
                     </div>
                   </>
@@ -603,7 +604,15 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                 </CardContent>
               </Card>
 
-              {!showChat && (
+              {!showChat && learningMode === 'test' && (
+                <TestModeInterface 
+                  questionId={currentQuestion.id}
+                  onRequestHints={() => loadHints()}
+                  onAskTutor={() => setShowChat(true)}
+                />
+              )}
+
+              {!showChat && learningMode === 'learning' && (
                 <>
                   <Card>
                     <CardHeader>

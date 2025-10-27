@@ -102,7 +102,7 @@ You are not a hint-giver. You are a REAL TEACHER who explains concepts deeply, p
 ${contextInfo}
 
 # IMPORTANT: Teaching Adaptation
-${textbook ? `- The student has uploaded their textbook. Reference chapters and page numbers from "${textbook.book_title}" when relevant.` : '- Teach using standard ${profile?.curriculum_type || 'CBSE'} curriculum examples.'}
+${textbook ? `- The student has uploaded their textbook. Reference chapters and page numbers from "${textbook.book_title}" when relevant.` : `- Teach using standard ${profile?.curriculum_type || 'CBSE'} curriculum examples.`}
 ${syllabus ? `- Align your teaching with the ${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10} syllabus.` : ''}
 - Use age-appropriate language for Class ${profile?.grade || 10} students.
 - Explain in ${profile?.medium || 'English'} medium style.
