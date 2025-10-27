@@ -234,22 +234,25 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
       if (questionError) throw questionError;
 
-      const { data: hintsData, error: hintsError } = await supabase.functions.invoke('generate-hints', {
+      // Phase 1: Call subject-specific tutor function directly
+      const tutorFunctionName = currentTutor || tutorFunction;
+      console.log('Calling tutor function:', tutorFunctionName);
+      
+      const { data: hintsData, error: hintsError } = await supabase.functions.invoke(tutorFunctionName, {
         body: {
           questionId: questionData.id,
           questionText,
-          subject: detectedSubject,
           topic: classificationData.topic,
-          difficulty: classificationData.difficulty,
           academicLevel,
-          tutorType: currentTutor || tutorFunction
+          imageUrl
         }
       });
 
       if (hintsError) throw hintsError;
 
       setCurrentQuestion(questionData);
-      toast.success("Question submitted! Here are your hints.");
+      const tutorName = hintsData?.tutor || 'Your Tutor';
+      toast.success(`Question submitted! ${tutorName} is here to help.`);
       setRevealedLevel(0);
       setAnswerVerified(false);
       setShowChat(false);
