@@ -153,7 +153,7 @@ export type Database = {
           degree_program: string | null
           education_level: string | null
           education_system: string | null
-          grade: number
+          grade: number | null
           id: string
           subject: string
           topics: Json
@@ -167,7 +167,7 @@ export type Database = {
           degree_program?: string | null
           education_level?: string | null
           education_system?: string | null
-          grade: number
+          grade?: number | null
           id?: string
           subject: string
           topics?: Json
@@ -181,7 +181,7 @@ export type Database = {
           degree_program?: string | null
           education_level?: string | null
           education_system?: string | null
-          grade?: number
+          grade?: number | null
           id?: string
           subject?: string
           topics?: Json
