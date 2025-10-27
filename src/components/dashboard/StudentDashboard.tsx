@@ -20,6 +20,9 @@ import ExamModeSelector from "./ExamModeSelector";
 import BookIndexUploader from "./BookIndexUploader";
 import SetExamDate from "./SetExamDate";
 import PersonalizedRoadmap from "./PersonalizedRoadmap";
+import TopicUnlocking from "./TopicUnlocking";
+import ProgressAnalytics from "./ProgressAnalytics";
+import PaymentIntegration from "./PaymentIntegration";
 
 interface StudentDashboardProps {
   profile: any;
@@ -326,11 +329,18 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="textbook">📚 My Textbook</TabsTrigger>
-          <TabsTrigger value="questions">💬 Ask Questions</TabsTrigger>
-          <TabsTrigger value="roadmap">🗺️ Learning Roadmap</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-6">
+          <TabsTrigger value="unlock">🔓 Unlock</TabsTrigger>
+          <TabsTrigger value="textbook">📚 Textbook</TabsTrigger>
+          <TabsTrigger value="questions">💬 Questions</TabsTrigger>
+          <TabsTrigger value="roadmap">🗺️ Roadmap</TabsTrigger>
+          <TabsTrigger value="analytics">📊 Analytics</TabsTrigger>
+          <TabsTrigger value="upgrade">⚡ Upgrade</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="unlock" className="space-y-6">
+          <TopicUnlocking profile={profile} />
+        </TabsContent>
 
         <TabsContent value="textbook" className="space-y-6">
           {!hasTextbook ? (
@@ -620,6 +630,18 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               <CurriculumRoadmap profile={profile} subject={subject} />
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="analytics" className="space-y-6">
+          <ProgressAnalytics profile={profile} />
+        </TabsContent>
+
+        <TabsContent value="upgrade" className="space-y-6">
+          <PaymentIntegration 
+            profile={profile} 
+            currentSubscription={subscription}
+            onSuccess={loadSubscription}
+          />
         </TabsContent>
       </Tabs>
     </div>

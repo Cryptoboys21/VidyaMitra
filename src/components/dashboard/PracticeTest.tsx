@@ -1,0 +1,423 @@
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Label } from "@/components/ui/label";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import { Loader2, Trophy, AlertCircle, CheckCircle2 } from "lucide-react";
+
+interface PracticeTestProps {
+  profile: any;
+  onComplete: (sessionId: string, score: number, totalQuestions: number) => void;
+}
+
+interface Question {
+  id: string;
+  question_text: string;
+  options: string[];
+  correct_answer: string;
+  difficulty: string;
+  topic: string;
+}
+
+export default function PracticeTest({ profile, onComplete }: PracticeTestProps) {
+  const [loading, setLoading] = useState(false);
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  const [questions, setQuestions] = useState<Question[]>([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [selectedAnswers, setSelectedAnswers] = useState<Record<string, string>>({});
+  const [showResults, setShowResults] = useState(false);
+  const [score, setScore] = useState(0);
+  const [timeLeft, setTimeLeft] = useState(3600); // 60 minutes
+  const [isStarted, setIsStarted] = useState(false);
+
+  // Timer countdown
+  useEffect(() => {
+    if (!isStarted || showResults) return;
+
+    const timer = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          handleSubmitTest();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, [isStarted, showResults]);
+
+  const startTest = async () => {
+    setLoading(true);
+    try {
+      // Create practice session
+      const { data: session, error: sessionError } = await supabase
+        .from("practice_sessions")
+        .insert({
+          student_id: profile.id,
+          subject: "Mixed",
+          academic_level: `Grade ${profile.grade}`,
+          exam_type: profile.curriculum_type,
+          duration_minutes: 60,
+          questions_count: 10,
+          status: "active",
+        })
+        .select()
+        .single();
+
+      if (sessionError) throw sessionError;
+
+      setSessionId(session.id);
+
+      // Generate questions
+      const { data: questionsData, error: questionsError } = await supabase.functions.invoke(
+        "generate-practice-questions",
+        {
+          body: {
+            sessionId: session.id,
+            grade: profile.grade,
+            subjects: ["Math", "Physics", "Chemistry"],
+            questionsCount: 10,
+            difficulty: "mixed",
+          },
+        }
+      );
+
+      if (questionsError) throw questionsError;
+
+      setQuestions(questionsData.questions);
+      setIsStarted(true);
+      toast.success("Test started! Good luck!");
+    } catch (error: any) {
+      console.error("Error starting test:", error);
+      toast.error("Failed to start test");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleAnswerSelect = (questionId: string, answer: string) => {
+    setSelectedAnswers((prev) => ({
+      ...prev,
+      [questionId]: answer,
+    }));
+  };
+
+  const handleSubmitTest = async () => {
+    if (!sessionId) return;
+
+    setLoading(true);
+    try {
+      // Calculate score
+      let correctCount = 0;
+      const updatedQuestions = questions.map((q) => {
+        const isCorrect = selectedAnswers[q.id] === q.correct_answer;
+        if (isCorrect) correctCount++;
+
+        return {
+          session_id: sessionId,
+          question_id: q.id,
+          question_text: q.question_text,
+          student_answer: selectedAnswers[q.id] || "",
+          is_correct: isCorrect,
+          difficulty: q.difficulty,
+          topic: q.topic,
+          answered_at: new Date().toISOString(),
+        };
+      });
+
+      // Save answers
+      const { error: answersError } = await supabase
+        .from("practice_questions")
+        .insert(updatedQuestions);
+
+      if (answersError) throw answersError;
+
+      // Update session
+      const { error: sessionError } = await supabase
+        .from("practice_sessions")
+        .update({
+          score: correctCount,
+          total_questions: questions.length,
+          status: "completed",
+          completed_at: new Date().toISOString(),
+        })
+        .eq("id", sessionId);
+
+      if (sessionError) throw sessionError;
+
+      setScore(correctCount);
+      setShowResults(true);
+      toast.success(`Test completed! Score: ${correctCount}/${questions.length}`);
+
+      // Callback to parent
+      onComplete(sessionId, correctCount, questions.length);
+    } catch (error: any) {
+      console.error("Error submitting test:", error);
+      toast.error("Failed to submit test");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  const currentQuestion = questions[currentQuestionIndex];
+  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+
+  if (!isStarted) {
+    return (
+      <Card className="max-w-2xl mx-auto">
+        <CardHeader>
+          <CardTitle className="text-2xl">Start Practice Test</CardTitle>
+          <CardDescription>
+            Test your knowledge with 10 mixed questions from your curriculum
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="font-medium">Duration:</span>
+              <span>60 minutes</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="font-medium">Questions:</span>
+              <span>10</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="font-medium">Subjects:</span>
+              <span>Math, Physics, Chemistry</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="font-medium">Difficulty:</span>
+              <span>Mixed</span>
+            </div>
+          </div>
+
+          <Button
+            onClick={startTest}
+            disabled={loading}
+            className="w-full"
+            size="lg"
+          >
+            {loading ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Generating Questions...
+              </>
+            ) : (
+              "Start Test"
+            )}
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (showResults) {
+    const percentage = (score / questions.length) * 100;
+    const passed = percentage >= 60;
+
+    return (
+      <Card className="max-w-2xl mx-auto">
+        <CardHeader className="text-center">
+          <div className="mx-auto mb-4">
+            {passed ? (
+              <Trophy className="h-16 w-16 text-yellow-500" />
+            ) : (
+              <AlertCircle className="h-16 w-16 text-orange-500" />
+            )}
+          </div>
+          <CardTitle className="text-3xl">Test Complete!</CardTitle>
+          <CardDescription>
+            {passed ? "Great job! You passed!" : "Keep practicing to improve!"}
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="text-center space-y-2">
+            <div className="text-5xl font-bold text-primary">
+              {score}/{questions.length}
+            </div>
+            <div className="text-xl text-muted-foreground">
+              {percentage.toFixed(0)}% Correct
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <h3 className="font-semibold text-lg">Question Review:</h3>
+            {questions.map((q, idx) => {
+              const userAnswer = selectedAnswers[q.id];
+              const isCorrect = userAnswer === q.correct_answer;
+
+              return (
+                <div
+                  key={q.id}
+                  className={`p-4 rounded-lg border ${
+                    isCorrect ? "border-green-500 bg-green-50" : "border-red-500 bg-red-50"
+                  }`}
+                >
+                  <div className="flex items-start justify-between mb-2">
+                    <span className="font-medium">Q{idx + 1}:</span>
+                    {isCorrect ? (
+                      <CheckCircle2 className="h-5 w-5 text-green-600" />
+                    ) : (
+                      <AlertCircle className="h-5 w-5 text-red-600" />
+                    )}
+                  </div>
+                  <p className="text-sm mb-2">{q.question_text}</p>
+                  <div className="text-xs space-y-1">
+                    <div>
+                      <span className="font-medium">Your Answer:</span>{" "}
+                      <span className={isCorrect ? "text-green-700" : "text-red-700"}>
+                        {userAnswer || "Not answered"}
+                      </span>
+                    </div>
+                    {!isCorrect && (
+                      <div>
+                        <span className="font-medium">Correct Answer:</span>{" "}
+                        <span className="text-green-700">{q.correct_answer}</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          <Button
+            onClick={() => {
+              setIsStarted(false);
+              setShowResults(false);
+              setQuestions([]);
+              setSelectedAnswers({});
+              setCurrentQuestionIndex(0);
+              setScore(0);
+              setTimeLeft(3600);
+            }}
+            className="w-full"
+          >
+            Take Another Test
+          </Button>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="max-w-4xl mx-auto space-y-6">
+      {/* Header with timer and progress */}
+      <Card>
+        <CardContent className="pt-6">
+          <div className="flex items-center justify-between mb-4">
+            <div className="space-y-1">
+              <div className="text-sm text-muted-foreground">
+                Question {currentQuestionIndex + 1} of {questions.length}
+              </div>
+              <Progress value={progress} className="w-48" />
+            </div>
+            <div className="text-right">
+              <div className="text-sm text-muted-foreground">Time Remaining</div>
+              <div className={`text-2xl font-bold ${timeLeft < 300 ? "text-red-500" : ""}`}>
+                {formatTime(timeLeft)}
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Question Card */}
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <CardTitle>Question {currentQuestionIndex + 1}</CardTitle>
+            <div className="flex gap-2">
+              <Badge variant="outline">{currentQuestion.topic}</Badge>
+              <Badge variant="secondary">{currentQuestion.difficulty}</Badge>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <p className="text-lg">{currentQuestion.question_text}</p>
+
+          <RadioGroup
+            value={selectedAnswers[currentQuestion.id] || ""}
+            onValueChange={(value) => handleAnswerSelect(currentQuestion.id, value)}
+          >
+            {currentQuestion.options.map((option, idx) => (
+              <div key={idx} className="flex items-center space-x-2 p-4 rounded-lg border hover:bg-accent">
+                <RadioGroupItem value={option} id={`option-${idx}`} />
+                <Label htmlFor={`option-${idx}`} className="flex-1 cursor-pointer">
+                  {option}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+
+          <div className="flex gap-4">
+            <Button
+              variant="outline"
+              onClick={() => setCurrentQuestionIndex((prev) => Math.max(0, prev - 1))}
+              disabled={currentQuestionIndex === 0}
+            >
+              Previous
+            </Button>
+            {currentQuestionIndex < questions.length - 1 ? (
+              <Button
+                onClick={() => setCurrentQuestionIndex((prev) => prev + 1)}
+                className="flex-1"
+              >
+                Next Question
+              </Button>
+            ) : (
+              <Button
+                onClick={handleSubmitTest}
+                disabled={loading}
+                className="flex-1"
+                variant="default"
+              >
+                {loading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Submitting...
+                  </>
+                ) : (
+                  "Submit Test"
+                )}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Answer Navigation */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-sm">Answer Status</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-10 gap-2">
+            {questions.map((q, idx) => (
+              <Button
+                key={q.id}
+                size="sm"
+                variant={selectedAnswers[q.id] ? "default" : "outline"}
+                onClick={() => setCurrentQuestionIndex(idx)}
+                className="h-10"
+              >
+                {idx + 1}
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

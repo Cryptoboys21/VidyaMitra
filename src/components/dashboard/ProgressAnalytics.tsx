@@ -1,0 +1,379 @@
+import { useState, useEffect } from "react";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+import {
+  TrendingUp,
+  TrendingDown,
+  Target,
+  Award,
+  Clock,
+  Brain,
+  AlertTriangle,
+  BarChart3,
+} from "lucide-react";
+
+interface ProgressAnalyticsProps {
+  profile: any;
+}
+
+interface SubjectProgress {
+  subject: string;
+  questionsAsked: number;
+  hintsUsed: number;
+  accuracy: number;
+  averageTime: number;
+  weakTopics: string[];
+  strongTopics: string[];
+}
+
+export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
+  const [loading, setLoading] = useState(true);
+  const [overallProgress, setOverallProgress] = useState<any>(null);
+  const [subjectProgress, setSubjectProgress] = useState<SubjectProgress[]>([]);
+  const [weeklyActivity, setWeeklyActivity] = useState<any[]>([]);
+  const [testScores, setTestScores] = useState<any[]>([]);
+
+  useEffect(() => {
+    loadAnalytics();
+  }, [profile.id]);
+
+  const loadAnalytics = async () => {
+    try {
+      // Load overall progress
+      const { data: progressData } = await supabase
+        .from("student_progress")
+        .select("*")
+        .eq("student_id", profile.id)
+        .order("date", { ascending: false })
+        .limit(30);
+
+      // Load test scores
+      const { data: practiceData } = await supabase
+        .from("practice_sessions")
+        .select("*")
+        .eq("student_id", profile.id)
+        .eq("status", "completed")
+        .order("completed_at", { ascending: false })
+        .limit(10);
+
+      // Load questions data
+      const { data: questionsData } = await supabase
+        .from("questions")
+        .select("subject, created_at, hints_used")
+        .eq("student_id", profile.id)
+        .order("created_at", { ascending: false })
+        .limit(100);
+
+      // Process data
+      if (progressData && progressData.length > 0) {
+        const totalQuestions = progressData.reduce((sum, p) => sum + p.questions_asked, 0);
+        const totalHints = progressData.reduce((sum, p) => sum + p.hints_used, 0);
+        const totalTime = progressData.reduce((sum, p) => sum + p.time_spent_minutes, 0);
+        const avgHintsPerQuestion = totalQuestions > 0 ? totalHints / totalQuestions : 0;
+
+        setOverallProgress({
+          totalQuestions,
+          totalHints,
+          totalTimeMinutes: totalTime,
+          avgHintsPerQuestion: avgHintsPerQuestion.toFixed(1),
+          daysActive: progressData.length,
+        });
+      }
+
+      if (questionsData) {
+        // Group by subject
+        const subjectMap = new Map<string, any>();
+
+        questionsData.forEach((q) => {
+          if (!subjectMap.has(q.subject)) {
+            subjectMap.set(q.subject, {
+              subject: q.subject,
+              questionsAsked: 0,
+              hintsUsed: 0,
+              weakTopics: [],
+              strongTopics: [],
+            });
+          }
+
+          const subject = subjectMap.get(q.subject);
+          subject.questionsAsked++;
+          subject.hintsUsed += q.hints_used || 0;
+        });
+
+        setSubjectProgress(Array.from(subjectMap.values()));
+      }
+
+      if (practiceData) {
+        setTestScores(practiceData);
+      }
+
+      setWeeklyActivity(progressData || []);
+    } catch (error: any) {
+      console.error("Error loading analytics:", error);
+      toast.error("Failed to load analytics");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (loading) {
+    return (
+      <div className="flex items-center justify-center p-8">
+        <p>Loading analytics...</p>
+      </div>
+    );
+  }
+
+  const getScoreTrend = () => {
+    if (testScores.length < 2) return null;
+    const latest = (testScores[0].score / testScores[0].total_questions) * 100;
+    const previous = (testScores[1].score / testScores[1].total_questions) * 100;
+    const diff = latest - previous;
+
+    return {
+      direction: diff > 0 ? "up" : diff < 0 ? "down" : "stable",
+      percentage: Math.abs(diff).toFixed(1),
+    };
+  };
+
+  const scoreTrend = getScoreTrend();
+
+  return (
+    <div className="space-y-6">
+      <div className="space-y-2">
+        <h2 className="text-3xl font-bold">Progress Analytics</h2>
+        <p className="text-muted-foreground">
+          Track your learning journey and identify areas for improvement
+        </p>
+      </div>
+
+      {/* Overall Stats */}
+      {overallProgress && (
+        <div className="grid gap-4 md:grid-cols-4">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <Brain className="h-8 w-8 text-primary" />
+                <div>
+                  <div className="text-2xl font-bold">{overallProgress.totalQuestions}</div>
+                  <div className="text-sm text-muted-foreground">Questions Asked</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <Target className="h-8 w-8 text-orange-500" />
+                <div>
+                  <div className="text-2xl font-bold">{overallProgress.avgHintsPerQuestion}</div>
+                  <div className="text-sm text-muted-foreground">Avg Hints/Question</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <Clock className="h-8 w-8 text-blue-500" />
+                <div>
+                  <div className="text-2xl font-bold">
+                    {Math.round(overallProgress.totalTimeMinutes / 60)}h
+                  </div>
+                  <div className="text-sm text-muted-foreground">Study Time</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <Award className="h-8 w-8 text-yellow-500" />
+                <div>
+                  <div className="text-2xl font-bold">{overallProgress.daysActive}</div>
+                  <div className="text-sm text-muted-foreground">Active Days</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      )}
+
+      {/* Test Scores Trend */}
+      {testScores.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <BarChart3 className="h-5 w-5" />
+              Recent Test Performance
+            </CardTitle>
+            <CardDescription>Your last {testScores.length} practice test results</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {scoreTrend && (
+              <div className="flex items-center gap-2 p-4 bg-muted rounded-lg">
+                {scoreTrend.direction === "up" ? (
+                  <>
+                    <TrendingUp className="h-5 w-5 text-green-600" />
+                    <span className="text-green-600 font-semibold">
+                      +{scoreTrend.percentage}% improvement
+                    </span>
+                  </>
+                ) : scoreTrend.direction === "down" ? (
+                  <>
+                    <TrendingDown className="h-5 w-5 text-red-600" />
+                    <span className="text-red-600 font-semibold">
+                      -{scoreTrend.percentage}% decline
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-muted-foreground">No change from last test</span>
+                )}
+              </div>
+            )}
+
+            <div className="space-y-3">
+              {testScores.map((test, idx) => {
+                const percentage = (test.score / test.total_questions) * 100;
+                const passed = percentage >= 60;
+
+                return (
+                  <div key={test.id} className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <Badge variant={idx === 0 ? "default" : "secondary"}>
+                          {idx === 0 ? "Latest" : `Test ${idx + 1}`}
+                        </Badge>
+                        <span className="text-sm text-muted-foreground">
+                          {new Date(test.completed_at).toLocaleDateString()}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <span className={`text-sm font-semibold ${passed ? "text-green-600" : "text-orange-600"}`}>
+                          {test.score}/{test.total_questions} ({percentage.toFixed(0)}%)
+                        </span>
+                        {passed ? (
+                          <Badge className="bg-green-500">Passed</Badge>
+                        ) : (
+                          <Badge className="bg-orange-500">Review</Badge>
+                        )}
+                      </div>
+                    </div>
+                    <Progress value={percentage} className="h-2" />
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Subject Breakdown */}
+      {subjectProgress.length > 0 && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Subject Performance</CardTitle>
+            <CardDescription>Your activity across different subjects</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            {subjectProgress.map((subject) => {
+              const avgHints = (subject.hintsUsed / subject.questionsAsked).toFixed(1);
+              const efficiency = parseFloat(avgHints) < 2 ? "high" : parseFloat(avgHints) > 3 ? "low" : "medium";
+
+              return (
+                <div key={subject.subject} className="space-y-2 p-4 border rounded-lg">
+                  <div className="flex items-center justify-between">
+                    <h4 className="font-semibold">{subject.subject}</h4>
+                    <Badge
+                      variant={
+                        efficiency === "high"
+                          ? "default"
+                          : efficiency === "low"
+                          ? "destructive"
+                          : "secondary"
+                      }
+                    >
+                      {efficiency} efficiency
+                    </Badge>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div>
+                      <span className="text-muted-foreground">Questions:</span>{" "}
+                      <span className="font-semibold">{subject.questionsAsked}</span>
+                    </div>
+                    <div>
+                      <span className="text-muted-foreground">Avg Hints:</span>{" "}
+                      <span className="font-semibold">{avgHints}</span>
+                    </div>
+                  </div>
+
+                  {parseFloat(avgHints) > 3 && (
+                    <div className="flex items-center gap-2 text-sm text-orange-600">
+                      <AlertTriangle className="h-4 w-4" />
+                      <span>Consider more practice in this subject</span>
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Recommendations */}
+      <Card className="border-primary">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Brain className="h-5 w-5" />
+            AI Recommendations
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-3">
+          {overallProgress && overallProgress.avgHintsPerQuestion > 3 && (
+            <div className="flex items-start gap-3 p-3 bg-orange-50 rounded-lg">
+              <AlertTriangle className="h-5 w-5 text-orange-600 mt-0.5" />
+              <div>
+                <p className="font-semibold text-orange-900">High Hint Usage</p>
+                <p className="text-sm text-orange-700">
+                  You're using an average of {overallProgress.avgHintsPerQuestion} hints per question.
+                  Try to solve problems with fewer hints to build stronger fundamentals.
+                </p>
+              </div>
+            </div>
+          )}
+
+          {testScores.length > 0 && testScores[0].score / testScores[0].total_questions < 0.6 && (
+            <div className="flex items-start gap-3 p-3 bg-blue-50 rounded-lg">
+              <Target className="h-5 w-5 text-blue-600 mt-0.5" />
+              <div>
+                <p className="font-semibold text-blue-900">Practice More Tests</p>
+                <p className="text-sm text-blue-700">
+                  Your recent test score was below 60%. Regular practice tests will help improve
+                  your performance and build confidence.
+                </p>
+              </div>
+            </div>
+          )}
+
+          <div className="flex items-start gap-3 p-3 bg-green-50 rounded-lg">
+            <Award className="h-5 w-5 text-green-600 mt-0.5" />
+            <div>
+              <p className="font-semibold text-green-900">Keep Up The Good Work!</p>
+              <p className="text-sm text-green-700">
+                You've been actively learning for {overallProgress?.daysActive || 0} days. Consistency
+                is key to mastering concepts!
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}
