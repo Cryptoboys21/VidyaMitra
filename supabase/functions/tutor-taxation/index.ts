@@ -304,7 +304,7 @@ Remember: Your goal is to make students expert in tax computation, confident in 
 
     return new Response(
       JSON.stringify({
-        response: tutorResponse,
+        tutorResponse: tutorResponse,
         conversationId: sessionData.id,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -261,7 +261,7 @@ Remember: Your goal is to make students confident in preparing financial stateme
 
     return new Response(
       JSON.stringify({
-        response: tutorResponse,
+        tutorResponse: tutorResponse,
         conversationId: sessionData.id,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

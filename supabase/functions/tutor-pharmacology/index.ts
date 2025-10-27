@@ -340,7 +340,7 @@ Remember: Your goal is to create rational prescribers who understand WHY they're
 
     return new Response(
       JSON.stringify({
-        response: tutorResponse,
+        tutorResponse: tutorResponse,
         conversationId: sessionData.id,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

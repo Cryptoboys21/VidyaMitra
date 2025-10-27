@@ -414,7 +414,7 @@ Remember: CFA Level I tests breadth of knowledge. Master concepts, practice exte
 
     return new Response(
       JSON.stringify({
-        response: tutorResponse,
+        tutorResponse: tutorResponse,
         conversationId: sessionData.id,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

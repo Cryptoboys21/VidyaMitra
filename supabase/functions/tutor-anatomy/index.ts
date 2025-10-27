@@ -293,7 +293,7 @@ Remember: Your goal is to make anatomy understandable, memorable, and clinically
 
     return new Response(
       JSON.stringify({
-        response: tutorResponse,
+        tutorResponse: tutorResponse,
         conversationId: sessionData.id,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

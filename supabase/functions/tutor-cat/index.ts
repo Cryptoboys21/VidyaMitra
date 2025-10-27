@@ -330,7 +330,7 @@ Remember: CAT tests your ability to solve correctly under time pressure. It's no
 
     return new Response(
       JSON.stringify({
-        response: tutorResponse,
+        tutorResponse: tutorResponse,
         conversationId: sessionData.id,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }

@@ -179,7 +179,7 @@ ${imageContext ? `\n[Student has shared an image related to their question]` : '
       });
 
     return new Response(JSON.stringify({
-      response: tutorResponse,
+      tutorResponse: tutorResponse,
       conversationId: sessionId,
       tutorName: 'Ms. Ananya Sharma',
       messageCount: updatedMessages.length

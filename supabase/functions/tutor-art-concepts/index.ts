@@ -175,7 +175,7 @@ ${imageContext ? `\n[Student has shared an image - perhaps artwork or art-relate
       });
 
     return new Response(JSON.stringify({
-      response: tutorResponse,
+      tutorResponse: tutorResponse,
       conversationId: sessionId,
       tutorName: 'Ms. Priya Desai',
       messageCount: updatedMessages.length
