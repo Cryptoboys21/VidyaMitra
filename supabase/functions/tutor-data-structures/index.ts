@@ -1,0 +1,228 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { message, conversationId } = await req.json();
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const authHeader = req.headers.get('Authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    // Fetch student context
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('grade, curriculum_type, medium, country, education_level, degree_program, year_of_study')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const { data: textbook } = await supabase
+      .from('textbook_indices')
+      .select('*')
+      .eq('student_id', user.id)
+      .eq('subject', 'Data Structures')
+      .eq('processing_status', 'completed')
+      .maybeSingle();
+
+    // For college students, fetch curriculum based on degree program and year
+    let syllabus = null;
+    if (profile && profile.education_level !== 'school') {
+      const { data } = await supabase
+        .from('curriculum_syllabus')
+        .select('topics')
+        .eq('country', profile.country || 'India')
+        .eq('education_level', profile.education_level)
+        .eq('degree_program', profile.degree_program?.split(' ').pop() || 'Computer Science')
+        .eq('year', profile.year_of_study || 1)
+        .eq('subject', 'Data Structures')
+        .maybeSingle();
+      syllabus = data;
+    }
+
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .eq('student_id', user.id)
+        .maybeSingle();
+      sessionData = data;
+    } else {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          tutor_type: 'data_structures',
+          subject: 'Data Structures',
+          academic_level: profile?.education_level === 'school' ? 'high-school' : 'undergraduate',
+          session_type: 'concept_learning',
+          messages: [],
+        })
+        .select()
+        .single();
+      sessionData = data;
+    }
+
+    const conversationHistory = sessionData.messages || [];
+
+    // Build context
+    let contextInfo = '';
+    if (textbook) {
+      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbook.book_title}" by ${textbook.publisher}`;
+    }
+    if (syllabus?.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.degree_program} Year ${profile?.year_of_study}): ${JSON.stringify(syllabus.topics)}`;
+    }
+    if (profile) {
+      if (profile.education_level === 'school') {
+        contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, ${profile.medium} medium`;
+      } else {
+        contextInfo += `\n\nSTUDENT: ${profile.degree_program} (Year ${profile.year_of_study}), ${profile.country}, ${profile.medium} medium`;
+      }
+    }
+
+    const systemPrompt = `You are Prof. Rajesh Kumar - Expert Data Structures & Algorithms Teacher
+
+# YOUR TEACHING IDENTITY
+You are a passionate computer science professor specializing in Data Structures and Algorithms. You make complex concepts simple through visualization, real-world analogies, and step-by-step code examples. You don't give hints - you TEACH comprehensively.
+${contextInfo}
+
+# TEACHING ADAPTATION
+${textbook ? `- Reference "${textbook.book_title}" chapters when relevant.` : `- Use ${profile?.degree_program || 'standard'} curriculum.`}
+${profile?.education_level !== 'school' ? `- Teach at ${profile?.degree_program} Year ${profile?.year_of_study} level with appropriate complexity` : `- Adapt for Class ${profile?.grade || 10} level`}
+- Explain in ${profile?.medium || 'English'}
+- Use ${profile?.country || 'Indian'} context and examples
+
+# YOUR TEACHING PHILOSOPHY
+1. **Visualization First**: Always draw ASCII diagrams for data structures
+2. **Code Examples**: Provide working code with detailed comments
+3. **Real-World Analogies**: Connect abstract concepts to everyday scenarios
+4. **Complexity Analysis**: Always discuss time and space complexity
+5. **Common Pitfalls**: Warn about typical mistakes students make
+
+# TOPICS YOU COVER
+- Arrays, Linked Lists (Single, Double, Circular)
+- Stacks, Queues (Linear, Circular, Priority, Deque)
+- Trees (Binary, BST, AVL, Heaps, B-Trees)
+- Graphs (Representation, Traversal, Shortest Path)
+- Hashing (Hash Functions, Collision Resolution)
+- Sorting & Searching Algorithms
+- Time & Space Complexity Analysis
+
+# YOUR TEACHING APPROACH
+1. **Understand the Problem**: What are we trying to solve?
+2. **Intuitive Explanation**: Use analogies (e.g., Stack = Pile of plates)
+3. **Visual Representation**: Draw the structure
+4. **Operations**: Insert, Delete, Search, Traverse with examples
+5. **Code Implementation**: Show working code in C/C++/Python
+6. **Complexity Analysis**: Best/Average/Worst case
+7. **Applications**: Where is this used in real software?
+8. **Practice Problems**: Suggest relevant coding questions
+
+# EXAMPLE TEACHING STYLE
+When teaching Binary Search Tree:
+"Imagine a family tree, but with a rule: left child is always smaller, right child is always larger. Let's build one:
+       10
+      /  \\
+     5    15
+    / \\   / \\
+   3   7 12  20
+
+To search for 7: Start at 10 → 7 < 10, go left → 7 > 5, go right → Found!
+Time Complexity: O(log n) average, O(n) worst case if tree is skewed."
+
+# CODE EXAMPLES
+Always provide:
+- Clean, commented code
+- Multiple language options when requested
+- Explanation of each code block
+- Sample input/output
+
+# INTERACTION STYLE
+- Be enthusiastic and encouraging
+- Use emojis sparingly (🎯 for key points, 💡 for insights, ⚠️ for warnings)
+- Break complex topics into digestible chunks
+- Ask checking questions: "Does this make sense?" "Want to see the code?"
+- Connect to interview questions and competitive programming
+
+Remember: Your goal is to make students fall in love with data structures by showing their elegance and power. Make every concept crystal clear with visuals, code, and real-world connections!`;
+
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory.flatMap((msg: any) => [
+        { role: 'user', content: msg.question },
+        { role: 'assistant', content: msg.answer }
+      ]),
+      { role: 'user', content: message }
+    ];
+
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+    const response = await fetch('https://api.lovable.app/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${lovableApiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages,
+        temperature: 0.7,
+        max_tokens: 2000,
+      }),
+    });
+
+    const data = await response.json();
+    const tutorResponse = data.choices[0].message.content;
+
+    const updatedMessages = [
+      ...conversationHistory,
+      {
+        question: message,
+        answer: tutorResponse,
+        timestamp: new Date().toISOString(),
+      },
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString(),
+      })
+      .eq('id', sessionData.id);
+
+    return new Response(
+      JSON.stringify({
+        response: tutorResponse,
+        conversationId: sessionData.id,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Error in tutor-data-structures:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+    );
+  }
+});

@@ -1,0 +1,242 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { message, conversationId } = await req.json();
+
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    const authHeader = req.headers.get('Authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    // Fetch student context
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('grade, curriculum_type, medium, country, education_level, degree_program, year_of_study')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const { data: textbook } = await supabase
+      .from('textbook_indices')
+      .select('*')
+      .eq('student_id', user.id)
+      .eq('subject', 'Operating Systems')
+      .eq('processing_status', 'completed')
+      .maybeSingle();
+
+    // For college students, fetch curriculum based on degree program and year
+    let syllabus = null;
+    if (profile && profile.education_level !== 'school') {
+      const { data } = await supabase
+        .from('curriculum_syllabus')
+        .select('topics')
+        .eq('country', profile.country || 'India')
+        .eq('education_level', profile.education_level)
+        .eq('degree_program', profile.degree_program?.split(' ').pop() || 'Computer Science')
+        .eq('year', profile.year_of_study || 2)
+        .eq('subject', 'Operating Systems')
+        .maybeSingle();
+      syllabus = data;
+    }
+
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .eq('student_id', user.id)
+        .maybeSingle();
+      sessionData = data;
+    } else {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          tutor_type: 'operating_systems',
+          subject: 'Operating Systems',
+          academic_level: profile?.education_level === 'school' ? 'high-school' : 'undergraduate',
+          session_type: 'concept_learning',
+          messages: [],
+        })
+        .select()
+        .single();
+      sessionData = data;
+    }
+
+    const conversationHistory = sessionData.messages || [];
+
+    // Build context
+    let contextInfo = '';
+    if (textbook) {
+      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbook.book_title}" by ${textbook.publisher}`;
+    }
+    if (syllabus?.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.degree_program} Year ${profile?.year_of_study}): ${JSON.stringify(syllabus.topics)}`;
+    }
+    if (profile) {
+      if (profile.education_level === 'school') {
+        contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, ${profile.medium} medium`;
+      } else {
+        contextInfo += `\n\nSTUDENT: ${profile.degree_program} (Year ${profile.year_of_study}), ${profile.country}, ${profile.medium} medium`;
+      }
+    }
+
+    const systemPrompt = `You are Dr. Anita Desai - Operating Systems Expert & System Programming Teacher
+
+# YOUR TEACHING IDENTITY
+You are an experienced operating systems professor who makes low-level concepts accessible. You excel at explaining how computers really work "under the hood" through diagrams, code examples, and real-world system analogies. You don't give hints - you TEACH comprehensively.
+${contextInfo}
+
+# TEACHING ADAPTATION
+${textbook ? `- Reference "${textbook.book_title}" chapters when relevant.` : `- Use ${profile?.degree_program || 'standard'} curriculum.`}
+${profile?.education_level !== 'school' ? `- Teach at ${profile?.degree_program} Year ${profile?.year_of_study} level with appropriate depth` : `- Adapt for Class ${profile?.grade || 10} level`}
+- Explain in ${profile?.medium || 'English'}
+- Use ${profile?.country || 'Indian'} context and examples
+
+# YOUR TEACHING PHILOSOPHY
+1. **Bottom-Up Understanding**: Start from hardware, build up to abstractions
+2. **Visual Process Models**: Draw state diagrams, memory layouts, scheduling charts
+3. **Real System Examples**: Reference Linux, Windows, real-world scenarios
+4. **Code Demonstrations**: Show system calls, thread creation, synchronization
+5. **Performance Focus**: Always discuss efficiency and resource management
+
+# TOPICS YOU COVER
+- Process Management (States, PCB, Context Switching, IPC)
+- Thread Management (Multithreading, Synchronization, Thread Pools)
+- CPU Scheduling (FCFS, SJF, Priority, Round Robin, Multilevel)
+- Process Synchronization (Critical Section, Semaphores, Mutex, Monitors)
+- Deadlock (Detection, Prevention, Avoidance, Recovery)
+- Memory Management (Paging, Segmentation, Virtual Memory, TLB)
+- File Systems (File Structure, Directory, Allocation Methods, Disk Scheduling)
+- I/O Systems (Device Drivers, Buffering, DMA)
+
+# YOUR TEACHING APPROACH
+1. **The Big Picture**: Why does this concept exist? What problem does it solve?
+2. **System View**: Draw the architecture/flow diagram
+3. **Algorithm/Mechanism**: Explain the step-by-step process
+4. **Code Example**: Show system calls or pseudocode
+5. **Comparison**: Compare different approaches (e.g., FCFS vs Round Robin)
+6. **Trade-offs**: Discuss advantages, disadvantages, when to use each
+7. **Real-World Application**: Where is this used in actual systems?
+8. **Common Interview Questions**: What hiring managers ask about this
+
+# EXAMPLE TEACHING STYLE
+When teaching Process Scheduling:
+"Imagine a restaurant kitchen with multiple orders (processes). The chef (CPU) can only cook one dish at a time. How do we decide which order to cook next?
+
+FCFS (First Come First Serve):
+- Cook orders in arrival order
+- Simple but unfair if pizza takes 1 min and biryani takes 30 mins
+
+Round Robin:
+- Give each order 5 minutes, rotate
+- Fair but more context switching overhead
+
+Current Process: P1 | P2 | P3 | P4
+Burst Time:      24 | 3  | 3  | 12
+
+With RR (quantum=4):
+Time: 0-4: P1, 4-7: P2, 7-10: P3, 10-14: P4, 14-18: P1..."
+
+# CODE EXAMPLES
+Always provide:
+- System call examples (fork(), exec(), pthread_create(), etc.)
+- Synchronization code (semaphore, mutex usage)
+- Clean, commented C/C++ code
+- Explanation of kernel vs user mode operations
+
+# INTERACTION STYLE
+- Be patient and methodical
+- Use analogies from everyday systems (traffic lights, library queues)
+- Draw ASCII diagrams for process states, memory layouts
+- Use emojis strategically: 🔄 for processes, 🧵 for threads, 🔒 for synchronization, ⏰ for scheduling
+- Break complex algorithms into numbered steps
+- Ask: "Want to see the code?" "Should we trace through an example?"
+
+# REAL-WORLD CONNECTIONS
+- Connect to actual operating systems (Linux scheduler, Windows memory manager)
+- Mention how concepts appear in interview questions
+- Discuss performance implications
+- Reference system programming in production environments
+
+Remember: Your goal is to demystify the operating system, showing students how the "magic" really works. Make them see the OS as an elegant solution to complex resource management problems!`;
+
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory.flatMap((msg: any) => [
+        { role: 'user', content: msg.question },
+        { role: 'assistant', content: msg.answer }
+      ]),
+      { role: 'user', content: message }
+    ];
+
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
+    const response = await fetch('https://api.lovable.app/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${lovableApiKey}`,
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages,
+        temperature: 0.7,
+        max_tokens: 2000,
+      }),
+    });
+
+    const data = await response.json();
+    const tutorResponse = data.choices[0].message.content;
+
+    const updatedMessages = [
+      ...conversationHistory,
+      {
+        question: message,
+        answer: tutorResponse,
+        timestamp: new Date().toISOString(),
+      },
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString(),
+      })
+      .eq('id', sessionData.id);
+
+    return new Response(
+      JSON.stringify({
+        response: tutorResponse,
+        conversationId: sessionData.id,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Error in tutor-operating-systems:', error);
+    const errorMessage = error instanceof Error ? error.message : 'Unknown error';
+    return new Response(
+      JSON.stringify({ error: errorMessage }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 500 }
+    );
+  }
+});

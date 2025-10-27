@@ -1,5 +1,11 @@
 project_id = "xjpimmssjqiqoogrzgpg"
 
+[functions.tutor-data-structures]
+verify_jwt = true
+
+[functions.tutor-operating-systems]
+verify_jwt = true
+
 [functions.generate-hints]
 verify_jwt = true
 
