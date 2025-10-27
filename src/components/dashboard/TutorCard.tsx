@@ -1,6 +1,10 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { GraduationCap, Atom, FlaskConical, Dna, Code } from "lucide-react";
+import { 
+  GraduationCap, Atom, FlaskConical, Dna, Code, Book, Globe, 
+  Calculator, Building, TrendingUp, Briefcase, Scale, FileText,
+  Heart, Pill, User, Target, BookOpen, DollarSign, Users, Brain, Palette
+} from "lucide-react";
 
 interface TutorCardProps {
   subject: string;
@@ -38,6 +42,148 @@ const tutorInfo: Record<string, { name: string; icon: any; color: string; specia
     icon: Code,
     color: "text-orange-600",
     specialty: "Problem Solving"
+  },
+  English: {
+    name: "Prof. Sarah Williams",
+    icon: Book,
+    color: "text-indigo-600",
+    specialty: "Language & Literature"
+  },
+  Hindi: {
+    name: "Prof. Ravi Sharma",
+    icon: BookOpen,
+    color: "text-amber-600",
+    specialty: "Language & Culture"
+  },
+  "Social Science": {
+    name: "Dr. Anjali Verma",
+    icon: Globe,
+    color: "text-teal-600",
+    specialty: "Society & History"
+  },
+  Economics: {
+    name: "Prof. Vikram Malhotra",
+    icon: TrendingUp,
+    color: "text-emerald-600",
+    specialty: "Markets & Economy"
+  },
+  Accountancy: {
+    name: "CA Priya Singh",
+    icon: Calculator,
+    color: "text-cyan-600",
+    specialty: "Financial Accounting"
+  },
+  "Business Studies": {
+    name: "Prof. Rahul Gupta",
+    icon: Briefcase,
+    color: "text-violet-600",
+    specialty: "Business Management"
+  },
+  Geography: {
+    name: "Dr. Kavita Nair",
+    icon: Globe,
+    color: "text-lime-600",
+    specialty: "Earth & Environment"
+  },
+  History: {
+    name: "Prof. Arjun Desai",
+    icon: BookOpen,
+    color: "text-stone-600",
+    specialty: "Past & Present"
+  },
+  "General Knowledge": {
+    name: "Prof. Suresh Kumar",
+    icon: Brain,
+    color: "text-fuchsia-600",
+    specialty: "Current Affairs"
+  },
+  "Environmental Studies": {
+    name: "Dr. Maya Reddy",
+    icon: Globe,
+    color: "text-green-500",
+    specialty: "Nature & Ecology"
+  },
+  // Professional Programs
+  CAT: {
+    name: "Prof. Amit Agarwal",
+    icon: Target,
+    color: "text-red-600",
+    specialty: "MBA Entrance Expert"
+  },
+  "Company Secretary": {
+    name: "CS Ramesh Iyer",
+    icon: Scale,
+    color: "text-slate-600",
+    specialty: "Corporate Law"
+  },
+  CMA: {
+    name: "CMA Sunil Kapoor",
+    icon: Calculator,
+    color: "text-blue-500",
+    specialty: "Cost Management"
+  },
+  CFA: {
+    name: "Dr. Michael Chen",
+    icon: DollarSign,
+    color: "text-yellow-600",
+    specialty: "Investment Analysis"
+  },
+  // Medical & Technical
+  Anatomy: {
+    name: "Dr. Pradeep Nair",
+    icon: User,
+    color: "text-rose-600",
+    specialty: "Human Body"
+  },
+  Pharmacology: {
+    name: "Dr. Smita Rao",
+    icon: Pill,
+    color: "text-blue-400",
+    specialty: "Drug Science"
+  },
+  "Data Structures": {
+    name: "Prof. Karan Mehta",
+    icon: Code,
+    color: "text-purple-500",
+    specialty: "Algorithms"
+  },
+  "Operating Systems": {
+    name: "Prof. Deepak Shah",
+    icon: Code,
+    color: "text-gray-600",
+    specialty: "System Design"
+  },
+  // Additional subjects
+  Taxation: {
+    name: "CA Rajesh Khanna",
+    icon: FileText,
+    color: "text-orange-500",
+    specialty: "Tax Laws"
+  },
+  "Financial Accounting": {
+    name: "Prof. Neha Gupta",
+    icon: Calculator,
+    color: "text-indigo-500",
+    specialty: "Financial Reporting"
+  },
+  "Art Concepts": {
+    name: "Prof. Anjali Bose",
+    icon: Palette,
+    color: "text-pink-500",
+    specialty: "Creative Arts"
+  },
+  // JEE/NEET specialized
+  "JEE Math": {
+    name: "Prof. Anand Kumar",
+    icon: Calculator,
+    color: "text-blue-700",
+    specialty: "JEE Mathematics"
+  },
+  "NEET Biology": {
+    name: "Dr. Sunita Reddy",
+    icon: Dna,
+    color: "text-green-700",
+    specialty: "NEET Biology"
   }
 };
 

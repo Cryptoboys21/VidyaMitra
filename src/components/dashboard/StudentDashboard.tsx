@@ -25,6 +25,8 @@ import ProgressAnalytics from "./ProgressAnalytics";
 import TestModeInterface from "./TestModeInterface";
 import PaymentIntegration from "./PaymentIntegration";
 import BoardGradeDisplay from "./BoardGradeDisplay";
+import LanguageSelector from "./LanguageSelector";
+import CollaborativeFeatures from "./CollaborativeFeatures";
 
 interface StudentDashboardProps {
   profile: any;
@@ -403,12 +405,14 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="unlock">🔓 Unlock</TabsTrigger>
           <TabsTrigger value="textbook">📚 Textbook</TabsTrigger>
           <TabsTrigger value="questions">💬 Questions</TabsTrigger>
           <TabsTrigger value="roadmap">🗺️ Roadmap</TabsTrigger>
           <TabsTrigger value="analytics">📊 Analytics</TabsTrigger>
+          <TabsTrigger value="community">👥 Community</TabsTrigger>
+          <TabsTrigger value="settings">⚙️ Settings</TabsTrigger>
           <TabsTrigger value="upgrade">⚡ Upgrade</TabsTrigger>
         </TabsList>
 
@@ -735,6 +739,14 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
         <TabsContent value="analytics" className="space-y-6">
           <ProgressAnalytics profile={profile} />
+        </TabsContent>
+
+        <TabsContent value="community" className="space-y-6">
+          <CollaborativeFeatures profile={profile} />
+        </TabsContent>
+
+        <TabsContent value="settings" className="space-y-6">
+          <LanguageSelector profile={profile} />
         </TabsContent>
 
         <TabsContent value="upgrade" className="space-y-6">

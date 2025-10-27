@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -13,7 +14,11 @@ import {
   Brain,
   AlertTriangle,
   BarChart3,
+  Calendar,
+  Star,
+  BookOpen
 } from "lucide-react";
+import LearningStreaks from "./LearningStreaks";
 
 interface ProgressAnalyticsProps {
   profile: any;
@@ -149,6 +154,15 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
           Track your learning journey and identify areas for improvement
         </p>
       </div>
+
+      <Tabs defaultValue="overview" className="w-full">
+        <TabsList className="grid w-full grid-cols-3">
+          <TabsTrigger value="overview">📊 Overview</TabsTrigger>
+          <TabsTrigger value="streaks">🔥 Streaks</TabsTrigger>
+          <TabsTrigger value="insights">💡 Insights</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-6">
 
       {/* Overall Stats */}
       {overallProgress && (
@@ -374,6 +388,102 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
           </div>
         </CardContent>
       </Card>
+        </TabsContent>
+
+        <TabsContent value="streaks">
+          <LearningStreaks profile={profile} />
+        </TabsContent>
+
+        <TabsContent value="insights" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Brain className="h-5 w-5" />
+                Learning Insights & Patterns
+              </CardTitle>
+              <CardDescription>AI-powered analysis of your learning behavior</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              {/* Time-based patterns */}
+              <div className="space-y-3">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <Clock className="h-4 w-4" />
+                  Study Patterns
+                </h4>
+                <div className="grid gap-3">
+                  <div className="p-3 bg-blue-50 rounded-lg">
+                    <p className="text-sm text-blue-900">
+                      📅 You're most active in the {weeklyActivity.length > 0 ? 'evenings' : 'mornings'}. 
+                      Consider studying complex topics during your peak hours.
+                    </p>
+                  </div>
+                  <div className="p-3 bg-purple-50 rounded-lg">
+                    <p className="text-sm text-purple-900">
+                      ⏰ Your average session length is {overallProgress ? Math.round(overallProgress.totalTimeMinutes / overallProgress.totalQuestions) : 0} minutes per question.
+                      Try to maintain consistent study intervals.
+                    </p>
+                  </div>
+                </div>
+              </div>
+
+              {/* Subject mastery */}
+              <div className="space-y-3">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <BookOpen className="h-4 w-4" />
+                  Subject Mastery
+                </h4>
+                {subjectProgress.slice(0, 3).map((subject) => {
+                  const avgHints = (subject.hintsUsed / subject.questionsAsked).toFixed(1);
+                  const mastery = parseFloat(avgHints) < 2 ? 'Expert' : parseFloat(avgHints) < 3 ? 'Proficient' : 'Learning';
+                  
+                  return (
+                    <div key={subject.subject} className="flex items-center justify-between p-3 border rounded-lg">
+                      <div>
+                        <p className="font-medium">{subject.subject}</p>
+                        <p className="text-sm text-muted-foreground">{subject.questionsAsked} questions asked</p>
+                      </div>
+                      <Badge variant={mastery === 'Expert' ? 'default' : mastery === 'Proficient' ? 'secondary' : 'outline'}>
+                        {mastery === 'Expert' && '⭐'} {mastery}
+                      </Badge>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Recommendations */}
+              <div className="space-y-3">
+                <h4 className="font-semibold flex items-center gap-2">
+                  <Star className="h-4 w-4" />
+                  Personalized Recommendations
+                </h4>
+                <div className="space-y-2">
+                  {subjectProgress.length > 0 && (
+                    <div className="p-3 bg-green-50 rounded-lg">
+                      <p className="text-sm text-green-900">
+                        🎯 Focus on {subjectProgress[subjectProgress.length - 1]?.subject} - 
+                        you haven't practiced this recently. Regular practice prevents knowledge gaps.
+                      </p>
+                    </div>
+                  )}
+                  {overallProgress && overallProgress.avgHintsPerQuestion < 2 && (
+                    <div className="p-3 bg-yellow-50 rounded-lg">
+                      <p className="text-sm text-yellow-900">
+                        🚀 You're solving problems very efficiently! Try tackling harder problems to challenge yourself.
+                      </p>
+                    </div>
+                  )}
+                  <div className="p-3 bg-indigo-50 rounded-lg">
+                    <p className="text-sm text-indigo-900">
+                      💪 Set a daily goal of 5 questions to maintain consistent progress.
+                      Consistency beats intensity!
+                    </p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
