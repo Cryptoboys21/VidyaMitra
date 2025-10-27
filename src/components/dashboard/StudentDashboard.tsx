@@ -24,6 +24,7 @@ import TopicUnlocking from "./TopicUnlocking";
 import ProgressAnalytics from "./ProgressAnalytics";
 import TestModeInterface from "./TestModeInterface";
 import PaymentIntegration from "./PaymentIntegration";
+import BoardGradeDisplay from "./BoardGradeDisplay";
 
 interface StudentDashboardProps {
   profile: any;
@@ -339,6 +340,9 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
   return (
     <div className="space-y-6">
+      {/* Board & Grade Display */}
+      <BoardGradeDisplay profile={profile} />
+
       {/* Learning Mode vs Test Mode Toggle */}
       <Card>
         <CardContent className="p-4">
