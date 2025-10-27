@@ -38,6 +38,33 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const sessionStartTime = useRef<Date>(new Date());
+  const lastActivityTime = useRef<Date>(new Date());
+
+  // Track activity
+  const trackActivity = async (hintsUsed: number = 0) => {
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session || !questionId) return;
+
+      const now = new Date();
+      const timeSpentMinutes = Math.round((now.getTime() - lastActivityTime.current.getTime()) / 60000);
+      lastActivityTime.current = now;
+
+      await supabase.functions.invoke('track-student-activity', {
+        body: {
+          question_id: questionId,
+          subject: tutorType,
+          topic: topic,
+          hints_used: hintsUsed,
+          time_spent_minutes: Math.max(1, timeSpentMinutes),
+          concepts: []
+        }
+      });
+    } catch (error) {
+      console.error("Error tracking activity:", error);
+    }
+  };
 
   useEffect(() => {
     // Load existing conversation if any
@@ -50,6 +77,30 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
+
+  // Track session end on component unmount
+  useEffect(() => {
+    return () => {
+      if (conversationId) {
+        const sessionDuration = Math.round((new Date().getTime() - sessionStartTime.current.getTime()) / 60000);
+        
+        // Mark session as completed
+        supabase
+          .from('teaching_sessions')
+          .update({ 
+            completed_at: new Date().toISOString(),
+            is_active: false 
+          })
+          .eq('id', conversationId)
+          .then(() => {
+            console.log('Session completed, duration:', sessionDuration, 'minutes');
+          });
+
+        // Final activity track
+        trackActivity(0);
+      }
+    };
+  }, [conversationId]);
 
   const loadConversation = async () => {
     try {
@@ -124,6 +175,9 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       if (!conversationId) {
         setConversationId(data.conversationId);
       }
+
+      // Track activity after successful message
+      await trackActivity(0);
 
     } catch (error: any) {
       console.error('Error sending message:', error);

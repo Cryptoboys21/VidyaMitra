@@ -29,9 +29,9 @@ serve(async (req) => {
       });
     }
 
-    const { question_id, subject, hints_used = 0, time_spent_minutes = 0 } = await req.json();
+    const { question_id, subject, hints_used = 0, time_spent_minutes = 0, topic = null, concepts = [] } = await req.json();
 
-    console.log('Tracking activity:', { question_id, subject, hints_used, time_spent_minutes });
+    console.log('Tracking activity:', { question_id, subject, hints_used, time_spent_minutes, topic, concepts });
 
     // Get or create today's progress record
     const today = new Date().toISOString().split('T')[0];
@@ -54,11 +54,21 @@ serve(async (req) => {
     if (subjectIndex >= 0) {
       updatedSubjects[subjectIndex].questions_asked = (updatedSubjects[subjectIndex].questions_asked || 0) + 1;
       updatedSubjects[subjectIndex].hints_used = (updatedSubjects[subjectIndex].hints_used || 0) + hints_used;
+      updatedSubjects[subjectIndex].time_spent_minutes = (updatedSubjects[subjectIndex].time_spent_minutes || 0) + time_spent_minutes;
+      if (topic) {
+        updatedSubjects[subjectIndex].topics = Array.from(new Set([...(updatedSubjects[subjectIndex].topics || []), topic]));
+      }
+      if (concepts.length > 0) {
+        updatedSubjects[subjectIndex].concepts = Array.from(new Set([...(updatedSubjects[subjectIndex].concepts || []), ...concepts]));
+      }
     } else {
       updatedSubjects.push({
         name: subject,
         questions_asked: 1,
-        hints_used: hints_used
+        hints_used: hints_used,
+        time_spent_minutes: time_spent_minutes,
+        topics: topic ? [topic] : [],
+        concepts: concepts || []
       });
     }
 

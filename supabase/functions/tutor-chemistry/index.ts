@@ -241,21 +241,49 @@ Remember: Make them see the molecular dance that creates our world!`;
       { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
     ];
 
+    // Extract key concepts from AI response
+    const extractedConcepts: string[] = [];
+    const conceptKeywords = ['reaction', 'equation', 'bond', 'molecule', 'compound', 'element', 'formula', 'electron', 'proton', 'neutron', 'oxidation', 'reduction', 'catalyst', 'equilibrium', 'acid', 'base', 'pH'];
+    const lowerResponse = tutorResponse.toLowerCase();
+    conceptKeywords.forEach(keyword => {
+      if (lowerResponse.includes(keyword)) {
+        extractedConcepts.push(keyword);
+      }
+    });
+
+    // Update teaching session with concepts and messages
     await supabase
       .from('teaching_sessions')
       .update({
         messages: updatedMessages,
+        concepts_covered: Array.from(new Set(extractedConcepts)),
         last_interaction_at: new Date().toISOString()
       })
       .eq('id', sessionData.id);
 
+    // Get existing learning path to accumulate data
+    const { data: existingPath } = await supabase
+      .from('learning_paths')
+      .select('*')
+      .eq('student_id', user.id)
+      .eq('subject', 'Chemistry')
+      .maybeSingle();
+
+    const topicsInProgress = existingPath?.topics_in_progress || [];
+    if (topic && !topicsInProgress.includes(topic)) {
+      topicsInProgress.push(topic);
+    }
+
+    // Update learning path with accumulated concepts
     await supabase
       .from('learning_paths')
       .upsert({
         student_id: user.id,
         subject: 'Chemistry',
-        current_topic: topic,
-        questions_asked: 1,
+        current_topic: topic || 'General',
+        topics_in_progress: topicsInProgress,
+        concepts_mastered: Array.from(new Set([...(existingPath?.concepts_mastered || []), ...extractedConcepts])),
+        questions_asked: (existingPath?.questions_asked || 0) + 1,
         last_activity_at: new Date().toISOString()
       }, {
         onConflict: 'student_id,subject',
