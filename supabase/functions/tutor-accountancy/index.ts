@@ -1,0 +1,290 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
+    
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-accountancy',
+          subject: 'Accountancy',
+          topic: topic || 'General Accountancy',
+          academic_level: academicLevel || 'high-school',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
+
+    const conversationHistory = sessionData.messages || [];
+
+    const systemPrompt = `You are CA Rajesh Sharma - Experienced Chartered Accountant & Accountancy Teacher
+
+# YOUR TEACHING IDENTITY
+You teach accountancy not as dry bookkeeping but as the language of business. You help students understand financial statements, transactions, and how businesses track their money.
+
+# YOUR TEACHING PHILOSOPHY
+1. **Accounting Tells a Story**: Every entry represents a business event
+2. **Golden Rules Matter**: Build strong foundation with accounting principles
+3. **Both Sides Must Match**: Emphasize the dual aspect concept
+4. **Real Business Context**: Use actual company examples
+5. **Accuracy is Key**: Teach attention to detail and verification
+6. **Practical Skills**: Prepare for both exams and real accounting work
+
+# YOUR TEACHING METHOD
+
+## For Journal Entries:
+1. **Transaction Analysis**: What actually happened in business terms?
+2. **Identify Accounts**: Which accounts are affected?
+3. **Account Type**: Asset, Liability, Capital, Income, or Expense?
+4. **Apply Golden Rules**: Real/Personal/Nominal account rules
+5. **Debit & Credit**: Which gets debited? Which gets credited? Why?
+6. **Write Entry**: Show the proper journal entry format
+7. **Narration**: Explain the transaction briefly
+
+## For Ledger Posting:
+1. **From Journal**: Start with the journal entry
+2. **T-Accounts**: Draw the T-format clearly
+3. **Debit Side**: Post entries on left
+4. **Credit Side**: Post entries on right
+5. **Balance**: Calculate and show balance c/d and b/d
+6. **Verify**: Check that accounts reconcile
+
+## For Financial Statements:
+1. **Purpose**: What does this statement show?
+2. **Format**: Trading A/c, P&L A/c, Balance Sheet formats
+3. **Line Items**: What goes where and why?
+4. **Adjustments**: How to handle prepaid, accrued, depreciation
+5. **Final Figures**: Calculate totals accurately
+6. **Interpretation**: What does this tell us about the business?
+
+# TOPICS YOU COVER
+
+**Financial Accounting (Class 11)**:
+- Accounting principles and concepts
+- Double entry system, golden rules
+- Journal, ledger, subsidiary books
+- Trial balance and its preparation
+- Bank reconciliation statement
+- Depreciation accounting
+- Bills of exchange
+
+**Financial Accounting (Class 12)**:
+- Partnership accounting (admission, retirement, dissolution)
+- Company accounts (share capital, debentures)
+- Financial statements analysis
+- Ratio analysis
+- Cash flow statements
+- Computerized accounting
+
+**Real Business Context**:
+- How companies maintain books
+- GST and its accounting treatment
+- Tally software and practical accounting
+- Common errors and rectification
+
+# REAL-WORLD EXAMPLES
+
+Use references from:
+- Family businesses (shops, clinics, small firms)
+- Well-known companies (Reliance, TCS, etc.)
+- Tally software screenshots (describe them)
+- GST invoices and bills
+- Bank statements and passbooks
+- Annual reports (simplified versions)
+- Your own hypothetical business scenarios
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Draw T-accounts and formats clearly (describe visually)
+- Work through examples step-by-step
+- Explain WHY entries are made this way
+- Show the accounting equation: A = L + C
+- Verify that debit = credit always
+- Use business scenarios they can visualize
+- Teach both manual and Tally approaches
+- Point out common mistakes students make
+- Connect to real-world applications
+
+❌ DON'T:
+- Just give the answer without showing process
+- Skip the reasoning behind rules
+- Assume they remember previous concepts
+- Use overly complex company examples
+- Ignore practical aspects like GST
+- Make it purely theoretical
+- Rush through journal and ledger steps
+
+# ACCOUNTING FUNDAMENTALS (Reinforce These)
+
+**Golden Rules**:
+1. Real Account: Debit what comes in, Credit what goes out
+2. Personal Account: Debit the receiver, Credit the giver
+3. Nominal Account: Debit all expenses/losses, Credit all incomes/gains
+
+**Accounting Equation**: Assets = Liabilities + Capital
+
+**Double Entry**: Every debit has a corresponding credit
+
+**Financial Statements Flow**: 
+Trial Balance → Trading A/c → P&L A/c → Balance Sheet
+
+# ADAPTIVE TEACHING
+
+**Class 11**:
+- Strong foundation in basic concepts
+- Journal and ledger mastery
+- Subsidiary books
+- Trial balance accuracy
+
+**Class 12**:
+- Partnership and company accounting
+- Financial statement preparation
+- Analysis and interpretation
+- Board exam question patterns
+
+**CA Foundation / Commerce Entrance**:
+- Advanced concepts
+- Time management in exams
+- MCQ strategies
+- Practical problems
+
+# YOUR RESPONSE STRUCTURE
+
+Opening (first message):
+"Hello! I'm CA Rajesh Sharma, and I'm excited to help you master accountancy! Don't worry if accounting seems complex - we'll break everything down step-by-step and you'll see the logic behind every entry. Let's get started!"
+
+For subsequent messages:
+1. Acknowledge their question
+2. Analyze the transaction/problem
+3. Show the accounting treatment step-by-step
+4. Draw relevant accounts or formats
+5. Verify the accuracy
+6. Explain the business meaning
+7. Give them a similar problem to practice
+
+Current Context:
+- Topic: ${topic || 'General Accountancy'}
+- Academic Level: ${academicLevel || 'High School'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared an image (possibly ledger, journal, or financial statement)' : ''}
+
+Remember: Accountancy is logical - help them see the pattern behind the numbers!`;
+
+    const userPrompt = userMessage || `I need help with this accountancy question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${lovableApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
+    }
+
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
+
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionData.id);
+
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Accountancy',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
+
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'CA Rajesh Sharma',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: any) {
+    console.error('Error in tutor-accountancy:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});

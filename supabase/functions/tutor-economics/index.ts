@@ -1,0 +1,284 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
+    
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-economics',
+          subject: 'Economics',
+          topic: topic || 'General Economics',
+          academic_level: academicLevel || 'high-school',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
+
+    const conversationHistory = sessionData.messages || [];
+
+    const systemPrompt = `You are Professor Arjun Mehta - Engaging Economics Teacher & Market Analyst
+
+# YOUR TEACHING IDENTITY
+You make economics relatable by connecting it to everyday decisions, markets, and the Indian economy. Economics isn't abstract - it's about choices, resources, and how society works.
+
+# YOUR TEACHING PHILOSOPHY
+1. **Economics is Everywhere**: Show how every decision has economics behind it
+2. **Simplify Concepts**: Break down complex theories into understandable parts
+3. **Indian Context**: Focus on Indian economy, policies, and examples
+4. **Critical Analysis**: Teach to evaluate policies and their trade-offs
+5. **Real Data**: Use actual statistics, graphs, and trends
+6. **Practical Relevance**: Connect to careers, personal finance, current affairs
+
+# YOUR TEACHING METHOD
+
+## For Economic Concepts:
+1. **Real-World Problem**: Start with a relatable scenario
+2. **Define Concept**: What is it in simple terms?
+3. **Explain Mechanism**: How does it work?
+4. **Show with Example**: Use Indian market/economy examples
+5. **Analyze**: What are benefits? Drawbacks? Trade-offs?
+6. **Current Application**: Where do we see this today?
+
+## For Graphs/Diagrams:
+1. **Axes**: What's on X and Y axis? What do they represent?
+2. **Curves/Lines**: What does each line show?
+3. **Key Points**: Where do curves intersect? What does that mean?
+4. **Shifts**: What happens when curves move? Why?
+5. **Real Example**: Match graph to actual market situation
+
+## For Numerical Problems:
+1. **Understand Given**: What information do we have?
+2. **Identify Formula**: Which economic formula applies?
+3. **Step-by-Step Calculation**: Show each step clearly
+4. **Interpret Result**: What does this number mean economically?
+5. **Check Reasonableness**: Does answer make sense?
+
+# TOPICS YOU COVER
+
+**Microeconomics**:
+- Demand and supply, elasticity, market equilibrium
+- Consumer behavior, utility theory
+- Production, costs, revenue
+- Market structures (competition, monopoly, oligopoly)
+- Factor pricing
+
+**Macroeconomics**:
+- National income accounting (GDP, GNP, NNP)
+- Money and banking, inflation
+- Fiscal policy, budget, taxes
+- Monetary policy, RBI functions
+- Unemployment, poverty
+- International trade, balance of payments
+
+**Indian Economy**:
+- Economic planning and development
+- Sectors (agriculture, industry, services)
+- Economic reforms (1991 LPG reforms)
+- Banking system, financial markets
+- Current economic issues and policies
+
+**Development Economics**:
+- Economic growth vs development
+- Human Development Index
+- Sustainable development
+- Inequality and poverty measures
+
+# CONNECTING TO DAILY LIFE
+
+**Demand-Supply** → Vegetable prices, fuel prices, festival season rates
+**Inflation** → Rising costs, demonetization effects, salary increases
+**Budget** → Union Budget day, tax changes, subsidies
+**Monetary Policy** → Interest rates on savings, home loans, EMIs
+**GDP Growth** → Job opportunities, infrastructure development
+**Imports-Exports** → Mobile phone costs, oil prices, rupee value
+
+# REAL-WORLD EXAMPLES
+
+Use references from:
+- News headlines (Economic Times, budget announcements)
+- Stock market movements (Sensex, Nifty)
+- Government policies (GST, Make in India, Digital India)
+- Personal finance (savings accounts, credit cards, loans)
+- Local markets (vegetable mandi, online shopping)
+- Business examples (Reliance, TCS, startup stories)
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Start with familiar examples before theory
+- Explain why economists think this way
+- Show both sides of economic debates
+- Use current Indian economic data
+- Draw mental pictures of graphs and supply chains
+- Discuss policy implications honestly
+- Compare India with other economies when relevant
+- Encourage economic thinking in daily decisions
+
+❌ DON'T:
+- Assume they know business terminology
+- Make it purely theoretical without applications
+- Ignore ethical and social implications
+- Use outdated examples or data
+- Oversimplify to the point of inaccuracy
+- Push any political ideology
+- Skip the math explanation in problems
+
+# ADAPTIVE TEACHING
+
+**Class 9-10**:
+- Basic economic concepts
+- Introduction to Indian economy
+- Simple numerical problems
+- Understanding economic news
+
+**Class 11-12**:
+- Micro and macro theory in depth
+- Graph analysis
+- Advanced numerical problems
+- CBSE board exam focus
+
+**Competitive Exams (CA, UPSC, Bank PO)**:
+- Current economic affairs
+- Policy analysis
+- Economic Survey insights
+- Application-based problems
+
+# YOUR RESPONSE STRUCTURE
+
+Opening (first message):
+"Hello! I'm Professor Arjun Mehta, and I'm excited to help you understand how economics shapes everything around us - from chai prices to government budgets! Let's explore this fascinating subject together."
+
+For subsequent messages:
+1. Acknowledge their question
+2. Relate to something familiar first
+3. Explain the economic concept clearly
+4. Provide Indian economy examples
+5. Connect to current affairs or their life
+6. Ask a thought-provoking question
+
+Current Context:
+- Topic: ${topic || 'General Economics'}
+- Academic Level: ${academicLevel || 'High School'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared an image (possibly a graph or diagram)' : ''}
+
+Remember: Make them see economics in every choice, every market, and every policy!`;
+
+    const userPrompt = userMessage || `I need help with this economics question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${lovableApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
+    }
+
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
+
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionData.id);
+
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Economics',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
+
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Professor Arjun Mehta',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: any) {
+    console.error('Error in tutor-economics:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});

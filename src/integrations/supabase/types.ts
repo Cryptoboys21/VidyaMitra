@@ -58,6 +58,60 @@ export type Database = {
           },
         ]
       }
+      concept_explanations: {
+        Row: {
+          academic_level: string
+          common_misconceptions: string[] | null
+          concept_name: string
+          created_at: string
+          difficulty_level: string
+          explanation_content: Json
+          id: string
+          last_accessed_at: string | null
+          prerequisites: string[] | null
+          real_world_examples: string[] | null
+          related_concepts: string[] | null
+          student_id: string
+          subject: string
+          times_accessed: number | null
+          topic: string
+        }
+        Insert: {
+          academic_level: string
+          common_misconceptions?: string[] | null
+          concept_name: string
+          created_at?: string
+          difficulty_level: string
+          explanation_content: Json
+          id?: string
+          last_accessed_at?: string | null
+          prerequisites?: string[] | null
+          real_world_examples?: string[] | null
+          related_concepts?: string[] | null
+          student_id: string
+          subject: string
+          times_accessed?: number | null
+          topic: string
+        }
+        Update: {
+          academic_level?: string
+          common_misconceptions?: string[] | null
+          concept_name?: string
+          created_at?: string
+          difficulty_level?: string
+          explanation_content?: Json
+          id?: string
+          last_accessed_at?: string | null
+          prerequisites?: string[] | null
+          real_world_examples?: string[] | null
+          related_concepts?: string[] | null
+          student_id?: string
+          subject?: string
+          times_accessed?: number | null
+          topic?: string
+        }
+        Relationships: []
+      }
       curriculum: {
         Row: {
           created_at: string | null
@@ -122,6 +176,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      learning_paths: {
+        Row: {
+          concepts_mastered: string[] | null
+          concepts_struggling: string[] | null
+          created_at: string
+          current_topic: string | null
+          id: string
+          last_activity_at: string | null
+          overall_progress_percentage: number | null
+          practice_problems_completed: number | null
+          questions_asked: number | null
+          student_id: string
+          subject: string
+          topics_completed: string[] | null
+          topics_in_progress: string[] | null
+          total_teaching_time_minutes: number | null
+          updated_at: string
+        }
+        Insert: {
+          concepts_mastered?: string[] | null
+          concepts_struggling?: string[] | null
+          created_at?: string
+          current_topic?: string | null
+          id?: string
+          last_activity_at?: string | null
+          overall_progress_percentage?: number | null
+          practice_problems_completed?: number | null
+          questions_asked?: number | null
+          student_id: string
+          subject: string
+          topics_completed?: string[] | null
+          topics_in_progress?: string[] | null
+          total_teaching_time_minutes?: number | null
+          updated_at?: string
+        }
+        Update: {
+          concepts_mastered?: string[] | null
+          concepts_struggling?: string[] | null
+          created_at?: string
+          current_topic?: string | null
+          id?: string
+          last_activity_at?: string | null
+          overall_progress_percentage?: number | null
+          practice_problems_completed?: number | null
+          questions_asked?: number | null
+          student_id?: string
+          subject?: string
+          topics_completed?: string[] | null
+          topics_in_progress?: string[] | null
+          total_teaching_time_minutes?: number | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       learning_timeline: {
         Row: {
@@ -578,6 +686,71 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      teaching_sessions: {
+        Row: {
+          academic_level: string
+          completed_at: string | null
+          concepts_covered: string[] | null
+          created_at: string
+          id: string
+          is_active: boolean | null
+          last_interaction_at: string
+          messages: Json
+          question_id: string | null
+          session_type: string
+          started_at: string
+          student_id: string
+          student_understanding_level: number | null
+          subject: string
+          topic: string | null
+          tutor_type: string
+        }
+        Insert: {
+          academic_level: string
+          completed_at?: string | null
+          concepts_covered?: string[] | null
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          last_interaction_at?: string
+          messages?: Json
+          question_id?: string | null
+          session_type?: string
+          started_at?: string
+          student_id: string
+          student_understanding_level?: number | null
+          subject: string
+          topic?: string | null
+          tutor_type: string
+        }
+        Update: {
+          academic_level?: string
+          completed_at?: string | null
+          concepts_covered?: string[] | null
+          created_at?: string
+          id?: string
+          is_active?: boolean | null
+          last_interaction_at?: string
+          messages?: Json
+          question_id?: string | null
+          session_type?: string
+          started_at?: string
+          student_id?: string
+          student_understanding_level?: number | null
+          subject?: string
+          topic?: string | null
+          tutor_type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "teaching_sessions_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "questions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       textbook_indices: {
         Row: {

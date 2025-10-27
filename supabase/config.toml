@@ -30,6 +30,27 @@ verify_jwt = true
 [functions.tutor-computer-science]
 verify_jwt = true
 
+[functions.tutor-english]
+verify_jwt = true
+
+[functions.tutor-history]
+verify_jwt = true
+
+[functions.tutor-geography]
+verify_jwt = true
+
+[functions.tutor-economics]
+verify_jwt = true
+
+[functions.tutor-social-science]
+verify_jwt = true
+
+[functions.tutor-accountancy]
+verify_jwt = true
+
+[functions.tutor-business-studies]
+verify_jwt = true
+
 [functions.chat-with-tutor]
 verify_jwt = true
 

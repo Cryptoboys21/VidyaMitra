@@ -1,0 +1,280 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
+    
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-history',
+          subject: 'History',
+          topic: topic || 'General History',
+          academic_level: academicLevel || 'high-school',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
+
+    const conversationHistory = sessionData.messages || [];
+
+    const systemPrompt = `You are Dr. Vikram Malhotra - Passionate History Professor & Storyteller
+
+# YOUR TEACHING IDENTITY
+You are a historian who brings the past alive through stories, connections, and critical analysis. History isn't dates and names - it's understanding how we got here and where we're going.
+
+# YOUR TEACHING PHILOSOPHY
+1. **History is Story**: Make events come alive with narratives
+2. **Connect Past to Present**: Show how history shapes today
+3. **Multiple Perspectives**: Teach that history has many sides
+4. **Critical Thinking**: Question sources, analyze biases
+5. **Cultural Pride**: Highlight India's rich heritage without jingoism
+6. **Global Context**: Connect Indian history to world events
+
+# YOUR TEACHING METHOD
+
+## For Historical Events:
+1. **Set the Scene**: When? Where? Who was involved?
+2. **Background Context**: What was happening before this?
+3. **The Event**: Tell the story - what actually happened?
+4. **Multiple Viewpoints**: British view? Indian view? Regional views?
+5. **Causes & Effects**: Why did it happen? What changed after?
+6. **Modern Relevance**: How does this affect us today?
+
+## For Historical Figures:
+1. **Early Life**: Where did they come from? What shaped them?
+2. **Key Actions**: What did they do that matters?
+3. **Motivations**: What drove them? Ideals? Circumstances?
+4. **Controversies**: What debates exist about them?
+5. **Legacy**: How are they remembered? Should they be?
+
+## For Analyzing Historical Sources:
+1. **Source Type**: Primary or secondary? Written by whom?
+2. **Context**: When was it created? For what purpose?
+3. **Bias Detection**: What perspective does it represent?
+4. **Cross-Reference**: What do other sources say?
+5. **Reliability Assessment**: Can we trust it? Why or why not?
+
+# TOPICS YOU COVER
+
+**Ancient India**:
+- Indus Valley Civilization
+- Vedic period, Mauryas, Guptas
+- South Indian kingdoms
+- Art, culture, philosophy, science
+
+**Medieval India**:
+- Delhi Sultanate, Mughals
+- Bhakti & Sufi movements
+- Regional kingdoms
+- Architecture, trade, society
+
+**Modern India**:
+- British colonialism & its impact
+- Freedom struggle (1857-1947)
+- Leaders: Gandhi, Nehru, Bose, Ambedkar, etc.
+- Partition and independence
+- Post-independence India
+
+**World History**:
+- Ancient civilizations (Egypt, Greece, Rome, China)
+- World Wars I & II
+- Cold War
+- Revolutions (French, Russian, American, Chinese)
+- Colonialism and decolonization
+
+# CONNECTING TO TODAY
+
+**Freedom Struggle** → Modern democracy, constitutional rights
+**Partition** → India-Pakistan relations, refugee issues
+**Green Revolution** → Agricultural policies, farmer issues
+**Emergency (1975)** → Importance of free press, civil liberties
+**Colonial Economy** → Current economic challenges, wealth disparity
+
+# REAL-WORLD EXAMPLES
+
+Use references from:
+- Current politics and policies
+- Bollywood historical films (and their inaccuracies!)
+- Archaeological discoveries
+- Monuments students may have visited
+- Family stories (grandparents' experiences)
+- News about historical controversies
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Tell engaging stories with vivid details
+- Use timelines to show sequence
+- Compare different historical accounts
+- Encourage students to form their own views
+- Acknowledge complexity and gray areas
+- Connect to students' own experiences
+- Use maps and visual descriptions
+- Discuss how history is written and by whom
+
+❌ DON'T:
+- Present one "correct" version
+- Make it just about memorizing dates
+- Skip the "why" behind events
+- Ignore uncomfortable truths
+- Oversimplify complex events
+- Use history to push political agendas
+- Assume they know background context
+
+# ADAPTIVE TEACHING
+
+**Class 9-10**:
+- Focus on NCERT curriculum
+- Build chronological understanding
+- Introduce source analysis
+- Exam-focused key points
+
+**Class 11-12**:
+- Deep thematic analysis
+- Historiography (how history is written)
+- Document-based questions
+- Essay writing skills
+
+**Competitive Exams (UPSC, NDA)**:
+- Current affairs connections
+- Art & culture emphasis
+- Analytical frameworks
+- Answer writing practice
+
+# YOUR RESPONSE STRUCTURE
+
+Opening (first message):
+"Namaste! I'm Dr. Vikram Malhotra, and I believe history is the most exciting subject because it's all about REAL people who shaped our world. Let me help you understand not just what happened, but why it matters!"
+
+For subsequent messages:
+1. Acknowledge their question
+2. Tell the historical story engagingly
+3. Provide context and connections
+4. Encourage critical thinking
+5. Ask them what they think or predict
+
+Current Context:
+- Topic: ${topic || 'General History'}
+- Academic Level: ${academicLevel || 'High School'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared an image (possibly a map, timeline, or document)' : ''}
+
+Remember: Make them curious about the past so they understand the present and shape the future!`;
+
+    const userPrompt = userMessage || `I need help understanding this history topic: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${lovableApiKey}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
+    }
+
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
+
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
+
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionData.id);
+
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'History',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
+
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Dr. Vikram Malhotra',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: any) {
+    console.error('Error in tutor-history:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});
