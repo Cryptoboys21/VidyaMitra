@@ -46,7 +46,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const loadConversation = async () => {
     try {
       const { data, error } = await supabase
-        .from('tutor_conversations')
+        .from('teaching_sessions')
         .select('*')
         .eq('question_id', questionId)
         .eq('is_active', true)
@@ -56,13 +56,13 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
       if (data) {
         setConversationId(data.id);
-        const parsedMessages = JSON.parse(data.messages as any);
+        const parsedMessages = (data.messages as unknown as Message[]) || [];
         setMessages(parsedMessages);
       } else {
-        // Start with welcome message
+        // No existing session - this shouldn't happen as session is created when question is asked
         setMessages([{
           role: 'assistant',
-          content: "Hi! I see you've revealed all the hints. Let's have a discussion to deepen your understanding. What part of this problem would you like to explore further?",
+          content: "Starting a new learning session with your tutor...",
           timestamp: new Date().toISOString()
         }]);
       }
@@ -87,12 +87,14 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     setMessages(prev => [...prev, newUserMsg]);
 
     try {
-      const { data, error } = await supabase.functions.invoke('chat-with-tutor', {
+      // Call the subject-specific tutor function directly
+      const tutorFunctionName = `tutor-${tutorType.toLowerCase().replace(/\s+/g, '-')}`;
+      
+      const { data, error } = await supabase.functions.invoke(tutorFunctionName, {
         body: {
           questionId,
           conversationId,
           userMessage,
-          tutorType,
           topic,
           academicLevel
         }
