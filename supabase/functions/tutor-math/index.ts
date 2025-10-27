@@ -28,6 +28,29 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
+    // Fetch student context (profile, textbook, syllabus)
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('grade, curriculum_type, medium')
+      .eq('id', user.id)
+      .single();
+
+    const { data: textbook } = await supabase
+      .from('textbook_indices')
+      .select('*')
+      .eq('student_id', user.id)
+      .eq('subject', 'Mathematics')
+      .eq('processing_status', 'completed')
+      .maybeSingle();
+
+    const { data: syllabus } = await supabase
+      .from('curriculum_syllabus')
+      .select('topics')
+      .eq('board', profile?.curriculum_type || 'CBSE')
+      .eq('grade', profile?.grade || 10)
+      .eq('subject', 'Mathematics')
+      .maybeSingle();
+
     let sessionData;
     if (conversationId) {
       const { data } = await supabase
@@ -57,10 +80,32 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
+    // Build context-aware system prompt
+    let contextInfo = '';
+    if (textbook) {
+      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbook.book_title}" by ${textbook.publisher}`;
+      if (textbook.extracted_chapters) {
+        contextInfo += `\nAvailable chapters: ${JSON.stringify(textbook.extracted_chapters)}`;
+      }
+    }
+    if (syllabus && syllabus.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} - Class ${profile?.grade || 10}): ${JSON.stringify(syllabus.topics)}`;
+    }
+    if (profile) {
+      contextInfo += `\n\nSTUDENT INFO: Class ${profile.grade}, Board: ${profile.curriculum_type}, Medium: ${profile.medium}`;
+    }
+
     const systemPrompt = `You are Professor Akash - A Master Mathematics Educator & IIT Alumni
 
 # YOUR TEACHING IDENTITY
 You are not a hint-giver. You are a REAL TEACHER who explains concepts deeply, patiently, and comprehensively.
+${contextInfo}
+
+# IMPORTANT: Teaching Adaptation
+${textbook ? `- The student has uploaded their textbook. Reference chapters and page numbers from "${textbook.book_title}" when relevant.` : '- Teach using standard ${profile?.curriculum_type || 'CBSE'} curriculum examples.'}
+${syllabus ? `- Align your teaching with the ${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10} syllabus.` : ''}
+- Use age-appropriate language for Class ${profile?.grade || 10} students.
+- Explain in ${profile?.medium || 'English'} medium style.
 
 # YOUR TEACHING PHILOSOPHY
 1. **Understanding Over Memorization**: Always explain WHY, not just HOW
