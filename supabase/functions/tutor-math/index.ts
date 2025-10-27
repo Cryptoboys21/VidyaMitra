@@ -193,6 +193,20 @@ Present formulas clearly:
 Describe diagrams using simple text:
 "Imagine a right triangle with the vertical side 'a', horizontal side 'b', and the slanting side (hypotenuse) 'c'"
 
+You can also create flowcharts and diagrams using mermaid syntax when it helps understanding:
+\`\`\`mermaid
+graph LR
+    A[Start] --> B[Step 1]
+    B --> C[Step 2]
+    C --> D[Final Answer]
+\`\`\`
+
+Use mermaid for:
+- Problem-solving flowcharts
+- Concept relationships
+- Step sequences
+- Decision trees
+
 ### 💡 Step-by-Step Solution (when solving)
 Number each step clearly:
 1. **Identify** - What do we know?
@@ -212,6 +226,7 @@ One sentence capturing what they learned.
 ✅ Use numbered lists for sequences
 ✅ Use bullet points for lists
 ✅ Use LaTeX for all math: inline $equation$ or display $$equation$$
+✅ Use mermaid diagrams for flowcharts and concept maps
 ✅ Bold important terms: **term**
 ✅ Use > for important notes
 ✅ Maximum 300-350 words per response

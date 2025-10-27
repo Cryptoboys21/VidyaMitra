@@ -5,13 +5,10 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Send, Loader2, MessageCircle } from "lucide-react";
+import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import RealWorldExamples from "./RealWorldExamples";
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
-import remarkMath from 'remark-math';
-import rehypeKatex from 'rehype-katex';
+import TutorMessage from "./TutorMessage";
 import 'katex/dist/katex.min.css';
 
 interface TutorChatProps {
@@ -28,6 +25,12 @@ interface Message {
   content: string;
   timestamp: string;
 }
+
+const QUICK_REPLIES = [
+  { icon: ThumbsUp, text: "Got it! 👍", message: "Yes, I understand! Can we move forward?" },
+  { icon: HelpCircle, text: "Explain again", message: "Can you explain that differently? I'm still confused." },
+  { icon: Lightbulb, text: "Show example", message: "Can you show me a practical example?" },
+];
 
 export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, onClose }: TutorChatProps) {
   const [messages, setMessages] = useState<Message[]>([]);
@@ -76,17 +79,17 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
   };
 
-  const sendMessage = async () => {
-    if (!userInput.trim() || loading) return;
+  const sendMessage = async (messageOverride?: string) => {
+    const messageToSend = messageOverride || userInput.trim();
+    if (!messageToSend || loading) return;
 
-    const userMessage = userInput.trim();
     setUserInput('');
     setLoading(true);
 
     // Optimistically add user message to UI
     const newUserMsg: Message = {
       role: 'user',
-      content: userMessage,
+      content: messageToSend,
       timestamp: new Date().toISOString()
     };
     setMessages(prev => [...prev, newUserMsg]);
@@ -99,7 +102,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         body: {
           questionId,
           conversationId,
-          userMessage,
+          userMessage: messageToSend,
           topic,
           academicLevel
         }
@@ -123,7 +126,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       toast.error(error.message || 'Failed to send message');
       // Remove optimistically added message on error
       setMessages(prev => prev.slice(0, -1));
-      setUserInput(userMessage); // Restore user input
+      setUserInput(messageToSend); // Restore user input
     } finally {
       setLoading(false);
     }
@@ -137,7 +140,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   };
 
   return (
-    <Card className="h-[600px] flex flex-col">
+    <Card className="h-[600px] md:h-[650px] flex flex-col">
       <CardHeader className="border-b">
         <div className="flex items-start justify-between">
           <div>
@@ -167,42 +170,12 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         <ScrollArea className="flex-1 pr-4" ref={scrollRef}>
           <div className="space-y-4">
             {messages.map((msg, idx) => (
-              <div
+              <TutorMessage
                 key={idx}
-                className={`flex ${msg.role === 'user' ? 'justify-end' : 'justify-start'}`}
-              >
-                <div
-                  className={`max-w-[80%] rounded-lg p-3 ${
-                    msg.role === 'user'
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-secondary text-secondary-foreground'
-                  }`}
-                >
-                  <div className="text-sm leading-relaxed prose prose-sm max-w-none dark:prose-invert">
-                    <ReactMarkdown
-                      remarkPlugins={[remarkGfm, remarkMath]}
-                      rehypePlugins={[rehypeKatex]}
-                      components={{
-                        p: ({ children }) => <p className="mb-2 last:mb-0">{children}</p>,
-                        ul: ({ children }) => <ul className="my-2 ml-4 list-disc">{children}</ul>,
-                        ol: ({ children }) => <ol className="my-2 ml-4 list-decimal">{children}</ol>,
-                        li: ({ children }) => <li className="mb-1">{children}</li>,
-                        code: ({ children }) => <code className="bg-muted px-1 py-0.5 rounded text-xs">{children}</code>,
-                        pre: ({ children }) => <pre className="bg-muted p-2 rounded my-2 overflow-x-auto">{children}</pre>,
-                        h3: ({ children }) => <h3 className="text-base font-semibold mt-3 mb-2">{children}</h3>,
-                        h4: ({ children }) => <h4 className="text-sm font-semibold mt-2 mb-1">{children}</h4>,
-                        strong: ({ children }) => <strong className="font-bold">{children}</strong>,
-                        blockquote: ({ children }) => <blockquote className="border-l-4 border-primary pl-3 my-2 italic">{children}</blockquote>,
-                      }}
-                    >
-                      {msg.content}
-                    </ReactMarkdown>
-                  </div>
-                  <span className="text-xs opacity-70 mt-1 block">
-                    {new Date(msg.timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                  </span>
-                </div>
-              </div>
+                content={msg.content}
+                role={msg.role}
+                timestamp={msg.timestamp}
+              />
             ))}
             {loading && (
               <div className="flex justify-start">
@@ -215,19 +188,38 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           </div>
         </ScrollArea>
 
-        <div className="flex gap-2 items-end border-t pt-4">
+        {/* Quick Reply Buttons */}
+        {messages.length > 0 && messages[messages.length - 1]?.role === 'assistant' && !loading && (
+          <div className="flex gap-2 flex-wrap pb-3 border-b">
+            {QUICK_REPLIES.map((reply, idx) => (
+              <Button
+                key={idx}
+                variant="outline"
+                size="sm"
+                onClick={() => sendMessage(reply.message)}
+                className="text-xs h-8 gap-1.5"
+              >
+                <reply.icon className="w-3 h-3" />
+                {reply.text}
+              </Button>
+            ))}
+          </div>
+        )}
+
+        <div className="flex gap-2 items-end pt-3">
           <Input
             placeholder="Ask a question or share your thoughts..."
             value={userInput}
             onChange={(e) => setUserInput(e.target.value)}
             onKeyPress={handleKeyPress}
             disabled={loading}
-            className="flex-1"
+            className="flex-1 text-base md:text-sm"
           />
           <Button
-            onClick={sendMessage}
+            onClick={() => sendMessage()}
             disabled={!userInput.trim() || loading}
             size="icon"
+            className="shrink-0"
           >
             {loading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
