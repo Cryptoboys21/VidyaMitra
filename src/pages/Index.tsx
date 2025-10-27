@@ -1,3 +1,4 @@
+import React from "react";
 import { Navigation } from "@/components/landing/Navigation";
 import { Hero } from "@/components/landing/Hero";
 import { Footer } from "@/components/shared/Footer";
@@ -6,8 +7,6 @@ import { Button } from "@/components/ui/button";
 import { CTA } from "@/components/landing/CTA";
 import { Lightbulb, Rocket, DollarSign, ArrowRight, Star } from "lucide-react";
 import { Link } from "react-router-dom";
-import LiveSocialProof from "@/components/landing/LiveSocialProof";
-import QuickStartDemo from "@/components/landing/QuickStartDemo";
 
 const Index = () => {
   return (
@@ -15,24 +14,6 @@ const Index = () => {
       <Navigation />
       <main>
         <Hero />
-        
-        {/* Live Social Proof */}
-        <LiveSocialProof />
-        
-        {/* Quick Start Demo */}
-        <section className="py-20 bg-muted/30">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-12 space-y-4">
-              <h2 className="text-3xl md:text-4xl font-bold">
-                Try It <span className="text-primary">Instantly</span> - No Signup!
-              </h2>
-              <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-                See the magic before you commit. Ask any question right now! ✨
-              </p>
-            </div>
-            <QuickStartDemo />
-          </div>
-        </section>
         
         {/* Quick Preview Cards Section */}
         <section className="py-20 relative overflow-hidden">
@@ -95,6 +76,34 @@ const Index = () => {
           </div>
         </section>
 
+        
+        {/* Social Proof Strip */}
+        <section className="py-12 bg-muted/20">
+          <div className="container mx-auto px-4">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-5xl mx-auto text-center">
+              <div>
+                <p className="text-3xl md:text-4xl font-bold text-gradient mb-2">15,000+</p>
+                <p className="text-sm text-muted-foreground">Active Students</p>
+              </div>
+              <div>
+                <p className="text-3xl md:text-4xl font-bold text-gradient mb-2">92%</p>
+                <p className="text-sm text-muted-foreground">Improved Grades</p>
+              </div>
+              <div>
+                <p className="text-3xl md:text-4xl font-bold text-gradient mb-2">50+</p>
+                <p className="text-sm text-muted-foreground">Countries</p>
+              </div>
+              <div className="flex flex-col items-center">
+                <div className="flex gap-1 mb-2">
+                  {[...Array(5)].map((_, i) => (
+                    <Star key={i} className="h-5 w-5 fill-primary text-primary" />
+                  ))}
+                </div>
+                <p className="text-sm text-muted-foreground">4.9/5 Rating</p>
+              </div>
+            </div>
+          </div>
+        </section>
 
         <CTA />
       </main>

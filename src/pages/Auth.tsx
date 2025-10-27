@@ -134,23 +134,7 @@ export default function Auth() {
 
       if (error) throw error;
 
-      // Handle referral if code exists
-      if (referralCode) {
-        try {
-          // Store referral code in profile (will be processed after user confirms email)
-          const { data: userData } = await supabase.auth.getUser();
-          if (userData?.user) {
-            await supabase
-              .from("profiles")
-              .update({ referred_by_code: referralCode })
-              .eq("id", userData.user.id);
-          }
-        } catch (refError) {
-          console.error("Referral tracking error:", refError);
-        }
-      }
-
-      toast.success(referralCode ? "Account created! You'll get 20 FREE questions! 🎉" : "Account created! You can now login.");
+      toast.success("Account created! You can now login.");
       setMode('login');
       setSignupStep(1);
     } catch (error: any) {
