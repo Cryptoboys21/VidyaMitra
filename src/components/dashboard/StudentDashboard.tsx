@@ -279,6 +279,20 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         throw fallbackError;
       }
 
+      // Phase 4: Store tutor name in database
+      if (hintsData && tutorName) {
+        const { error: updateError } = await supabase
+          .from('questions')
+          .update({ 
+            tutor_type: tutorFunctionName
+          })
+          .eq('id', questionData.id);
+        
+        if (updateError) {
+          console.error('Error updating question with tutor name:', updateError);
+        }
+      }
+
       setCurrentQuestion(questionData);
       toast.success(`Question submitted! ${tutorName} is here to help.`);
       setRevealedLevel(0);
