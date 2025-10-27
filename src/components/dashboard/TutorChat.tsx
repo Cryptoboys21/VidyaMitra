@@ -5,10 +5,15 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb } from "lucide-react";
+import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import RealWorldExamples from "./RealWorldExamples";
 import TutorMessage from "./TutorMessage";
+import LiveProgressIndicator from "./LiveProgressIndicator";
+import { useSessionTimer } from "@/hooks/useSessionTimer";
+import { useLiveProgress } from "@/hooks/useLiveProgress";
+import { useSessionAutoSave } from "@/hooks/useSessionAutoSave";
+import { useAchievements } from "./AchievementToast";
 import 'katex/dist/katex.min.css';
 
 interface TutorChatProps {
@@ -37,38 +42,57 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [userInput, setUserInput] = useState('');
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
+  const [studentId, setStudentId] = useState<string>('');
   const scrollRef = useRef<HTMLDivElement>(null);
-  const sessionStartTime = useRef<Date>(new Date());
-  const lastActivityTime = useRef<Date>(new Date());
 
-  // Track activity
-  const trackActivity = async (hintsUsed: number = 0) => {
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session || !questionId) return;
+  // Session timer hook
+  const sessionTimer = useSessionTimer({
+    sessionId: conversationId,
+    subject: tutorType,
+    topic: topic,
+  });
 
-      const now = new Date();
-      const timeSpentMinutes = Math.round((now.getTime() - lastActivityTime.current.getTime()) / 60000);
-      lastActivityTime.current = now;
+  // Live progress hook
+  const liveProgress = useLiveProgress(studentId, tutorType);
 
-      await supabase.functions.invoke('track-student-activity', {
-        body: {
-          question_id: questionId,
-          subject: tutorType,
-          topic: topic,
-          hints_used: hintsUsed,
-          time_spent_minutes: Math.max(1, timeSpentMinutes),
-          concepts: []
-        }
-      });
-    } catch (error) {
-      console.error("Error tracking activity:", error);
-    }
-  };
+  // Auto-save hook
+  const autoSave = useSessionAutoSave({
+    enabled: !!conversationId,
+    sessionState: {
+      questionId,
+      conversationId,
+      messages,
+      hintsRevealed: 0,
+      lastActivity: new Date().toISOString(),
+    },
+    onRestore: (state) => {
+      setMessages(state.messages);
+      toast.success('Session restored from last save');
+    },
+  });
+
+  // Achievement tracking
+  const efficiency = liveProgress.progress.questionsAsked > 0 
+    ? ((liveProgress.progress.questionsAsked - liveProgress.progress.hintsUsed) / liveProgress.progress.questionsAsked) * 100 
+    : 100;
+    
+  useAchievements({
+    questionsAsked: liveProgress.progress.questionsAsked,
+    conceptsLearned: liveProgress.progress.conceptsLearned.length,
+    timeSpentMinutes: sessionTimer.elapsedMinutes,
+    efficiency,
+  });
 
   useEffect(() => {
-    // Load existing conversation if any
-    loadConversation();
+    // Get student ID and load conversation
+    const init = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        setStudentId(session.user.id);
+      }
+      loadConversation();
+    };
+    init();
   }, [questionId]);
 
   useEffect(() => {
@@ -78,11 +102,18 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
   }, [messages]);
 
+  // Start timer when conversation starts
+  useEffect(() => {
+    if (conversationId && !sessionTimer.isActive) {
+      sessionTimer.start();
+    }
+  }, [conversationId]);
+
   // Track session end on component unmount
   useEffect(() => {
     return () => {
       if (conversationId) {
-        const sessionDuration = Math.round((new Date().getTime() - sessionStartTime.current.getTime()) / 60000);
+        sessionTimer.stop();
         
         // Mark session as completed
         supabase
@@ -93,14 +124,11 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           })
           .eq('id', conversationId)
           .then(() => {
-            console.log('Session completed, duration:', sessionDuration, 'minutes');
+            console.log('Session completed');
           });
-
-        // Final activity track
-        trackActivity(0);
       }
     };
-  }, [conversationId]);
+  }, [conversationId, sessionTimer]);
 
   const loadConversation = async () => {
     try {
@@ -176,8 +204,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         setConversationId(data.conversationId);
       }
 
-      // Track activity after successful message
-      await trackActivity(0);
+      // Update live progress
+      liveProgress.incrementQuestions();
 
     } catch (error: any) {
       console.error('Error sending message:', error);
@@ -201,7 +229,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
   return (
     <Card className="h-[600px] md:h-[650px] flex flex-col">
-      <CardHeader className="border-b">
+      <CardHeader className="border-b space-y-3">
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
@@ -212,12 +240,30 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
             <div className="flex gap-2 mt-2">
               <Badge variant="secondary">{topic}</Badge>
               <Badge variant="outline">{academicLevel}</Badge>
+              {autoSave.lastSaveTime && (
+                <Badge variant="outline" className="text-xs">
+                  <Save className="w-3 h-3 mr-1" />
+                  Auto-saved
+                </Badge>
+              )}
             </div>
           </div>
           <Button variant="ghost" size="sm" onClick={onClose}>
             Close
           </Button>
         </div>
+        
+        {/* Live Progress Indicator */}
+        {sessionTimer.isActive && (
+          <LiveProgressIndicator
+            conceptsLearned={liveProgress.progress.conceptsLearned}
+            questionsAsked={liveProgress.progress.questionsAsked}
+            hintsUsed={liveProgress.progress.hintsUsed}
+            timeSpentMinutes={sessionTimer.elapsedMinutes}
+            sessionActive={sessionTimer.isActive && !sessionTimer.isPaused}
+            formattedTime={sessionTimer.formattedTime}
+          />
+        )}
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
