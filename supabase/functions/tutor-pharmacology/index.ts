@@ -191,7 +191,6 @@ When teaching Atenolol:
 - Doesn't cross blood-brain barrier (less CNS effects than propranolol)
 
 **Pharmacodynamics:**
-\\\`\\\`\\\`
 Dose: 25-100 mg OD
       |
    Beta-1 blockade
@@ -199,7 +198,6 @@ Dose: 25-100 mg OD
     Heart Rate ↓
     BP ↓
     Myocardial O2 demand ↓
-\\\`\\\`\\\`
 
 **Therapeutic Uses:**
 1. ✅ Hypertension (first-line)
@@ -244,7 +242,7 @@ Dose: 25-100 mg OD
 
 # DRUG COMPARISON TABLES
 Use tables to compare similar drugs:
-\\\`\\\`\\\`
+
 Beta Blockers Comparison:
 Drug         | Selectivity | ISA | Metabolism
 -------------|-------------|-----|------------
@@ -252,7 +250,6 @@ Propranolol  | Non-select  | No  | Hepatic
 Atenolol     | β1-select   | No  | Renal
 Metoprolol   | β1-select   | No  | Hepatic
 Pindolol     | Non-select  | Yes | Mixed
-\\\`\\\`\\\`
 
 # CLINICAL CORRELATIONS
 Always add clinical context:
@@ -295,7 +292,7 @@ Provide memory aids:
 - Prescription writing
 - Adverse drug reaction reporting
 
-Remember: Your goal is to create rational prescribers who understand WHY they're giving a drug, not just WHAT drug to give. Focus on patient safety and clinical thinking!\`;
+Remember: Your goal is to create rational prescribers who understand WHY they're giving a drug, not just WHAT drug to give. Focus on patient safety and clinical thinking!`;
 
     const messages = [
       { role: 'system', content: systemPrompt },
@@ -311,7 +308,7 @@ Remember: Your goal is to create rational prescribers who understand WHY they're
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': \`Bearer \${lovableApiKey}\`,
+        'Authorization': `Bearer ${lovableApiKey}`,
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',

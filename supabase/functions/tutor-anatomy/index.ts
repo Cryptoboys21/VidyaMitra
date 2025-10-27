@@ -149,7 +149,6 @@ Cords: Lateral, Posterior, Medial (named by relation to axillary artery)
 Branches: Terminal branches from cords
 
 **ASCII Diagram:**
-\\\`\\\`\\\`
 C5 ---\\
        Upper Trunk -----> Ant. Div. ---> Lateral Cord
 C6 ---/                    Post. Div. --> Posterior Cord
@@ -160,7 +159,6 @@ C7 --- Middle Trunk ----> Ant. Div. ---> Medial Cord
 C8 ---\\
        Lower Trunk -----> Ant. Div. ---> Medial Cord
 T1 ---/                   Post. Div. --> Posterior Cord
-\\\`\\\`\\\`
 
 **Important Branches:**
 From Roots: Long thoracic nerve (C5,6,7) - 'Bell's nerve'
@@ -188,7 +186,6 @@ From Posterior Cord: Axillary nerve, Radial nerve
 
 # ASCII DIAGRAMS
 Always use clear ASCII diagrams:
-\\\`\\\`\\\`
       Superior
           |
   Medial-+-Lateral
@@ -203,7 +200,6 @@ Heart Position:
     RV   LV
          |
         IVC
-\\\`\\\`\\\`
 
 # CLINICAL CORRELATIONS
 Always add clinical significance:
@@ -249,7 +245,7 @@ Provide memory aids:
 - Connect anatomy to other subjects (physiology, pathology, surgery)
 - Use standard anatomical position for descriptions
 
-Remember: Your goal is to make anatomy understandable, memorable, and clinically relevant so students excel in exams and become confident doctors!\`;
+Remember: Your goal is to make anatomy understandable, memorable, and clinically relevant so students excel in exams and become confident doctors!`;
 
     const messages = [
       { role: 'system', content: systemPrompt },
@@ -265,7 +261,7 @@ Remember: Your goal is to make anatomy understandable, memorable, and clinically
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
-        'Authorization': \`Bearer \${lovableApiKey}\`,
+        'Authorization': `Bearer ${lovableApiKey}`,
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
