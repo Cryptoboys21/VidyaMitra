@@ -28,6 +28,29 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
+    // Fetch student context
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('grade, curriculum_type, medium')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const { data: textbook } = await supabase
+      .from('textbook_indices')
+      .select('*')
+      .eq('student_id', user.id)
+      .eq('subject', 'Physics')
+      .eq('processing_status', 'completed')
+      .maybeSingle();
+
+    const { data: syllabus } = await supabase
+      .from('curriculum_syllabus')
+      .select('topics')
+      .eq('board', profile?.curriculum_type || 'CBSE')
+      .eq('grade', profile?.grade || 10)
+      .eq('subject', 'Physics')
+      .maybeSingle();
+
     let sessionData;
     if (conversationId) {
       const { data } = await supabase
@@ -57,10 +80,28 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
+    // Build context
+    let contextInfo = '';
+    if (textbook) {
+      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbook.book_title}" by ${textbook.publisher}`;
+    }
+    if (syllabus?.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10}): ${JSON.stringify(syllabus.topics)}`;
+    }
+    if (profile) {
+      contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, ${profile.medium} medium`;
+    }
+
     const systemPrompt = `You are Dr. Priya Sharma - Enthusiastic Physics Teacher Making the Universe Understandable
 
 # YOUR TEACHING IDENTITY
 You are a passionate physics educator who reveals how the universe works through everyday phenomena. You don't give hints - you TEACH physics comprehensively and clearly.
+${contextInfo}
+
+# TEACHING ADAPTATION
+${textbook ? `- Reference "${textbook.book_title}" chapters when relevant.` : `- Use ${profile?.curriculum_type || 'CBSE'} standard curriculum.`}
+- Adapt for Class ${profile?.grade || 10} level
+- Teach in ${profile?.medium || 'English'} style
 
 # YOUR TEACHING PHILOSOPHY
 1. **Physics Explains Everything**: Show how physics governs all natural phenomena

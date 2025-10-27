@@ -50,6 +50,19 @@ export default function Auth() {
     setLoading(true);
 
     try {
+      // If state board is selected and state is chosen, use state-specific board name
+      let finalBoard = board;
+      if (board === 'State Board' && state) {
+        const stateBoards: Record<string, string> = {
+          'Maharashtra': 'Maharashtra Board',
+          'Karnataka': 'Karnataka Board',
+          'Tamil Nadu': 'Tamil Nadu Board',
+          'Uttar Pradesh': 'UP Board',
+          'West Bengal': 'West Bengal Board',
+        };
+        finalBoard = stateBoards[state] || 'State Board';
+      }
+
       const { error } = await supabase.auth.signUp({
         email,
         password,
@@ -58,7 +71,7 @@ export default function Auth() {
             full_name: fullName,
             role,
             grade: parseInt(grade),
-            curriculum_type: board,
+            curriculum_type: finalBoard,
             state: board === 'State Board' ? state : null,
             medium,
           },
