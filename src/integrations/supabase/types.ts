@@ -123,6 +123,54 @@ export type Database = {
           },
         ]
       }
+      learning_timeline: {
+        Row: {
+          chapters: Json
+          created_at: string
+          current_chapter_index: number
+          exam_date: string
+          id: string
+          student_id: string
+          textbook_index_id: string
+          updated_at: string
+        }
+        Insert: {
+          chapters?: Json
+          created_at?: string
+          current_chapter_index?: number
+          exam_date: string
+          id?: string
+          student_id: string
+          textbook_index_id: string
+          updated_at?: string
+        }
+        Update: {
+          chapters?: Json
+          created_at?: string
+          current_chapter_index?: number
+          exam_date?: string
+          id?: string
+          student_id?: string
+          textbook_index_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "learning_timeline_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "learning_timeline_textbook_index_id_fkey"
+            columns: ["textbook_index_id"]
+            isOneToOne: false
+            referencedRelation: "textbook_indices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       parent_students: {
         Row: {
           created_at: string
@@ -530,6 +578,59 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      textbook_indices: {
+        Row: {
+          book_title: string | null
+          created_at: string
+          error_message: string | null
+          extracted_chapters: Json | null
+          grade_level: string | null
+          id: string
+          image_url: string
+          processing_status: string
+          publisher: string | null
+          student_id: string
+          subject: string
+          updated_at: string
+        }
+        Insert: {
+          book_title?: string | null
+          created_at?: string
+          error_message?: string | null
+          extracted_chapters?: Json | null
+          grade_level?: string | null
+          id?: string
+          image_url: string
+          processing_status?: string
+          publisher?: string | null
+          student_id: string
+          subject: string
+          updated_at?: string
+        }
+        Update: {
+          book_title?: string | null
+          created_at?: string
+          error_message?: string | null
+          extracted_chapters?: Json | null
+          grade_level?: string | null
+          id?: string
+          image_url?: string
+          processing_status?: string
+          publisher?: string | null
+          student_id?: string
+          subject?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "textbook_indices_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       tutor_conversations: {
         Row: {

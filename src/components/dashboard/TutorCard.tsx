@@ -49,13 +49,13 @@ export default function TutorCard({ subject, isSelected, onClick }: TutorCardPro
 
   return (
     <Card 
-      className={`cursor-pointer transition-all hover:shadow-md ${
-        isSelected ? 'ring-2 ring-primary shadow-lg' : ''
+      className={`cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] ${
+        isSelected ? 'ring-2 ring-primary shadow-lg bg-primary/5' : 'hover:border-primary/50'
       }`}
       onClick={onClick}
     >
       <CardContent className="p-4 flex items-center gap-3">
-        <div className={`p-3 rounded-full bg-secondary/20 ${tutor.color}`}>
+        <div className={`p-3 rounded-full bg-secondary/20 ${tutor.color} transition-transform ${isSelected ? 'scale-110' : ''}`}>
           <Icon className="w-6 h-6" />
         </div>
         <div className="flex-1">

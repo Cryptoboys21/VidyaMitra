@@ -91,7 +91,12 @@ export default function AnswerVerification({
         {!verification ? (
           <>
             <div className="space-y-2">
-              <Label htmlFor="answer">Your Answer</Label>
+              <div className="flex items-center justify-between">
+                <Label htmlFor="answer">Your Answer</Label>
+                <span className="text-xs text-muted-foreground">
+                  {answer.length}/2000 characters
+                </span>
+              </div>
               <Textarea
                 id="answer"
                 placeholder="Explain your solution step-by-step. Show your work and reasoning..."
@@ -100,21 +105,20 @@ export default function AnswerVerification({
                 rows={6}
                 disabled={loading}
                 className="resize-none"
+                maxLength={2000}
               />
-              <p className="text-xs text-muted-foreground">
-                {answer.length}/2000 characters
-              </p>
             </div>
 
             <Button 
               onClick={handleVerify} 
               disabled={!answer.trim() || loading}
               className="w-full"
+              size="lg"
             >
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Verifying...
+                  Verifying Your Answer...
                 </>
               ) : (
                 'Verify My Answer'

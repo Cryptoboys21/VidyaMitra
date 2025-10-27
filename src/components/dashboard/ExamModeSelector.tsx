@@ -1,7 +1,9 @@
+import { useState } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { BookOpen, GraduationCap, Award, Globe } from "lucide-react";
+import { BookOpen, GraduationCap, Award, Globe, Loader2 } from "lucide-react";
+import { toast } from "sonner";
 
 interface ExamModeSelectorProps {
   onSelectMode: (examType: string, tutorType: string) => void;
@@ -63,10 +65,23 @@ const examModes = {
 };
 
 export default function ExamModeSelector({ onSelectMode, subject }: ExamModeSelectorProps) {
+  const [selecting, setSelecting] = useState(false);
+  const [selectedExam, setSelectedExam] = useState<string>("");
+  
   const availableExams = Object.entries(examModes).filter(([key, exam]) => {
     const subjects = exam.subjects as Record<string, { tutor: string; name: string }>;
     return subjects[subject];
   });
+
+  const handleSelectMode = (examType: string, tutorType: string) => {
+    setSelecting(true);
+    setSelectedExam(examType);
+    toast.success(`${examType} mode activated! Preparing specialized coaching...`);
+    setTimeout(() => {
+      onSelectMode(examType, tutorType);
+      setSelecting(false);
+    }, 800);
+  };
 
   return (
     <div className="space-y-4">
@@ -88,8 +103,10 @@ export default function ExamModeSelector({ onSelectMode, subject }: ExamModeSele
           return (
             <Card 
               key={examType}
-              className={`cursor-pointer transition-all hover:shadow-lg ${exam.bgColor} border-2 hover:border-primary`}
-              onClick={() => onSelectMode(examType, subjectInfo.tutor)}
+              className={`cursor-pointer transition-all hover:shadow-lg ${exam.bgColor} border-2 ${
+                selecting && selectedExam === examType ? 'ring-2 ring-primary' : 'hover:border-primary'
+              }`}
+              onClick={() => !selecting && handleSelectMode(examType, subjectInfo.tutor)}
             >
               <CardHeader>
                 <div className="flex items-start justify-between">
@@ -123,7 +140,13 @@ export default function ExamModeSelector({ onSelectMode, subject }: ExamModeSele
                   ))}
                 </ul>
 
-                <Button variant="outline" className="w-full" size="sm">
+                <Button 
+                  variant="outline" 
+                  className="w-full" 
+                  size="sm"
+                  disabled={selecting}
+                >
+                  {selecting && selectedExam === examType && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
                   Start {examType} Mode
                 </Button>
               </CardContent>

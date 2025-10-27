@@ -41,3 +41,9 @@ verify_jwt = true
 
 [functions.tutor-neet-biology]
 verify_jwt = true
+
+[functions.extract-book-index]
+verify_jwt = true
+
+[functions.generate-learning-timeline]
+verify_jwt = true
