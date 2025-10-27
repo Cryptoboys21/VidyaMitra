@@ -332,6 +332,7 @@ export type Database = {
       }
       learning_paths: {
         Row: {
+          concepts_covered: string[] | null
           concepts_mastered: string[] | null
           concepts_struggling: string[] | null
           created_at: string
@@ -349,6 +350,7 @@ export type Database = {
           updated_at: string
         }
         Insert: {
+          concepts_covered?: string[] | null
           concepts_mastered?: string[] | null
           concepts_struggling?: string[] | null
           created_at?: string
@@ -366,6 +368,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          concepts_covered?: string[] | null
           concepts_mastered?: string[] | null
           concepts_struggling?: string[] | null
           created_at?: string

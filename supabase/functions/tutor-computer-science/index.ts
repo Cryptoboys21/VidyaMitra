@@ -204,18 +204,22 @@ Remember: Make them THINK like programmers and problem solvers!`;
       })
       .eq('id', sessionData.id);
 
-    await supabase
-      .from('learning_paths')
-      .upsert({
-        student_id: user.id,
-        subject: 'Computer Science',
-        current_topic: topic,
-        questions_asked: 1,
-        last_activity_at: new Date().toISOString()
-      }, {
-        onConflict: 'student_id,subject',
-        ignoreDuplicates: false
-      });
+    try {
+      await supabase
+        .from('learning_paths')
+        .upsert({
+          student_id: user.id,
+          subject: 'Computer Science',
+          current_topic: topic,
+          questions_asked: 1,
+          last_activity_at: new Date().toISOString()
+        }, {
+          onConflict: 'student_id,subject',
+          ignoreDuplicates: false
+        });
+    } catch (lpError) {
+      console.error('Learning path update failed (non-critical):', lpError);
+    }
 
     return new Response(
       JSON.stringify({

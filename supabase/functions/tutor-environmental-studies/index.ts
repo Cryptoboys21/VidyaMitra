@@ -165,18 +165,22 @@ ${imageContext ? `\n[Student has shared an image related to their question]` : '
       .eq('id', sessionId);
 
     // Update learning path
-    await supabase
-      .from('learning_paths')
-      .upsert({
-        student_id: user.id,
-        subject: 'Environmental Studies',
-        current_topic: topic || 'General EVS',
-        questions_asked: 1,
-        last_activity_at: new Date().toISOString()
-      }, {
-        onConflict: 'student_id,subject',
-        ignoreDuplicates: false
-      });
+    try {
+      await supabase
+        .from('learning_paths')
+        .upsert({
+          student_id: user.id,
+          subject: 'Environmental Studies',
+          current_topic: topic || 'General EVS',
+          questions_asked: 1,
+          last_activity_at: new Date().toISOString()
+        }, {
+          onConflict: 'student_id,subject',
+          ignoreDuplicates: false
+        });
+    } catch (lpError) {
+      console.error('Learning path update failed (non-critical):', lpError);
+    }
 
     return new Response(JSON.stringify({
       tutorResponse: tutorResponse,

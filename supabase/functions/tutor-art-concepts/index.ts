@@ -161,18 +161,22 @@ ${imageContext ? `\n[Student has shared an image - perhaps artwork or art-relate
       })
       .eq('id', sessionId);
 
-    await supabase
-      .from('learning_paths')
-      .upsert({
-        student_id: user.id,
-        subject: 'Art & Craft',
-        current_topic: topic || 'General Art',
-        questions_asked: 1,
-        last_activity_at: new Date().toISOString()
-      }, {
-        onConflict: 'student_id,subject',
-        ignoreDuplicates: false
-      });
+    try {
+      await supabase
+        .from('learning_paths')
+        .upsert({
+          student_id: user.id,
+          subject: 'Art & Craft',
+          current_topic: topic || 'General Art',
+          questions_asked: 1,
+          last_activity_at: new Date().toISOString()
+        }, {
+          onConflict: 'student_id,subject',
+          ignoreDuplicates: false
+        });
+    } catch (lpError) {
+      console.error('Learning path update failed (non-critical):', lpError);
+    }
 
     return new Response(JSON.stringify({
       tutorResponse: tutorResponse,

@@ -156,18 +156,22 @@ ${imageContext ? `\n[छात्र ने एक तस्वीर share क�
       })
       .eq('id', sessionId);
 
-    await supabase
-      .from('learning_paths')
-      .upsert({
-        student_id: user.id,
-        subject: 'Hindi',
-        current_topic: topic || 'General Hindi',
-        questions_asked: 1,
-        last_activity_at: new Date().toISOString()
-      }, {
-        onConflict: 'student_id,subject',
-        ignoreDuplicates: false
-      });
+    try {
+      await supabase
+        .from('learning_paths')
+        .upsert({
+          student_id: user.id,
+          subject: 'Hindi',
+          current_topic: topic || 'General Hindi',
+          questions_asked: 1,
+          last_activity_at: new Date().toISOString()
+        }, {
+          onConflict: 'student_id,subject',
+          ignoreDuplicates: false
+        });
+    } catch (lpError) {
+      console.error('Learning path update failed (non-critical):', lpError);
+    }
 
     return new Response(JSON.stringify({
       tutorResponse: tutorResponse,
