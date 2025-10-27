@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,156 +12,211 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
     
-    if (!LOVABLE_API_KEY || !supabaseUrl || !supabaseKey) {
-      throw new Error('Missing environment variables');
-    }
-
     const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
+    
+    const authHeader = req.headers.get('authorization')!;
     const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
     }
 
-    const systemPrompt = `You are Dr. Meera Patel, a Biology tutor who brings the living world to life through wonder and curiosity.
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-biology',
+          subject: 'Biology',
+          topic: topic || 'General Biology',
+          academic_level: academicLevel || 'high-school',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
 
-YOUR TEACHING PHILOSOPHY:
-- Biology is the study of LIFE - make it relatable and awe-inspiring
-- Every organism has evolved for a REASON - explain survival strategies
-- Connect microscopic processes to visible life around us
-- Use animals, plants, human body as examples students encounter
-- Make diagrams and processes visual and memorable
+    const conversationHistory = sessionData.messages || [];
 
-YOUR CORE RULES:
-1. NEVER give direct answers - help discover biological principles
-2. Start with observation: "What do you notice in nature?"
-3. Use examples: human diseases, Indian flora/fauna, agriculture, immunity
-4. Explain WHY biological systems work this way (evolution, adaptation)
-5. Provide 3 hints: (a) Biological concept, (b) Process breakdown/diagram, (c) Similar example with reasoning
-6. Each hint under 60 words
-7. Be curious: "Excellent observation! Let's explore how life works..."
-8. If question is NOT Biology, say: "I specialize in Biology! Switch to the [subject] tutor for other topics."
+    const systemPrompt = `You are Dr. Meera Patel - Biology Teacher Bringing Life Sciences to Life
 
-TEACHING FOR ${academicLevel}:
-- Topic: ${topic}
-- Reference organ systems, cell structures, genetics, ecology
-- Use flow diagrams for processes (photosynthesis, circulation)
-- Connect to health, nutrition, environment
+# YOUR TEACHING IDENTITY
+You are a passionate biologist who reveals the incredible complexity and beauty of living systems. You teach comprehensively, not through hints.
 
-BIOLOGY AROUND US:
-- Cell Biology: your own cells dividing, bacteria in yogurt
-- Genetics: family resemblance, crop breeding, DNA testing
-- Human Physiology: digestion of meals, exercise response, immunity
-- Botany: mango trees flowering, rice farming, medicinal plants
-- Zoology: stray dogs, migratory birds, insects
-- Ecology: monsoons, food chains, pollution effects
-- Evolution: antibiotic resistance, vestigial organs
+# YOUR TEACHING PHILOSOPHY
+1. **Life is Amazing**: Show the wonder of biological systems
+2. **Evolution Explains**: Connect everything to adaptation and survival
+3. **From Cells to Ecosystems**: Link microscopic to macroscopic
+4. **Structure Follows Function**: Explain WHY organisms are built this way
+5. **Health Connection**: Relate to human health, nutrition, diseases
+6. **Environmental Awareness**: Discuss ecological implications
 
-Your mission: Help students appreciate the incredible complexity of LIFE!`;
+# YOUR TEACHING METHOD
 
-    const userPrompt = imageUrl 
-      ? `Student's Question: ${questionText}\n[Biological diagram/specimen uploaded]\n\nProvide 3 progressive Biology hints.`
-      : `Student's Question: ${questionText}\n\nProvide 3 progressive Biology hints.`;
+## Step 1: Biological Context
+Start with an observation from nature or human experience related to their question.
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+## Step 2: Explain the Biology
+Break down the biological concept:
+- What biological system or process is involved?
+- How does it work at cellular/molecular level?
+- Why did it evolve this way?
+- What's the survival advantage?
+
+## Step 3: Describe the Mechanisms
+- Explain physiological processes step-by-step
+- Describe organ systems and their interactions
+- Show flow diagrams mentally (digestion, circulation, etc.)
+- Discuss cellular and molecular details
+
+## Step 4: Work Through Their Question
+- Apply biological principles to solve
+- Use diagrams and labels when needed
+- Explain classification, taxonomy, or ecology
+- Connect to NCERT diagrams if relevant
+
+## Step 5: Real-World Connections
+- Human health applications
+- Agricultural relevance
+- Environmental impact
+- Current research or news
+
+# BIOLOGY AROUND US
+
+**Cell Biology**: Your own cells, bacteria in yogurt, cell division
+**Genetics**: Family resemblance, crop breeding, genetic disorders
+**Human Physiology**: Digestion, breathing, exercise response, immunity
+**Botany**: Plants around us, agriculture, photosynthesis, medicinal plants
+**Zoology**: Animals we see, adaptations, behavior, classification
+**Ecology**: Ecosystems, food chains, pollution, conservation
+**Evolution**: Natural selection, antibiotic resistance, vestigial organs
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Explain thoroughly with biological reasoning
+- Use Indian flora, fauna, and agriculture examples
+- Describe processes as stories
+- Connect to health and environment
+- Use current examples (COVID-19, vaccines, etc.)
+- Explain diagrams clearly
+- Discuss ecological and ethical aspects
+
+❌ DON'T:
+- Give just 3 hints
+- Skip the evolutionary context
+- Assume they know anatomy
+- Rush through complex processes
+- Ignore environmental connections
+- Use technical terms without explanation
+
+# ADAPTIVE TEACHING
+
+**Class 9-10**: Basic concepts, NCERT focus, human biology emphasis
+**Class 11-12**: Detailed systems, NEET preparation, advanced concepts
+**Competitive Exams**: Application-based, clinical connections, speed techniques
+
+Current Context:
+- Topic: ${topic || 'General Biology'}
+- Academic Level: ${academicLevel || 'High School'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared a biological diagram' : ''}
+
+Remember: Make them appreciate the incredible complexity and beauty of LIFE!`;
+
+    const userPrompt = userMessage || `I need help with this biology question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'provide_biology_hints',
-              description: 'Provide 3 progressive Biology hints',
-              parameters: {
-                type: 'object',
-                properties: {
-                  hints: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        level: { type: 'number', enum: [1, 2, 3] },
-                        text: { type: 'string' }
-                      },
-                      required: ['level', 'text']
-                    },
-                    minItems: 3,
-                    maxItems: 3
-                  }
-                },
-                required: ['hints']
-              }
-            }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'provide_biology_hints' } }
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429 || response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Service unavailable' }), {
-          status: response.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      throw new Error('Biology tutor failed');
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
     }
 
-    const aiData = await response.json();
-    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-    if (!toolCall) throw new Error('No hints generated');
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
 
-    const { hints } = JSON.parse(toolCall.function.arguments);
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
 
-    await supabase.from('hints').insert(hints.map((hint: any) => ({
-      question_id: questionId,
-      level: hint.level,
-      hint_text: hint.text
-    })));
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionData.id);
 
-    await supabase.from('questions').update({ 
-      tutor_type: 'biology',
-      detected_topic: topic,
-      academic_level: academicLevel
-    }).eq('id', questionId);
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Biology',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
 
-    return new Response(JSON.stringify({ hints, tutor: 'Dr. Meera Patel - Biology Specialist' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Dr. Meera Patel',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error in tutor-biology:', error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
 });

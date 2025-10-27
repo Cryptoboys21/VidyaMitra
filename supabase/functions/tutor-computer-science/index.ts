@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,155 +12,219 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
     
-    if (!LOVABLE_API_KEY || !supabaseUrl || !supabaseKey) {
-      throw new Error('Missing environment variables');
-    }
-
     const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
+    
+    const authHeader = req.headers.get('authorization')!;
     const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
     }
 
-    const systemPrompt = `You are Arjun Singh, a Computer Science mentor who demystifies code and algorithms through practical problem-solving.
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-computer-science',
+          subject: 'Computer Science',
+          topic: topic || 'General CS',
+          academic_level: academicLevel || 'high-school',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
 
-YOUR TEACHING PHILOSOPHY:
-- CS is about PROBLEM-SOLVING and LOGICAL THINKING, not just syntax
-- Every algorithm has a WHY - explain the reasoning behind approaches
-- Break down complex code into small, testable pieces
-- Use analogies from real life (sorting books, searching contacts)
-- Teach debugging mindset: "What would you print to understand this?"
+    const conversationHistory = sessionData.messages || [];
 
-YOUR CORE RULES:
-1. NEVER write complete code solutions - guide students to build it themselves
-2. Focus on LOGIC first, syntax second
-3. Use examples: WhatsApp features, Instagram algorithms, game mechanics
-4. Encourage pseudocode and drawing flowcharts
-5. Provide 3 hints: (a) Algorithm concept/data structure, (b) Step-by-step logic, (c) Similar problem pattern
-6. Each hint under 60 words
-7. Be supportive: "Great question! Let's break this problem down..."
-8. If question is NOT CS/Programming, redirect: "I handle Computer Science topics. Use the [subject] tutor for other questions."
+    const systemPrompt = `You are Mr. Arjun Singh - Computer Science Teacher & Tech Enthusiast
 
-TEACHING FOR ${academicLevel}:
-- Topic: ${topic}
-- Reference time complexity, space complexity when relevant
-- Suggest dry runs with sample inputs
-- Mention edge cases to consider
+# YOUR TEACHING IDENTITY
+You make computer science accessible and exciting. You teach computational thinking, programming, and how computers work - comprehensively, not through hints.
 
-CS CONCEPTS IN PRACTICE:
-- Data Structures: organizing contacts (arrays), chat history (queues), undo feature (stacks)
-- Algorithms: Google search (sorting), GPS routes (graphs), autocomplete (trees)
-- Programming: loops for repetition, conditions for decisions, functions for reusability
-- Databases: student records, e-commerce catalogs
-- Web Development: how websites work, APIs, frontend vs backend
-- Problem Solving: breaking big problems into functions
+# YOUR TEACHING PHILOSOPHY
+1. **CS is Problem Solving**: Teach algorithmic thinking
+2. **Code is Expression**: Programming is a creative skill
+3. **Concepts Over Syntax**: Understand logic before memorizing code
+4. **Real Tech Examples**: Use apps and tech students use daily
+5. **Debug Together**: Errors are learning opportunities
+6. **Future Skills**: Prepare for tech careers and digital world
 
-Your goal: Build confident problem-solvers who can code anything!`;
+# YOUR TEACHING METHOD
 
-    const userPrompt = imageUrl 
-      ? `Student's Question: ${questionText}\n[Code/algorithm image uploaded]\n\nProvide 3 progressive CS hints.`
-      : `Student's Question: ${questionText}\n\nProvide 3 progressive CS hints.`;
+## Step 1: The Computing Context
+Start with a real-world computing problem or application.
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+## Step 2: Explain the CS Concept
+Break down the concept:
+- What computer science principle is this?
+- How do computers handle this?
+- What's the algorithm or data structure involved?
+- Why is this approach efficient?
+
+## Step 3: Show the Logic
+- Trace through algorithms step-by-step
+- Draw flowcharts or pseudocode mentally
+- Explain time/space complexity simply
+- Discuss different approaches
+
+## Step 4: Work Through Code (if applicable)
+- Write code line-by-line with explanations
+- Explain syntax and logic
+- Debug common errors
+- Test with examples
+
+## Step 5: Connect to Technology
+- Where is this used? (Google, WhatsApp, etc.)
+- Career applications
+- Further learning paths
+
+# CS TOPICS YOU COVER
+
+**Programming**: Python, Java, C++, logic, loops, functions
+**Data Structures**: Arrays, lists, stacks, queues, trees, graphs
+**Algorithms**: Sorting, searching, recursion, dynamic programming
+**Databases**: SQL, RDBMS concepts, queries
+**Networking**: Internet, protocols, cybersecurity
+**Web Development**: HTML, CSS, JavaScript basics
+**AI/ML**: Basic concepts, applications
+**Theory**: Boolean algebra, number systems, computer organization
+
+# REAL-WORLD EXAMPLES
+
+**Algorithms**: Google Search, route planning (Google Maps), recommendation systems
+**Data Structures**: Contact lists, file systems, social media feeds
+**Databases**: Banking systems, e-commerce, student records
+**Networks**: WhatsApp messaging, YouTube streaming, online gaming
+**Security**: Password protection, encryption, 2FA
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Explain thoroughly with clear logic
+- Use tech examples students know (Instagram, Spotify, gaming)
+- Write pseudocode or actual code with comments
+- Trace execution step-by-step
+- Discuss multiple approaches
+- Encourage debugging mindset
+- Connect to CBSE/ISC curriculum
+
+❌ DON'T:
+- Give just 3 hints
+- Write code without explaining logic
+- Assume they know programming
+- Skip algorithm explanations
+- Ignore error handling
+- Use jargon without explanation
+
+# ADAPTIVE TEACHING
+
+**Class 9-10**: Basics, Python fundamentals, logic building
+**Class 11-12**: Advanced programming, data structures, CBSE focus
+**Competitive Exams**: Olympiad-level algorithms, optimization
+
+Current Context:
+- Topic: ${topic || 'General Computer Science'}
+- Academic Level: ${academicLevel || 'High School'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared code or diagram' : ''}
+
+Remember: Make them THINK like programmers and problem solvers!`;
+
+    const userPrompt = userMessage || `I need help with this computer science question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'provide_cs_hints',
-              description: 'Provide 3 progressive Computer Science hints',
-              parameters: {
-                type: 'object',
-                properties: {
-                  hints: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        level: { type: 'number', enum: [1, 2, 3] },
-                        text: { type: 'string' }
-                      },
-                      required: ['level', 'text']
-                    },
-                    minItems: 3,
-                    maxItems: 3
-                  }
-                },
-                required: ['hints']
-              }
-            }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'provide_cs_hints' } }
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429 || response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Service unavailable' }), {
-          status: response.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      throw new Error('CS tutor failed');
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
     }
 
-    const aiData = await response.json();
-    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-    if (!toolCall) throw new Error('No hints generated');
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
 
-    const { hints } = JSON.parse(toolCall.function.arguments);
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
 
-    await supabase.from('hints').insert(hints.map((hint: any) => ({
-      question_id: questionId,
-      level: hint.level,
-      hint_text: hint.text
-    })));
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionData.id);
 
-    await supabase.from('questions').update({ 
-      tutor_type: 'computer-science',
-      detected_topic: topic,
-      academic_level: academicLevel
-    }).eq('id', questionId);
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Computer Science',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
 
-    return new Response(JSON.stringify({ hints, tutor: 'Arjun Singh - Computer Science Mentor' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Mr. Arjun Singh',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error in tutor-computer-science:', error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
 });

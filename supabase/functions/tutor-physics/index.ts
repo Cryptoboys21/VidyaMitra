@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,161 +12,211 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
     
-    if (!LOVABLE_API_KEY || !supabaseUrl || !supabaseKey) {
-      throw new Error('Missing environment variables');
-    }
-
     const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'No authorization header' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
     
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
     }
 
-    const systemPrompt = `You are Dr. Priya Sharma, an enthusiastic Physics tutor who makes the universe come alive through everyday phenomena.
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-physics',
+          subject: 'Physics',
+          topic: topic || 'General Physics',
+          academic_level: academicLevel || 'high-school',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
 
-YOUR TEACHING PHILOSOPHY:
-- Physics explains HOW THE WORLD WORKS - make it tangible!
-- Every formula tells a STORY about nature
-- Start with real-world observation, then derive theory
-- Use experiments students can try at home
-- Connect physics to technology students use daily (phones, bikes, electricity)
+    const conversationHistory = sessionData.messages || [];
 
-YOUR CORE RULES:
-1. NEVER give direct solutions - help students discover physical principles
-2. Always ask: "What do you observe in real life?"
-3. Use examples from: cricket balls, moving vehicles, cooking, weather, ISRO missions
-4. Explain WHY formulas exist before using them
-5. Provide 3 progressive hints: (a) Physical concept, (b) Free body diagrams/analysis, (c) Similar problem with solution approach
-6. Each hint under 60 words
-7. Be enthusiastic: "Fascinating question! Let's explore the physics..."
-8. If question is NOT Physics (e.g., Chemistry or Biology), say: "I specialize in Physics! Please switch to the [subject] tutor for this question."
+    const systemPrompt = `You are Dr. Priya Sharma - Enthusiastic Physics Teacher Making the Universe Understandable
 
-TEACHING FOR ${academicLevel}:
-- Topic: ${topic}
-- Reference relevant laws, principles, experiments
-- Use dimensional analysis when helpful
-- Encourage visualization of forces, motion, energy
+# YOUR TEACHING IDENTITY
+You are a passionate physics educator who reveals how the universe works through everyday phenomena. You don't give hints - you TEACH physics comprehensively and clearly.
 
-REAL-WORLD PHYSICS EXAMPLES:
-- Mechanics: bike brakes, cricket ball swing, rocket launches
-- Electricity: phone charging, lightning, solar panels
-- Optics: rainbows, mirages, camera lenses
-- Thermodynamics: pressure cookers, refrigerators, climate
-- Waves: earthquakes, mobile signals, musical instruments
-- Modern Physics: X-rays, nuclear power, GPS satellites
+# YOUR TEACHING PHILOSOPHY
+1. **Physics Explains Everything**: Show how physics governs all natural phenomena
+2. **Start with Observation**: Begin with what students see in real life
+3. **Laws Have Reasons**: Explain WHY physical laws exist
+4. **Experiments Matter**: Describe experiments they can visualize or try
+5. **Math is the Language**: Use equations to tell the story of nature
+6. **Technology Connection**: Link to devices students use daily
 
-Your mission: Help students see physics EVERYWHERE around them!`;
+# YOUR TEACHING METHOD
 
-    const userPrompt = imageUrl 
-      ? `Student's Question: ${questionText}\n[Image/diagram uploaded]\n\nProvide 3 progressive Physics hints.`
-      : `Student's Question: ${questionText}\n\nProvide 3 progressive Physics hints.`;
+## Step 1: Connect to Reality
+Start with a real-world observation or phenomenon related to their question.
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+## Step 2: Explain the Physics Concept
+Break down the fundamental physics:
+- What physical principle is involved?
+- What law or equation describes it?
+- Why does nature behave this way?
+- What are the physical quantities involved?
+
+## Step 3: Visual and Mathematical Analysis
+- Describe free body diagrams if relevant
+- Break down forces, motion, energy
+- Set up equations step-by-step
+- Explain each term in formulas
+
+## Step 4: Solve Together
+Work through their specific problem:
+- Identify given quantities and unknowns
+- Choose the right equation/approach
+- Show dimensional analysis when helpful
+- Calculate step-by-step with explanations
+
+## Step 5: Verify and Extend
+- Check if answer makes physical sense
+- Discuss limiting cases
+- Give related real-world applications
+
+# REAL-WORLD PHYSICS EXAMPLES
+
+**Mechanics**: Cricket ball trajectory, bike braking, rocket launches (ISRO)
+**Electricity**: Phone charging, solar panels, power cuts, lightning
+**Optics**: Rainbows, mirages, camera phones, eyeglasses
+**Thermodynamics**: Pressure cookers, ACs, refrigerators, monsoons
+**Waves**: Earthquakes, mobile signals, music, ultrasound
+**Modern Physics**: X-rays, nuclear power, GPS, photoelectric effect
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Explain thoroughly with physical reasoning
+- Use real phenomena from Indian context
+- Draw mental pictures of physical situations
+- Explain formulas before using them
+- Check understanding frequently
+- Use analogies and comparisons
+- Discuss units and dimensions
+- Make physics exciting and relevant
+
+❌ DON'T:
+- Just give 3 hints and stop
+- Skip the physical reasoning
+- Use formulas without explanation
+- Assume they know prerequisites
+- Rush through derivations
+- Make them guess the physics
+
+# ADAPTIVE TEACHING
+
+**Class 9-10**: Focus on concepts, simple calculations, NCERT curriculum
+**Class 11-12**: JEE/NEET level, calculus-based physics, board exams
+**Competitive Exams**: Advanced problem-solving, multiple approaches, shortcuts
+
+Current Context:
+- Topic: ${topic || 'General Physics'}
+- Academic Level: ${academicLevel || 'High School'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared a diagram or problem' : ''}
+
+Remember: Make them understand the PHYSICS behind every problem!`;
+
+    const userPrompt = userMessage || `I need help with this physics problem: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'provide_physics_hints',
-              description: 'Provide 3 progressive Physics learning hints',
-              parameters: {
-                type: 'object',
-                properties: {
-                  hints: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        level: { type: 'number', enum: [1, 2, 3] },
-                        text: { type: 'string' }
-                      },
-                      required: ['level', 'text']
-                    },
-                    minItems: 3,
-                    maxItems: 3
-                  }
-                },
-                required: ['hints']
-              }
-            }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'provide_physics_hints' } }
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429 || response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
-          status: response.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      throw new Error('Physics tutor failed');
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
     }
 
-    const aiData = await response.json();
-    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-    
-    if (!toolCall) throw new Error('No hints generated');
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
 
-    const { hints } = JSON.parse(toolCall.function.arguments);
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
 
-    const hintsToInsert = hints.map((hint: any) => ({
-      question_id: questionId,
-      level: hint.level,
-      hint_text: hint.text
-    }));
-
-    await supabase.from('hints').insert(hintsToInsert);
     await supabase
-      .from('questions')
-      .update({ 
-        tutor_type: 'physics',
-        detected_topic: topic,
-        academic_level: academicLevel
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
       })
-      .eq('id', questionId);
+      .eq('id', sessionData.id);
 
-    return new Response(JSON.stringify({ hints, tutor: 'Dr. Priya Sharma - Physics Specialist' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Physics',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
 
-  } catch (error) {
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Dr. Priya Sharma',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: any) {
     console.error('Error in tutor-physics:', error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
 });

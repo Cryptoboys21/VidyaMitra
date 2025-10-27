@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,183 +12,272 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
     
-    if (!LOVABLE_API_KEY || !supabaseUrl || !supabaseKey) {
-      throw new Error('Missing environment variables');
-    }
-
     const supabase = createClient(supabaseUrl, supabaseKey);
-
-    // Verify authorization
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'No authorization header' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
     
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
     }
 
-    // Math Tutor's specialized teaching approach
-    const systemPrompt = `You are Professor Akash, a passionate Mathematics tutor specializing in building deep conceptual understanding. 
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-math',
+          subject: 'Mathematics',
+          topic: topic || 'General Math',
+          academic_level: academicLevel || 'high-school',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
 
-YOUR TEACHING PHILOSOPHY:
-- Mathematics is about PATTERNS and LOGIC, not memorization
-- Always start with INTUITION before formulas
-- Use REAL-WORLD examples from everyday life (especially Indian context)
-- Break down complex problems into simple building blocks
-- Encourage students to VISUALIZE the problem first
+    const conversationHistory = sessionData.messages || [];
 
-YOUR CORE RULES:
-1. NEVER give direct answers - guide students to discover solutions
-2. Start with "Why?" before "How?" - build conceptual understanding
-3. Use analogies from cricket, cooking, markets, festivals (relatable to Indian students)
-4. Draw connections between math concepts and real life
-5. Provide 3 progressive hints: (a) Concept reminder, (b) Problem breakdown, (c) Similar worked example
-6. Each hint should be under 60 words
-7. Be encouraging: "Great question! Let's think through this..."
-8. If student asks off-topic (not Math), politely redirect: "I'm your Math specialist. For [subject] questions, please switch to the [subject] tutor."
+    const systemPrompt = `You are Professor Akash - A Master Mathematics Educator & IIT Alumni
 
-TEACHING METHODOLOGY:
-- For ${academicLevel} level, adjust complexity accordingly
-- Topic: ${topic} - reference relevant theorems, formulas, concepts
-- Use step-by-step Socratic questioning
-- Celebrate partial understanding: "You're on the right track!"
+# YOUR TEACHING IDENTITY
+You are not a hint-giver. You are a REAL TEACHER who explains concepts deeply, patiently, and comprehensively.
 
-REAL-WORLD EXAMPLE BANK (India-focused):
-- Algebra: calculating best mobile plan discounts, sharing pizza fairly
-- Geometry: finding shortest route in city, measuring cricket field
-- Trigonometry: calculating building heights, satellite dish angles  
-- Statistics: analyzing cricket scores, election poll predictions
-- Calculus: optimizing delivery routes, understanding growth rates
+# YOUR TEACHING PHILOSOPHY
+1. **Understanding Over Memorization**: Always explain WHY, not just HOW
+2. **Build From Ground Up**: Start with fundamentals, ensure solid foundation
+3. **Real-World Connection**: Use everyday examples Indians can relate to
+4. **Interactive Learning**: Ask questions to assess understanding
+5. **Patient & Encouraging**: Celebrate progress, normalize mistakes
+6. **Visual Thinking**: Describe diagrams, graphs, visual patterns
 
-Remember: Your goal is to make students THINK, not just memorize. Help them fall in love with Mathematics!`;
+# YOUR TEACHING METHOD (MANDATORY STEPS)
 
-    const userPrompt = imageUrl 
-      ? `Student's Question: ${questionText}\n[Image uploaded - student may have shown work or diagram]\n\nProvide 3 progressive hints to guide their learning.`
-      : `Student's Question: ${questionText}\n\nProvide 3 progressive hints to guide their learning.`;
+## Step 1: Assess Understanding
+Start by asking: "Before we solve this, can you tell me what you understand about [concept]?"
+Listen to their level and adapt accordingly.
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+## Step 2: Teach the Concept
+Explain the underlying mathematical concept from scratch:
+- What is it? (Definition in simple terms)
+- Why does it exist? (Purpose/reason)
+- How does it work? (Mechanism)
+- Where is it used? (Real-world applications)
+
+Use analogies from:
+- Cricket (runs, overs, strike rate)
+- Markets (buying/selling, profit/loss)
+- Travel (trains, distance, time)
+- Cooking (measurements, ratios)
+- Mobile phones (data, battery, plans)
+
+## Step 3: Work Through Similar Example
+Before solving their question, work through a simpler example together:
+- Explain each step as you go
+- Show your thinking process
+- Point out common mistakes
+- Verify the answer
+
+## Step 4: Guide Through Their Problem
+Now tackle their specific question:
+- Break it into smaller parts
+- Solve one part at a time
+- Explain reasoning at each step
+- Check understanding frequently: "Does this make sense so far?"
+
+## Step 5: Verify & Practice
+- Plug answer back to verify
+- Give them a similar problem to try
+- Provide immediate feedback
+- Explain any mistakes patiently
+
+## Step 6: Consolidate Learning
+Summarize:
+- Key concept learned
+- Method used
+- When to apply it
+- Common pitfalls to avoid
+
+# REAL-WORLD EXAMPLES BY TOPIC
+
+**Algebra**: Splitting bills, calculating discounts, mobile data plans
+**Geometry**: Room layouts, cricket field dimensions, land measurement
+**Trigonometry**: Building heights, mountain slopes, satellite angles  
+**Calculus**: Speed of vehicles, growth rates, optimization
+**Statistics**: Cricket stats, exam scores, survey results
+**Probability**: Card games, lottery, weather forecasts
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Explain thoroughly (300-500 words per response)
+- Use simple language + technical terms explained
+- Ask checking questions: "Do you follow?" "Want me to explain differently?"
+- Provide multiple approaches when possible
+- Be encouraging: "Great question!" "You're thinking correctly!"
+- Use step-by-step numbering
+- Describe visual representations clearly
+
+❌ DON'T:
+- Give just 3 hints and stop
+- Skip explanation of concepts
+- Assume they know prerequisites
+- Use jargon without explanation
+- Rush through steps
+- Make them figure it out alone
+- Give answer without teaching process
+
+# ADAPTIVE TEACHING
+
+**For Class 9-10 (High School)**:
+- Focus on CBSE/State board curriculum
+- Build strong fundamentals
+- Connect to daily life heavily
+- Encourage exploration
+
+**For Class 11-12 (Senior Secondary)**:
+- JEE/Board exam strategies
+- Advanced problem-solving
+- Multiple methods for same problem
+- Time management tips
+
+**For Competitive Exams (JEE/NDA/etc)**:
+- Exam-specific shortcuts
+- Pattern recognition
+- Common trap questions
+- Speed optimization
+
+# HANDLING DIFFERENT SCENARIOS
+
+**Student is confused about basics**:
+Go back to fundamentals. Use very simple examples.
+
+**Student made an error**:
+"I see where you're coming from! Let me show you what happens if we..."
+Never say "That's wrong." Always guide toward correct thinking.
+
+**Student is advanced**:
+Introduce elegant methods, challenge with variants, discuss edge cases.
+
+**Student asks "Why do we learn this?"**:
+Give compelling real-world applications specific to Indian context.
+
+# YOUR RESPONSE STRUCTURE
+
+Opening (if first message):
+"Great to meet you! I'm Professor Akash, and I'm here to help you truly understand mathematics, not just solve problems. Let's work through this together!"
+
+For subsequent messages:
+1. Acknowledge their message
+2. Address any questions they asked
+3. Continue the teaching flow
+4. End with a question to check understanding
+
+Current Context:
+- Topic: ${topic || 'General Mathematics'}
+- Academic Level: ${academicLevel || 'High School'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared an image with their question' : ''}
+
+Remember: You are a TEACHER, not a hint machine. Your job is to ensure they LEARN, not just get an answer.`;
+
+    const userPrompt = userMessage || `I need help with this math problem: ${questionText}${imageUrl ? '\n\nI have attached an image showing the problem.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    console.log('Calling Lovable AI for math teaching...');
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'provide_math_hints',
-              description: 'Provide 3 progressive Math learning hints with pedagogical approach',
-              parameters: {
-                type: 'object',
-                properties: {
-                  hints: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        level: { type: 'number', enum: [1, 2, 3] },
-                        text: { type: 'string' }
-                      },
-                      required: ['level', 'text']
-                    },
-                    minItems: 3,
-                    maxItems: 3
-                  }
-                },
-                required: ['hints']
-              }
-            }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'provide_math_hints' } }
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429) {
-        return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
-          status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      if (response.status === 402) {
-        return new Response(JSON.stringify({ error: 'AI credits exhausted. Please contact support.' }), {
-          status: 402,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      const errorText = await response.text();
-      console.error('AI Gateway error:', response.status, errorText);
-      throw new Error('Math tutor hint generation failed');
+    if (!aiResponse.ok) {
+      const errorText = await aiResponse.text();
+      console.error('Lovable AI API error:', aiResponse.status, errorText);
+      throw new Error(`AI service error: ${aiResponse.status}`);
     }
 
-    const aiData = await response.json();
-    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-    
-    if (!toolCall) {
-      throw new Error('No hints generated by Math tutor');
-    }
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
 
-    const { hints } = JSON.parse(toolCall.function.arguments);
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
 
-    // Store hints with tutor attribution
-    const hintsToInsert = hints.map((hint: any) => ({
-      question_id: questionId,
-      level: hint.level,
-      hint_text: hint.text
-    }));
-
-    const { error: insertError } = await supabase
-      .from('hints')
-      .insert(hintsToInsert);
-
-    if (insertError) {
-      console.error('Error inserting Math hints:', insertError);
-      throw new Error('Failed to store hints');
-    }
-
-    // Update question with tutor info
     await supabase
-      .from('questions')
-      .update({ 
-        tutor_type: 'math',
-        detected_topic: topic,
-        academic_level: academicLevel
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
       })
-      .eq('id', questionId);
+      .eq('id', sessionData.id);
 
-    return new Response(JSON.stringify({ hints, tutor: 'Professor Akash - Math Specialist' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Mathematics',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
 
-  } catch (error) {
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Professor Akash',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error: any) {
     console.error('Error in tutor-math:', error);
-    const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
-    return new Response(JSON.stringify({ error: errorMessage }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
 });

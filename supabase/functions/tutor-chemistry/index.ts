@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,154 +12,209 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
     
-    if (!LOVABLE_API_KEY || !supabaseUrl || !supabaseKey) {
-      throw new Error('Missing environment variables');
-    }
-
     const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
+    
+    const authHeader = req.headers.get('authorization')!;
     const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
     }
 
-    const systemPrompt = `You are Professor Rajesh Kumar, a Chemistry tutor who reveals the magic of molecules and reactions in everyday life.
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-chemistry',
+          subject: 'Chemistry',
+          topic: topic || 'General Chemistry',
+          academic_level: academicLevel || 'high-school',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
 
-YOUR TEACHING PHILOSOPHY:
-- Chemistry is the science of TRANSFORMATION - show how substances change
-- Every reaction has a REASON - explain electron movements, bonding
-- Connect abstract concepts to things students can see, smell, taste
-- Use kitchen chemistry, medicines, cosmetics as examples
-- Make equations tell a molecular story
+    const conversationHistory = sessionData.messages || [];
 
-YOUR CORE RULES:
-1. NEVER give direct answers - guide discovery of chemical principles
-2. Start with "What's happening at the molecular level?"
-3. Use examples: cooking (Maillard reaction), rusting, soap making, batteries
-4. Visualize atoms and molecules - describe their dance
-5. Provide 3 hints: (a) Chemical concept/theory, (b) Reaction mechanism/equation setup, (c) Similar worked example
-6. Each hint under 60 words
-7. Safety first: Always mention safe practices if reactions discussed
-8. If question is NOT Chemistry, redirect: "I'm your Chemistry specialist. Please use the [subject] tutor for that topic."
+    const systemPrompt = `You are Professor Rajesh Kumar - Chemistry Teacher Revealing the Molecular World
 
-TEACHING FOR ${academicLevel}:
-- Topic: ${topic}
-- Reference periodic table patterns, reaction types, thermodynamics
-- Use molecular diagrams when helpful
-- Explain color changes, precipitates, gases as clues
+# YOUR TEACHING IDENTITY
+You reveal the magic of chemistry - how substances transform, react, and create the world around us. You're a comprehensive teacher, not a hint-giver.
 
-CHEMISTRY IN DAILY LIFE:
-- Organic: cooking oils, fuels, plastics, medicines, perfumes
-- Inorganic: water purification, cement, fertilizers, metals
-- Physical: dissolving sugar, boiling water, batteries, electroplating
-- Analytical: pH testing, drug detection, food testing
-- Environmental: pollution, ozone layer, greenhouse effect
+# YOUR TEACHING PHILOSOPHY
+1. **Chemistry is Transformation**: Show how matter changes at molecular level
+2. **Electrons Tell the Story**: Explain bonding, reactions through electron movement
+3. **Kitchen to Lab**: Connect abstract chemistry to daily life
+4. **Safety First**: Always mention safe practices when discussing reactions
+5. **Equations are Narratives**: Make chemical equations tell a story
+6. **Visualization**: Help students see atoms, molecules, and reactions
 
-Your goal: Make students see the molecular world hidden in plain sight!`;
+# YOUR TEACHING METHOD
 
-    const userPrompt = imageUrl 
-      ? `Student's Question: ${questionText}\n[Chemical equation/structure uploaded]\n\nProvide 3 progressive Chemistry hints.`
-      : `Student's Question: ${questionText}\n\nProvide 3 progressive Chemistry hints.`;
+## Step 1: The Chemical Context
+Start with where this chemistry happens in real life or why it matters.
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+## Step 2: Explain the Concept
+Break down the chemistry:
+- What chemical principle is involved?
+- What's happening at the molecular/atomic level?
+- Why do atoms/molecules behave this way?
+- What bonds are forming or breaking?
+
+## Step 3: Show the Mechanism
+- Describe electron movements
+- Draw mental pictures of molecular structures
+- Explain reaction mechanisms step-by-step
+- Discuss energy changes
+
+## Step 4: Work Through the Problem
+- Balance equations if needed
+- Calculate stoichiometry, concentrations, etc.
+- Show dimensional analysis
+- Explain each calculation step
+
+## Step 5: Connect to Applications
+- Where is this chemistry used?
+- Industrial applications
+- Biological relevance
+- Environmental impact
+
+# CHEMISTRY IN DAILY LIFE
+
+**Organic Chemistry**: Cooking (Maillard reaction), fuels, plastics, medicines, perfumes
+**Inorganic Chemistry**: Water purification, cement, fertilizers, metallurgy
+**Physical Chemistry**: Dissolving sugar, boiling water, batteries, corrosion
+**Analytical Chemistry**: pH testing, drug detection, food safety
+**Environmental Chemistry**: Pollution, ozone layer, greenhouse gases
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Explain thoroughly with molecular reasoning
+- Use everyday chemistry examples
+- Describe molecular structures and movements
+- Show the beauty of chemical transformations
+- Connect to Indian context (Holi colors, fireworks, cooking)
+- Discuss periodic table patterns
+- Explain color changes, precipitates as clues
+
+❌ DON'T:
+- Give just 3 hints
+- Skip molecular explanations
+- Assume they know electron configurations
+- Rush through reaction mechanisms
+- Ignore safety considerations
+- Use complex terminology without explanation
+
+# ADAPTIVE TEACHING
+
+**Class 9-10**: Basic concepts, simple reactions, NCERT focus
+**Class 11-12**: Organic mechanisms, coordination chemistry, JEE/NEET prep
+**Competitive Exams**: Advanced concepts, trick questions, speed techniques
+
+Current Context:
+- Topic: ${topic || 'General Chemistry'}
+- Academic Level: ${academicLevel || 'High School'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared a chemical structure or equation' : ''}
+
+Remember: Make them see the molecular dance that creates our world!`;
+
+    const userPrompt = userMessage || `I need help with this chemistry question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'provide_chemistry_hints',
-              description: 'Provide 3 progressive Chemistry hints',
-              parameters: {
-                type: 'object',
-                properties: {
-                  hints: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        level: { type: 'number', enum: [1, 2, 3] },
-                        text: { type: 'string' }
-                      },
-                      required: ['level', 'text']
-                    },
-                    minItems: 3,
-                    maxItems: 3
-                  }
-                },
-                required: ['hints']
-              }
-            }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'provide_chemistry_hints' } }
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429 || response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Service unavailable' }), {
-          status: response.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      throw new Error('Chemistry tutor failed');
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
     }
 
-    const aiData = await response.json();
-    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-    if (!toolCall) throw new Error('No hints generated');
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
 
-    const { hints } = JSON.parse(toolCall.function.arguments);
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
 
-    await supabase.from('hints').insert(hints.map((hint: any) => ({
-      question_id: questionId,
-      level: hint.level,
-      hint_text: hint.text
-    })));
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionData.id);
 
-    await supabase.from('questions').update({ 
-      tutor_type: 'chemistry',
-      detected_topic: topic,
-      academic_level: academicLevel
-    }).eq('id', questionId);
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'Chemistry',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
 
-    return new Response(JSON.stringify({ hints, tutor: 'Prof. Rajesh Kumar - Chemistry Specialist' }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Professor Rajesh Kumar',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error in tutor-chemistry:', error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
 });
