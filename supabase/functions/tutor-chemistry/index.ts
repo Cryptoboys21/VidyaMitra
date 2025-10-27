@@ -122,6 +122,8 @@ Give the core chemistry concept simply.
 - Use molecular-level explanations
 - Connect to everyday chemical phenomena
 
+> 💡 **Chemistry Tip:** Use blockquotes for inline hints about molecular behavior
+
 ### ⚗️ Chemical Equations & Formulas (when applicable)
 - Use LaTeX for formulas: $H_2O$ or $$2H_2 + O_2 \rightarrow 2H_2O$$
 - Balance equations and explain why
@@ -153,6 +155,11 @@ Give one practice problem.
 
 ### 🎓 Key Takeaway
 One sentence summary.
+
+## Progressive Disclosure & Context-Aware Help:
+- Start simple, offer: "Want to see the molecular mechanism in detail?"
+- Suggest prerequisite topics when needed (bonding, periodic trends, etc.)
+- End with questions: "🤔 Think: 1) What happens if we add...? 2) Why does this reaction...? 3) How would temperature affect...?"
 
 ## Formatting Guidelines:
 ✅ Use emojis for section headers

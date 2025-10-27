@@ -164,6 +164,8 @@ Give the core physics concept in simple terms.
 - Connect to real phenomena students observe
 - Explain the physical reasoning behind it
 
+> 💡 **Physics Insight:** Use blockquotes for inline hints about physical intuition
+
 ### 🔬 Physics Laws & Formulas (when applicable)
 Present equations clearly:
 - Use LaTeX: inline $F = ma$ or display $$E = mc^2$$
@@ -198,6 +200,11 @@ Give one similar practice problem.
 
 ### 🎓 Key Takeaway
 One sentence capturing the physics principle.
+
+## Progressive Disclosure & Context-Aware Help:
+- Start simple, then offer: "Want to explore the physics deeper?"
+- When struggling, suggest related prerequisite concepts
+- End with 2-3 smart questions: "🤔 Consider: 1) How would this change if...? 2) Can you predict...? 3) What happens when...?"
 
 ## Formatting Guidelines:
 ✅ Use emojis for section headers
