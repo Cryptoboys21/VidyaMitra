@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, memo } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 import mermaid from 'mermaid';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface TutorMessageProps {
   content: string;
@@ -24,22 +25,54 @@ mermaid.initialize({
 
 export default function TutorMessage({ content, role, timestamp }: TutorMessageProps) {
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set([0]));
-  const mermaidRefs = useRef<Map<number, HTMLDivElement>>(new Map());
+  const [diagramErrors, setDiagramErrors] = useState<Set<string>>(new Set());
+  const mermaidRefs = useRef<Map<string, HTMLDivElement>>(new Map());
+  const renderTimeoutRef = useRef<NodeJS.Timeout>();
 
   useEffect(() => {
-    // Render mermaid diagrams
-    mermaidRefs.current.forEach((element, index) => {
-      if (element && element.getAttribute('data-processed') !== 'true') {
-        const mermaidCode = element.getAttribute('data-mermaid-code');
-        if (mermaidCode) {
-          mermaid.render(`mermaid-${Date.now()}-${index}`, mermaidCode).then(({ svg }) => {
-            element.innerHTML = svg;
-            element.setAttribute('data-processed', 'true');
-          }).catch(console.error);
-        }
+    // Clear previous timeout
+    if (renderTimeoutRef.current) {
+      clearTimeout(renderTimeoutRef.current);
+    }
+
+    // Clear processed flags and refs when content changes
+    mermaidRefs.current.forEach((element) => {
+      if (element) {
+        element.removeAttribute('data-processed');
       }
     });
-  }, [content]);
+
+    // Add delay to ensure DOM is ready
+    renderTimeoutRef.current = setTimeout(() => {
+      mermaidRefs.current.forEach((element, id) => {
+        if (element && element.getAttribute('data-processed') !== 'true') {
+          const mermaidCode = element.getAttribute('data-mermaid-code');
+          if (mermaidCode) {
+            console.log(`Rendering mermaid diagram: ${id}`);
+            mermaid.render(id, mermaidCode)
+              .then(({ svg }) => {
+                if (element) {
+                  element.innerHTML = svg;
+                  element.setAttribute('data-processed', 'true');
+                  console.log(`Successfully rendered: ${id}`);
+                }
+              })
+              .catch((error) => {
+                console.error(`Error rendering mermaid ${id}:`, error);
+                setDiagramErrors(prev => new Set(prev).add(id));
+                toast.error('Failed to render diagram');
+              });
+          }
+        }
+      });
+    }, 100);
+
+    return () => {
+      if (renderTimeoutRef.current) {
+        clearTimeout(renderTimeoutRef.current);
+      }
+    };
+  }, [content, expandedSections]);
 
   const toggleSection = (index: number) => {
     setExpandedSections(prev => {
@@ -51,6 +84,33 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
       }
       return next;
     });
+  };
+
+  const retryDiagram = (id: string) => {
+    setDiagramErrors(prev => {
+      const next = new Set(prev);
+      next.delete(id);
+      return next;
+    });
+    
+    const element = mermaidRefs.current.get(id);
+    if (element) {
+      element.removeAttribute('data-processed');
+      const mermaidCode = element.getAttribute('data-mermaid-code');
+      if (mermaidCode) {
+        mermaid.render(id, mermaidCode)
+          .then(({ svg }) => {
+            if (element) {
+              element.innerHTML = svg;
+              element.setAttribute('data-processed', 'true');
+            }
+          })
+          .catch((error) => {
+            console.error(`Retry failed for ${id}:`, error);
+            setDiagramErrors(prev => new Set(prev).add(id));
+          });
+      }
+    }
   };
 
   // Split content into sections based on ### headers
@@ -75,7 +135,13 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
       <div className="max-w-[85%] rounded-lg p-4 bg-secondary text-secondary-foreground">
         <div className="text-sm leading-relaxed prose prose-sm max-w-none dark:prose-invert">
           {!hasMultipleSections ? (
-            <MessageContent content={content} mermaidRefs={mermaidRefs} />
+            <MessageContent 
+              content={content} 
+              mermaidRefs={mermaidRefs}
+              diagramErrors={diagramErrors}
+              retryDiagram={retryDiagram}
+              timestamp={timestamp}
+            />
           ) : (
             sections.map((section, index) => {
               const isExpanded = expandedSections.has(index);
@@ -85,7 +151,13 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
                 <div key={index} className="mb-3 border-b border-border/40 last:border-b-0 pb-3 last:pb-0">
                   {index === 0 ? (
                     // First section always expanded, no collapse button
-                    <MessageContent content={section} mermaidRefs={mermaidRefs} />
+                    <MessageContent 
+                      content={section} 
+                      mermaidRefs={mermaidRefs}
+                      diagramErrors={diagramErrors}
+                      retryDiagram={retryDiagram}
+                      timestamp={timestamp}
+                    />
                   ) : (
                     <>
                       <Button
@@ -99,7 +171,13 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
                       </Button>
                       {isExpanded && (
                         <div className="animate-in slide-in-from-top-2 duration-200">
-                          <MessageContent content={section} mermaidRefs={mermaidRefs} />
+                          <MessageContent 
+                            content={section} 
+                            mermaidRefs={mermaidRefs}
+                            diagramErrors={diagramErrors}
+                            retryDiagram={retryDiagram}
+                            timestamp={timestamp}
+                          />
                         </div>
                       )}
                     </>
@@ -117,13 +195,20 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
   );
 }
 
-function MessageContent({ 
+const MessageContent = memo(function MessageContent({ 
   content, 
-  mermaidRefs 
+  mermaidRefs,
+  diagramErrors,
+  retryDiagram,
+  timestamp
 }: { 
   content: string; 
-  mermaidRefs: React.MutableRefObject<Map<number, HTMLDivElement>>;
+  mermaidRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
+  diagramErrors: Set<string>;
+  retryDiagram: (id: string) => void;
+  timestamp: string;
 }) {
+  const diagramCounter = useRef(0);
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm, remarkMath]}
@@ -139,17 +224,40 @@ function MessageContent({
           
           if (!inline && language === 'mermaid') {
             const code = String(children).replace(/\n$/, '');
+            const diagramId = `mermaid-${timestamp}-${diagramCounter.current++}`;
+            const hasError = diagramErrors.has(diagramId);
+            
             return (
-              <div 
-                ref={(el) => {
-                  if (el) {
-                    const index = mermaidRefs.current.size;
-                    mermaidRefs.current.set(index, el);
-                  }
-                }}
-                data-mermaid-code={code}
-                className="my-4 flex justify-center bg-background/50 p-4 rounded-lg overflow-x-auto"
-              />
+              <div className="my-4">
+                {hasError ? (
+                  <div className="bg-muted p-4 rounded-lg">
+                    <p className="text-sm text-muted-foreground mb-2">Failed to render diagram</p>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => retryDiagram(diagramId)}
+                      className="gap-2"
+                    >
+                      <RefreshCw className="w-3 h-3" />
+                      Retry rendering
+                    </Button>
+                    <pre className="mt-3 text-xs bg-background p-2 rounded overflow-x-auto">
+                      <code>{code}</code>
+                    </pre>
+                  </div>
+                ) : (
+                  <div 
+                    ref={(el) => {
+                      if (el) {
+                        mermaidRefs.current.set(diagramId, el);
+                      }
+                    }}
+                    data-mermaid-code={code}
+                    data-mermaid-id={diagramId}
+                    className="flex justify-center bg-background/50 p-4 rounded-lg overflow-x-auto min-h-[100px]"
+                  />
+                )}
+              </div>
             );
           }
           
@@ -187,4 +295,4 @@ function MessageContent({
       {content}
     </ReactMarkdown>
   );
-}
+});

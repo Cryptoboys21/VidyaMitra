@@ -83,18 +83,21 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     const messageToSend = messageOverride || userInput.trim();
     if (!messageToSend || loading) return;
 
-    setUserInput('');
+    // Clear input only if it's not a quick reply
+    if (!messageOverride) {
+      setUserInput('');
+    }
     setLoading(true);
 
-    // Optimistically add user message to UI
-    const newUserMsg: Message = {
-      role: 'user',
-      content: messageToSend,
-      timestamp: new Date().toISOString()
-    };
-    setMessages(prev => [...prev, newUserMsg]);
-
     try {
+      // Optimistically add user message to UI
+      const newUserMsg: Message = {
+        role: 'user',
+        content: messageToSend,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, newUserMsg]);
+
       // Call the subject-specific tutor function directly
       const tutorFunctionName = `tutor-${tutorType.toLowerCase().replace(/\s+/g, '-')}`;
       
@@ -123,10 +126,13 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       }
 
     } catch (error: any) {
+      console.error('Error sending message:', error);
       toast.error(error.message || 'Failed to send message');
       // Remove optimistically added message on error
       setMessages(prev => prev.slice(0, -1));
-      setUserInput(messageToSend); // Restore user input
+      if (!messageOverride) {
+        setUserInput(messageToSend); // Restore user input only if not quick reply
+      }
     } finally {
       setLoading(false);
     }
@@ -161,12 +167,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       </CardHeader>
 
       <CardContent className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
-        <RealWorldExamples 
-          subject={tutorType}
-          topic={topic}
-          academicLevel={academicLevel}
-        />
-        
         <ScrollArea className="flex-1 pr-4" ref={scrollRef}>
           <div className="space-y-4">
             {messages.map((msg, idx) => (
@@ -196,7 +196,11 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
                 key={idx}
                 variant="outline"
                 size="sm"
-                onClick={() => sendMessage(reply.message)}
+                onClick={(e) => {
+                  e.preventDefault();
+                  sendMessage(reply.message);
+                }}
+                disabled={loading}
                 className="text-xs h-8 gap-1.5"
               >
                 <reply.icon className="w-3 h-3" />
@@ -205,6 +209,13 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
             ))}
           </div>
         )}
+
+        {/* Real World Examples - Below messages */}
+        <RealWorldExamples 
+          subject={tutorType}
+          topic={topic}
+          academicLevel={academicLevel}
+        />
 
         <div className="flex gap-2 items-end pt-3">
           <Input
