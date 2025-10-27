@@ -164,7 +164,7 @@ Remember: Make them appreciate the incredible complexity and beauty of LIFE!`;
         model: 'google/gemini-2.5-flash',
         messages: messages,
         temperature: 0.7,
-        max_tokens: 2000
+        max_tokens: 1000
       }),
     });
 

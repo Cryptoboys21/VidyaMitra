@@ -318,7 +318,7 @@ Remember: CMA is about using cost information for business decisions. Master the
         model: 'google/gemini-2.5-flash',
         messages,
         temperature: 0.7,
-        max_tokens: 2000,
+        max_tokens: 1000,
       }),
     });
 

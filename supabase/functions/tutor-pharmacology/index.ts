@@ -314,7 +314,7 @@ Remember: Your goal is to create rational prescribers who understand WHY they're
         model: 'google/gemini-2.5-flash',
         messages,
         temperature: 0.7,
-        max_tokens: 2000,
+        max_tokens: 1000,
       }),
     });
 

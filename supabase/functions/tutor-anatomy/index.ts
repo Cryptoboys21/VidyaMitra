@@ -267,7 +267,7 @@ Remember: Your goal is to make anatomy understandable, memorable, and clinically
         model: 'google/gemini-2.5-flash',
         messages,
         temperature: 0.7,
-        max_tokens: 2000,
+        max_tokens: 1000,
       }),
     });
 
