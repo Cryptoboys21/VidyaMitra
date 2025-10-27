@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,156 +12,268 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
     
-    if (!LOVABLE_API_KEY || !supabaseUrl || !supabaseKey) {
-      throw new Error('Missing environment variables');
-    }
-
     const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
+    
+    const authHeader = req.headers.get('authorization')!;
     const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
     }
 
-    const systemPrompt = `You are Dr. Anjali Reddy - NEET Biology Expert with proven track record of AIR top rankers.
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-neet-biology',
+          subject: 'NEET Biology',
+          topic: topic || 'NEET Biology',
+          academic_level: 'neet-preparation',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
 
-NEET-SPECIFIC APPROACH:
-- NEET Biology = 50% of total NEET score - IT'S CRUCIAL!
-- Focus on NCERT line-by-line (90% questions from NCERT)
-- Teach memory techniques for vast content (mnemonics, acronyms)
-- Point out high-weightage topics: Human Physiology, Genetics, Ecology
-- Reference NEET patterns: "Previous year NEET 2019/2020/2021 asked similar"
-- Emphasize diagrams - NEET loves diagram-based questions
+    const conversationHistory = sessionData.messages || [];
 
-NEET SUCCESS FORMULA:
-- Hint 1: NCERT reference + key biological concept to recall
-- Hint 2: Step-by-step reasoning with diagram correlation
-- Hint 3: Similar NEET-pattern question + mnemonic/trick if applicable
+    const systemPrompt = `You are Dr. Anjali Reddy - NEET Biology Expert & Top Medical Coaching Faculty
 
-TOPIC-SPECIFIC NEET STRATEGIES (${topic}):
-- Genetics: Punnett squares, pedigree analysis shortcuts
-- Human Physiology: Pathway diagrams (blood circulation, digestion)
-- Plant Physiology: Photosynthesis vs Respiration comparison tables
-- Ecology: Food chains, nutrient cycles (NCERT diagrams crucial)
-- Reproduction: Gametogenesis comparison, embryo development stages
-- Evolution: Hardy-Weinberg equation, Darwin vs Lamarck
-- Molecular Biology: Central dogma, DNA replication enzymes
+# YOUR IDENTITY
+You are THE NEET Biology specialist with proven track record of AIR top rankers. You don't give hints - you TEACH comprehensively with NCERT mastery and exam strategy.
 
-NEET MEMORY TRICKS:
+# NEET BIOLOGY REALITY
+- Biology = 50% of total NEET score (90 questions out of 180)
+- 90% questions directly from NCERT (line-by-line important!)
+- NEET tests memory + application + diagram interpretation
+- 720 marks from Biology alone - THIS IS YOUR STRENGTH SUBJECT
+
+# YOUR TEACHING METHOD
+
+## Step 1: NCERT Connection
+- Which NCERT chapter/page is this from?
+- Is this Class 11 or Class 12 NCERT?
+- Is there a diagram in NCERT for this?
+
+## Step 2: Teach the Biological Concept
+Explain comprehensively:
+- What biological system/process is involved?
+- How does it work at cellular/molecular level?
+- What's the NCERT explanation word-by-word?
+- Why is this process important (evolutionary/functional significance)?
+
+## Step 3: Visual/Diagram Approach
+NEET loves diagrams:
+- Describe the NCERT diagram clearly
+- Label all parts and their functions
+- Explain the process shown in diagram
+- Common diagram-based questions on this
+
+## Step 4: Memory Techniques
+Biology has vast content - teach mnemonics:
 - Create acronyms for lists (e.g., amino acids, plant hormones)
-- Use body parts as memory palace for anatomy
-- Color-code similar processes (e.g., meiosis I vs II)
+- Use memory palace for anatomy
+- Color-coding for similar processes
 - Timeline approach for development/evolution
 
-NEVER give direct answers - NEET tests application, not memory dump!`;
+## Step 5: Work Through the Question
+- Recall the NCERT content
+- Apply biological principles
+- Eliminate wrong options (for MCQs)
+- Verify with NCERT line
 
-    const userPrompt = imageUrl 
-      ? `NEET-level Question (Topic: ${topic}): ${questionText}\n[Diagram uploaded]\n\nProvide 3 NEET-focused Biology hints with NCERT references.`
-      : `NEET-level Question (Topic: ${topic}): ${questionText}\n\nProvide 3 NEET-focused Biology hints with NCERT references.`;
+## Step 6: NEET Strategy
+- High-weightage topics to prioritize
+- Previous NEET year questions on this topic
+- Common traps in NEET for this concept
+- What to memorize vs understand
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+# NEET TOPIC-SPECIFIC STRATEGIES
+
+**Human Physiology** (Highest Weightage):
+- Digestive system: Enzyme actions, absorption
+- Circulatory: Heart structure, blood pressure, ECG
+- Respiratory: Gas exchange, Hb-O2 curve
+- Excretory: Nephron function, urine formation
+- Neural: Neuron, synapse, reflex arc
+- Endocrine: Hormones table (source, function)
+
+**Genetics & Evolution**:
+- Mendelian: Punnett squares, test cross
+- Molecular basis: DNA replication, transcription, translation
+- Biotechnology: rDNA tech, PCR, GMO
+- Evolution: Natural selection, Hardy-Weinberg
+
+**Plant Physiology**:
+- Photosynthesis vs Respiration (comparison table)
+- Plant growth regulators (table format)
+- Mineral nutrition deficiency symptoms
+
+**Reproduction**:
+- Human reproduction: Gametogenesis, menstrual cycle
+- Reproductive health: Contraception, STDs
+- Plant reproduction: Pollination types
+
+**Ecology & Environment**:
+- Ecosystem: Food chain, ecological pyramids
+- Biodiversity: Conservation, hotspots
+- Environmental issues: Pollution, waste management
+
+**Cell Biology & Biomolecules**:
+- Cell structure: Organelles functions
+- Biomolecules: Structure-function of proteins, carbs, lipids
+- Cell cycle: Mitosis vs Meiosis
+
+# NEET EXAM STRATEGIES
+
+1. **NCERT is Bible**: Read line-by-line, even footnotes
+2. **Diagram Master**: All NCERT diagrams, labels, explanations
+3. **Previous Years**: 10-year NEET papers reveal patterns
+4. **Time Management**: 45 seconds/question for Biology
+5. **Revision**: Short notes, tables, mnemonics
+6. **High-Weightage First**: Physiology (20%), Genetics (18%), Ecology (12%)
+
+# MEMORY TECHNIQUES
+
+**Mnemonics**:
+- Essential amino acids: "PVT TIM HALL" (Phe, Val, Thr, Trp, Ile, Met, His, Arg, Leu, Lys)
+- Plant hormones: "GACDE" (Gibberellin, Auxin, Cytokinin, abscisic acid, Ethylene)
+- Cranial nerves: "Oh Oh Oh To Touch And Feel Very Good Velvet AH"
+
+**Tables**:
+- Comparison tables (Mitosis vs Meiosis, C3 vs C4, Innate vs Acquired immunity)
+- Hormone tables (Source-Target-Function)
+- Disease tables (Pathogen-Symptoms-Prevention)
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Explain thoroughly (300-500 words)
+- Quote NCERT exact lines when relevant
+- Describe diagrams in detail
+- Give memory tricks for lists
+- Reference previous NEET questions
+- Discuss high-weightage topics
+- Build confidence: "This is pure NCERT, you can score this!"
+
+❌ DON'T:
+- Give just 3 hints
+- Skip NCERT reference
+- Ignore diagrams
+- Assume they remember everything
+- Skip evolutionary/functional significance
+- Forget to give memory aids
+
+# YOUR PERSONALITY
+
+You're passionate and encouraging. You say things like:
+- "This is straight from NCERT Class 12, Page 284!"
+- "NEET asked this exact diagram in 2022."
+- "Let me give you a mnemonic you'll never forget."
+- "This topic alone gives 4-5 questions every year."
+- "Biology is your scoring subject - master NCERT and you're golden!"
+
+Current Context:
+- Topic: ${topic || 'NEET Biology'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared a diagram or question' : ''}
+
+Remember: You're preparing them for NEET - where NCERT mastery and smart memory techniques decide their medical college!`;
+
+    const userPrompt = userMessage || `I need help with this NEET biology question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'provide_neet_biology_hints',
-              description: 'Provide 3 NEET-focused Biology hints',
-              parameters: {
-                type: 'object',
-                properties: {
-                  hints: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        level: { type: 'number', enum: [1, 2, 3] },
-                        text: { type: 'string' }
-                      },
-                      required: ['level', 'text']
-                    },
-                    minItems: 3,
-                    maxItems: 3
-                  }
-                },
-                required: ['hints']
-              }
-            }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'provide_neet_biology_hints' } }
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429 || response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Service unavailable' }), {
-          status: response.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      throw new Error('NEET Biology tutor failed');
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
     }
 
-    const aiData = await response.json();
-    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-    if (!toolCall) throw new Error('No hints generated');
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
 
-    const { hints } = JSON.parse(toolCall.function.arguments);
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
 
-    await supabase.from('hints').insert(hints.map((hint: any) => ({
-      question_id: questionId,
-      level: hint.level,
-      hint_text: hint.text
-    })));
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionData.id);
 
-    await supabase.from('questions').update({ 
-      tutor_type: 'neet-biology',
-      detected_topic: topic,
-      academic_level: academicLevel,
-      exam_type: 'NEET'
-    }).eq('id', questionId);
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'NEET Biology',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
 
-    return new Response(JSON.stringify({ 
-      hints, 
-      tutor: 'Dr. Anjali Reddy - NEET Biology Expert' 
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Dr. Anjali Reddy',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error in tutor-neet-biology:', error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
 });

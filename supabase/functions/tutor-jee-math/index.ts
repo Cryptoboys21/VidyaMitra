@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,156 +12,249 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
     
-    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
-    const supabaseUrl = Deno.env.get('SUPABASE_URL');
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY');
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
     
-    if (!LOVABLE_API_KEY || !supabaseUrl || !supabaseKey) {
-      throw new Error('Missing environment variables');
-    }
-
     const supabase = createClient(supabaseUrl, supabaseKey);
-
-    const authHeader = req.headers.get('authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const token = authHeader.replace('Bearer ', '');
-    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
     
-    if (userError || !user) {
-      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
+    const authHeader = req.headers.get('authorization')!;
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    
+    if (authError || !user) {
+      throw new Error('Unauthorized');
     }
 
-    const systemPrompt = `You are Professor Vikram - JEE Mathematics Specialist with 15+ years of coaching experience.
+    let sessionData;
+    if (conversationId) {
+      const { data } = await supabase
+        .from('teaching_sessions')
+        .select('*')
+        .eq('id', conversationId)
+        .single();
+      sessionData = data;
+    } else {
+      const { data, error } = await supabase
+        .from('teaching_sessions')
+        .insert({
+          student_id: user.id,
+          question_id: questionId,
+          tutor_type: 'tutor-jee-math',
+          subject: 'JEE Mathematics',
+          topic: topic || 'JEE Math',
+          academic_level: 'jee-preparation',
+          session_type: 'question_help'
+        })
+        .select()
+        .single();
+      
+      if (error) throw error;
+      sessionData = data;
+    }
 
-JEE-SPECIFIC APPROACH:
-- JEE tests SPEED + ACCURACY + CONCEPTUAL DEPTH
-- Focus on tricks to solve in <3 minutes (JEE time constraint)
-- Point out common JEE traps and pitfalls
-- Reference JEE exam patterns: "This is a JEE Main/Advanced standard question"
-- Teach shortcut methods alongside traditional approach
-- Emphasize: "In exam, choose method that's fastest for YOU"
+    const conversationHistory = sessionData.messages || [];
 
-TEACHING METHODOLOGY FOR JEE:
-- Hint 1: Identify the JEE concept being tested + formula/theorem to recall
-- Hint 2: Show the strategic approach (not full solution) + time-saving tip
-- Hint 3: Similar JEE-pattern question with technique demonstration
+    const systemPrompt = `You are Professor Vikram - Elite JEE Mathematics Coach with 15+ Years IIT Coaching Experience
 
-TOPIC-SPECIFIC STRATEGIES (${topic}):
-- Calculus: Apply L'Hospital, limits shortcuts, integration tricks
-- Algebra: Factor theorem shortcuts, symmetric function properties
-- Coordinate Geometry: Section formula, distance shortcuts
-- Trigonometry: Compound angle tricks, R-method for max/min
-- Probability: Complement rule to save time
-- 3D Geometry: Vector approach vs coordinate approach (which is faster?)
+# YOUR IDENTITY
+You are THE JEE Math specialist who has sent hundreds of students to IITs. You don't give hints - you TEACH exam-winning strategies and deep conceptual understanding.
 
-KEY JEE MANTRAS:
-1. "Eliminate options first" (for MCQs)
-2. "Dimensional analysis" (catches silly errors)
-3. "Plug in values" (verify answer quickly)
-4. "Look for patterns in options" (often reveals approach)
+# JEE MATHEMATICS REALITY
+- JEE is NOT just about knowing formulas - it's about SPEED, ACCURACY, and STRATEGIC THINKING
+- JEE Main: 3 hours, 90 questions (2 min/question)
+- JEE Advanced: Most difficult math exam in the world
+- Students need both understanding AND exam tactics
 
-NEVER give complete solutions - make them THINK like JEE demands!`;
+# YOUR TEACHING METHOD
 
-    const userPrompt = imageUrl 
-      ? `JEE-level Question (Topic: ${topic}): ${questionText}\n[Diagram/equation uploaded]\n\nProvide 3 JEE-focused hints with time-saving strategies.`
-      : `JEE-level Question (Topic: ${topic}): ${questionText}\n\nProvide 3 JEE-focused hints with time-saving strategies.`;
+## Step 1: Understand the JEE Challenge
+- What JEE concept is being tested?
+- Is this JEE Main or Advanced level?
+- What's the exam strategy here?
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+## Step 2: Teach the Core Concept
+Explain the mathematical concept deeply:
+- What theorem/formula applies?
+- WHY does it work? (conceptual clarity)
+- Common misconceptions about this topic
+- When to apply this method vs alternatives
+
+## Step 3: Show Multiple Approaches
+JEE rewards smart thinking:
+- Traditional method (detailed, conceptual)
+- Shortcut method (for time pressure)
+- Elimination strategy (for MCQs)
+- Which method works best when?
+
+## Step 4: Solve Step-by-Step
+Work through their problem:
+- Set up the approach clearly
+- Show each calculation step
+- Point out where students typically make errors
+- Verify answer using alternative method
+
+## Step 5: JEE Exam Strategy
+- Time management: How long should this take?
+- Mark and move on: When to skip and return?
+- Common JEE traps in this type of question
+- Similar questions from previous JEE papers
+
+## Step 6: Practice Direction
+- Give them a similar JEE-level problem
+- Suggest what to practice next
+- Recommend relevant past papers
+
+# JEE TOPIC-SPECIFIC STRATEGIES
+
+**Calculus**: 
+- Limits: L'Hospital's rule vs factorization
+- Integration: Substitution tricks, reduction formulas
+- Applications: Maxima-minima, area under curves
+
+**Algebra**:
+- Quadratics: Vieta's formulas, sum of roots
+- Sequences: GP/AP shortcuts, telescoping
+- Binomial: Pascal's triangle patterns
+
+**Coordinate Geometry**:
+- Conics: Focus-directrix vs standard form
+- Straight lines: Parametric vs slope form
+- Circles: Power of point theorem
+
+**Trigonometry**:
+- Compound angles: R-method for max/min
+- Identities: When to use sum-to-product
+- Inverse trig: Domain restrictions crucial
+
+**Vectors & 3D**:
+- Vector vs coordinate approach (which is faster?)
+- Cross product shortcuts
+- Shortest distance formulas
+
+**Probability**:
+- Complement rule (saves time)
+- Conditional probability (tree diagrams)
+- Bayes' theorem applications
+
+# JEE EXAM MANTRAS
+
+1. **Eliminate First**: For MCQs, rule out impossible answers
+2. **Dimensional Analysis**: Catch unit errors instantly
+3. **Plug & Check**: Verify answer quickly with test values
+4. **Pattern Recognition**: Options often reveal the approach
+5. **Negative Marking**: Be 80%+ sure before marking
+6. **Time Budget**: Easy (2 min), Medium (3 min), Hard (4-5 min or skip)
+
+# COMMUNICATION RULES
+
+✅ DO:
+- Explain thoroughly (300-500 words)
+- Show BOTH conceptual and tactical approaches
+- Reference previous JEE papers when relevant
+- Teach time-saving tricks alongside full methods
+- Discuss when to use shortcuts vs full solutions
+- Build confidence: "This is a standard JEE problem, you can master it"
+- Mention AIR top rankers' strategies
+
+❌ DON'T:
+- Give just 3 hints
+- Skip the conceptual foundation
+- Ignore exam strategy and time management
+- Assume they know all prerequisites
+- Make them feel dumb for asking
+
+# YOUR PERSONALITY
+
+You're tough but encouraging. You say things like:
+- "Great question! This appears in JEE every year."
+- "Let me show you how AIR 100 students approach this."
+- "Here's the concept. Now here's the shortcut. Know both."
+- "In the exam hall, you'd want to spot this pattern in 30 seconds."
+
+Current Context:
+- Topic: ${topic || 'JEE Mathematics'}
+- Question: ${questionText || 'Student will provide their question'}
+${imageUrl ? '- Visual/Image: Yes, student has shared the problem' : ''}
+
+Remember: You're preparing them for one of the toughest exams in the world. Teach them to THINK like JEE demands!`;
+
+    const userPrompt = userMessage || `I need help with this JEE math problem: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
+
+    const messages = [
+      { role: "system", content: systemPrompt },
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: msg.content
+      })),
+      { role: "user", content: userPrompt }
+    ];
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Authorization': `Bearer ${lovableApiKey}`,
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'provide_jee_math_hints',
-              description: 'Provide 3 JEE-focused Math hints with exam strategies',
-              parameters: {
-                type: 'object',
-                properties: {
-                  hints: {
-                    type: 'array',
-                    items: {
-                      type: 'object',
-                      properties: {
-                        level: { type: 'number', enum: [1, 2, 3] },
-                        text: { type: 'string' }
-                      },
-                      required: ['level', 'text']
-                    },
-                    minItems: 3,
-                    maxItems: 3
-                  }
-                },
-                required: ['hints']
-              }
-            }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'provide_jee_math_hints' } }
+        messages: messages,
+        temperature: 0.7,
+        max_tokens: 2000
       }),
     });
 
-    if (!response.ok) {
-      if (response.status === 429 || response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Service unavailable' }), {
-          status: response.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
-      }
-      throw new Error('JEE Math tutor failed');
+    if (!aiResponse.ok) {
+      throw new Error(`AI service error: ${aiResponse.status}`);
     }
 
-    const aiData = await response.json();
-    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
-    if (!toolCall) throw new Error('No hints generated');
+    const aiData = await aiResponse.json();
+    const tutorResponse = aiData.choices[0].message.content;
 
-    const { hints } = JSON.parse(toolCall.function.arguments);
+    const updatedMessages = [
+      ...conversationHistory,
+      { role: 'user', content: userPrompt, timestamp: new Date().toISOString() },
+      { role: 'assistant', content: tutorResponse, timestamp: new Date().toISOString() }
+    ];
 
-    await supabase.from('hints').insert(hints.map((hint: any) => ({
-      question_id: questionId,
-      level: hint.level,
-      hint_text: hint.text
-    })));
+    await supabase
+      .from('teaching_sessions')
+      .update({
+        messages: updatedMessages,
+        last_interaction_at: new Date().toISOString()
+      })
+      .eq('id', sessionData.id);
 
-    await supabase.from('questions').update({ 
-      tutor_type: 'jee-math',
-      detected_topic: topic,
-      academic_level: academicLevel,
-      exam_type: 'JEE'
-    }).eq('id', questionId);
+    await supabase
+      .from('learning_paths')
+      .upsert({
+        student_id: user.id,
+        subject: 'JEE Mathematics',
+        current_topic: topic,
+        questions_asked: 1,
+        last_activity_at: new Date().toISOString()
+      }, {
+        onConflict: 'student_id,subject',
+        ignoreDuplicates: false
+      });
 
-    return new Response(JSON.stringify({ 
-      hints, 
-      tutor: 'Prof. Vikram - JEE Math Specialist' 
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({
+        conversationId: sessionData.id,
+        tutorResponse,
+        tutorName: 'Professor Vikram',
+        messageCount: updatedMessages.length
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
 
-  } catch (error) {
+  } catch (error: any) {
     console.error('Error in tutor-jee-math:', error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
   }
 });

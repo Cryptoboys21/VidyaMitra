@@ -234,70 +234,46 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
       if (questionError) throw questionError;
 
-      // Phase 2: Call subject-specific tutor with fallback to generic hints
+      // Phase 2: Start teaching session with subject-specific tutor
       const tutorFunctionName = currentTutor || tutorFunction;
-      console.log('Calling tutor function:', tutorFunctionName);
+      console.log('Starting teaching session with:', tutorFunctionName);
       
-      let hintsData;
+      let tutorResponse;
       let tutorName = 'Your Tutor';
+      let conversationId;
       
       try {
-        const { data, error: hintsError } = await supabase.functions.invoke(tutorFunctionName, {
+        const { data, error: tutorError } = await supabase.functions.invoke(tutorFunctionName, {
           body: {
             questionId: questionData.id,
             questionText,
             topic: classificationData.topic,
             academicLevel,
-            imageUrl
+            imageUrl,
+            conversationId: null, // New session
+            userMessage: null // First message
           }
         });
 
-        if (hintsError) {
-          // Specialized tutor failed, fall back to generic hints
-          console.warn(`Specialized tutor ${tutorFunctionName} failed, using generic hints:`, hintsError);
-          
-          const { data: fallbackData, error: fallbackError } = await supabase.functions.invoke('generate-hints', {
-            body: {
-              questionId: questionData.id,
-              questionText,
-              subject: detectedSubject,
-              topic: classificationData.topic,
-              difficulty: classificationData.difficulty,
-              academicLevel,
-              imageUrl
-            }
-          });
-          
-          if (fallbackError) throw fallbackError;
-          hintsData = fallbackData;
-          tutorName = 'General Tutor';
-        } else {
-          hintsData = data;
-          tutorName = hintsData?.tutor || 'Your Tutor';
+        if (tutorError) {
+          console.warn(`Specialized tutor ${tutorFunctionName} failed:`, tutorError);
+          throw tutorError;
         }
-      } catch (fallbackError) {
-        throw fallbackError;
-      }
-
-      // Phase 4: Store tutor name in database
-      if (hintsData && tutorName) {
-        const { error: updateError } = await supabase
-          .from('questions')
-          .update({ 
-            tutor_type: tutorFunctionName
-          })
-          .eq('id', questionData.id);
         
-        if (updateError) {
-          console.error('Error updating question with tutor name:', updateError);
-        }
+        tutorResponse = data.tutorResponse;
+        tutorName = data.tutorName || 'Your Tutor';
+        conversationId = data.conversationId;
+        
+      } catch (error) {
+        console.error('Tutor invocation failed:', error);
+        throw error;
       }
 
       setCurrentQuestion(questionData);
-      toast.success(`Question submitted! ${tutorName} is here to help.`);
+      toast.success(`${tutorName} is ready to teach! Open the chat to learn.`);
       setRevealedLevel(0);
       setAnswerVerified(false);
-      setShowChat(false);
+      setShowChat(true); // Automatically open chat for teaching session
 
     } catch (error: any) {
       console.error('Error submitting question:', error);
@@ -582,13 +558,20 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">
-                        <span>💡 Hints from {currentQuestion.tutor_type === 'tutor-math' ? 'Professor Akash' :
+                        <span>💡 Teaching with {currentQuestion.tutor_type === 'tutor-math' ? 'Professor Akash' :
                           currentQuestion.tutor_type === 'tutor-physics' ? 'Dr. Priya Sharma' :
                           currentQuestion.tutor_type === 'tutor-chemistry' ? 'Prof. Rajesh Kumar' :
                           currentQuestion.tutor_type === 'tutor-biology' ? 'Dr. Meera Patel' :
-                          currentQuestion.tutor_type === 'tutor-computer-science' ? 'Arjun Singh' :
+                          currentQuestion.tutor_type === 'tutor-computer-science' ? 'Mr. Arjun Singh' :
                           currentQuestion.tutor_type === 'tutor-jee-math' ? 'Professor Vikram' :
                           currentQuestion.tutor_type === 'tutor-neet-biology' ? 'Dr. Anjali Reddy' :
+                          currentQuestion.tutor_type === 'tutor-english' ? 'Professor Anjali Sen' :
+                          currentQuestion.tutor_type === 'tutor-history' ? 'Dr. Vikram Malhotra' :
+                          currentQuestion.tutor_type === 'tutor-geography' ? 'Dr. Kavita Desai' :
+                          currentQuestion.tutor_type === 'tutor-economics' ? 'Professor Arjun Mehta' :
+                          currentQuestion.tutor_type === 'tutor-social-science' ? 'Ms. Priya Kapoor' :
+                          currentQuestion.tutor_type === 'tutor-accountancy' ? 'CA Rajesh Sharma' :
+                          currentQuestion.tutor_type === 'tutor-business-studies' ? 'Ms. Neha Gupta' :
                           'Your Tutor'}</span>
                         <Badge variant="secondary">{currentQuestion.subject}</Badge>
                       </CardTitle>
