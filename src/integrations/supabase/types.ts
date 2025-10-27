@@ -148,29 +148,86 @@ export type Database = {
       curriculum_syllabus: {
         Row: {
           board: string
+          country: string | null
           created_at: string
+          degree_program: string | null
+          education_level: string | null
+          education_system: string | null
           grade: number
           id: string
           subject: string
           topics: Json
           updated_at: string
+          year: number | null
         }
         Insert: {
           board: string
+          country?: string | null
           created_at?: string
+          degree_program?: string | null
+          education_level?: string | null
+          education_system?: string | null
           grade: number
           id?: string
           subject: string
           topics?: Json
           updated_at?: string
+          year?: number | null
         }
         Update: {
           board?: string
+          country?: string | null
           created_at?: string
+          degree_program?: string | null
+          education_level?: string | null
+          education_system?: string | null
           grade?: number
           id?: string
           subject?: string
           topics?: Json
+          updated_at?: string
+          year?: number | null
+        }
+        Relationships: []
+      }
+      degree_programs: {
+        Row: {
+          country: string
+          created_at: string
+          degree_type: string
+          description: string | null
+          duration_years: number
+          id: string
+          program_code: string
+          program_name: string
+          specializations: Json | null
+          typical_subjects: Json | null
+          updated_at: string
+        }
+        Insert: {
+          country: string
+          created_at?: string
+          degree_type: string
+          description?: string | null
+          duration_years: number
+          id?: string
+          program_code: string
+          program_name: string
+          specializations?: Json | null
+          typical_subjects?: Json | null
+          updated_at?: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          degree_type?: string
+          description?: string | null
+          duration_years?: number
+          id?: string
+          program_code?: string
+          program_name?: string
+          specializations?: Json | null
+          typical_subjects?: Json | null
           updated_at?: string
         }
         Relationships: []
@@ -206,6 +263,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      international_curricula: {
+        Row: {
+          country: string
+          created_at: string
+          description: string | null
+          education_level: string
+          grade_equivalent: Json | null
+          grade_range: string | null
+          id: string
+          subjects: Json | null
+          system_name: string
+          updated_at: string
+        }
+        Insert: {
+          country: string
+          created_at?: string
+          description?: string | null
+          education_level?: string
+          grade_equivalent?: Json | null
+          grade_range?: string | null
+          id?: string
+          subjects?: Json | null
+          system_name: string
+          updated_at?: string
+        }
+        Update: {
+          country?: string
+          created_at?: string
+          description?: string | null
+          education_level?: string
+          grade_equivalent?: Json | null
+          grade_range?: string | null
+          id?: string
+          subjects?: Json | null
+          system_name?: string
+          updated_at?: string
+        }
+        Relationships: []
       }
       learning_paths: {
         Row: {
@@ -511,8 +607,12 @@ export type Database = {
       }
       profiles: {
         Row: {
+          country: string | null
           created_at: string
           curriculum_type: string | null
+          degree_program: string | null
+          education_level: string | null
+          education_system: string | null
           email: string
           full_name: string
           grade: number | null
@@ -520,12 +620,19 @@ export type Database = {
           medium: string | null
           preferred_language: string | null
           role: Database["public"]["Enums"]["app_role"]
+          specialization: string | null
           state: string | null
+          university: string | null
           updated_at: string
+          year_of_study: number | null
         }
         Insert: {
+          country?: string | null
           created_at?: string
           curriculum_type?: string | null
+          degree_program?: string | null
+          education_level?: string | null
+          education_system?: string | null
           email: string
           full_name: string
           grade?: number | null
@@ -533,12 +640,19 @@ export type Database = {
           medium?: string | null
           preferred_language?: string | null
           role: Database["public"]["Enums"]["app_role"]
+          specialization?: string | null
           state?: string | null
+          university?: string | null
           updated_at?: string
+          year_of_study?: number | null
         }
         Update: {
+          country?: string | null
           created_at?: string
           curriculum_type?: string | null
+          degree_program?: string | null
+          education_level?: string | null
+          education_system?: string | null
           email?: string
           full_name?: string
           grade?: number | null
@@ -546,8 +660,11 @@ export type Database = {
           medium?: string | null
           preferred_language?: string | null
           role?: Database["public"]["Enums"]["app_role"]
+          specialization?: string | null
           state?: string | null
+          university?: string | null
           updated_at?: string
+          year_of_study?: number | null
         }
         Relationships: []
       }
