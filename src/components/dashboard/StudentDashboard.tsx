@@ -234,24 +234,52 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
       if (questionError) throw questionError;
 
-      // Phase 1: Call subject-specific tutor function directly
+      // Phase 2: Call subject-specific tutor with fallback to generic hints
       const tutorFunctionName = currentTutor || tutorFunction;
       console.log('Calling tutor function:', tutorFunctionName);
       
-      const { data: hintsData, error: hintsError } = await supabase.functions.invoke(tutorFunctionName, {
-        body: {
-          questionId: questionData.id,
-          questionText,
-          topic: classificationData.topic,
-          academicLevel,
-          imageUrl
-        }
-      });
+      let hintsData;
+      let tutorName = 'Your Tutor';
+      
+      try {
+        const { data, error: hintsError } = await supabase.functions.invoke(tutorFunctionName, {
+          body: {
+            questionId: questionData.id,
+            questionText,
+            topic: classificationData.topic,
+            academicLevel,
+            imageUrl
+          }
+        });
 
-      if (hintsError) throw hintsError;
+        if (hintsError) {
+          // Specialized tutor failed, fall back to generic hints
+          console.warn(`Specialized tutor ${tutorFunctionName} failed, using generic hints:`, hintsError);
+          
+          const { data: fallbackData, error: fallbackError } = await supabase.functions.invoke('generate-hints', {
+            body: {
+              questionId: questionData.id,
+              questionText,
+              subject: detectedSubject,
+              topic: classificationData.topic,
+              difficulty: classificationData.difficulty,
+              academicLevel,
+              imageUrl
+            }
+          });
+          
+          if (fallbackError) throw fallbackError;
+          hintsData = fallbackData;
+          tutorName = 'General Tutor';
+        } else {
+          hintsData = data;
+          tutorName = hintsData?.tutor || 'Your Tutor';
+        }
+      } catch (fallbackError) {
+        throw fallbackError;
+      }
 
       setCurrentQuestion(questionData);
-      const tutorName = hintsData?.tutor || 'Your Tutor';
       toast.success(`Question submitted! ${tutorName} is here to help.`);
       setRevealedLevel(0);
       setAnswerVerified(false);
