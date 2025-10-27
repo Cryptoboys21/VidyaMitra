@@ -255,7 +255,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       if (questionError) throw questionError;
 
       // Phase 2: Start teaching session with subject-specific tutor
-      const tutorFunctionName = currentTutor || tutorFunction;
+      const tutorFunctionName = `tutor-${(currentTutor || tutorFunction).toLowerCase().replace(/\s+/g, '-')}`;
       console.log('Starting teaching session with:', tutorFunctionName);
       
       let tutorResponse;
