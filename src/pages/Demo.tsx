@@ -1,19 +1,10 @@
 import { Navigation } from "@/components/landing/Navigation";
 import { Footer } from "@/components/shared/Footer";
 import QuickStartDemo from "@/components/landing/QuickStartDemo";
-import { Helmet } from "react-helmet";
 
 const Demo = () => {
   return (
     <div className="min-h-screen">
-      <Helmet>
-        <title>Try AI Tutor Free - No Signup Required | LearnAI</title>
-        <meta 
-          name="description" 
-          content="Try our AI tutor instantly without signup. Get help with math, science, and more - 100% free demo with no strings attached." 
-        />
-      </Helmet>
-      
       <Navigation />
       
       <main className="pt-32 pb-16">
