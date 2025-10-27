@@ -923,6 +923,7 @@ export type Database = {
           last_interaction_at: string
           messages: Json
           question_id: string | null
+          session_duration_minutes: number | null
           session_type: string
           started_at: string
           student_id: string
@@ -941,6 +942,7 @@ export type Database = {
           last_interaction_at?: string
           messages?: Json
           question_id?: string | null
+          session_duration_minutes?: number | null
           session_type?: string
           started_at?: string
           student_id: string
@@ -959,6 +961,7 @@ export type Database = {
           last_interaction_at?: string
           messages?: Json
           question_id?: string | null
+          session_duration_minutes?: number | null
           session_type?: string
           started_at?: string
           student_id?: string
