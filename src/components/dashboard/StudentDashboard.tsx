@@ -30,6 +30,7 @@ import CollaborativeFeatures from "./CollaborativeFeatures";
 import LearningHistory from "./LearningHistory";
 import SessionDetails from "./SessionDetails";
 import ConceptMastery from "./ConceptMastery";
+import ReferralSystem from "./ReferralSystem";
 
 interface StudentDashboardProps {
   profile: any;
@@ -409,13 +410,14 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-9 lg:grid-cols-11">
+        <TabsList className="grid w-full grid-cols-10 lg:grid-cols-11">
           <TabsTrigger value="unlock">🔓 Unlock</TabsTrigger>
           <TabsTrigger value="textbook">📚 Textbook</TabsTrigger>
           <TabsTrigger value="questions">💬 Questions</TabsTrigger>
           <TabsTrigger value="history">📖 History</TabsTrigger>
           <TabsTrigger value="concepts">🧠 Concepts</TabsTrigger>
           <TabsTrigger value="roadmap">🗺️ Roadmap</TabsTrigger>
+          <TabsTrigger value="referral">🎁 Refer</TabsTrigger>
           <TabsTrigger value="analytics">📊 Analytics</TabsTrigger>
           <TabsTrigger value="community">👥 Community</TabsTrigger>
           <TabsTrigger value="settings">⚙️ Settings</TabsTrigger>
@@ -763,6 +765,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               <CurriculumRoadmap profile={profile} subject={subject} />
             </>
           )}
+        </TabsContent>
+
+        <TabsContent value="referral" className="space-y-6">
+          <ReferralSystem userId={profile.id} />
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">

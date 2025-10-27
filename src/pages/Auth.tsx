@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -11,8 +11,10 @@ import { toast } from "sonner";
 
 export default function Auth() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const referralCode = searchParams.get("ref");
   const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<'login' | 'signup'>('login');
+  const [mode, setMode] = useState<'login' | 'signup'>('signup'); // Default to signup if ref code exists
   const [signupStep, setSignupStep] = useState(1);
 
   // Step 1: Basic Info
@@ -132,7 +134,23 @@ export default function Auth() {
 
       if (error) throw error;
 
-      toast.success("Account created! You can now login.");
+      // Handle referral if code exists
+      if (referralCode) {
+        try {
+          // Store referral code in profile (will be processed after user confirms email)
+          const { data: userData } = await supabase.auth.getUser();
+          if (userData?.user) {
+            await supabase
+              .from("profiles")
+              .update({ referred_by_code: referralCode })
+              .eq("id", userData.user.id);
+          }
+        } catch (refError) {
+          console.error("Referral tracking error:", refError);
+        }
+      }
+
+      toast.success(referralCode ? "Account created! You'll get 20 FREE questions! 🎉" : "Account created! You can now login.");
       setMode('login');
       setSignupStep(1);
     } catch (error: any) {

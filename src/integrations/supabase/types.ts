@@ -232,6 +232,33 @@ export type Database = {
         }
         Relationships: []
       }
+      demo_sessions: {
+        Row: {
+          converted_to_user_id: string | null
+          created_at: string | null
+          id: string
+          last_activity_at: string | null
+          questions_asked: number | null
+          session_id: string
+        }
+        Insert: {
+          converted_to_user_id?: string | null
+          created_at?: string | null
+          id?: string
+          last_activity_at?: string | null
+          questions_asked?: number | null
+          session_id: string
+        }
+        Update: {
+          converted_to_user_id?: string | null
+          created_at?: string | null
+          id?: string
+          last_activity_at?: string | null
+          questions_asked?: number | null
+          session_id?: string
+        }
+        Relationships: []
+      }
       hints: {
         Row: {
           hint_text: string
@@ -619,6 +646,8 @@ export type Database = {
           id: string
           medium: string | null
           preferred_language: string | null
+          referral_bonus_claimed: boolean | null
+          referred_by_code: string | null
           role: Database["public"]["Enums"]["app_role"]
           specialization: string | null
           state: string | null
@@ -639,6 +668,8 @@ export type Database = {
           id: string
           medium?: string | null
           preferred_language?: string | null
+          referral_bonus_claimed?: boolean | null
+          referred_by_code?: string | null
           role: Database["public"]["Enums"]["app_role"]
           specialization?: string | null
           state?: string | null
@@ -659,6 +690,8 @@ export type Database = {
           id?: string
           medium?: string | null
           preferred_language?: string | null
+          referral_bonus_claimed?: boolean | null
+          referred_by_code?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           specialization?: string | null
           state?: string | null
@@ -823,6 +856,60 @@ export type Database = {
           subject?: string
           tags?: string[] | null
           topic?: string
+        }
+        Relationships: []
+      }
+      referral_codes: {
+        Row: {
+          bonus_questions_earned: number | null
+          code: string
+          created_at: string | null
+          id: string
+          total_referrals: number | null
+          user_id: string
+        }
+        Insert: {
+          bonus_questions_earned?: number | null
+          code: string
+          created_at?: string | null
+          id?: string
+          total_referrals?: number | null
+          user_id: string
+        }
+        Update: {
+          bonus_questions_earned?: number | null
+          code?: string
+          created_at?: string | null
+          id?: string
+          total_referrals?: number | null
+          user_id?: string
+        }
+        Relationships: []
+      }
+      referrals: {
+        Row: {
+          bonus_awarded: boolean | null
+          created_at: string | null
+          id: string
+          referral_code: string
+          referred_user_id: string
+          referrer_id: string
+        }
+        Insert: {
+          bonus_awarded?: boolean | null
+          created_at?: string | null
+          id?: string
+          referral_code: string
+          referred_user_id: string
+          referrer_id: string
+        }
+        Update: {
+          bonus_awarded?: boolean | null
+          created_at?: string | null
+          id?: string
+          referral_code?: string
+          referred_user_id?: string
+          referrer_id?: string
         }
         Relationships: []
       }
@@ -1138,6 +1225,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      generate_referral_code: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
