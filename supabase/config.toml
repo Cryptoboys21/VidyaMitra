@@ -18,6 +18,9 @@ verify_jwt = true
 [functions.tutor-pharmacology]
 verify_jwt = true
 
+[functions.tutor-cat]
+verify_jwt = true
+
 [functions.generate-hints]
 verify_jwt = true
 
