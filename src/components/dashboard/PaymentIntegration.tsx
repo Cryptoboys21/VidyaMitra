@@ -15,11 +15,11 @@ interface PaymentIntegrationProps {
 const plans = [
   {
     id: "basic",
-    name: "Basic",
-    price: 499,
+    name: "Starter",
+    price: 49,
     currency: "INR",
     features: [
-      "50 AI-assisted questions/month",
+      "10 AI-assisted questions/day",
       "Basic hint system",
       "Access to all subjects",
       "Community support",
@@ -28,11 +28,11 @@ const plans = [
   },
   {
     id: "pro",
-    name: "Pro",
-    price: 999,
+    name: "Standard",
+    price: 99,
     currency: "INR",
     features: [
-      "200 AI-assisted questions/month",
+      "30 AI-assisted questions/day",
       "Advanced hint system with explanations",
       "Exam mode (JEE/NEET)",
       "Textbook-based learning paths",
@@ -44,7 +44,7 @@ const plans = [
   {
     id: "premium",
     name: "Premium",
-    price: 1999,
+    price: 199,
     currency: "INR",
     features: [
       "Unlimited AI-assisted questions",
@@ -53,7 +53,6 @@ const plans = [
       "Personalized learning roadmaps",
       "Advanced analytics & insights",
       "Weekly progress reports for parents",
-      "1-on-1 expert sessions (4/month)",
       "Priority support",
     ],
     popular: false,
