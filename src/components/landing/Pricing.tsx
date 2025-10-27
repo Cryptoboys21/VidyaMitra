@@ -1,3 +1,4 @@
+import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Check, Globe, TrendingDown } from "lucide-react";
@@ -77,6 +78,8 @@ const regions = [
 ];
 
 export const Pricing = () => {
+  const navigate = useNavigate();
+  
   return (
     <section className="py-32 relative overflow-hidden">
       <div className="absolute bottom-0 right-0 w-96 h-96 bg-secondary/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
@@ -150,6 +153,7 @@ export const Pricing = () => {
                         ? 'bg-gradient-to-r from-primary to-secondary hover:scale-105' 
                         : 'bg-primary hover:bg-primary/90'
                     } transition-all`}
+                    onClick={() => navigate('/auth')}
                   >
                     {tier.popular ? 'Start Free Trial' : 'Get Started'}
                   </Button>

@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { GraduationCap, Menu, Sparkles, Globe } from "lucide-react";
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -21,6 +21,7 @@ const currencies = [
 ];
 
 export const Navigation = () => {
+  const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState(currencies[0]);
 
@@ -103,11 +104,13 @@ export const Navigation = () => {
             <Button 
               variant="ghost" 
               className="hidden md:inline-flex font-medium hover:bg-primary/10 hover:text-primary transition-colors"
+              onClick={() => navigate('/auth')}
             >
               Sign In
             </Button>
             <Button 
               className="bg-gradient-primary hover:shadow-glow transition-all duration-300 font-semibold hover:scale-105"
+              onClick={() => navigate('/auth')}
             >
               Get Started
             </Button>

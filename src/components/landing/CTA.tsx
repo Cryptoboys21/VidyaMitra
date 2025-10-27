@@ -1,8 +1,11 @@
+import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Upload, ArrowRight, Clock } from "lucide-react";
 
 export const CTA = () => {
+  const navigate = useNavigate();
+  
   return (
     <section className="py-32 relative overflow-hidden bg-gradient-to-b from-background to-muted/30">
       <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[800px] bg-gradient-to-br from-primary/20 via-secondary/20 to-accent/20 rounded-full blur-3xl animate-glow" />
@@ -53,6 +56,7 @@ export const CTA = () => {
               <Button 
                 size="lg" 
                 className="text-base px-8 py-6 rounded-full shadow-2xl hover:shadow-glow transition-all duration-300 bg-gradient-to-r from-primary via-secondary to-accent hover:scale-105 group"
+                onClick={() => navigate('/auth')}
               >
                 Upload Your Syllabus - Start Free Trial
                 <ArrowRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform" />
