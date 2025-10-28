@@ -72,18 +72,6 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
     initializationRef.current = true;
   }, [theme, systemTheme]);
 
-  // Clear rendered diagrams on theme change
-  useEffect(() => {
-    console.log('[Mermaid] Theme changed, clearing rendered diagrams');
-    renderedDiagrams.current.clear();
-    
-    mermaidRefs.current.forEach((element) => {
-      if (element) {
-        element.removeAttribute('data-processed');
-        element.innerHTML = '';
-      }
-    });
-  }, [theme, systemTheme]);
 
   useEffect(() => {
     if (!initializationRef.current) {
@@ -116,7 +104,11 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
           return;
         }
         
-        console.log(`[Mermaid] Rendering diagram: ${id}`);
+        console.log(`[Mermaid] Rendering diagram: ${id}`, {
+          hasCode: !!mermaidCode,
+          isProcessed: alreadyProcessed,
+          elementExists: !!element
+        });
         
         mermaid.render(id, mermaidCode)
           .then(({ svg }) => {
@@ -132,14 +124,14 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
             setDiagramErrors(prev => new Set(prev).add(id));
           });
       });
-    }, 500);
+    }, 800);
 
     return () => {
       if (renderTimeoutRef.current) {
         clearTimeout(renderTimeoutRef.current);
       }
     };
-  }, [content, theme, systemTheme]);
+  }, [content]);
 
   const toggleSection = (index: number) => {
     setExpandedSections(prev => {
