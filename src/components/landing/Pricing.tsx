@@ -83,27 +83,16 @@ export const Pricing = () => {
   const navigate = useNavigate();
   const { t, currentLanguage } = useTranslation();
   
-  // Map language names to codes
   const languageMap: Record<string, string> = {
-    'English': 'en',
-    'Hindi': 'hi',
-    'Marathi': 'mr',
-    'Tamil': 'ta',
-    'Telugu': 'te',
-    'Bengali': 'bn',
-    'Gujarati': 'gu',
-    'Kannada': 'kn',
-    'Malayalam': 'ml',
-    'Punjabi': 'pa',
-    'Spanish': 'es',
-    'French': 'fr',
-    'German': 'de',
-    'Chinese': 'zh',
-    'Arabic': 'ar',
+    'English': 'en', 'Hindi': 'hi', 'Marathi': 'mr', 'Tamil': 'ta', 'Telugu': 'te', 'Bengali': 'bn',
+    'Gujarati': 'gu', 'Kannada': 'kn', 'Malayalam': 'ml', 'Punjabi': 'pa', 'Spanish': 'es',
+    'French': 'fr', 'German': 'de', 'Chinese': 'zh', 'Arabic': 'ar',
   };
 
   const langCode = languageMap[currentLanguage] || 'en';
-  const pricingTiers = translations[langCode as keyof typeof translations].pricing.tiers;
+  // Fallback to English if pricing keys don't exist
+  const pricingData = (translations[langCode as keyof typeof translations] as any).pricing || translations.en.pricing;
+  const pricingTiers = pricingData.tiers;
   
   return (
     <section className="py-32 relative overflow-hidden">
@@ -244,7 +233,7 @@ export const Pricing = () => {
                   {t('pricing.guarantee.description')}
                 </p>
                 <div className="flex flex-wrap justify-center gap-4 text-sm text-muted-foreground">
-                  {(translations[langCode as keyof typeof translations].pricing.guarantee.features as string[]).map((feature: string, idx: number) => (
+                  {(pricingData.guarantee.features as string[]).map((feature: string, idx: number) => (
                     <span key={idx}>{feature}</span>
                   ))}
                 </div>

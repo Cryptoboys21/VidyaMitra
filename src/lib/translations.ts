@@ -403,6 +403,50 @@ export const translations = {
       cta: "मोफत शिकायला सुरुवात करा",
       tryDemo: "डेमो वापरून पहा",
     },
+    features: { badge: "आम्ही कसे वेगळे आहोत", title: "वास्तविक समस्या.", titleHighlight: "वास्तविक उपाय.", subtitle: "प्रत्येक पालक 'एआय शिक्षक' म्हणतात. हे आम्हाला वास्तविकपणे वेगळे बनवते.", comparisonTitle: "LearnAI विरुद्ध इतर" },
+    index: {
+      previewCards: {
+        demo: { title: "डेमो वापरून पहा", description: "मोफत 3 प्रश्न विचारा. साइनअप आवश्यक नाही. वास्तविक एआय शिकवणी अनुभवा!", cta: "आता प्रयत्न करा" },
+        features: { title: "आम्ही कसे वेगळे आहोत", description: "पालक ChatGPT आणि पारंपारिक शिक्षकांपेक्षा LearnAI का निवडतात ते पहा.", cta: "वैशिष्ट्ये एक्सप्लोर करा" },
+        howItWorks: { title: "ते कृतीत पहा", description: "इंडेक्स फोटोपासून 5 मिनिटांत शिकण्यापर्यंत. 4-चरण प्रक्रिया पहा.", cta: "कसे ते जाणून घ्या" },
+        pricing: { title: "किंमत योजना", description: "₹49/महिना पासून सुरू. प्रत्येक देशासाठी योग्य किंमत. 60-दिवस हमी.", cta: "किंमत पहा" }
+      },
+      socialProof: { activeStudents: "सक्रिय विद्यार्थी", improvedGrades: "सुधारित ग्रेड", countries: "देश", rating: "रेटिंग" }
+    },
+    pricing: {
+      badge: "💰 प्रत्येक देशासाठी योग्य किंमत",
+      header: { title: "तुमची निवड करा", titleHighlight: "शिकण्याची योजना", subtitle: "स्टार्टरपासून सुरू करा, तयार झाल्यावर स्टँडर्डमध्ये अपग्रेड करा. सर्व योजनांमध्ये आमची अनोखी शिक्षण पद्धत समाविष्ट आहे." },
+      tiers: [
+        { name: "स्टार्टर", tagline: "प्रयत्न करण्यासाठी योग्य", questionLimit: "20 प्रश्न/दिवस", features: [{ text: "फक्त 2 विषय", highlight: false }, { text: "दररोज 20 प्रश्न", highlight: true }, { text: "फक्त मजकूर समर्थन", highlight: false }, { text: "प्रगतीशील विषय अनलॉकिंग", highlight: false }, { text: "इशारा प्रणाली (थेट उत्तरे नाहीत)", highlight: false }, { text: "मूलभूत पालक डॅशबोर्ड", highlight: false }, { text: "मोबाइल आणि वेब प्रवेश", highlight: false }] },
+        { name: "स्टँडर्ड", tagline: "बहुतेक विद्यार्थी हे निवडतात", questionLimit: "50 प्रश्न/दिवस", popular: true, popularBadge: "सर्वाधिक लोकप्रिय", features: [{ text: "अमर्यादित विषय", highlight: true }, { text: "दररोज 50 प्रश्न (2.5x अधिक)", highlight: true }, { text: "मजकूर + आवाज समर्थन", highlight: true }, { text: "प्रगतीशील विषय अनलॉकिंग", highlight: false }, { text: "इशारा प्रणाली", highlight: false }, { text: "दैनिक पालक डॅशबोर्ड आणि अहवाल", highlight: false }, { text: "सराव चाचण्या", highlight: false }, { text: "बहु-भाषा समर्थन (10+)", highlight: false }, { text: "मोबाइल आणि वेब प्रवेश", highlight: false }, { text: "प्राधान्य समर्थन", highlight: false }] },
+        { name: "प्रीमियम", tagline: "गंभीर परीक्षा तयारीसाठी", questionLimit: "100 प्रश्न/दिवस", features: [{ text: "अमर्यादित विषय", highlight: false }, { text: "100 प्रश्न/दिवस + परीक्षा मोड अमर्यादित", highlight: true }, { text: "मजकूर + आवाज + व्हिडिओ समर्थन", highlight: true }, { text: "प्रगतीशील विषय अनलॉकिंग", highlight: false }, { text: "इशारा प्रणाली", highlight: false }, { text: "दैनिक पालक डॅशबोर्ड", highlight: false }, { text: "साप्ताहिक 1-ऑन-1 शिक्षक कॉल", highlight: true }, { text: "सानुकूल सराव चाचण्या", highlight: true }, { text: "बहु-भाषा समर्थन", highlight: false }, { text: "मोबाइल आणि वेब प्रवेश", highlight: false }, { text: "24/7 प्राधान्य समर्थन", highlight: false }] }
+      ],
+      perMonth: "/महिना", globalPricing: "जागतिक किंमतीसाठी", cancelAnytime: "कधीही रद्द करा",
+      buttons: { startTrial: "मोफत चाचणी सुरू करा", getStarted: "सुरू करा" },
+      comparison: {
+        title: "प्रश्न मर्यादा का महत्त्वाची आहेत",
+        starter: { count: "20", description: "1-2 विषयांसाठी योग्य", time: "~30-45 मिनिटे दैनिक अभ्यास" },
+        standard: { count: "50", badge: "शिफारस केलेले", description: "संपूर्ण अभ्यासक्रम कव्हरेज", time: "~1-1.5 तास दैनिक अभ्यास" },
+        premium: { count: "100+", description: "सखोल परीक्षा तयारी", time: "~2-3 तास दैनिक अभ्यास" },
+        upgradeNote: "💡 तुमची मर्यादा संपली? तुम्ही कधीही लगेच अपग्रेड करू शकता. डाउनग्रेड पुढील बिलिंग चक्रात प्रभावी होतात."
+      },
+      guarantee: { title: "60-दिवस मनी-बॅक हमी", description: "जर तुमच्या मुलाच्या 60 दिवसांत सुधारणा दिसली नाही तर आम्ही 100% परतावा देऊ. कोणतेही प्रश्न विचारले जाणार नाहीत.", features: ["✓ चाचणीसाठी क्रेडिट कार्ड नाही", "✓ कधीही रद्द करा", "✓ छुपी फी नाही"] }
+    },
+    demo: {
+      header: { title: "एआय शिक्षक वापरून पहा", titleHighlight: "लगेच", subtitle: "साइनअप नाही, क्रेडिट कार्ड नाही, कोणत्याही अटी नाहीत. फक्त तुमचा प्रश्न विचारा आणि जादू पहा! ✨" },
+      labels: { subject: "विषय निवडा", academicLevel: "शैक्षणिक स्तर", language: "प्रतिसाद भाषा", question: "तुमचा प्रश्न येथे विचारा... (प्रतिमा अपलोड समर्थित)" },
+      placeholders: { subject: "विषय निवडा...", academicLevel: "तुमचा स्तर निवडा...", question: "तुमचा प्रश्न येथे टाइप करा..." },
+      buttons: { uploadImage: "प्रतिमा अपलोड करा", askTutor: "एआय शिक्षकाला विचारा", thinking: "विचार करत आहे...", remove: "काढा", viewPlans: "योजना पहा", goToDashboard: "डॅशबोर्डवर जा" },
+      alerts: { demoMode: "डेमो मोड:", questionsUsed: "प्रश्न वापरले.", remaining: "उरलेले." },
+      complete: { title: "डेमो पूर्ण झाला! 🎉", description: "तुम्ही आमच्या एआय शिक्षकांची शक्ती अनुभवली आहे. शिकणे चालू ठेवण्यासाठी आता अपग्रेड करा!" },
+      trustIndicators: {
+        safe: { icon: "🔒", title: "100% सुरक्षित", description: "वैयक्तिक डेटा आवश्यक नाही" },
+        instant: { icon: "⚡", title: "तात्काळ प्रवेश", description: "सेकंदात शिकायला सुरुवात करा" },
+        real: { icon: "🎯", title: "वास्तविक एआय शिक्षक", description: "पेड आवृत्तीसारखे तंत्रज्ञान" }
+      },
+      errors: { missingInfo: "माहिती गहाळ आहे", missingInfoDesc: "कृपया विषय, शैक्षणिक स्तर निवडा आणि तुमचा प्रश्न प्रविष्ट करा", fileTooLarge: "फाइल खूप मोठी आहे", fileTooLargeDesc: "कृपया 5MB पेक्षा लहान प्रतिमा अपलोड करा", authRequired: "प्रमाणीकरण आवश्यक", authRequiredDesc: "कृपया डेमो वैशिष्ट्य वापरण्यासाठी लॉग इन करा." }
+    },
+    liveSocialProof: { activeStudents: "सक्रिय विद्यार्थी", questionsSolved: "सोडवलेले प्रश्न", countries: "देश", rating: "सरासरी रेटिंग", liveActivity: "🔴 लाइव्ह:" },
     auth: {
       login: "लॉगिन",
       signup: "साइन अप करा",
@@ -487,6 +531,50 @@ export const translations = {
       cta: "இலவசமாக கற்றுக்கொள்ளத் தொடங்குங்கள்",
       tryDemo: "டெமோவை முயற்சிக்கவும்",
     },
+    features: { badge: "நாங்கள் எப்படி வேறுபட்டவர்கள்", title: "உண்மையான பிரச்சினைகள்.", titleHighlight: "உண்மையான தீர்வுகள்.", subtitle: "ஒவ்வொரு பெற்றோரும் 'AI ஆசிரியர்' என்று கூறுகிறார்கள். இது எங்களை உண்மையில் வேறுபடுத்துகிறது.", comparisonTitle: "LearnAI எதிராக மற்றவை" },
+    index: {
+      previewCards: {
+        demo: { title: "டெமோவை முயற்சிக்கவும்", description: "இலவசமாக 3 கேள்விகளைக் கேளுங்கள். பதிவு தேவையில்லை. உண்மையான AI கற்பித்தலை அனுபவியுங்கள்!", cta: "இப்போது முயற்சிக்கவும்" },
+        features: { title: "நாங்கள் எப்படி வேறுபட்டவர்கள்", description: "ChatGPT மற்றும் பாரம்பரிய ஆசிரியர்களை விட பெற்றோர் LearnAI ஐ ஏன் தேர்வு செய்கிறார்கள் என்பதைப் பார்க்கவும்.", cta: "அம்சங்களை ஆராயுங்கள்" },
+        howItWorks: { title: "செயலில் பாருங்கள்", description: "குறியீட்டு புகைப்படம் முதல் 5 நிமிடங்களில் கற்றல் வரை. 4-படி செயல்முறையைப் பார்க்கவும்.", cta: "எப்படி என்பதை அறியவும்" },
+        pricing: { title: "விலை திட்டங்கள்", description: "₹49/மாதம் முதல் தொடங்குகிறது. ஒவ்வொரு நாட்டிற்கும் நியாயமான விலை. 60-நாள் உத்தரவாதம்.", cta: "விலையைப் பார்க்கவும்" }
+      },
+      socialProof: { activeStudents: "செயலில் உள்ள மாணவர்கள்", improvedGrades: "மேம்பட்ட தரங்கள்", countries: "நாடுகள்", rating: "மதிப்பீடு" }
+    },
+    pricing: {
+      badge: "💰 ஒவ்வொரு நாட்டிற்கும் நியாயமான விலை",
+      header: { title: "உங்கள் தேர்வு செய்யுங்கள்", titleHighlight: "கற்றல் திட்டம்", subtitle: "ஸ்டார்டருடன் தொடங்குங்கள், தயாராக இருக்கும்போது ஸ்டாண்டர்டுக்கு மேம்படுத்துங்கள். அனைத்து திட்டங்களும் எங்கள் தனித்துவமான கற்பித்தல் முறையை உள்ளடக்கியுள்ளன." },
+      tiers: [
+        { name: "ஸ்டார்டர்", tagline: "முயற்சிக்க சரியானது", questionLimit: "20 கேள்விகள்/நாள்", features: [{ text: "2 பாடங்கள் மட்டும்", highlight: false }, { text: "ஒரு நாளைக்கு 20 கேள்விகள்", highlight: true }, { text: "உரை மட்டும் ஆதரவு", highlight: false }, { text: "முற்போக்கான தலைப்பு திறத்தல்", highlight: false }, { text: "குறிப்பு அமைப்பு", highlight: false }, { text: "அடிப்படை பெற்றோர் டாஷ்போர்டு", highlight: false }, { text: "மொபைல் மற்றும் வலை அணுகல்", highlight: false }] },
+        { name: "ஸ்டாண்டர்ட்", tagline: "பெரும்பாலான மாணவர்கள் இதைத் தேர்வு செய்கிறார்கள்", questionLimit: "50 கேள்விகள்/நாள்", popular: true, popularBadge: "மிகவும் பிரபலமான", features: [{ text: "வரம்பற்ற பாடங்கள்", highlight: true }, { text: "ஒரு நாளைக்கு 50 கேள்விகள்", highlight: true }, { text: "உரை + குரல் ஆதரவு", highlight: true }, { text: "முற்போக்கான தலைப்பு திறத்தல்", highlight: false }, { text: "குறிப்பு அமைப்பு", highlight: false }, { text: "தினசரி பெற்றோர் டாஷ்போர்டு", highlight: false }, { text: "பயிற்சி சோதனைகள்", highlight: false }, { text: "பல மொழி ஆதரவு (10+)", highlight: false }, { text: "மொபைல் மற்றும் வலை அணுகல்", highlight: false }, { text: "முன்னுரிமை ஆதரவு", highlight: false }] },
+        { name: "பிரீமியம்", tagline: "தீவிர தேர்வு தயாரிப்புக்கு", questionLimit: "100 கேள்விகள்/நாள்", features: [{ text: "வரம்பற்ற பாடங்கள்", highlight: false }, { text: "100 கேள்விகள்/நாள் + தேர்வு பயன்முறை வரம்பற்றது", highlight: true }, { text: "உரை + குரல் + வீடியோ ஆதரவு", highlight: true }, { text: "முற்போக்கான தலைப்பு திறத்தல்", highlight: false }, { text: "குறிப்பு அமைப்பு", highlight: false }, { text: "தினசரி பெற்றோர் டாஷ்போர்டு", highlight: false }, { text: "வாரந்தோறும் 1-ஆன்-1 ஆசிரியர் அழைப்புகள்", highlight: true }, { text: "தனிப்பயன் பயிற்சி சோதனைகள்", highlight: true }, { text: "பல மொழி ஆதரவு", highlight: false }, { text: "மொபைல் மற்றும் வலை அணுகல்", highlight: false }, { text: "24/7 முன்னுரிமை ஆதரவு", highlight: false }] }
+      ],
+      perMonth: "/மாதம்", globalPricing: "உலகளாவிய விலைக்கு", cancelAnytime: "எப்போதும் ரத்து செய்யுங்கள்",
+      buttons: { startTrial: "இலவச சோதனையைத் தொடங்குங்கள்", getStarted: "தொடங்குங்கள்" },
+      comparison: {
+        title: "கேள்வி வரம்புகள் ஏன் முக்கியம்",
+        starter: { count: "20", description: "1-2 பாடங்களுக்கு சரியானது", time: "~30-45 நிமிடங்கள் தினசரி படிப்பு" },
+        standard: { count: "50", badge: "பரிந்துரைக்கப்பட்டது", description: "முழு பாடத்திட்ட கவரேஜ்", time: "~1-1.5 மணிநேரம் தினசரி படிப்பு" },
+        premium: { count: "100+", description: "தீவிர தேர்வு தயாரிப்பு", time: "~2-3 மணிநேரம் தினசரி படிப்பு" },
+        upgradeNote: "💡 உங்கள் வரம்பை அடைந்தீர்களா? நீங்கள் எப்போதும் உடனடியாக மேம்படுத்தலாம்."
+      },
+      guarantee: { title: "60-நாள் பணத்தைத் திரும்பப் பெறுவதற்கான உத்தரவாதம்", description: "60 நாட்களில் உங்கள் குழந்தையில் முன்னேற்றம் தெரியவில்லை என்றால், நாங்கள் 100% திரும்பப் பெறுவோம்.", features: ["✓ சோதனைக்கு கிரெடிட் கார்டு இல்லை", "✓ எப்போதும் ரத்து செய்யுங்கள்", "✓ மறைக்கப்பட்ட கட்டணங்கள் இல்லை"] }
+    },
+    demo: {
+      header: { title: "AI ஆசிரியரை முயற்சிக்கவும்", titleHighlight: "உடனடியாக", subtitle: "பதிவு இல்லை, கிரெடிட் கார்டு இல்லை, நிபந்தனைகள் இல்லை. உங்கள் கேள்வியைக் கேளுங்கள் மற்றும் மந்திரத்தைப் பார்க்கவும்! ✨" },
+      labels: { subject: "பாடத்தைத் தேர்ந்தெடுக்கவும்", academicLevel: "கல்வி நிலை", language: "பதில் மொழி", question: "உங்கள் கேள்வியை இங்கே கேளுங்கள்... (படம் பதிவேற்றம் ஆதரிக்கப்படுகிறது)" },
+      placeholders: { subject: "ஒரு பாடத்தைத் தேர்ந்தெடுக்கவும்...", academicLevel: "உங்கள் நிலையைத் தேர்ந்தெடுக்கவும்...", question: "உங்கள் கேள்வியை இங்கே தட்டச்சு செய்யுங்கள்..." },
+      buttons: { uploadImage: "படத்தைப் பதிவேற்றவும்", askTutor: "AI ஆசிரியரிடம் கேளுங்கள்", thinking: "சிந்திக்கிறது...", remove: "நீக்கு", viewPlans: "திட்டங்களைப் பார்க்கவும்", goToDashboard: "டாஷ்போர்டுக்குச் செல்லவும்" },
+      alerts: { demoMode: "டெமோ பயன்முறை:", questionsUsed: "கேள்விகள் பயன்படுத்தப்பட்டன.", remaining: "மீதமுள்ளவை." },
+      complete: { title: "டெமோ முடிந்தது! 🎉", description: "எங்கள் AI ஆசிரியர்களின் சக்தியை நீங்கள் அனுபவித்துள்ளீர்கள். கற்றலைத் தொடர இப்போது மேம்படுத்துங்கள்!" },
+      trustIndicators: {
+        safe: { icon: "🔒", title: "100% பாதுகாப்பானது", description: "தனிப்பட்ட தரவு தேவையில்லை" },
+        instant: { icon: "⚡", title: "உடனடி அணுகல்", description: "விநாடிகளில் கற்றலைத் தொடங்குங்கள்" },
+        real: { icon: "🎯", title: "உண்மையான AI ஆசிரியர்", description: "பணம் செலுத்தும் பதிப்பைப் போன்ற தொழில்நுட்பம்" }
+      },
+      errors: { missingInfo: "தகவல் இல்லை", missingInfoDesc: "தயவுசெய்து ஒரு பாடம், கல்வி நிலையைத் தேர்ந்தெடுத்து உங்கள் கேள்வியை உள்ளிடவும்", fileTooLarge: "கோப்பு மிகப் பெரியது", fileTooLargeDesc: "தயவுசெய்து 5MB க்கும் குறைவான படத்தைப் பதிவேற்றவும்", authRequired: "அங்கீகாரம் தேவை", authRequiredDesc: "டெமோ அம்சத்தைப் பயன்படுத்த தயவுசெய்து உள்நுழையவும்." }
+    },
+    liveSocialProof: { activeStudents: "செயலில் உள்ள மாணவர்கள்", questionsSolved: "தீர்க்கப்பட்ட கேள்விகள்", countries: "நாடுகள்", rating: "சராசரி மதிப்பீடு", liveActivity: "🔴 நேரலை:" },
     auth: {
       login: "உள்நுழைவு",
       signup: "பதிவு செய்யுங்கள்",
@@ -571,6 +659,50 @@ export const translations = {
       cta: "ఉచితంగా నేర్చుకోవడం ప్రారంభించండి",
       tryDemo: "డెమోను ప్రయత్నించండి",
     },
+    features: { badge: "మనం ఎలా భిన్నంగా ఉన్నాము", title: "నిజమైన సమస్యలు.", titleHighlight: "నిజమైన పరిష్కారాలు.", subtitle: "ప్రతి తల్లిదండ్రులు 'AI ట్యూటర్' అంటారు. ఇది మమ్మల్ని నిజంగా భిన్నంగా చేస్తుంది.", comparisonTitle: "LearnAI వర్సెస్ ఇతరులు" },
+    index: {
+      previewCards: {
+        demo: { title: "డెమోను ప్రయత్నించండి", description: "ఉచితంగా 3 ప్రశ్నలను అడగండి. సైన్అప్ అవసరం లేదు. నిజమైన AI బోధనను అనుభవించండి!", cta: "ఇప్పుడు ప్రయత్నించండి" },
+        features: { title: "మనం ఎలా భిన్నంగా ఉన్నాము", description: "ChatGPT మరియు సాంప్రదాయ ట్యూటర్ల కంటే తల్లిదండ్రులు LearnAI ను ఎందుకు ఎంచుకుంటారో చూడండి.", cta: "ఫీచర్లను అన్వేషించండి" },
+        howItWorks: { title: "దీన్ని చర్యలో చూడండి", description: "ఇండెక్స్ ఫోటో నుండి 5 నిమిషాల్లో నేర్చుకోవడం వరకు. 4-దశల ప్రక్రియను చూడండి.", cta: "ఎలాగో తెలుసుకోండి" },
+        pricing: { title: "ధర ప్లాన్లు", description: "₹49/నెలకు ప్రారంభమవుతుంది. ప్రతి దేశానికి న్యాయమైన ధర. 60-రోజుల హామీ.", cta: "ధరను చూడండి" }
+      },
+      socialProof: { activeStudents: "చురుకైన విద్యార్థులు", improvedGrades: "మెరుగైన గ్రేడ్లు", countries: "దేశాలు", rating: "రేటింగ్" }
+    },
+    pricing: {
+      badge: "💰 ప్రతి దేశానికి న్యాయమైన ధర",
+      header: { title: "మీ ఎంచుకోండి", titleHighlight: "నేర్చుకునే ప్లాన్", subtitle: "స్టార్టర్తో ప్రారంభించండి, సిద్ధంగా ఉన్నప్పుడు స్టాండర్డ్కు అప్గ్రేడ్ చేయండి. అన్ని ప్లాన్లలో మా ప్రత్యేకమైన బోధనా పద్ధతి ఉంటుంది." },
+      tiers: [
+        { name: "స్టార్టర్", tagline: "ప్రయత్నించడానికి పర్ఫెక్ట్", questionLimit: "20 ప్రశ్నలు/రోజు", features: [{ text: "కేవలం 2 విషయాలు", highlight: false }, { text: "రోజుకు 20 ప్రశ్నలు", highlight: true }, { text: "టెక్స్ట్-మాత్రమే మద్దతు", highlight: false }, { text: "ప్రగతిశీల టాపిక్ అన్లాకింగ్", highlight: false }, { text: "హింట్ సిస్టమ్", highlight: false }, { text: "ప్రాథమిక తల్లిదండ్రుల డ్యాష్బోర్డ్", highlight: false }, { text: "మొబైల్ & వెబ్ యాక్సెస్", highlight: false }] },
+        { name: "స్టాండర్డ్", tagline: "చాలా మంది విద్యార్థులు దీన్ని ఎంచుకుంటారు", questionLimit: "50 ప్రశ్నలు/రోజు", popular: true, popularBadge: "అత్యంత ప్రజాదరణ పొందినది", features: [{ text: "అపరిమిత విషయాలు", highlight: true }, { text: "రోజుకు 50 ప్రశ్నలు", highlight: true }, { text: "టెక్స్ట్ + వాయిస్ మద్దతు", highlight: true }, { text: "ప్రగతిశీల టాపిక్ అన్లాకింగ్", highlight: false }, { text: "హింట్ సిస్టమ్", highlight: false }, { text: "రోజువారీ తల్లిదండ్రుల డ్యాష్బోర్డ్", highlight: false }, { text: "అభ్యాస పరీక్షలు", highlight: false }, { text: "బహుళ-భాషా మద్దతు (10+)", highlight: false }, { text: "మొబైల్ & వెబ్ యాక్సెస్", highlight: false }, { text: "ప్రాధాన్యత మద్దతు", highlight: false }] },
+        { name: "ప్రీమియం", tagline: "తీవ్రమైన పరీక్ష తయారీకి", questionLimit: "100 ప్రశ్నలు/రోజు", features: [{ text: "అపరిమిత విషయాలు", highlight: false }, { text: "100 ప్రశ్నలు/రోజు + పరీక్ష మోడ్ అపరిమితం", highlight: true }, { text: "టెక్స్ట్ + వాయిస్ + వీడియో మద్దతు", highlight: true }, { text: "ప్రగతిశీల టాపిక్ అన్లాకింగ్", highlight: false }, { text: "హింట్ సిస్టమ్", highlight: false }, { text: "రోజువారీ తల్లిదండ్రుల డ్యాష్బోర్డ్", highlight: false }, { text: "వారానికోసారి 1-ఆన్-1 ట్యూటర్ కాల్స్", highlight: true }, { text: "అనుకూల అభ్యాస పరీక్షలు", highlight: true }, { text: "బహుళ-భాషా మద్దతు", highlight: false }, { text: "మొబైల్ & వెబ్ యాక్సెస్", highlight: false }, { text: "24/7 ప్రాధాన్యత మద్దతు", highlight: false }] }
+      ],
+      perMonth: "/నెల", globalPricing: "ప్రపంచ ధర కోసం", cancelAnytime: "ఎప్పుడైనా రద్దు చేయండి",
+      buttons: { startTrial: "ఉచిత ట్రయల్ ప్రారంభించండి", getStarted: "ప్రారంభించండి" },
+      comparison: {
+        title: "ప్రశ్న పరిమితులు ఎందుకు ముఖ్యం",
+        starter: { count: "20", description: "1-2 విషయాలకు పర్ఫెక్ట్", time: "~30-45 నిమిషాలు రోజువారీ అధ్యయనం" },
+        standard: { count: "50", badge: "సిఫార్సు చేయబడినది", description: "పూర్తి పాఠ్యప్రణాళిక కవరేజీ", time: "~1-1.5 గంటలు రోజువారీ అధ్యయనం" },
+        premium: { count: "100+", description: "ఇంటెన్సివ్ పరీక్ష తయారీ", time: "~2-3 గంటలు రోజువారీ అధ్యయనం" },
+        upgradeNote: "💡 మీ పరిమితిని చేరుకున్నారా? మీరు ఎప్పుడైనా తక్షణమే అప్గ్రేడ్ చేయవచ్చు."
+      },
+      guarantee: { title: "60-రోజుల డబ్బు-బ్యాక్ హామీ", description: "మీ పిల్లలో 60 రోజుల్లో మెరుగుదల కనిపించకపోతే, మేము 100% తిరిగి ఇస్తాము.", features: ["✓ ట్రయల్ కోసం క్రెడిట్ కార్డ్ లేదు", "✓ ఎప్పుడైనా రద్దు చేయండి", "✓ దాచిన ఫీజులు లేవు"] }
+    },
+    demo: {
+      header: { title: "AI ట్యూటర్ను ప్రయత్నించండి", titleHighlight: "తక్షణమే", subtitle: "సైన్అప్ లేదు, క్రెడిట్ కార్డ్ లేదు, షరతులు లేవు. మీ ప్రశ్నను అడగండి మరియు మాయాజాలం చూడండి! ✨" },
+      labels: { subject: "విషయాన్ని ఎంచుకోండి", academicLevel: "అకడమిక్ స్థాయి", language: "ప్రతిస్పందన భాష", question: "మీ ప్రశ్నను ఇక్కడ అడగండి... (ఇమేజ్ అప్లోడ్ మద్దతు ఉంది)" },
+      placeholders: { subject: "విషయాన్ని ఎంచుకోండి...", academicLevel: "మీ స్థాయిని ఎంచుకోండి...", question: "మీ ప్రశ్నను ఇక్కడ టైప్ చేయండి..." },
+      buttons: { uploadImage: "ఇమేజ్ అప్లోడ్ చేయండి", askTutor: "AI ట్యూటర్ను అడగండి", thinking: "ఆలోచిస్తోంది...", remove: "తొలగించు", viewPlans: "ప్లాన్లను చూడండి", goToDashboard: "డ్యాష్బోర్డ్కు వెళ్ళండి" },
+      alerts: { demoMode: "డెమో మోడ్:", questionsUsed: "ప్రశ్నలు ఉపయోగించబడ్డాయి.", remaining: "మిగిలి ఉంది." },
+      complete: { title: "డెమో పూర్తయింది! 🎉", description: "మీరు మా AI ట్యూటర్ల శక్తిని అనుభవించారు. నేర్చుకోవడం కొనసాగించడానికి ఇప్పుడే అప్గ్రేడ్ చేయండి!" },
+      trustIndicators: {
+        safe: { icon: "🔒", title: "100% సురక్షితం", description: "వ్యక్తిగత డేటా అవసరం లేదు" },
+        instant: { icon: "⚡", title: "తక్షణ యాక్సెస్", description: "సెకన్లలో నేర్చుకోవడం ప్రారంభించండి" },
+        real: { icon: "🎯", title: "నిజమైన AI ట్యూటర్", description: "చెల్లించిన వెర్షన్ వంటి టెక్నాలజీ" }
+      },
+      errors: { missingInfo: "సమాచారం లేదు", missingInfoDesc: "దయచేసి విషయం, అకడమిక్ స్థాయిని ఎంచుకుని మీ ప్రశ్నను నమోదు చేయండి", fileTooLarge: "ఫైల్ చాలా పెద్దది", fileTooLargeDesc: "దయచేసి 5MB కంటే తక్కువ ఇమేజ్ను అప్లోడ్ చేయండి", authRequired: "ప్రమాణీకరణ అవసరం", authRequiredDesc: "డెమో ఫీచర్ను ఉపయోగించడానికి దయచేసి లాగిన్ అవ్వండి." }
+    },
+    liveSocialProof: { activeStudents: "చురుకైన విద్యార్థులు", questionsSolved: "పరిష్కరించబడిన ప్రశ్నలు", countries: "దేశాలు", rating: "సగటు రేటింగ్", liveActivity: "🔴 లైవ్:" },
     auth: {
       login: "లాగిన్",
       signup: "సైన్ అప్ చేయండి",
@@ -655,6 +787,50 @@ export const translations = {
       cta: "বিনামূল্যে শেখা শুরু করুন",
       tryDemo: "ডেমো চেষ্টা করুন",
     },
+    features: { badge: "আমরা কিভাবে ভিন্ন", title: "আসল সমস্যা.", titleHighlight: "আসল সমাধান.", subtitle: "প্রতিটি পিতামাতা 'এআই টিউটর' বলেন। এটি আমাদের আসলে ভিন্ন করে তোলে.", comparisonTitle: "LearnAI বনাম অন্যান্য" },
+    index: {
+      previewCards: {
+        demo: { title: "ডেমো চেষ্টা করুন", description: "বিনামূল্যে 3টি প্রশ্ন জিজ্ঞাসা করুন। সাইনআপের প্রয়োজন নেই। আসল এআই শিক্ষাদান অনুভব করুন!", cta: "এখনই চেষ্টা করুন" },
+        features: { title: "আমরা কিভাবে ভিন্ন", description: "ChatGPT এবং ঐতিহ্যবাহী টিউটরদের তুলনায় পিতামাতা LearnAI কেন বেছে নেন তা দেখুন.", cta: "ফিচার এক্সপ্লোর করুন" },
+        howItWorks: { title: "এটি কর্মে দেখুন", description: "ইন্ডেক্স ফটো থেকে 5 মিনিটে শেখা পর্যন্ত। 4-ধাপের প্রক্রিয়া দেখুন.", cta: "কিভাবে জানুন" },
+        pricing: { title: "মূল্য পরিকল্পনা", description: "₹49/মাস থেকে শুরু। প্রতিটি দেশের জন্য ন্যায্য মূল্য। 60-দিনের গ্যারান্টি.", cta: "মূল্য দেখুন" }
+      },
+      socialProof: { activeStudents: "সক্রিয় শিক্ষার্থী", improvedGrades: "উন্নত গ্রেড", countries: "দেশ", rating: "রেটিং" }
+    },
+    pricing: {
+      badge: "💰 প্রতিটি দেশের জন্য ন্যায্য মূল্য",
+      header: { title: "আপনার নির্বাচন করুন", titleHighlight: "শেখার পরিকল্পনা", subtitle: "স্টার্টার দিয়ে শুরু করুন, প্রস্তুত হলে স্ট্যান্ডার্ডে আপগ্রেড করুন। সমস্ত পরিকল্পনায় আমাদের অনন্য শিক্ষাদান পদ্ধতি অন্তর্ভুক্ত।" },
+      tiers: [
+        { name: "স্টার্টার", tagline: "চেষ্টা করার জন্য নিখুঁত", questionLimit: "20 প্রশ্ন/দিন", features: [{ text: "মাত্র 2টি বিষয়", highlight: false }, { text: "প্রতিদিন 20টি প্রশ্ন", highlight: true }, { text: "শুধুমাত্র টেক্সট সমর্থন", highlight: false }, { text: "প্রগতিশীল টপিক আনলকিং", highlight: false }, { text: "হিন্ট সিস্টেম", highlight: false }, { text: "প্রাথমিক অভিভাবক ড্যাশবোর্ড", highlight: false }, { text: "মোবাইল ও ওয়েব অ্যাক্সেস", highlight: false }] },
+        { name: "স্ট্যান্ডার্ড", tagline: "বেশিরভাগ শিক্ষার্থী এটি বেছে নেয়", questionLimit: "50 প্রশ্ন/দিন", popular: true, popularBadge: "সবচেয়ে জনপ্রিয়", features: [{ text: "সীমাহীন বিষয়", highlight: true }, { text: "প্রতিদিন 50টি প্রশ্ন", highlight: true }, { text: "টেক্সট + ভয়েস সমর্থন", highlight: true }, { text: "প্রগতিশীল টপিক আনলকিং", highlight: false }, { text: "হিন্ট সিস্টেম", highlight: false }, { text: "দৈনিক অভিভাবক ড্যাশবোর্ড", highlight: false }, { text: "অনুশীলন পরীক্ষা", highlight: false }, { text: "মাল্টি-ল্যাঙ্গুয়েজ সমর্থন (10+)", highlight: false }, { text: "মোবাইল ও ওয়েব অ্যাক্সেস", highlight: false }, { text: "অগ্রাধিকার সমর্থন", highlight: false }] },
+        { name: "প্রিমিয়াম", tagline: "গুরুতর পরীক্ষা প্রস্তুতির জন্য", questionLimit: "100 প্রশ্ন/দিন", features: [{ text: "সীমাহীন বিষয়", highlight: false }, { text: "100 প্রশ্ন/দিন + পরীক্ষা মোড সীমাহীন", highlight: true }, { text: "টেক্সট + ভয়েস + ভিডিও সমর্থন", highlight: true }, { text: "প্রগতিশীল টপিক আনলকিং", highlight: false }, { text: "হিন্ট সিস্টেম", highlight: false }, { text: "দৈনিক অভিভাবক ড্যাশবোর্ড", highlight: false }, { text: "সাপ্তাহিক 1-অন-1 টিউটর কল", highlight: true }, { text: "কাস্টম অনুশীলন পরীক্ষা", highlight: true }, { text: "মাল্টি-ল্যাঙ্গুয়েজ সমর্থন", highlight: false }, { text: "মোবাইল ও ওয়েব অ্যাক্সেস", highlight: false }, { text: "24/7 অগ্রাধিকার সমর্থন", highlight: false }] }
+      ],
+      perMonth: "/মাস", globalPricing: "বৈশ্বিক মূল্যের জন্য", cancelAnytime: "যেকোনো সময় বাতিল করুন",
+      buttons: { startTrial: "বিনামূল্যে ট্রায়াল শুরু করুন", getStarted: "শুরু করুন" },
+      comparison: {
+        title: "প্রশ্নের সীমা কেন গুরুত্বপূর্ণ",
+        starter: { count: "20", description: "1-2টি বিষয়ের জন্য নিখুঁত", time: "~30-45 মিনিট দৈনিক অধ্যযন" },
+        standard: { count: "50", badge: "সুপারিশকৃত", description: "সম্পূর্ণ পাঠ্যসূচি কভারেজ", time: "~1-1.5 ঘন্টা দৈনিক অধ্যয়ন" },
+        premium: { count: "100+", description: "নিবিড় পরীক্ষা প্রস্তুতি", time: "~2-3 ঘন্টা দৈনিক অধ্যয়ন" },
+        upgradeNote: "💡 আপনার সীমা অতিক্রম করেছেন? আপনি যেকোনো সময় তাৎক্ষণিক আপগ্রেড করতে পারেন."
+      },
+      guarantee: { title: "60-দিনের মানি-ব্যাক গ্যারান্টি", description: "যদি আপনার সন্তান 60 দিনের মধ্যে উন্নতি না দেখায়, আমরা 100% ফেরত দেব.", features: ["✓ ট্রায়ালের জন্য ক্রেডিট কার্ডের প্রয়োজন নেই", "✓ যেকোনো সময় বাতিল করুন", "✓ কোনো লুকানো ফি নেই"] }
+    },
+    demo: {
+      header: { title: "এআই টিউটর চেষ্টা করুন", titleHighlight: "তাৎক্ষণিক", subtitle: "সাইনআপ নেই, ক্রেডিট কার্ড নেই, কোনো শর্ত নেই। শুধু আপনার প্রশ্ন জিজ্ঞাসা করুন এবং জাদু দেখুন! ✨" },
+      labels: { subject: "বিষয় নির্বাচন করুন", academicLevel: "একাডেমিক স্তর", language: "প্রতিক্রিয়া ভাষা", question: "এখানে আপনার প্রশ্ন জিজ্ঞাসা করুন... (ছবি আপলোড সমর্থিত)" },
+      placeholders: { subject: "একটি বিষয় নির্বাচন করুন...", academicLevel: "আপনার স্তর নির্বাচন করুন...", question: "এখানে আপনার প্রশ্ন টাইপ করুন..." },
+      buttons: { uploadImage: "ছবি আপলোড করুন", askTutor: "এআই টিউটরকে জিজ্ঞাসা করুন", thinking: "চিন্তা করছে...", remove: "সরান", viewPlans: "পরিকল্পনা দেখুন", goToDashboard: "ড্যাশবোর্ডে যান" },
+      alerts: { demoMode: "ডেমো মোড:", questionsUsed: "প্রশ্ন ব্যবহার করা হয়েছে.", remaining: "অবশিষ্ট." },
+      complete: { title: "ডেমো সম্পূর্ণ! 🎉", description: "আপনি আমাদের এআই টিউটরদের শক্তি অনুভব করেছেন। শেখা চালিয়ে যেতে এখনই আপগ্রেড করুন!" },
+      trustIndicators: {
+        safe: { icon: "🔒", title: "100% নিরাপদ", description: "ব্যক্তিগত ডেটার প্রয়োজন নেই" },
+        instant: { icon: "⚡", title: "তাৎক্ষণিক অ্যাক্সেস", description: "সেকেন্ডে শেখা শুরু করুন" },
+        real: { icon: "🎯", title: "আসল এআই টিউটর", description: "পেইড ভার্সনের মতো প্রযুক্তি" }
+      },
+      errors: { missingInfo: "তথ্য অনুপস্থিত", missingInfoDesc: "অনুগ্রহ করে একটি বিষয়, একাডেমিক স্তর নির্বাচন করুন এবং আপনার প্রশ্ন লিখুন", fileTooLarge: "ফাইল অত্যধিক বড়", fileTooLargeDesc: "অনুগ্রহ করে 5MB এর চেয়ে ছোট একটি ছবি আপলোড করুন", authRequired: "প্রমাণীকরণ প্রয়োজন", authRequiredDesc: "ডেমো বৈশিষ্ট্য ব্যবহার করতে অনুগ্রহ করে লগ ইন করুন." }
+    },
+    liveSocialProof: { activeStudents: "সক্রিয় শিক্ষার্থী", questionsSolved: "সমাধান করা প্রশ্ন", countries: "দেশ", rating: "গড় রেটিং", liveActivity: "🔴 লাইভ:" },
     auth: {
       login: "লগইন",
       signup: "সাইন আপ করুন",
