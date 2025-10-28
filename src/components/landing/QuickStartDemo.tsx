@@ -34,6 +34,9 @@ const SUBJECTS = [
 ];
 
 const ACADEMIC_LEVELS = [
+  { value: "class-3", label: "Class 3" },
+  { value: "class-4", label: "Class 4" },
+  { value: "class-5", label: "Class 5" },
   { value: "class-6", label: "Class 6" },
   { value: "class-7", label: "Class 7" },
   { value: "class-8", label: "Class 8" },
