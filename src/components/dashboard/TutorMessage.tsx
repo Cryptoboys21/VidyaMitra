@@ -209,6 +209,11 @@ const MessageContent = memo(function MessageContent({
   timestamp: string;
 }) {
   const diagramCounter = useRef(0);
+  
+  // Sanitize ID to ensure valid CSS selectors (no colons, periods, etc.)
+  const sanitizeId = (id: string) => {
+    return 'diagram-' + id.replace(/[^a-zA-Z0-9]/g, '-');
+  };
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm, remarkMath]}
@@ -224,7 +229,7 @@ const MessageContent = memo(function MessageContent({
           
           if (!inline && language === 'mermaid') {
             const code = String(children).replace(/\n$/, '');
-            const diagramId = `mermaid-${timestamp}-${diagramCounter.current++}`;
+            const diagramId = sanitizeId(`${timestamp}-${diagramCounter.current++}`);
             const hasError = diagramErrors.has(diagramId);
             
             return (
