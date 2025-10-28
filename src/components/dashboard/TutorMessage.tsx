@@ -229,7 +229,9 @@ const MessageContent = memo(function MessageContent({
           
           if (!inline && language === 'mermaid') {
             const code = String(children).replace(/\n$/, '');
-            const diagramId = sanitizeId(`${timestamp}-${diagramCounter.current++}`);
+            // Use content-based hash for stable, unique diagram IDs
+            const codeHash = code.split('').reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0);
+            const diagramId = `mmd_${Math.abs(codeHash)}`;
             const hasError = diagramErrors.has(diagramId);
             
             return (

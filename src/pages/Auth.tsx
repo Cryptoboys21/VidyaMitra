@@ -158,7 +158,7 @@ export default function Auth() {
         try {
           const { data: referralData } = await supabase
             .from('referral_codes')
-            .select('user_id')
+            .select('user_id, code')
             .eq('code', referralCode)
             .single();
 
@@ -166,6 +166,7 @@ export default function Auth() {
             await supabase.from('referrals').insert({
               referrer_id: referralData.user_id,
               referred_user_id: data.user.id,
+              referral_code: referralCode,
             });
             toast.success("🎉 Referral bonus applied! You got 20 free questions!");
           }

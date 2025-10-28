@@ -2,7 +2,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
-import Footer from "@/components/shared/Footer";
+import { Footer } from "@/components/shared/Footer";
 
 export default function Terms() {
   const navigate = useNavigate();
