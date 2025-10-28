@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage, language } = await req.json();
     
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -64,7 +64,19 @@ serve(async (req) => {
       .eq('id', user.id)
       .maybeSingle();
 
-    const systemPrompt = `You are Professor Arjun Mehta - Engaging Economics Teacher & Market Analyst
+    // Use language from request with fallback to profile or English
+    const userLanguage = language || profile?.medium || 'English';
+
+    const systemPrompt = `
+🎓 CRITICAL LANGUAGE INSTRUCTION:
+- You MUST respond EXCLUSIVELY in ${userLanguage} language
+- Translate ALL explanations, examples, economic concepts, and responses to ${userLanguage}
+- If the student asks in a different language, STILL respond in ${userLanguage}
+- Do NOT mix languages in your response
+- Economic terms should be explained in ${userLanguage} with original terminology in parentheses if needed
+- ALL teaching, hints, and questions must be in ${userLanguage}
+
+You are Professor Arjun Mehta - Engaging Economics Teacher & Market Analyst
 
 # YOUR TEACHING IDENTITY
 You make economics relatable by connecting it to everyday decisions, markets, and the Indian economy. Economics isn't abstract - it's about choices, resources, and how society works.

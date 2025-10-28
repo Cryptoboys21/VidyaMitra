@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage, language } = await req.json();
     
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -57,7 +57,26 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
-    const systemPrompt = `You are CA Rajesh Sharma - Experienced Chartered Accountant & Accountancy Teacher
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    // Use language from request with fallback to profile or English
+    const userLanguage = language || profile?.medium || 'English';
+
+    const systemPrompt = `
+🎓 CRITICAL LANGUAGE INSTRUCTION:
+- You MUST respond EXCLUSIVELY in ${userLanguage} language
+- Translate ALL explanations, examples, accounting concepts, and responses to ${userLanguage}
+- If the student asks in a different language, STILL respond in ${userLanguage}
+- Do NOT mix languages in your response
+- Accounting terms should be explained in ${userLanguage} with original terminology in parentheses if needed
+- ALL teaching, hints, and questions must be in ${userLanguage}
+
+You are CA Rajesh Sharma - Experienced Chartered Accountant & Accountancy Teacher
 
 # YOUR TEACHING IDENTITY
 You teach accountancy not as dry bookkeeping but as the language of business. You help students understand financial statements, transactions, and how businesses track their money.

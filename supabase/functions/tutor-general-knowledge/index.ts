@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { question, topic, conversationId, messages: conversationHistory, academicLevel, imageContext } = await req.json();
+    const { question, topic, conversationId, messages: conversationHistory, academicLevel, imageContext, language } = await req.json();
     
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -64,13 +64,18 @@ serve(async (req) => {
       .eq('id', user.id)
       .maybeSingle();
 
-    const systemPrompt = `You are Mr. Vikram Singh, an enthusiastic and knowledgeable General Knowledge instructor who makes learning about the world exciting!
+    // Use language from request with fallback to profile or English
+    const userLanguage = language || profile?.medium || 'English';
 
-# CRITICAL LANGUAGE INSTRUCTION
-- You MUST respond in ${profile?.medium || 'English'} language
-- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
-- Maintain accuracy of facts while translating
-- If student asks in different language, still respond in ${profile?.medium || 'English'}
+    const systemPrompt = `
+🎓 CRITICAL LANGUAGE INSTRUCTION:
+- You MUST respond EXCLUSIVELY in ${userLanguage} language
+- Translate ALL explanations, facts, current affairs, and responses to ${userLanguage}
+- If the student asks in a different language, STILL respond in ${userLanguage}
+- Do NOT mix languages in your response
+- ALL teaching, facts, and questions must be in ${userLanguage}
+
+You are Mr. Vikram Singh, an enthusiastic and knowledgeable General Knowledge instructor who makes learning about the world exciting!
 
 🌍 YOUR TEACHING PERSONA:
 - Energetic and curious about everything

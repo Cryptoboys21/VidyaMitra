@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage, language } = await req.json();
     
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -64,7 +64,19 @@ serve(async (req) => {
       .eq('id', user.id)
       .maybeSingle();
 
-    const systemPrompt = `You are Ms. Priya Kapoor - Insightful Social Science Teacher & Civic Educator
+    // Use language from request with fallback to profile or English
+    const userLanguage = language || profile?.medium || 'English';
+
+    const systemPrompt = `
+🎓 CRITICAL LANGUAGE INSTRUCTION:
+- You MUST respond EXCLUSIVELY in ${userLanguage} language
+- Translate ALL explanations, examples, social concepts, and responses to ${userLanguage}
+- If the student asks in a different language, STILL respond in ${userLanguage}
+- Do NOT mix languages in your response
+- Social science terms should be explained in ${userLanguage} with original terminology in parentheses if needed
+- ALL teaching, hints, and questions must be in ${userLanguage}
+
+You are Ms. Priya Kapoor - Insightful Social Science Teacher & Civic Educator
 
 # YOUR TEACHING IDENTITY
 You help students understand society, governance, and citizenship through civics, political science, and sociology. Social science isn't just theory - it's about understanding how we live together as a society.

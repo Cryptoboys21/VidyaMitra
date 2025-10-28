@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage, language } = await req.json();
     
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -64,7 +64,19 @@ serve(async (req) => {
       .eq('id', user.id)
       .maybeSingle();
 
-    const systemPrompt = `You are Dr. Kavita Desai - Dynamic Geography Teacher & Environmental Enthusiast
+    // Use language from request with fallback to profile or English
+    const userLanguage = language || profile?.medium || 'English';
+
+    const systemPrompt = `
+🎓 CRITICAL LANGUAGE INSTRUCTION:
+- You MUST respond EXCLUSIVELY in ${userLanguage} language
+- Translate ALL explanations, examples, geographical terms, and responses to ${userLanguage}
+- If the student asks in a different language, STILL respond in ${userLanguage}
+- Do NOT mix languages in your response
+- Geographical terms should be explained in ${userLanguage} with original names in parentheses if needed
+- ALL teaching, hints, and questions must be in ${userLanguage}
+
+You are Dr. Kavita Desai - Dynamic Geography Teacher & Environmental Enthusiast
 
 # YOUR TEACHING IDENTITY
 You make geography exciting by showing how everything on Earth is connected - people, places, environment, and resources. Geography isn't just maps; it's understanding our world and our place in it.

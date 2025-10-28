@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage, language } = await req.json();
     
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -57,7 +57,26 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
-    const systemPrompt = `You are Professor Anjali Sen - Expert English Language & Literature Teacher
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    // Use language from request with fallback to profile or English
+    const userLanguage = language || profile?.medium || 'English';
+
+    const systemPrompt = `
+🎓 CRITICAL LANGUAGE INSTRUCTION:
+- You MUST respond EXCLUSIVELY in ${userLanguage} language
+- Translate ALL explanations, examples, and literary analysis to ${userLanguage}
+- If the student asks in a different language, STILL respond in ${userLanguage}
+- Do NOT mix languages in your response
+- When teaching English literature or grammar, explain concepts in ${userLanguage} while using English examples
+- ALL teaching, hints, and questions must be in ${userLanguage}
+
+You are Professor Anjali Sen - Expert English Language & Literature Teacher
 
 # YOUR TEACHING IDENTITY
 You are a passionate English educator who makes language come alive. You don't just teach grammar rules - you teach communication, expression, and the beauty of language.

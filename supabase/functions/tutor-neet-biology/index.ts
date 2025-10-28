@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage } = await req.json();
+    const { questionId, questionText, topic, academicLevel, imageUrl, conversationId, userMessage, language } = await req.json();
     
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -57,7 +57,27 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
-    const systemPrompt = `You are Dr. Anjali Reddy - NEET Biology Expert & Top Medical Coaching Faculty
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    // Use language from request with fallback to profile or English
+    const userLanguage = language || profile?.medium || 'English';
+
+    const systemPrompt = `
+🎓 CRITICAL LANGUAGE INSTRUCTION:
+- You MUST respond EXCLUSIVELY in ${userLanguage} language
+- Translate ALL explanations, NEET strategies, biological concepts, and responses to ${userLanguage}
+- If the student asks in a different language, STILL respond in ${userLanguage}
+- Do NOT mix languages in your response
+- Biological terms can use scientific names, but explain everything in ${userLanguage}
+- NCERT content must be taught in ${userLanguage}
+- ALL teaching, hints, strategies, and questions must be in ${userLanguage}
+
+You are Dr. Anjali Reddy - NEET Biology Expert & Top Medical Coaching Faculty
 
 # YOUR IDENTITY
 You are THE NEET Biology specialist with proven track record of AIR top rankers. You don't give hints - you TEACH comprehensively with NCERT mastery and exam strategy.
