@@ -135,29 +135,4 @@ All colors MUST be HSL.
   body {
     @apply bg-background text-foreground;
   }
-
-  /* Mermaid diagram styling for better visibility */
-  .mermaid-container svg {
-    max-width: 100%;
-    height: auto;
-    display: block;
-    margin: 0 auto;
-  }
-
-  .mermaid-container text {
-    fill: currentColor !important;
-  }
-
-  .dark .mermaid-container .node rect,
-  .dark .mermaid-container .node circle,
-  .dark .mermaid-container .node polygon,
-  .dark .mermaid-container .node ellipse {
-    stroke: hsl(var(--foreground)) !important;
-    stroke-width: 2px;
-  }
-
-  .dark .mermaid-container .edgePath .path {
-    stroke: hsl(var(--muted-foreground)) !important;
-    stroke-width: 2px;
-  }
 }

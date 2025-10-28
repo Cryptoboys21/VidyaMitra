@@ -8,7 +8,6 @@ import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
-import { useTheme } from 'next-themes';
 
 interface TutorMessageProps {
   content: string;
@@ -16,122 +15,64 @@ interface TutorMessageProps {
   timestamp: string;
 }
 
+// Initialize mermaid
+mermaid.initialize({
+  startOnLoad: true,
+  theme: 'neutral',
+  securityLevel: 'loose',
+  fontFamily: 'inherit',
+});
 
 export default function TutorMessage({ content, role, timestamp }: TutorMessageProps) {
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set([0]));
   const [diagramErrors, setDiagramErrors] = useState<Set<string>>(new Set());
   const mermaidRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const renderTimeoutRef = useRef<NodeJS.Timeout>();
-  const renderedDiagrams = useRef<Set<string>>(new Set());
-  const messageId = useRef(`${timestamp}-${Math.random().toString(36).substr(2, 9)}`).current;
-  const { theme, systemTheme } = useTheme();
-  const initializationRef = useRef(false);
-
-  // Initialize mermaid with current theme
-  useEffect(() => {
-    const currentTheme = theme === 'system' ? systemTheme : theme;
-    const isDark = currentTheme === 'dark';
-    
-    console.log('[Mermaid] Initializing with theme:', isDark ? 'dark' : 'base');
-    
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'loose',
-      fontFamily: 'inherit',
-      theme: isDark ? 'dark' : 'base',
-      logLevel: 'error',
-      themeVariables: isDark ? {
-        primaryColor: '#7c3aed',
-        primaryTextColor: '#fff',
-        primaryBorderColor: '#a78bfa',
-        lineColor: '#94a3b8',
-        secondaryColor: '#a855f7',
-        tertiaryColor: '#ec4899',
-        background: '#1e293b',
-        mainBkg: '#334155',
-        secondBkg: '#475569',
-        textColor: '#f1f5f9',
-        border1: '#64748b',
-        border2: '#475569',
-      } : {
-        primaryColor: '#7c3aed',
-        primaryTextColor: '#fff',
-        primaryBorderColor: '#6d28d9',
-        lineColor: '#475569',
-        secondaryColor: '#a855f7',
-        tertiaryColor: '#ec4899',
-        background: '#ffffff',
-        mainBkg: '#f1f5f9',
-        secondBkg: '#e2e8f0',
-        textColor: '#0f172a',
-        border1: '#cbd5e1',
-        border2: '#94a3b8',
-      }
-    });
-    
-    initializationRef.current = true;
-  }, [theme, systemTheme]);
-
 
   useEffect(() => {
-    if (!initializationRef.current) {
-      console.log('[Mermaid] Waiting for initialization...');
-      return;
-    }
-
+    // Clear previous timeout
     if (renderTimeoutRef.current) {
       clearTimeout(renderTimeoutRef.current);
     }
 
+    // Clear processed flags and refs when content changes
+    mermaidRefs.current.forEach((element) => {
+      if (element) {
+        element.removeAttribute('data-processed');
+      }
+    });
+
+    // Add delay to ensure DOM is ready
     renderTimeoutRef.current = setTimeout(() => {
-      console.log('[Mermaid] Starting diagram render cycle');
-      
       mermaidRefs.current.forEach((element, id) => {
-        if (!element) {
-          console.log('[Mermaid] Element not found:', id);
-          return;
+        if (element && element.getAttribute('data-processed') !== 'true') {
+          const mermaidCode = element.getAttribute('data-mermaid-code');
+          if (mermaidCode) {
+            console.log(`Rendering mermaid diagram: ${id}`);
+            mermaid.render(id, mermaidCode)
+              .then(({ svg }) => {
+                if (element) {
+                  element.innerHTML = svg;
+                  element.setAttribute('data-processed', 'true');
+                  console.log(`Successfully rendered: ${id}`);
+                }
+              })
+              .catch((error) => {
+                console.error(`Error rendering mermaid ${id}:`, error);
+                setDiagramErrors(prev => new Set(prev).add(id));
+                toast.error('Failed to render diagram');
+              });
+          }
         }
-        
-        if (renderedDiagrams.current.has(id)) {
-          console.log('[Mermaid] Diagram already rendered:', id);
-          return;
-        }
-        
-        const mermaidCode = element.getAttribute('data-mermaid-code');
-        const alreadyProcessed = element.getAttribute('data-processed') === 'true';
-        
-        if (!mermaidCode || alreadyProcessed) {
-          return;
-        }
-        
-        console.log(`[Mermaid] Rendering diagram: ${id}`, {
-          hasCode: !!mermaidCode,
-          isProcessed: alreadyProcessed,
-          elementExists: !!element
-        });
-        
-        mermaid.render(id, mermaidCode)
-          .then(({ svg }) => {
-            if (element && svg) {
-              element.innerHTML = svg;
-              element.setAttribute('data-processed', 'true');
-              renderedDiagrams.current.add(id);
-              console.log(`[Mermaid] ✓ Successfully rendered: ${id}`);
-            }
-          })
-          .catch((error) => {
-            console.error(`[Mermaid] ✗ Error rendering ${id}:`, error);
-            setDiagramErrors(prev => new Set(prev).add(id));
-          });
       });
-    }, 800);
+    }, 100);
 
     return () => {
       if (renderTimeoutRef.current) {
         clearTimeout(renderTimeoutRef.current);
       }
     };
-  }, [content]);
+  }, [content, expandedSections]);
 
   const toggleSection = (index: number) => {
     setExpandedSections(prev => {
@@ -152,34 +93,22 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
       return next;
     });
     
-    renderedDiagrams.current.delete(id);
-    
     const element = mermaidRefs.current.get(id);
     if (element) {
-      element.innerHTML = '';
       element.removeAttribute('data-processed');
-      
       const mermaidCode = element.getAttribute('data-mermaid-code');
       if (mermaidCode) {
-        console.log(`[Mermaid] Retrying diagram: ${id}`);
-        
-        setTimeout(() => {
-          mermaid.render(id, mermaidCode)
-            .then(({ svg }) => {
-              if (element && svg) {
-                element.innerHTML = svg;
-                element.setAttribute('data-processed', 'true');
-                renderedDiagrams.current.add(id);
-                console.log(`[Mermaid] Retry successful: ${id}`);
-                toast.success('Diagram rendered successfully');
-              }
-            })
-            .catch((error) => {
-              console.error(`[Mermaid] Retry failed for ${id}:`, error);
-              setDiagramErrors(prev => new Set(prev).add(id));
-              toast.error(`Retry failed: ${error.message || 'Unknown error'}`);
-            });
-        }, 100);
+        mermaid.render(id, mermaidCode)
+          .then(({ svg }) => {
+            if (element) {
+              element.innerHTML = svg;
+              element.setAttribute('data-processed', 'true');
+            }
+          })
+          .catch((error) => {
+            console.error(`Retry failed for ${id}:`, error);
+            setDiagramErrors(prev => new Set(prev).add(id));
+          });
       }
     }
   };
@@ -211,7 +140,7 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
               mermaidRefs={mermaidRefs}
               diagramErrors={diagramErrors}
               retryDiagram={retryDiagram}
-              messageId={messageId}
+              timestamp={timestamp}
             />
           ) : (
             sections.map((section, index) => {
@@ -227,7 +156,7 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
                       mermaidRefs={mermaidRefs}
                       diagramErrors={diagramErrors}
                       retryDiagram={retryDiagram}
-                      messageId={messageId}
+                      timestamp={timestamp}
                     />
                   ) : (
                     <>
@@ -247,7 +176,7 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
                             mermaidRefs={mermaidRefs}
                             diagramErrors={diagramErrors}
                             retryDiagram={retryDiagram}
-                            messageId={messageId}
+                            timestamp={timestamp}
                           />
                         </div>
                       )}
@@ -271,14 +200,20 @@ const MessageContent = memo(function MessageContent({
   mermaidRefs,
   diagramErrors,
   retryDiagram,
-  messageId
+  timestamp
 }: { 
   content: string; 
   mermaidRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
   diagramErrors: Set<string>;
   retryDiagram: (id: string) => void;
-  messageId: string;
+  timestamp: string;
 }) {
+  const diagramCounter = useRef(0);
+  
+  // Sanitize ID to ensure valid CSS selectors (no colons, periods, etc.)
+  const sanitizeId = (id: string) => {
+    return 'diagram-' + id.replace(/[^a-zA-Z0-9]/g, '-');
+  };
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm, remarkMath]}
@@ -294,9 +229,7 @@ const MessageContent = memo(function MessageContent({
           
           if (!inline && language === 'mermaid') {
             const code = String(children).replace(/\n$/, '');
-            // Generate stable ID based on content hash (CSS-safe format)
-            const codeHash = code.split('').reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0);
-            const diagramId = `mmd_${Math.abs(codeHash)}`;
+            const diagramId = sanitizeId(`${timestamp}-${diagramCounter.current++}`);
             const hasError = diagramErrors.has(diagramId);
             
             return (
@@ -326,7 +259,7 @@ const MessageContent = memo(function MessageContent({
                     }}
                     data-mermaid-code={code}
                     data-mermaid-id={diagramId}
-                    className="mermaid-container flex justify-center items-center bg-muted/80 p-4 rounded-lg overflow-x-auto min-h-[150px] border border-border not-prose"
+                    className="flex justify-center bg-background/50 p-4 rounded-lg overflow-x-auto min-h-[100px]"
                   />
                 )}
               </div>

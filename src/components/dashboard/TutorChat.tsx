@@ -273,8 +273,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         )}
       </CardHeader>
 
-      <CardContent className="flex-1 flex flex-col p-4 gap-4 overflow-hidden min-h-0">
-        <ScrollArea className="flex-1 pr-4 max-h-full overflow-y-auto" ref={scrollRef}>
+      <CardContent className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
+        <ScrollArea className="flex-1 pr-4" ref={scrollRef}>
           <div className="space-y-4">
             {messages.map((msg, idx) => (
               <TutorMessage
