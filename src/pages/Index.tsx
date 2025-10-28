@@ -5,7 +5,7 @@ import { Footer } from "@/components/shared/Footer";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { CTA } from "@/components/landing/CTA";
-import { Lightbulb, Rocket, DollarSign, ArrowRight, Star } from "lucide-react";
+import { Lightbulb, Rocket, DollarSign, ArrowRight, Star, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
 
 const Index = () => {
@@ -18,7 +18,25 @@ const Index = () => {
         {/* Quick Preview Cards Section */}
         <section className="py-20 relative overflow-hidden">
           <div className="container mx-auto px-4">
-            <div className="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+            <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
+              {/* Try Demo Card - Featured */}
+              <Link to="/demo">
+                <Card className="group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-gradient-to-br from-accent/20 to-primary/20 border-2 border-accent">
+                  <div className="space-y-4">
+                    <div className="p-4 rounded-xl bg-gradient-to-br from-accent to-primary w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
+                      <Sparkles className="h-8 w-8 text-primary-foreground" />
+                    </div>
+                    <h3 className="text-2xl font-bold font-display">Try Demo</h3>
+                    <p className="text-muted-foreground">
+                      Ask 3 questions for FREE. No signup required. Experience real AI teaching!
+                    </p>
+                    <div className="flex items-center gap-2 text-accent font-semibold group-hover:gap-3 transition-all">
+                      Try Now <ArrowRight className="h-4 w-4" />
+                    </div>
+                  </div>
+                </Card>
+              </Link>
+
               {/* Features Card */}
               <Link to="/features">
                 <Card className="group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-card/80 backdrop-blur">

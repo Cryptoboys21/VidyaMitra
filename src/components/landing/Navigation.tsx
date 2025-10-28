@@ -69,6 +69,9 @@ export const Navigation = () => {
             <Link to="/pricing" className="text-sm font-medium hover:text-primary transition-colors">
               Pricing
             </Link>
+            <Link to="/demo" className="text-sm font-medium text-primary hover:text-primary/80 transition-colors font-semibold">
+              Try Demo ✨
+            </Link>
             <Link to="/faq" className="text-sm font-medium hover:text-primary transition-colors">
               FAQ
             </Link>

@@ -117,13 +117,23 @@ export const Hero = () => {
 
           {/* CTA */}
           <div className="text-center space-y-6 animate-fade-up" style={{ animationDelay: '0.6s' }}>
-            <Button 
-              size="lg" 
-              className="text-lg px-12 py-8 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-r from-primary to-secondary hover:scale-105"
-              onClick={() => navigate('/auth')}
-            >
-              Upload Your Syllabus - See Learning Path in 60 Seconds
-            </Button>
+            <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
+              <Button 
+                size="lg" 
+                className="text-lg px-12 py-8 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-r from-primary to-secondary hover:scale-105"
+                onClick={() => navigate('/auth')}
+              >
+                Upload Your Syllabus - See Learning Path in 60 Seconds
+              </Button>
+              <Button 
+                size="lg" 
+                variant="outline"
+                className="text-lg px-8 py-8 rounded-full border-2 hover:bg-primary/10 transition-all duration-300 hover:scale-105"
+                onClick={() => navigate('/demo')}
+              >
+                Try Demo First ✨
+              </Button>
+            </div>
             <p className="text-sm text-muted-foreground">
               ✓ 7-day free trial • ✓ No credit card • ✓ Setup in 5 minutes
             </p>
