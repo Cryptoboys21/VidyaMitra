@@ -1,7 +1,5 @@
-import { useState, useEffect } from "react";
 import { Globe } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
+import { useLanguage } from "@/contexts/LanguageContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -33,60 +31,10 @@ interface LanguageSwitcherProps {
 }
 
 export default function LanguageSwitcher({ variant = "default" }: LanguageSwitcherProps) {
-  const [currentLanguage, setCurrentLanguage] = useState('English');
-  const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const { currentLanguage, setLanguage } = useLanguage();
 
-  useEffect(() => {
-    checkAuthAndLoadLanguage();
-  }, []);
-
-  const checkAuthAndLoadLanguage = async () => {
-    const { data: { session } } = await supabase.auth.getSession();
-    
-    if (session) {
-      setIsAuthenticated(true);
-      // Fetch user's language preference
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('medium')
-        .eq('id', session.user.id)
-        .single();
-      
-      if (profile?.medium) {
-        setCurrentLanguage(profile.medium);
-      }
-    } else {
-      // For non-authenticated users, load from localStorage
-      const savedLanguage = localStorage.getItem('preferredLanguage');
-      if (savedLanguage) {
-        setCurrentLanguage(savedLanguage);
-      }
-    }
-  };
-
-  const handleLanguageChange = async (languageCode: string) => {
-    setCurrentLanguage(languageCode);
-
-    if (isAuthenticated) {
-      // Update in database for authenticated users
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session) {
-        const { error } = await supabase
-          .from('profiles')
-          .update({ medium: languageCode })
-          .eq('id', session.user.id);
-
-        if (error) {
-          toast.error('Failed to save language preference');
-          return;
-        }
-      }
-    } else {
-      // Save to localStorage for guests
-      localStorage.setItem('preferredLanguage', languageCode);
-    }
-
-    toast.success(`Language changed to ${languageCode}`);
+  const handleLanguageChange = (languageCode: string) => {
+    setLanguage(languageCode);
   };
 
   const currentLangData = languages.find(l => l.code === currentLanguage) || languages[0];
