@@ -1,187 +1,327 @@
-import React, { useState } from "react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
-import { toast } from "sonner";
-import { Sparkles, Send, Zap, ArrowRight } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { Upload, Loader2, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import TutorMessage from "@/components/dashboard/TutorMessage";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 
-export default function QuickStartDemo() {
+interface Message {
+  role: "user" | "assistant";
+  content: string;
+  timestamp?: string;
+}
+
+const SUBJECTS = [
+  "Mathematics", "Physics", "Chemistry", "Biology", "English", "Hindi",
+  "Economics", "Accountancy", "Business Studies", "History", "Geography",
+  "Computer Science", "Data Structures", "Operating Systems", 
+  "Environmental Studies", "Social Science", "General Knowledge",
+  "Art & Design", "Pharmacology", "Anatomy"
+];
+
+const ACADEMIC_LEVELS = [
+  { value: "class-6", label: "Class 6" },
+  { value: "class-7", label: "Class 7" },
+  { value: "class-8", label: "Class 8" },
+  { value: "class-9", label: "Class 9" },
+  { value: "class-10", label: "Class 10" },
+  { value: "class-11", label: "Class 11" },
+  { value: "class-12", label: "Class 12" },
+  { value: "jee", label: "JEE Preparation" },
+  { value: "neet", label: "NEET Preparation" },
+  { value: "undergraduate", label: "Undergraduate" },
+  { value: "professional", label: "Professional" },
+];
+
+const QuickStartDemo = () => {
+  const [user, setUser] = useState<any>(null);
+  const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
-  const [response, setResponse] = useState("");
-  const [loading, setLoading] = useState(false);
+  const [subject, setSubject] = useState("");
+  const [academicLevel, setAcademicLevel] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
   const [questionsAsked, setQuestionsAsked] = useState(0);
-  const [sessionId] = useState(() => `demo_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const { toast } = useToast();
   const navigate = useNavigate();
 
-  const handleDemo = async () => {
-    if (!question.trim()) {
-      toast.error("Please enter a question");
-      return;
-    }
-
-    setLoading(true);
-    try {
-      const { data, error } = await supabase.functions.invoke("demo-tutor", {
-        body: {
-          question: question,
-          sessionId: sessionId,
-        },
-      });
-
-      if (error) {
-        if (error.message?.includes('limit reached') || error.message?.includes('Demo limit')) {
-          toast.error("Demo limit reached! Sign up for 20 free questions 🎉", {
-            action: {
-              label: "Sign Up Now",
-              onClick: () => navigate("/auth"),
-            },
-          });
-          setQuestionsAsked(3);
-          return;
-        }
-        throw error;
+  useEffect(() => {
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setUser(session?.user ?? null);
+      if (!session?.user) {
+        navigate('/auth?redirect=/demo');
       }
+    });
 
-      setResponse(data.response);
-      setQuestionsAsked(data.questionsAsked);
-      setQuestion("");
-
-      // Show conversion prompt after 2 questions
-      if (data.questionsAsked === 2) {
-        setTimeout(() => {
-          toast.success("🎉 Loving the AI tutor? Sign up to get 20 FREE questions!", {
-            duration: 6000,
-            action: {
-              label: "Sign Up Free",
-              onClick: () => navigate("/auth"),
-            },
-          });
-        }, 2000);
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUser(session?.user ?? null);
+      if (!session?.user) {
+        navigate('/auth?redirect=/demo');
       }
+    });
 
-      // Show final conversion after 3rd question
-      if (data.questionsAsked === 3) {
-        setTimeout(() => {
-          toast.success("🌟 That's it for the demo! Sign up now for unlimited learning!", {
-            duration: 8000,
-            action: {
-              label: "Get Started",
-              onClick: () => navigate("/auth"),
-            },
-          });
-        }, 1500);
+    return () => subscription.unsubscribe();
+  }, [navigate]);
+
+  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (file) {
+      if (file.size > 5 * 1024 * 1024) {
+        toast({
+          title: "File too large",
+          description: "Please upload an image smaller than 5MB",
+          variant: "destructive",
+        });
+        return;
       }
-
-    } catch (error: any) {
-      console.error("Demo error:", error);
-      toast.error("Oops! Something went wrong. Try signing up for better reliability!");
-    } finally {
-      setLoading(false);
+      setImageFile(file);
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        setImagePreview(reader.result as string);
+      };
+      reader.readAsDataURL(file);
     }
   };
 
+  const handleDemo = async () => {
+    if (!question.trim() || !subject || !academicLevel) {
+      toast({
+        title: "Missing information",
+        description: "Please select a subject, academic level, and enter your question",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      
+      if (!session) {
+        toast({
+          title: "Authentication required",
+          description: "Please sign in to use the demo",
+          variant: "destructive",
+        });
+        navigate('/auth?redirect=/demo');
+        return;
+      }
+
+      const conversationHistory = messages.map(msg => ({
+        role: msg.role,
+        content: msg.content
+      }));
+
+      const { data, error } = await supabase.functions.invoke('demo-tutor', {
+        body: { 
+          question: question.trim(),
+          subject,
+          academicLevel,
+          conversationHistory,
+          imageUrl: imagePreview
+        }
+      });
+
+      if (error) throw error;
+
+      if (data.limitReached) {
+        toast({
+          title: "Demo Limit Reached! 🎉",
+          description: data.message,
+          variant: "default",
+        });
+        setTimeout(() => navigate('/pricing'), 2000);
+        return;
+      }
+
+      setMessages(prev => [
+        ...prev,
+        { role: "user", content: question, timestamp: new Date().toISOString() },
+        { role: "assistant", content: data.response, timestamp: new Date().toISOString() }
+      ]);
+      setQuestionsAsked(data.questionsAsked);
+      setQuestion("");
+      setImageFile(null);
+      setImagePreview(null);
+
+      if (data.questionsAsked === 2) {
+        toast({
+          title: "One more question left!",
+          description: "After your next question, upgrade to continue learning",
+          variant: "default",
+        });
+      }
+    } catch (error: any) {
+      console.error('Demo error:', error);
+      toast({
+        title: "Error",
+        description: error.message || "Failed to get response. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (!user) {
+    return (
+      <Card className="w-full max-w-4xl mx-auto p-8">
+        <div className="text-center space-y-4">
+          <AlertCircle className="w-12 h-12 mx-auto text-muted-foreground" />
+          <h3 className="text-xl font-semibold">Authentication Required</h3>
+          <p className="text-muted-foreground">Please sign in to try our AI tutor demo</p>
+          <Button onClick={() => navigate('/auth?redirect=/demo')}>
+            Sign In / Sign Up
+          </Button>
+        </div>
+      </Card>
+    );
+  }
+
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
-      {/* Demo Badge */}
-      <div className="flex items-center justify-center gap-2 text-primary">
-        <Zap className="h-5 w-5 animate-pulse" />
-        <span className="font-semibold">Try AI Tutor - No Signup Required!</span>
-      </div>
-
-      {/* Demo Interface */}
-      <Card className="border-primary/30 shadow-lg">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-5 w-5 text-primary" />
-            Ask Your First Question
-            {questionsAsked > 0 && (
-              <span className="text-sm text-muted-foreground ml-auto">
-                {questionsAsked}/3 Demo Questions
-              </span>
-            )}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <Textarea
-              placeholder="Try asking: 'Explain photosynthesis' or 'Help me solve: 2x + 5 = 13'"
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              className="min-h-[120px] text-base"
-              disabled={questionsAsked >= 3}
-            />
-            <p className="text-xs text-muted-foreground">
-              💡 Try any subject: Math, Science, English, History, or any homework question!
-            </p>
+      {questionsAsked >= 3 ? (
+        <Card className="p-8 text-center space-y-4">
+          <h2 className="text-2xl font-bold">Demo Complete! 🎉</h2>
+          <p className="text-muted-foreground">
+            You've experienced the power of our AI tutors. Upgrade now to continue learning!
+          </p>
+          <div className="flex gap-4 justify-center">
+            <Button onClick={() => navigate('/pricing')} size="lg">
+              View Plans
+            </Button>
+            <Button onClick={() => navigate('/dashboard')} variant="outline" size="lg">
+              Go to Dashboard
+            </Button>
           </div>
+        </Card>
+      ) : (
+        <>
+          <Alert>
+            <AlertDescription>
+              <strong>Demo Mode:</strong> {questionsAsked}/3 questions used. 
+              {questionsAsked < 3 && ` ${3 - questionsAsked} remaining.`}
+            </AlertDescription>
+          </Alert>
 
-          {questionsAsked >= 3 ? (
-            <div className="space-y-3">
-              <div className="bg-primary/10 border border-primary/30 rounded-lg p-4 text-center">
-                <p className="font-semibold text-lg mb-2">
-                  🎉 Amazing! Ready for unlimited learning?
-                </p>
-                <p className="text-muted-foreground mb-4">
-                  Sign up now and get 20 FREE questions to continue!
-                </p>
+          <Card className="p-6 space-y-4">
+            <div className="grid md:grid-cols-2 gap-4">
+              <div>
+                <label className="block text-sm font-medium mb-2">Select Subject</label>
+                <Select value={subject} onValueChange={setSubject}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose a subject..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {SUBJECTS.map(subj => (
+                      <SelectItem key={subj} value={subj}>{subj}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              <Button
-                onClick={() => navigate("/auth")}
-                className="w-full bg-gradient-to-r from-primary to-secondary"
-                size="lg"
-              >
-                Sign Up Free - Get 20 Questions
-                <ArrowRight className="ml-2 h-5 w-5" />
-              </Button>
+
+              <div>
+                <label className="block text-sm font-medium mb-2">Academic Level</label>
+                <Select value={academicLevel} onValueChange={setAcademicLevel}>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Choose your level..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {ACADEMIC_LEVELS.map(level => (
+                      <SelectItem key={level.value} value={level.value}>
+                        {level.label}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
-          ) : (
-            <Button
-              onClick={handleDemo}
-              disabled={loading}
+
+            {messages.length > 0 && (
+              <div className="border rounded-lg p-4 max-h-96 overflow-y-auto space-y-4">
+                {messages.map((msg, idx) => (
+                  <TutorMessage
+                    key={idx}
+                    content={msg.content}
+                    role={msg.role}
+                    timestamp={msg.timestamp}
+                  />
+                ))}
+              </div>
+            )}
+
+            {imagePreview && (
+              <div className="relative inline-block">
+                <img src={imagePreview} alt="Upload preview" className="max-h-40 rounded" />
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  className="absolute top-2 right-2"
+                  onClick={() => {
+                    setImageFile(null);
+                    setImagePreview(null);
+                  }}
+                >
+                  Remove
+                </Button>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <Textarea
+                placeholder="Ask your question here... (supports image upload)"
+                value={question}
+                onChange={(e) => setQuestion(e.target.value)}
+                rows={4}
+                disabled={isLoading}
+              />
+              <div className="flex gap-2">
+                <label htmlFor="image-upload">
+                  <Button variant="outline" size="sm" asChild disabled={isLoading}>
+                    <span className="cursor-pointer">
+                      <Upload className="w-4 h-4 mr-2" />
+                      Upload Image
+                    </span>
+                  </Button>
+                </label>
+                <input
+                  id="image-upload"
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleImageUpload}
+                  disabled={isLoading}
+                />
+              </div>
+            </div>
+
+            <Button 
+              onClick={handleDemo} 
+              disabled={isLoading || !question.trim() || !subject || !academicLevel}
               className="w-full"
               size="lg"
             >
-              {loading ? (
-                "AI Tutor is thinking..."
-              ) : (
+              {isLoading ? (
                 <>
-                  <Send className="mr-2 h-4 w-4" />
-                  Get Instant Help (Free)
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Thinking...
                 </>
+              ) : (
+                'Ask AI Tutor'
               )}
             </Button>
-          )}
-
-          {/* Response Display */}
-          {response && (
-            <div className="bg-muted/50 rounded-lg p-4 space-y-2">
-              <div className="flex items-center gap-2 text-primary font-semibold">
-                <Sparkles className="h-4 w-4" />
-                AI Tutor Response:
-              </div>
-              <p className="text-sm leading-relaxed">{response}</p>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Demo Features */}
-      <div className="grid grid-cols-3 gap-4 text-center">
-        <div className="space-y-1">
-          <div className="text-2xl font-bold text-primary">Instant</div>
-          <div className="text-sm text-muted-foreground">AI Responses</div>
-        </div>
-        <div className="space-y-1">
-          <div className="text-2xl font-bold text-primary">No Login</div>
-          <div className="text-sm text-muted-foreground">Try Right Now</div>
-        </div>
-        <div className="space-y-1">
-          <div className="text-2xl font-bold text-primary">100% Free</div>
-          <div className="text-sm text-muted-foreground">Demo Access</div>
-        </div>
-      </div>
+          </Card>
+        </>
+      )}
     </div>
   );
-}
+};
+
+export default QuickStartDemo;

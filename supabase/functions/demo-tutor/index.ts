@@ -7,21 +7,20 @@ const corsHeaders = {
 };
 
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { question, sessionId } = await req.json();
-
-    if (!question || !sessionId) {
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
       return new Response(
-        JSON.stringify({ error: 'Question and sessionId are required' }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        JSON.stringify({ error: 'Authentication required' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
+    const token = authHeader.replace('Bearer ', '');
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -30,45 +29,95 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    // Initialize Supabase client
     const supabase = createClient(supabaseUrl, supabaseKey);
 
-    // Track demo session
+    // Authenticate user
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid authentication' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    const { question, subject, academicLevel, conversationHistory = [], imageUrl } = await req.json();
+
+    if (!question || !subject || !academicLevel) {
+      return new Response(
+        JSON.stringify({ error: 'Question, subject, and academicLevel are required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Fetch user's demo session
     const { data: sessionData } = await supabase
       .from('demo_sessions')
       .select('*')
-      .eq('session_id', sessionId)
+      .eq('user_id', user.id)
       .maybeSingle();
 
     const questionsAsked = sessionData ? sessionData.questions_asked + 1 : 1;
 
-    // Check if limit reached
+    // Check limit (3 questions per user)
     if (questionsAsked > 3) {
       return new Response(
         JSON.stringify({ 
           error: 'Demo limit reached',
-          message: 'Sign up to continue learning with unlimited questions!',
+          message: 'Upgrade to premium to continue learning with unlimited questions!',
           limitReached: true 
         }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Update or create demo session
-    if (sessionData) {
-      await supabase
-        .from('demo_sessions')
-        .update({
-          questions_asked: questionsAsked,
-          last_activity_at: new Date().toISOString(),
-        })
-        .eq('session_id', sessionId);
-    } else {
-      await supabase.from('demo_sessions').insert({
-        session_id: sessionId,
-        questions_asked: 1,
-      });
-    }
+    // Fetch real-world examples
+    const { data: examples } = await supabase
+      .from('real_world_examples')
+      .select('*')
+      .eq('subject', subject)
+      .eq('academic_level', academicLevel)
+      .limit(3);
+
+    // Build subject-specific system prompt
+    const examplesContext = examples?.length ? 
+      `\n\nReal-world applications:\n${examples.map(ex => `- ${ex.example_title}: ${ex.example_description}`).join('\n')}` : '';
+
+    const systemPrompt = `You are an expert ${subject} tutor for ${academicLevel} level students. Use the Socratic method to guide learning.
+
+Teaching Philosophy:
+- Ask guiding questions rather than giving direct answers
+- Break complex problems into smaller steps
+- Use real-world examples and analogies
+- Encourage critical thinking
+- Be patient and encouraging
+- Support LaTeX math notation using $...$ for inline and $$...$$ for block equations
+- Format responses with markdown for clarity
+
+Response Structure:
+1. Acknowledge the question
+2. Ask 1-2 guiding questions
+3. Provide a hint or relevant concept
+4. Guide them toward the solution step-by-step
+5. End with encouragement and a follow-up question
+${examplesContext}
+
+Remember: This is a DEMO experience. Be engaging and showcase your full teaching capabilities!`;
+
+    // Prepare messages with conversation history
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory,
+      imageUrl ? {
+        role: 'user',
+        content: [
+          { type: 'text', text: question },
+          { type: 'image_url', image_url: { url: imageUrl } }
+        ]
+      } : {
+        role: 'user',
+        content: question
+      }
+    ];
 
     // Call Lovable AI
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -79,22 +128,7 @@ serve(async (req) => {
       },
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
-        messages: [
-          {
-            role: 'system',
-            content: `You are a friendly AI tutor in DEMO MODE. Keep your responses:
-- Concise (2-3 paragraphs maximum)
-- Educational and encouraging
-- Easy to understand
-- Include one simple example
-
-Since this is a demo, be extra engaging to show the value of the full tutoring experience!`
-          },
-          {
-            role: 'user',
-            content: question
-          }
-        ],
+        messages,
       }),
     });
 
@@ -122,11 +156,42 @@ Since this is a demo, be extra engaging to show the value of the full tutoring e
     const aiData = await aiResponse.json();
     const tutorResponse = aiData.choices[0].message.content;
 
+    // Update conversation history
+    const updatedHistory = [
+      ...conversationHistory,
+      { role: 'user', content: question },
+      { role: 'assistant', content: tutorResponse }
+    ];
+
+    // Update or create demo session
+    if (sessionData) {
+      await supabase
+        .from('demo_sessions')
+        .update({
+          questions_asked: questionsAsked,
+          last_activity_at: new Date().toISOString(),
+          subject,
+          academic_level: academicLevel,
+          conversation_history: updatedHistory,
+        })
+        .eq('user_id', user.id);
+    } else {
+      await supabase.from('demo_sessions').insert({
+        user_id: user.id,
+        questions_asked: 1,
+        subject,
+        academic_level: academicLevel,
+        conversation_history: updatedHistory,
+        session_id: crypto.randomUUID(),
+      });
+    }
+
     return new Response(
       JSON.stringify({
         response: tutorResponse,
         questionsAsked,
         questionsRemaining: 3 - questionsAsked,
+        conversationHistory: updatedHistory,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

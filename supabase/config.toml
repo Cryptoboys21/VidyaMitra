@@ -139,4 +139,4 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.demo-tutor]
-verify_jwt = false
+verify_jwt = true

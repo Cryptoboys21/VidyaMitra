@@ -129,9 +129,9 @@ export const Hero = () => {
                 size="lg" 
                 variant="outline"
                 className="text-lg px-8 py-8 rounded-full border-2 hover:bg-primary/10 transition-all duration-300 hover:scale-105"
-                onClick={() => navigate('/demo')}
+                onClick={() => navigate('/auth?redirect=/demo')}
               >
-                Try Demo First ✨
+                Try 3 Free Questions →
               </Button>
             </div>
             <p className="text-sm text-muted-foreground">

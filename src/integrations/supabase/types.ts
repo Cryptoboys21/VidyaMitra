@@ -234,28 +234,40 @@ export type Database = {
       }
       demo_sessions: {
         Row: {
+          academic_level: string | null
+          conversation_history: Json | null
           converted_to_user_id: string | null
           created_at: string | null
           id: string
           last_activity_at: string | null
           questions_asked: number | null
           session_id: string
+          subject: string | null
+          user_id: string | null
         }
         Insert: {
+          academic_level?: string | null
+          conversation_history?: Json | null
           converted_to_user_id?: string | null
           created_at?: string | null
           id?: string
           last_activity_at?: string | null
           questions_asked?: number | null
           session_id: string
+          subject?: string | null
+          user_id?: string | null
         }
         Update: {
+          academic_level?: string | null
+          conversation_history?: Json | null
           converted_to_user_id?: string | null
           created_at?: string | null
           id?: string
           last_activity_at?: string | null
           questions_asked?: number | null
           session_id?: string
+          subject?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }

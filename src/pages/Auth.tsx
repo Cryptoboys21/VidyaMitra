@@ -13,6 +13,7 @@ export default function Auth() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const referralCode = searchParams.get("ref");
+  const redirectTo = searchParams.get("redirect");
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup'>('signup'); // Default to signup if ref code exists
   const [signupStep, setSignupStep] = useState(1);
@@ -63,7 +64,7 @@ export default function Auth() {
       }
 
       toast.success("Welcome back!");
-      navigate('/dashboard');
+      navigate(redirectTo || '/dashboard');
     } catch (error: any) {
       toast.error(error.message);
     } finally {
@@ -175,9 +176,10 @@ export default function Auth() {
         }
       }
 
-      toast.success("Account created! You can now login.");
-      setMode('login');
-      setSignupStep(1);
+      toast.success("Account created! Redirecting...");
+      setTimeout(() => {
+        navigate(redirectTo || '/dashboard');
+      }, 1000);
     } catch (error: any) {
       toast.error(error.message);
     } finally {
