@@ -16,6 +16,46 @@ interface TutorMessageProps {
   timestamp: string;
 }
 
+// Global mermaid initialization - only runs once
+let mermaidInitialized = false;
+
+const initializeMermaid = (isDark: boolean) => {
+  mermaid.initialize({
+    startOnLoad: false,
+    securityLevel: 'strict',
+    fontFamily: 'inherit',
+    theme: isDark ? 'dark' : 'base',
+    themeVariables: isDark ? {
+      primaryColor: '#7c3aed',
+      primaryTextColor: '#fff',
+      primaryBorderColor: '#a78bfa',
+      lineColor: '#94a3b8',
+      secondaryColor: '#a855f7',
+      tertiaryColor: '#ec4899',
+      background: '#1e293b',
+      mainBkg: '#334155',
+      secondBkg: '#475569',
+      textColor: '#f1f5f9',
+      border1: '#64748b',
+      border2: '#475569',
+    } : {
+      primaryColor: '#7c3aed',
+      primaryTextColor: '#fff',
+      primaryBorderColor: '#6d28d9',
+      lineColor: '#475569',
+      secondaryColor: '#a855f7',
+      tertiaryColor: '#ec4899',
+      background: '#ffffff',
+      mainBkg: '#f1f5f9',
+      secondBkg: '#e2e8f0',
+      textColor: '#0f172a',
+      border1: '#cbd5e1',
+      border2: '#94a3b8',
+    }
+  });
+  mermaidInitialized = true;
+};
+
 export default function TutorMessage({ content, role, timestamp }: TutorMessageProps) {
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set([0]));
   const [diagramErrors, setDiagramErrors] = useState<Set<string>>(new Set());
@@ -25,47 +65,14 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
   const messageId = useRef(`${timestamp}-${Math.random().toString(36).substr(2, 9)}`).current;
   const { theme, systemTheme } = useTheme();
 
-  // Initialize mermaid with dynamic theme
+  // Initialize mermaid once with current theme
   useEffect(() => {
     const currentTheme = theme === 'system' ? systemTheme : theme;
     const isDark = currentTheme === 'dark';
     
-    mermaid.initialize({
-      startOnLoad: false,
-      securityLevel: 'strict',
-      fontFamily: 'inherit',
-      theme: isDark ? 'dark' : 'base',
-      themeVariables: isDark ? {
-        primaryColor: '#7c3aed',
-        primaryTextColor: '#fff',
-        primaryBorderColor: '#a78bfa',
-        lineColor: '#94a3b8',
-        secondaryColor: '#a855f7',
-        tertiaryColor: '#ec4899',
-        background: '#1e293b',
-        mainBkg: '#334155',
-        secondBkg: '#475569',
-        textColor: '#f1f5f9',
-        border1: '#64748b',
-        border2: '#475569',
-      } : {
-        primaryColor: '#7c3aed',
-        primaryTextColor: '#fff',
-        primaryBorderColor: '#6d28d9',
-        lineColor: '#475569',
-        secondaryColor: '#a855f7',
-        tertiaryColor: '#ec4899',
-        background: '#ffffff',
-        mainBkg: '#f1f5f9',
-        secondBkg: '#e2e8f0',
-        textColor: '#0f172a',
-        border1: '#cbd5e1',
-        border2: '#94a3b8',
-      }
-    });
-    
-    // Clear rendered diagrams when theme changes to force re-render
-    renderedDiagrams.current.clear();
+    if (!mermaidInitialized) {
+      initializeMermaid(isDark);
+    }
   }, [theme, systemTheme]);
 
   useEffect(() => {
@@ -74,24 +81,20 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
       clearTimeout(renderTimeoutRef.current);
     }
 
-    // Clear processed flags and refs when content changes
-    mermaidRefs.current.forEach((element) => {
-      if (element) {
-        element.removeAttribute('data-processed');
-      }
-    });
-
     // Add delay to ensure DOM is ready
     renderTimeoutRef.current = setTimeout(() => {
       mermaidRefs.current.forEach((element, id) => {
-        if (element && !renderedDiagrams.current.has(id) && element.getAttribute('data-processed') !== 'true') {
+        if (element && !renderedDiagrams.current.has(id)) {
           const mermaidCode = element.getAttribute('data-mermaid-code');
-          if (mermaidCode) {
+          const alreadyProcessed = element.getAttribute('data-processed') === 'true';
+          
+          if (mermaidCode && !alreadyProcessed) {
             console.log(`[Mermaid] Attempting to render diagram: ${id}`);
             console.log(`[Mermaid] Code:`, mermaidCode);
+            
             mermaid.render(id, mermaidCode)
               .then(({ svg }) => {
-                if (element) {
+                if (element && svg) {
                   element.innerHTML = svg;
                   element.setAttribute('data-processed', 'true');
                   renderedDiagrams.current.add(id);
@@ -107,7 +110,7 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
           }
         }
       });
-    }, 200);
+    }, 300);
 
     return () => {
       if (renderTimeoutRef.current) {
@@ -141,24 +144,28 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
     if (element) {
       element.innerHTML = '';
       element.removeAttribute('data-processed');
+      
       const mermaidCode = element.getAttribute('data-mermaid-code');
       if (mermaidCode) {
         console.log(`[Mermaid] Retrying diagram: ${id}`);
-        mermaid.render(id, mermaidCode)
-          .then(({ svg }) => {
-            if (element) {
-              element.innerHTML = svg;
-              element.setAttribute('data-processed', 'true');
-              renderedDiagrams.current.add(id);
-              console.log(`[Mermaid] Retry successful: ${id}`);
-              toast.success('Diagram rendered successfully');
-            }
-          })
-          .catch((error) => {
-            console.error(`[Mermaid] Retry failed for ${id}:`, error);
-            setDiagramErrors(prev => new Set(prev).add(id));
-            toast.error(`Retry failed: ${error.message || 'Unknown error'}`);
-          });
+        
+        setTimeout(() => {
+          mermaid.render(id, mermaidCode)
+            .then(({ svg }) => {
+              if (element && svg) {
+                element.innerHTML = svg;
+                element.setAttribute('data-processed', 'true');
+                renderedDiagrams.current.add(id);
+                console.log(`[Mermaid] Retry successful: ${id}`);
+                toast.success('Diagram rendered successfully');
+              }
+            })
+            .catch((error) => {
+              console.error(`[Mermaid] Retry failed for ${id}:`, error);
+              setDiagramErrors(prev => new Set(prev).add(id));
+              toast.error(`Retry failed: ${error.message || 'Unknown error'}`);
+            });
+        }, 100);
       }
     }
   };
