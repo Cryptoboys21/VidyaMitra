@@ -90,11 +90,11 @@ export const Navigation = () => {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button 
-                  variant="ghost" 
-                  size="icon"
-                  className="hidden md:inline-flex hover:bg-primary/10"
+                  variant="ghost"
+                  className="hidden md:inline-flex hover:bg-primary/10 gap-1.5"
                 >
-                  <Globe className="h-4 w-4" />
+                  <span>{selectedCurrency.flag}</span>
+                  <span className="text-sm font-medium">{selectedCurrency.code}</span>
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56 bg-background border shadow-lg z-50">
