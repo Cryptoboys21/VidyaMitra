@@ -279,7 +279,6 @@ const MessageContent = memo(function MessageContent({
   retryDiagram: (id: string) => void;
   messageId: string;
 }) {
-  const diagramCounter = useRef(0);
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm, remarkMath]}
@@ -295,7 +294,9 @@ const MessageContent = memo(function MessageContent({
           
           if (!inline && language === 'mermaid') {
             const code = String(children).replace(/\n$/, '');
-            const diagramId = `diagram-${messageId}-${diagramCounter.current++}`;
+            // Generate stable ID based on content hash
+            const codeHash = code.split('').reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0);
+            const diagramId = `diagram-${messageId}-${Math.abs(codeHash)}`;
             const hasError = diagramErrors.has(diagramId);
             
             return (
