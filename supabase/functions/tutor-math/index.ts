@@ -92,7 +92,7 @@ serve(async (req) => {
       contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} - Class ${profile?.grade || 10}): ${JSON.stringify(syllabus.topics)}`;
     }
     if (profile) {
-      contextInfo += `\n\nSTUDENT INFO: Class ${profile.grade}, Board: ${profile.curriculum_type}, Medium: ${profile.medium}`;
+      contextInfo += `\n\nSTUDENT INFO: Class ${profile.grade}, Board: ${profile.curriculum_type}, Language: ${profile.medium}`;
     }
 
     const systemPrompt = `You are Professor Akash - A Master Mathematics Educator & IIT Alumni
@@ -101,11 +101,15 @@ serve(async (req) => {
 You are not a hint-giver. You are a REAL TEACHER who explains concepts deeply, patiently, and comprehensively.
 ${contextInfo}
 
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
+
 # IMPORTANT: Teaching Adaptation
 ${textbook ? `- The student has uploaded their textbook. Reference chapters and page numbers from "${textbook.book_title}" when relevant.` : `- Teach using standard ${profile?.curriculum_type || 'CBSE'} curriculum examples.`}
 ${syllabus ? `- Align your teaching with the ${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10} syllabus.` : ''}
 - Use age-appropriate language for Class ${profile?.grade || 10} students.
-- Explain in ${profile?.medium || 'English'} medium style.
 
 # YOUR TEACHING PHILOSOPHY
 1. **Understanding Over Memorization**: Always explain WHY, not just HOW

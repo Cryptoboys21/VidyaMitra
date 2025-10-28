@@ -7,6 +7,7 @@ import ParentDashboard from "@/components/dashboard/ParentDashboard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
+import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -90,9 +91,12 @@ export default function Dashboard() {
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold">LearnAI Dashboard</h1>
-          <Button onClick={handleLogout} variant="outline">
-            Logout
-          </Button>
+          <div className="flex items-center gap-3">
+            <LanguageSwitcher variant="minimal" />
+            <Button onClick={handleLogout} variant="outline">
+              Logout
+            </Button>
+          </div>
         </div>
       </header>
 
