@@ -141,12 +141,58 @@ serve(async (req) => {
 </html>
     `;
 
-    // Send email via send-email function
+    // Prepare subjects covered
+    const subjectsCovered = progress?.subjects 
+      ? (progress.subjects as Array<{ subject: string; count: number }>)
+      : [];
+
+    // Prepare recent questions
+    const recentQuestions = (questions || []).slice(0, 5).map((q: any) => ({
+      question: q.question_text || 'Image question',
+      subject: q.subject,
+      time: new Date(q.created_at).toLocaleTimeString('en-IN', { 
+        hour: '2-digit', 
+        minute: '2-digit' 
+      })
+    }));
+
+    // Prepare practice test results
+    const practiceTests = (sessions || []).map((session: any) => ({
+      subject: session.subject,
+      score: session.score || 0,
+      totalQuestions: session.total_questions || session.questions_count || 0
+    }));
+
+    // Analyze weak and strong topics
+    const weakTopics: string[] = [];
+    const strongTopics: string[] = [];
+    
+    practiceTests.forEach((test: any) => {
+      const percentage = test.totalQuestions > 0 ? (test.score / test.totalQuestions) * 100 : 0;
+      if (percentage < 60) {
+        weakTopics.push(test.subject);
+      } else if (percentage >= 80) {
+        strongTopics.push(test.subject);
+      }
+    });
+
+    // Send email using template
     const { error: emailError } = await supabase.functions.invoke('send-email', {
       body: {
+        type: 'parent-daily-report',
         to: parent.email,
-        subject: `Daily Learning Report: ${student.full_name} - ${new Date().toLocaleDateString()}`,
-        html: emailBody
+        userId: parentId,
+        parentName: parent.full_name,
+        studentName: student.full_name,
+        date: today,
+        questionsAsked: progress?.questions_asked || 0,
+        timeSpentMinutes: progress?.time_spent_minutes || 0,
+        hintsUsed: progress?.hints_used || 0,
+        subjectsCovered,
+        recentQuestions,
+        practiceTests,
+        weakTopics,
+        strongTopics
       }
     });
 
