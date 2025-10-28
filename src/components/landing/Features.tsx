@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Lock, Unlock, Lightbulb, GraduationCap, BarChart3, Globe } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const features = [
   {
@@ -55,6 +56,8 @@ const features = [
 ];
 
 export const Features = () => {
+  const { t } = useTranslation();
+  
   return (
     <section className="py-32 relative overflow-hidden">
       <div className="absolute top-0 right-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" />
@@ -63,15 +66,15 @@ export const Features = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-block animate-fade-in">
             <span className="px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-semibold font-display">
-              💡 How We're Different
+              💡 {t('features.badge')}
             </span>
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
-            Real Problems.{" "}
-            <span className="text-gradient">Real Solutions.</span>
+            {t('features.title')}{" "}
+            <span className="text-gradient">{t('features.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
-            Every parent says "AI tutor." Here's what makes us actually different.
+            {t('features.subtitle')}
           </p>
         </div>
         
@@ -128,7 +131,7 @@ export const Features = () => {
         {/* Comparison Table */}
         <div className="max-w-5xl mx-auto animate-fade-up" style={{ animationDelay: '0.6s' }}>
           <h3 className="text-3xl font-bold text-center mb-12 font-display">
-            LearnAI vs Others
+            {t('features.comparisonTitle')}
           </h3>
           <Card className="overflow-hidden">
             <div className="overflow-x-auto">

@@ -1,7 +1,10 @@
 import { Card } from "@/components/ui/card";
 import { X, Check, ArrowRight } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export const Comparison = () => {
+  const { t } = useTranslation();
+  
   return (
     <section className="py-32 relative overflow-hidden bg-muted/20">
       <div className="absolute top-1/2 left-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float" />
@@ -10,15 +13,15 @@ export const Comparison = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-block animate-fade-in">
             <span className="px-4 py-2 rounded-full bg-destructive/10 text-destructive text-sm font-semibold font-display">
-              ⚠️ The Difference
+              ⚠️ {t('comparison.badge')}
             </span>
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
-            Why Parents Choose Us{" "}
-            <span className="text-gradient">Over ChatGPT</span>
+            {t('comparison.title')}{" "}
+            <span className="text-gradient">{t('comparison.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
-            ChatGPT gives answers. We teach. See the difference.
+            {t('comparison.subtitle')}
           </p>
         </div>
 
@@ -30,12 +33,12 @@ export const Comparison = () => {
                 <div className="p-3 rounded-full bg-destructive/10">
                   <X className="h-6 w-6 text-destructive" />
                 </div>
-                <h3 className="text-2xl font-bold font-display">ChatGPT / Perplexity</h3>
+                <h3 className="text-2xl font-bold font-display">{t('comparison.chatgptTitle')}</h3>
               </div>
 
               <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-background/50 space-y-2">
-                  <p className="font-semibold text-sm">Student asks:</p>
+                  <p className="font-semibold text-sm">{t('comparison.studentAsks')}</p>
                   <p className="text-muted-foreground italic">"Solve: 2x + 5 = 15"</p>
                 </div>
 
@@ -44,7 +47,7 @@ export const Comparison = () => {
                 </div>
 
                 <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 space-y-2">
-                  <p className="font-semibold text-sm text-destructive">ChatGPT responds:</p>
+                  <p className="font-semibold text-sm text-destructive">{t('comparison.chatgptTitle')} {t('comparison.responds')}</p>
                   <p className="text-foreground">"x = 5"</p>
                   <p className="text-xs text-muted-foreground">Shows full solution instantly.</p>
                 </div>
@@ -54,7 +57,7 @@ export const Comparison = () => {
                 </div>
 
                 <div className="p-4 rounded-lg bg-destructive/10 space-y-2">
-                  <p className="font-semibold text-sm text-destructive">Result:</p>
+                  <p className="font-semibold text-sm text-destructive">{t('comparison.result')}</p>
                   <ul className="space-y-2 text-sm">
                     <li className="flex items-start gap-2">
                       <X className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
@@ -81,12 +84,12 @@ export const Comparison = () => {
                 <div className="p-3 rounded-full bg-success/10">
                   <Check className="h-6 w-6 text-success" />
                 </div>
-                <h3 className="text-2xl font-bold font-display">LearnAI</h3>
+                <h3 className="text-2xl font-bold font-display">{t('comparison.learnaiTitle')}</h3>
               </div>
 
               <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-background/50 space-y-2">
-                  <p className="font-semibold text-sm">Student uploads:</p>
+                  <p className="font-semibold text-sm">{t('comparison.studentAsks')}</p>
                   <p className="text-muted-foreground italic">"Solve: 2x + 5 = 15"</p>
                 </div>
 
@@ -95,7 +98,7 @@ export const Comparison = () => {
                 </div>
 
                 <div className="p-4 rounded-lg bg-primary/10 border border-primary/20 space-y-2">
-                  <p className="font-semibold text-sm text-primary">LearnAI responds:</p>
+                  <p className="font-semibold text-sm text-primary">{t('comparison.learnaiTitle')} {t('comparison.responds')}</p>
                   <p className="text-foreground">
                     <strong>Hint 1:</strong> "What operation is the opposite of adding 5?"
                   </p>
@@ -118,7 +121,7 @@ export const Comparison = () => {
                 </div>
 
                 <div className="p-4 rounded-lg bg-success/10 space-y-2">
-                  <p className="font-semibold text-sm text-success">Result:</p>
+                  <p className="font-semibold text-sm text-success">{t('comparison.result')}</p>
                   <ul className="space-y-2 text-sm">
                     <li className="flex items-start gap-2">
                       <Check className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
@@ -143,10 +146,10 @@ export const Comparison = () => {
         <div className="text-center mt-16 animate-fade-up" style={{ animationDelay: '0.6s' }}>
           <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-success/10 border-2 border-primary/20">
             <p className="text-2xl font-bold font-display mb-2">
-              We don't just give fish. We teach how to fish.
+              {t('comparison.bottomMessage')}
             </p>
             <p className="text-muted-foreground">
-              That's why students using LearnAI score 92% higher than those using ChatGPT.
+              {t('comparison.bottomStat')}
             </p>
           </Card>
         </div>

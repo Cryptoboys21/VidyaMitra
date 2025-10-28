@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Star, Quote } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const testimonials = [
   {
@@ -59,6 +60,8 @@ const testimonials = [
 ];
 
 export const Testimonials = () => {
+  const { t } = useTranslation();
+  
   return (
     <section className="py-32 relative overflow-hidden">
       <div className="absolute top-0 left-0 w-96 h-96 bg-primary/10 rounded-full blur-3xl animate-float" />
@@ -67,15 +70,15 @@ export const Testimonials = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-block animate-fade-in">
             <span className="px-4 py-2 rounded-full bg-success/10 text-success text-sm font-semibold font-display">
-              ⭐ Real Results
+              ⭐ {t('testimonials.badge')}
             </span>
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
-            Students & Parents{" "}
-            <span className="text-gradient">Share Their Stories</span>
+            {t('testimonials.title')}{" "}
+            <span className="text-gradient">{t('testimonials.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
-            From struggling to succeeding. Real families, real improvements.
+            {t('testimonials.subtitle')}
           </p>
         </div>
 
@@ -127,13 +130,13 @@ export const Testimonials = () => {
         <div className="text-center mt-16 animate-fade-up" style={{ animationDelay: '0.8s' }}>
           <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
             <p className="text-2xl font-bold font-display mb-2">
-              Join 15,000+ students already improving with LearnAI
+              {t('testimonials.bottomCta')}
             </p>
             <p className="text-muted-foreground mb-4">
-              Start your 7-day free trial today. No credit card required.
+              {t('testimonials.bottomCtaDesc')}
             </p>
             <p className="text-sm text-muted-foreground">
-              <span className="text-success font-semibold">92% of students</span> report improved grades within 60 days
+              <span className="text-success font-semibold">{t('testimonials.bottomCtaStat')}</span>
             </p>
           </Card>
         </div>

@@ -1,5 +1,6 @@
 import { Card } from "@/components/ui/card";
 import { Upload, Calendar, GraduationCap, Lock, Unlock, CheckCircle2, BarChart3, ArrowRight, Camera } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const steps = [
   {
@@ -41,6 +42,8 @@ const steps = [
 ];
 
 export const HowItWorks = () => {
+  const { t } = useTranslation();
+  
   return (
     <section className="py-32 relative overflow-hidden">
       <div className="absolute bottom-0 left-0 w-96 h-96 bg-secondary/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '1s' }} />
@@ -49,15 +52,15 @@ export const HowItWorks = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-block animate-fade-in">
             <span className="px-4 py-2 rounded-full bg-secondary/10 text-secondary text-sm font-semibold font-display">
-              🚀 From Index Photo to Learning in 5 Minutes
+              🚀 {t('howItWorks.badge')}
             </span>
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
-            How LearnAI{" "}
-            <span className="text-gradient">Actually Works</span>
+            {t('howItWorks.title')}{" "}
+            <span className="text-gradient">{t('howItWorks.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
-            No generic videos. No skipping around. Just your textbook, your pace, your success.
+            {t('howItWorks.subtitle')}
           </p>
         </div>
         
@@ -124,7 +127,7 @@ export const HowItWorks = () => {
         <div className="mt-20 max-w-4xl mx-auto animate-fade-up" style={{ animationDelay: '0.6s' }}>
           <Card className="p-8 bg-card/80 backdrop-blur">
             <h3 className="text-2xl font-bold font-display text-center mb-8">
-              The Learn → Test → Unlock Cycle
+              {t('howItWorks.cycleTitle')}
             </h3>
             
             <div className="grid md:grid-cols-4 gap-4">
@@ -159,13 +162,13 @@ export const HowItWorks = () => {
         <div className="mt-16 text-center animate-fade-up" style={{ animationDelay: '0.8s' }}>
           <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
             <p className="text-2xl font-bold font-display mb-2">
-              Stop wasting time on generic videos. Learn from YOUR textbook.
+              {t('howItWorks.bottomCta')}
             </p>
             <p className="text-muted-foreground mb-4">
-              Upload your index page. See your personalized learning path in 60 seconds.
+              {t('howItWorks.bottomCtaDesc')}
             </p>
             <p className="text-sm text-success font-semibold">
-              First 1,000 students get 50% off lifetime. Limited spots remaining.
+              {t('howItWorks.bottomCtaUrgency')}
             </p>
           </Card>
         </div>

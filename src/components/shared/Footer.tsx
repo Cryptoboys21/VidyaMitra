@@ -1,6 +1,9 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export const Footer = () => {
+  const { t } = useTranslation();
+  
   return (
     <footer className="bg-muted/30 py-12 border-t">
       <div className="container mx-auto px-4">
@@ -10,41 +13,41 @@ export const Footer = () => {
               LearnAI
             </div>
             <p className="text-sm text-muted-foreground">
-              AI-powered personalized learning for students worldwide.
+              {t('footer.description')}
             </p>
           </div>
           
           <div>
-            <h4 className="font-semibold mb-4">Product</h4>
+            <h4 className="font-semibold mb-4">{t('footer.product')}</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/features" className="hover:text-foreground transition-colors">Features</Link></li>
-              <li><Link to="/how-it-works" className="hover:text-foreground transition-colors">How It Works</Link></li>
-              <li><Link to="/pricing" className="hover:text-foreground transition-colors">Pricing</Link></li>
+              <li><Link to="/features" className="hover:text-foreground transition-colors">{t('footer.features')}</Link></li>
+              <li><Link to="/how-it-works" className="hover:text-foreground transition-colors">{t('footer.howItWorks')}</Link></li>
+              <li><Link to="/pricing" className="hover:text-foreground transition-colors">{t('footer.pricing')}</Link></li>
             </ul>
           </div>
           
           <div>
-            <h4 className="font-semibold mb-4">Company</h4>
+            <h4 className="font-semibold mb-4">{t('footer.company')}</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><a href="#" className="hover:text-foreground transition-colors">About</a></li>
-              <li><a href="#" className="hover:text-foreground transition-colors">Blog</a></li>
-              <li><Link to="/faq" className="hover:text-foreground transition-colors">FAQ</Link></li>
+              <li><a href="#" className="hover:text-foreground transition-colors">{t('footer.about')}</a></li>
+              <li><a href="#" className="hover:text-foreground transition-colors">{t('footer.blog')}</a></li>
+              <li><Link to="/faq" className="hover:text-foreground transition-colors">{t('footer.faq')}</Link></li>
             </ul>
           </div>
           
           <div>
-            <h4 className="font-semibold mb-4">Legal & Support</h4>
+            <h4 className="font-semibold mb-4">{t('footer.legalSupport')}</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
-              <li><Link to="/faq" className="hover:text-foreground transition-colors">Help Center</Link></li>
-              <li><a href="mailto:support@learnai.app" className="hover:text-foreground transition-colors">Contact</a></li>
-              <li><Link to="/privacy" className="hover:text-foreground transition-colors">Privacy Policy</Link></li>
-              <li><Link to="/terms" className="hover:text-foreground transition-colors">Terms of Service</Link></li>
+              <li><Link to="/faq" className="hover:text-foreground transition-colors">{t('footer.helpCenter')}</Link></li>
+              <li><a href="mailto:support@learnai.app" className="hover:text-foreground transition-colors">{t('footer.contact')}</a></li>
+              <li><Link to="/privacy" className="hover:text-foreground transition-colors">{t('footer.privacy')}</Link></li>
+              <li><Link to="/terms" className="hover:text-foreground transition-colors">{t('footer.terms')}</Link></li>
             </ul>
           </div>
         </div>
         
         <div className="mt-12 pt-8 border-t text-center text-sm text-muted-foreground">
-          © 2025 LearnAI. All rights reserved.
+          {t('footer.copyright')}
         </div>
       </div>
     </footer>

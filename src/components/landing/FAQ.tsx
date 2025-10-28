@@ -1,6 +1,7 @@
 import { Card } from "@/components/ui/card";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
 import { HelpCircle } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const faqs = [
   {
@@ -66,6 +67,8 @@ const faqs = [
 ];
 
 export const FAQ = () => {
+  const { t } = useTranslation();
+  
   return (
     <section className="py-32 relative overflow-hidden bg-muted/20">
       <div className="absolute top-1/2 right-0 w-96 h-96 bg-accent/10 rounded-full blur-3xl animate-float" style={{ animationDelay: '2s' }} />
@@ -74,15 +77,15 @@ export const FAQ = () => {
         <div className="text-center max-w-3xl mx-auto mb-20 space-y-6">
           <div className="inline-block animate-fade-in">
             <span className="px-4 py-2 rounded-full bg-accent/10 text-accent text-sm font-semibold font-display">
-              ❓ Got Questions?
+              ❓ {t('faq.badge')}
             </span>
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
-            Answers to Your{" "}
-            <span className="text-gradient">Biggest Concerns</span>
+            {t('faq.title')}{" "}
+            <span className="text-gradient">{t('faq.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
-            Everything parents and students ask before joining LearnAI.
+            {t('faq.subtitle')}
           </p>
         </div>
 
@@ -108,16 +111,16 @@ export const FAQ = () => {
           {/* Still have questions CTA */}
           <div className="text-center mt-12">
             <Card className="inline-block p-6 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
-              <p className="text-lg font-semibold mb-2">Still have questions?</p>
+              <p className="text-lg font-semibold mb-2">{t('faq.stillHaveQuestions')}</p>
               <p className="text-muted-foreground mb-4">
-                Chat with our team or join a live demo session.
+                {t('faq.stillHaveQuestionsDesc')}
               </p>
               <div className="flex flex-wrap justify-center gap-4">
                 <a href="#" className="text-primary hover:underline font-semibold">
-                  Contact Support →
+                  {t('faq.contactSupport')}
                 </a>
                 <a href="#" className="text-primary hover:underline font-semibold">
-                  Join Live Demo →
+                  {t('faq.joinDemo')}
                 </a>
               </div>
             </Card>
