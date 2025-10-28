@@ -23,47 +23,36 @@ export default function QuickStartDemo() {
 
     setLoading(true);
     try {
-      // Update demo session
-      const { data: sessionData } = await supabase
-        .from("demo_sessions")
-        .select("*")
-        .eq("session_id", sessionId)
-        .single();
-
-      if (!sessionData) {
-        await supabase.from("demo_sessions").insert({
-          session_id: sessionId,
-          questions_asked: 1,
-        });
-      } else {
-        await supabase
-          .from("demo_sessions")
-          .update({
-            questions_asked: sessionData.questions_asked + 1,
-            last_activity_at: new Date().toISOString(),
-          })
-          .eq("session_id", sessionId);
-      }
-
-      // Call AI tutor (simplified demo version)
-      const { data, error } = await supabase.functions.invoke("tutor-math", {
+      const { data, error } = await supabase.functions.invoke("demo-tutor", {
         body: {
           question: question,
-          isDemo: true,
+          sessionId: sessionId,
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        if (error.message?.includes('limit reached') || error.message?.includes('Demo limit')) {
+          toast.error("Demo limit reached! Sign up for 20 free questions 🎉", {
+            action: {
+              label: "Sign Up Now",
+              onClick: () => navigate("/auth"),
+            },
+          });
+          setQuestionsAsked(3);
+          return;
+        }
+        throw error;
+      }
 
-      setResponse(data.response || "Here's a hint to help you solve this problem...");
-      setQuestionsAsked((prev) => prev + 1);
+      setResponse(data.response);
+      setQuestionsAsked(data.questionsAsked);
       setQuestion("");
 
       // Show conversion prompt after 2 questions
-      if (questionsAsked + 1 >= 2) {
+      if (data.questionsAsked === 2) {
         setTimeout(() => {
-          toast.success("🎉 Love it? Sign up to get 20 FREE questions!", {
-            duration: 5000,
+          toast.success("🎉 Loving the AI tutor? Sign up to get 20 FREE questions!", {
+            duration: 6000,
             action: {
               label: "Sign Up Free",
               onClick: () => navigate("/auth"),
@@ -71,9 +60,23 @@ export default function QuickStartDemo() {
           });
         }, 2000);
       }
+
+      // Show final conversion after 3rd question
+      if (data.questionsAsked === 3) {
+        setTimeout(() => {
+          toast.success("🌟 That's it for the demo! Sign up now for unlimited learning!", {
+            duration: 8000,
+            action: {
+              label: "Get Started",
+              onClick: () => navigate("/auth"),
+            },
+          });
+        }, 1500);
+      }
+
     } catch (error: any) {
       console.error("Demo error:", error);
-      toast.error("Demo failed. Sign up for unlimited access!");
+      toast.error("Oops! Something went wrong. Try signing up for better reliability!");
     } finally {
       setLoading(false);
     }
@@ -101,13 +104,18 @@ export default function QuickStartDemo() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
-          <Textarea
-            placeholder="Try asking: Explain the Pythagorean theorem with an example"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            className="min-h-[100px] text-base"
-            disabled={questionsAsked >= 3}
-          />
+          <div className="space-y-2">
+            <Textarea
+              placeholder="Try asking: 'Explain photosynthesis' or 'Help me solve: 2x + 5 = 13'"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              className="min-h-[120px] text-base"
+              disabled={questionsAsked >= 3}
+            />
+            <p className="text-xs text-muted-foreground">
+              💡 Try any subject: Math, Science, English, History, or any homework question!
+            </p>
+          </div>
 
           {questionsAsked >= 3 ? (
             <div className="space-y-3">
