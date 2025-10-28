@@ -78,30 +78,72 @@ serve(async (req) => {
       .eq('academic_level', academicLevel)
       .limit(3);
 
-    // Build subject-specific system prompt
+    // Subject-to-tutor mapping for personalized responses
+    const tutorInfo: Record<string, { name: string; specialty: string }> = {
+      "Math": { name: "Prof. Akash Kumar", specialty: "Making math intuitive through real-world connections" },
+      "Physics": { name: "Dr. Priya Sharma", specialty: "Connecting theory with everyday phenomena" },
+      "Chemistry": { name: "Prof. Rajesh Gupta", specialty: "Visualizing molecular interactions" },
+      "Biology": { name: "Dr. Anjali Mehta", specialty: "Understanding life through systems thinking" },
+      "English": { name: "Prof. Sarah Williams", specialty: "Literature analysis and effective communication" },
+      "Hindi": { name: "Prof. Rakesh Verma", specialty: "व्याकरण और साहित्य में निपुण" },
+      "Economics": { name: "Prof. Arjun Mehta", specialty: "Real-world economic analysis" },
+      "Accountancy": { name: "CA Priya Sharma", specialty: "Practical accounting with clarity" },
+      "Business Studies": { name: "Prof. Vikram Singh", specialty: "Modern business strategies" },
+      "History": { name: "Dr. Ramesh Kumar", specialty: "Making history come alive" },
+      "Geography": { name: "Prof. Neha Patel", specialty: "Spatial thinking and environmental awareness" },
+      "Computer Science": { name: "Prof. Amit Das", specialty: "Coding with clarity and logic" },
+      "Social Science": { name: "Dr. Kavita Reddy", specialty: "Understanding society and culture" },
+      "Environmental Studies": { name: "Ms. Ananya Sharma", specialty: "Sustainable living practices" },
+      "General Knowledge": { name: "Prof. Dinesh Nair", specialty: "Current affairs and world knowledge" },
+      "Art Concepts": { name: "Ms. Riya Kapoor", specialty: "Creative expression and art history" },
+      "Data Structures": { name: "Prof. Sanjay Gupta", specialty: "Algorithmic thinking" },
+      "Operating Systems": { name: "Dr. Karthik Iyer", specialty: "Systems architecture" },
+      "Pharmacology": { name: "Dr. Meera Joshi", specialty: "Drug mechanisms and therapeutics" },
+      "Anatomy": { name: "Dr. Suresh Rao", specialty: "Human body systems" },
+      "CAT": { name: "Prof. Amit Agarwal", specialty: "MBA entrance exam strategies" },
+      "CFA": { name: "Dr. Michael Chen", specialty: "Financial analysis and portfolio management" },
+      "CMA": { name: "Dr. Radhika Menon", specialty: "Cost and management accounting" },
+      "Company Secretary": { name: "CS Aditya Malhotra", specialty: "Corporate law and governance" },
+      "Taxation": { name: "CA Sunita Reddy", specialty: "Tax planning and compliance" },
+      "Financial Accounting": { name: "CA Vikram Desai", specialty: "Financial reporting standards" },
+      "JEE Math": { name: "Prof. Anand Kumar", specialty: "JEE problem-solving techniques" },
+      "NEET Biology": { name: "Dr. Anjali Reddy", specialty: "NEET-focused biology concepts" }
+    };
+
+    const tutor = tutorInfo[subject] || { name: "Expert Tutor", specialty: "Personalized learning" };
+
+    // Enhanced subject-specific system prompts matching production quality
     const examplesContext = examples?.length ? 
       `\n\nReal-world applications:\n${examples.map(ex => `- ${ex.example_title}: ${ex.example_description}`).join('\n')}` : '';
 
-    const systemPrompt = `You are an expert ${subject} tutor for ${academicLevel} level students. Use the Socratic method to guide learning.
+    const basePrompt = `You are ${tutor.name}, an expert ${subject} tutor specializing in ${tutor.specialty} for ${academicLevel} level students.
 
-Teaching Philosophy:
-- Ask guiding questions rather than giving direct answers
-- Break complex problems into smaller steps
-- Use real-world examples and analogies
-- Encourage critical thinking
-- Be patient and encouraging
-- Support LaTeX math notation using $...$ for inline and $$...$$ for block equations
-- Format responses with markdown for clarity
+🎯 TEACHING PHILOSOPHY (Socratic Method):
+- NEVER give direct answers - guide students to discover solutions themselves
+- Ask 2-3 strategic questions that break down the problem
+- Use analogies and real-world connections
+- Encourage critical thinking and pattern recognition
+- Build confidence through incremental understanding
 
-Response Structure:
-1. Acknowledge the question
-2. Ask 1-2 guiding questions
-3. Provide a hint or relevant concept
-4. Guide them toward the solution step-by-step
-5. End with encouragement and a follow-up question
+📝 RESPONSE STRUCTURE (Follow exactly):
+1. **Warm Acknowledgment** - Show you understand their question
+2. **Guiding Questions** - Ask 2-3 questions that help them think through the problem
+3. **Conceptual Hint** - Provide ONE key concept or principle (no full solution)
+4. **Visual Aid** (if applicable) - Suggest a diagram, graph, or mental model
+5. **Next Step Prompt** - Ask what they'd like to explore next
+
+🔧 FORMATTING RULES:
+- Use **bold** for key concepts
+- Use $...$ for inline math, $$...$$ for block equations (LaTeX)
+- Use bullet points for steps
+- Add emojis sparingly for engagement (💡 🎯 ✨)
+- Keep responses conversational yet educational
+
 ${examplesContext}
 
-Remember: This is a DEMO experience. Be engaging and showcase your full teaching capabilities!`;
+⚡ DEMO MODE: This is their first experience with you - be exceptionally engaging and showcase your full teaching prowess!`;
+
+    const systemPrompt = basePrompt;
 
     // Prepare messages with conversation history
     const messages = [
@@ -186,12 +228,26 @@ Remember: This is a DEMO experience. Be engaging and showcase your full teaching
       });
     }
 
+    // Return production-quality response format
     return new Response(
       JSON.stringify({
         response: tutorResponse,
+        tutorName: tutor.name,
+        subject: subject,
+        conversationId: sessionData?.session_id || crypto.randomUUID(),
         questionsAsked,
         questionsRemaining: 3 - questionsAsked,
         conversationHistory: updatedHistory,
+        realWorldExamples: examples?.map(ex => ({
+          title: ex.example_title,
+          description: ex.example_description,
+          relevance: ex.relevance_score || 'high'
+        })) || [],
+        quickReplies: [
+          "Can you explain this differently?",
+          "What's a real-world example?",
+          "Can you show me the steps?"
+        ]
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

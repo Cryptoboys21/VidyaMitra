@@ -61,6 +61,55 @@ const examModes = {
       English: { tutor: 'sat-english', name: 'Ms. Thompson' }
     },
     features: ['Test-taking strategies', 'Time management', 'Section-wise prep']
+  },
+  CAT: {
+    title: "CAT (MBA Entrance)",
+    description: "Common Admission Test for IIMs",
+    icon: Award,
+    color: "text-red-600",
+    bgColor: "bg-red-50 dark:bg-red-950/20",
+    subjects: {
+      CAT: { tutor: 'cat', name: 'Prof. Amit Agarwal' },
+      Math: { tutor: 'cat', name: 'Prof. Amit Agarwal' }
+    },
+    features: ['Speed techniques', 'CAT pattern mastery', 'Shortcut methods']
+  },
+  CFA: {
+    title: "CFA (Financial Analyst)",
+    description: "Global investment management certification",
+    icon: GraduationCap,
+    color: "text-yellow-600",
+    bgColor: "bg-yellow-50 dark:bg-yellow-950/20",
+    subjects: {
+      CFA: { tutor: 'cfa', name: 'Dr. Michael Chen' },
+      "Financial Accounting": { tutor: 'cfa', name: 'Dr. Michael Chen' },
+      Economics: { tutor: 'cfa', name: 'Dr. Michael Chen' }
+    },
+    features: ['CFA curriculum aligned', 'Ethics focus', 'Portfolio management']
+  },
+  CMA: {
+    title: "CMA (Cost Accountant)",
+    description: "Cost & Management Accountant certification",
+    icon: BookOpen,
+    color: "text-indigo-600",
+    bgColor: "bg-indigo-50 dark:bg-indigo-950/20",
+    subjects: {
+      CMA: { tutor: 'cma', name: 'Dr. Radhika Menon' },
+      Accountancy: { tutor: 'cma', name: 'Dr. Radhika Menon' }
+    },
+    features: ['Cost analysis', 'Strategic planning', 'Management accounting']
+  },
+  CS: {
+    title: "Company Secretary",
+    description: "Corporate law & governance professional",
+    icon: Award,
+    color: "text-teal-600",
+    bgColor: "bg-teal-50 dark:bg-teal-950/20",
+    subjects: {
+      "Company Secretary": { tutor: 'company-secretary', name: 'CS Aditya Malhotra' },
+      "Business Studies": { tutor: 'company-secretary', name: 'CS Aditya Malhotra' }
+    },
+    features: ['Corporate law', 'Compliance', 'Governance frameworks']
   }
 };
 

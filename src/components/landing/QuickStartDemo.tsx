@@ -17,11 +17,20 @@ interface Message {
 }
 
 const SUBJECTS = [
-  "Mathematics", "Physics", "Chemistry", "Biology", "English", "Hindi",
-  "Economics", "Accountancy", "Business Studies", "History", "Geography",
-  "Computer Science", "Data Structures", "Operating Systems", 
-  "Environmental Studies", "Social Science", "General Knowledge",
-  "Art & Design", "Pharmacology", "Anatomy"
+  // Core Academic (Class 6-12)
+  "Math", "Physics", "Chemistry", "Biology", "English", "Hindi",
+  "Social Science", "History", "Geography", "Economics", 
+  "Accountancy", "Business Studies", "Computer Science",
+  "Environmental Studies", "General Knowledge", "Art Concepts",
+  
+  // Higher Education & Technical
+  "Data Structures", "Operating Systems", "Pharmacology", "Anatomy",
+  
+  // Professional Certifications
+  "CAT", "CFA", "CMA", "Company Secretary", "Taxation", "Financial Accounting",
+  
+  // Exam-Specific
+  "JEE Math", "NEET Biology"
 ];
 
 const ACADEMIC_LEVELS = [
