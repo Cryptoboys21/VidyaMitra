@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Users, TrendingUp, Globe, Star } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function LiveSocialProof() {
+  const { t } = useTranslation();
   const [stats, setStats] = useState({
     activeStudents: 0,
     questionsAsked: 0,
@@ -52,7 +54,7 @@ export default function LiveSocialProof() {
               {stats.activeStudents.toLocaleString()}+
             </div>
             <p className="text-sm md:text-base text-muted-foreground">
-              Active Students
+              {t('liveSocialProof.activeStudents')}
             </p>
           </div>
 
@@ -62,7 +64,7 @@ export default function LiveSocialProof() {
               {stats.questionsAsked.toLocaleString()}+
             </div>
             <p className="text-sm md:text-base text-muted-foreground">
-              Questions Solved
+              {t('liveSocialProof.questionsSolved')}
             </p>
           </div>
 
@@ -72,7 +74,7 @@ export default function LiveSocialProof() {
               {stats.countries}+
             </div>
             <p className="text-sm md:text-base text-muted-foreground">
-              Countries
+              {t('liveSocialProof.countries')}
             </p>
           </div>
 
@@ -82,7 +84,7 @@ export default function LiveSocialProof() {
               {stats.rating}
             </div>
             <p className="text-sm md:text-base text-muted-foreground">
-              Average Rating
+              {t('liveSocialProof.rating')}
             </p>
           </div>
         </div>
@@ -90,7 +92,7 @@ export default function LiveSocialProof() {
         {/* Live Activity Ticker */}
         <div className="mt-8 text-center">
           <p className="text-sm text-muted-foreground animate-pulse">
-            🔴 Live: {Math.floor(stats.activeStudents * 0.15)} students learning right now
+            {t('liveSocialProof.liveActivity')} {Math.floor(stats.activeStudents * 0.15)} students learning right now
           </p>
         </div>
       </div>

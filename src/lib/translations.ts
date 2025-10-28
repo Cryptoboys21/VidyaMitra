@@ -22,28 +22,49 @@ export const translations = {
       subtitle: "Every parent says \"AI tutor.\" Here's what makes us actually different.",
       comparisonTitle: "LearnAI vs Others",
     },
-    pricing: {
-      badge: "Fair Pricing for Every Country",
-      title: "Choose Your",
-      titleHighlight: "Learning Plan",
-      subtitle: "Start with Starter, upgrade to Standard when ready. All plans include our unique teaching method.",
-      questionLimits: {
-        title: "Why Question Limits Matter",
-        starter: "Perfect for 1-2 subjects",
-        starterTime: "~30-45 mins daily study",
-        standard: "Full curriculum coverage",
-        standardTime: "~1-1.5 hours daily study",
-        premium: "Intensive exam preparation",
-        premiumTime: "~2-3 hours daily study",
-        recommended: "RECOMMENDED",
-        note: "Hit your limit? You can upgrade instantly anytime. Downgrades take effect next billing cycle.",
+    index: {
+      previewCards: {
+        demo: { title: "Try Demo", description: "Ask 3 questions for FREE. No signup required. Experience real AI teaching!", cta: "Try Now" },
+        features: { title: "How We're Different", description: "See why parents choose LearnAI over ChatGPT and traditional tutors.", cta: "Explore Features" },
+        howItWorks: { title: "See It In Action", description: "From index photo to learning in 5 minutes. See the 4-step process.", cta: "Learn How" },
+        pricing: { title: "Pricing Plans", description: "Starting ₹49/month. Fair pricing for every country. 60-day guarantee.", cta: "View Pricing" }
       },
-      guarantee: {
-        title: "60-Day Money-Back Guarantee",
-        description: "If your child doesn't show improvement in 60 days, we'll refund 100%. No questions asked.",
-        features: ["No credit card for trial", "Cancel anytime", "No hidden fees"],
-      },
+      socialProof: { activeStudents: "Active Students", improvedGrades: "Improved Grades", countries: "Countries", rating: "Rating" }
     },
+    pricing: {
+      badge: "💰 Fair Pricing for Every Country",
+      header: { title: "Choose Your", titleHighlight: "Learning Plan", subtitle: "Start with Starter, upgrade to Standard when ready. All plans include our unique teaching method." },
+      tiers: [
+        { name: "Starter", tagline: "Perfect for trying out", questionLimit: "20 questions/day", features: [{ text: "2 subjects only", highlight: false }, { text: "20 questions per day", highlight: true }, { text: "Text-only support", highlight: false }, { text: "Progressive topic unlocking", highlight: false }, { text: "Hint system (no direct answers)", highlight: false }, { text: "Basic parent dashboard", highlight: false }, { text: "Mobile & web access", highlight: false }] },
+        { name: "Standard", tagline: "Most students choose this", questionLimit: "50 questions/day", popular: true, popularBadge: "MOST POPULAR", features: [{ text: "Unlimited subjects", highlight: true }, { text: "50 questions per day (2.5x more)", highlight: true }, { text: "Text + Voice support", highlight: true }, { text: "Progressive topic unlocking", highlight: false }, { text: "Hint system (no direct answers)", highlight: false }, { text: "Daily parent dashboard & reports", highlight: false }, { text: "Practice tests & assessments", highlight: false }, { text: "Multi-language support (10+)", highlight: false }, { text: "Mobile & web access", highlight: false }, { text: "Priority support", highlight: false }] },
+        { name: "Premium", tagline: "For serious exam prep", questionLimit: "100 questions/day", features: [{ text: "Unlimited subjects", highlight: false }, { text: "100 questions/day + Exam mode unlimited", highlight: true }, { text: "Text + Voice + Video support", highlight: true }, { text: "Progressive topic unlocking", highlight: false }, { text: "Hint system (no direct answers)", highlight: false }, { text: "Daily parent dashboard & reports", highlight: false }, { text: "Weekly 1-on-1 tutor calls", highlight: true }, { text: "Custom practice tests", highlight: true }, { text: "Multi-language support (10+)", highlight: false }, { text: "Mobile & web access", highlight: false }, { text: "24/7 priority support", highlight: false }] }
+      ],
+      perMonth: "/month", globalPricing: "for global pricing", cancelAnytime: "Cancel anytime",
+      buttons: { startTrial: "Start Free Trial", getStarted: "Get Started" },
+      comparison: {
+        title: "Why Question Limits Matter",
+        starter: { count: "20", description: "Perfect for 1-2 subjects", time: "~30-45 mins daily study" },
+        standard: { count: "50", badge: "RECOMMENDED", description: "Full curriculum coverage", time: "~1-1.5 hours daily study" },
+        premium: { count: "100+", description: "Intensive exam preparation", time: "~2-3 hours daily study" },
+        upgradeNote: "💡 Hit your limit? You can upgrade instantly anytime. Downgrades take effect next billing cycle."
+      },
+      guarantee: { title: "60-Day Money-Back Guarantee", description: "If your child doesn't show improvement in 60 days, we'll refund 100%. No questions asked.", features: ["✓ No credit card for trial", "✓ Cancel anytime", "✓ No hidden fees"] }
+    },
+    demo: {
+      header: { title: "Try AI Tutor", titleHighlight: "Instantly", subtitle: "No signup, no credit card, no strings attached. Just ask your question and see the magic! ✨" },
+      labels: { subject: "Select Subject", academicLevel: "Academic Level", language: "Response Language", question: "Ask your question here... (supports image upload)" },
+      placeholders: { subject: "Choose a subject...", academicLevel: "Choose your level...", question: "Type your question here..." },
+      buttons: { uploadImage: "Upload Image", askTutor: "Ask AI Tutor", thinking: "Thinking...", remove: "Remove", viewPlans: "View Plans", goToDashboard: "Go to Dashboard" },
+      alerts: { demoMode: "Demo Mode:", questionsUsed: "questions used.", remaining: "remaining." },
+      complete: { title: "Demo Complete! 🎉", description: "You've experienced the power of our AI tutors. Upgrade now to continue learning!" },
+      trustIndicators: {
+        safe: { icon: "🔒", title: "100% Safe", description: "No personal data required" },
+        instant: { icon: "⚡", title: "Instant Access", description: "Start learning in seconds" },
+        real: { icon: "🎯", title: "Real AI Tutor", description: "Same tech as paid version" }
+      },
+      errors: { missingInfo: "Missing information", missingInfoDesc: "Please select a subject, academic level, and enter your question", fileTooLarge: "File too large", fileTooLargeDesc: "Please upload an image smaller than 5MB", authRequired: "Authentication Required", authRequiredDesc: "Please log in to use the demo feature." }
+    },
+    liveSocialProof: { activeStudents: "Active Students", questionsSolved: "Questions Solved", countries: "Countries", rating: "Average Rating", liveActivity: "🔴 Live:" },
     faq: {
       badge: "Got Questions?",
       title: "Answers to Your",

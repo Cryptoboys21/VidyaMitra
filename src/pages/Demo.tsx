@@ -1,8 +1,11 @@
 import { Navigation } from "@/components/landing/Navigation";
 import { Footer } from "@/components/shared/Footer";
 import QuickStartDemo from "@/components/landing/QuickStartDemo";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const Demo = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="min-h-screen">
       <Navigation />
@@ -11,11 +14,11 @@ const Demo = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-12 space-y-4">
             <h1 className="text-4xl md:text-5xl font-bold">
-              Try AI Tutor
-              <span className="text-primary"> Instantly</span>
+              {t('demo.header.title')}
+              <span className="text-primary"> {t('demo.header.titleHighlight')}</span>
             </h1>
             <p className="text-xl text-muted-foreground max-w-2xl mx-auto">
-              No signup, no credit card, no strings attached. Just ask your question and see the magic! ✨
+              {t('demo.header.subtitle')}
             </p>
           </div>
 
@@ -24,24 +27,24 @@ const Demo = () => {
           {/* Trust Indicators */}
           <div className="mt-16 grid grid-cols-1 md:grid-cols-3 gap-8 max-w-4xl mx-auto">
             <div className="text-center space-y-2">
-              <div className="text-3xl">🔒</div>
-              <h3 className="font-semibold">100% Safe</h3>
+              <div className="text-3xl">{t('demo.trustIndicators.safe.icon')}</div>
+              <h3 className="font-semibold">{t('demo.trustIndicators.safe.title')}</h3>
               <p className="text-sm text-muted-foreground">
-                No personal data required
+                {t('demo.trustIndicators.safe.description')}
               </p>
             </div>
             <div className="text-center space-y-2">
-              <div className="text-3xl">⚡</div>
-              <h3 className="font-semibold">Instant Access</h3>
+              <div className="text-3xl">{t('demo.trustIndicators.instant.icon')}</div>
+              <h3 className="font-semibold">{t('demo.trustIndicators.instant.title')}</h3>
               <p className="text-sm text-muted-foreground">
-                Start learning in seconds
+                {t('demo.trustIndicators.instant.description')}
               </p>
             </div>
             <div className="text-center space-y-2">
-              <div className="text-3xl">🎯</div>
-              <h3 className="font-semibold">Real AI Tutor</h3>
+              <div className="text-3xl">{t('demo.trustIndicators.real.icon')}</div>
+              <h3 className="font-semibold">{t('demo.trustIndicators.real.title')}</h3>
               <p className="text-sm text-muted-foreground">
-                Same tech as paid version
+                {t('demo.trustIndicators.real.description')}
               </p>
             </div>
           </div>

@@ -7,8 +7,11 @@ import { Button } from "@/components/ui/button";
 import { CTA } from "@/components/landing/CTA";
 import { Lightbulb, Rocket, DollarSign, ArrowRight, Star, Sparkles } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "@/hooks/useTranslation";
 
 const Index = () => {
+  const { t } = useTranslation();
+
   return (
     <div className="min-h-screen">
       <Navigation />
@@ -26,12 +29,12 @@ const Index = () => {
                     <div className="p-4 rounded-xl bg-gradient-to-br from-accent to-primary w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
                       <Sparkles className="h-8 w-8 text-primary-foreground" />
                     </div>
-                    <h3 className="text-2xl font-bold font-display">Try Demo</h3>
+                    <h3 className="text-2xl font-bold font-display">{t('index.previewCards.demo.title')}</h3>
                     <p className="text-muted-foreground">
-                      Ask 3 questions for FREE. No signup required. Experience real AI teaching!
+                      {t('index.previewCards.demo.description')}
                     </p>
                     <div className="flex items-center gap-2 text-accent font-semibold group-hover:gap-3 transition-all">
-                      Try Now <ArrowRight className="h-4 w-4" />
+                      {t('index.previewCards.demo.cta')} <ArrowRight className="h-4 w-4" />
                     </div>
                   </div>
                 </Card>
@@ -44,12 +47,12 @@ const Index = () => {
                     <div className="p-4 rounded-xl bg-gradient-to-br from-primary to-secondary w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
                       <Lightbulb className="h-8 w-8 text-primary-foreground" />
                     </div>
-                    <h3 className="text-2xl font-bold font-display">How We're Different</h3>
+                    <h3 className="text-2xl font-bold font-display">{t('index.previewCards.features.title')}</h3>
                     <p className="text-muted-foreground">
-                      See why parents choose LearnAI over ChatGPT and traditional tutors.
+                      {t('index.previewCards.features.description')}
                     </p>
                     <div className="flex items-center gap-2 text-primary font-semibold group-hover:gap-3 transition-all">
-                      Explore Features <ArrowRight className="h-4 w-4" />
+                      {t('index.previewCards.features.cta')} <ArrowRight className="h-4 w-4" />
                     </div>
                   </div>
                 </Card>
@@ -62,12 +65,12 @@ const Index = () => {
                     <div className="p-4 rounded-xl bg-gradient-to-br from-secondary to-accent w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
                       <Rocket className="h-8 w-8 text-primary-foreground" />
                     </div>
-                    <h3 className="text-2xl font-bold font-display">See It In Action</h3>
+                    <h3 className="text-2xl font-bold font-display">{t('index.previewCards.howItWorks.title')}</h3>
                     <p className="text-muted-foreground">
-                      From index photo to learning in 5 minutes. See the 4-step process.
+                      {t('index.previewCards.howItWorks.description')}
                     </p>
                     <div className="flex items-center gap-2 text-secondary font-semibold group-hover:gap-3 transition-all">
-                      Learn How <ArrowRight className="h-4 w-4" />
+                      {t('index.previewCards.howItWorks.cta')} <ArrowRight className="h-4 w-4" />
                     </div>
                   </div>
                 </Card>
@@ -80,12 +83,12 @@ const Index = () => {
                     <div className="p-4 rounded-xl bg-gradient-to-br from-success to-primary w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
                       <DollarSign className="h-8 w-8 text-primary-foreground" />
                     </div>
-                    <h3 className="text-2xl font-bold font-display">Pricing Plans</h3>
+                    <h3 className="text-2xl font-bold font-display">{t('index.previewCards.pricing.title')}</h3>
                     <p className="text-muted-foreground">
-                      Starting ₹49/month. Fair pricing for every country. 60-day guarantee.
+                      {t('index.previewCards.pricing.description')}
                     </p>
                     <div className="flex items-center gap-2 text-success font-semibold group-hover:gap-3 transition-all">
-                      View Pricing <ArrowRight className="h-4 w-4" />
+                      {t('index.previewCards.pricing.cta')} <ArrowRight className="h-4 w-4" />
                     </div>
                   </div>
                 </Card>
@@ -101,15 +104,15 @@ const Index = () => {
             <div className="grid grid-cols-2 md:grid-cols-4 gap-8 max-w-5xl mx-auto text-center">
               <div>
                 <p className="text-3xl md:text-4xl font-bold text-gradient mb-2">15,000+</p>
-                <p className="text-sm text-muted-foreground">Active Students</p>
+                <p className="text-sm text-muted-foreground">{t('index.socialProof.activeStudents')}</p>
               </div>
               <div>
                 <p className="text-3xl md:text-4xl font-bold text-gradient mb-2">92%</p>
-                <p className="text-sm text-muted-foreground">Improved Grades</p>
+                <p className="text-sm text-muted-foreground">{t('index.socialProof.improvedGrades')}</p>
               </div>
               <div>
                 <p className="text-3xl md:text-4xl font-bold text-gradient mb-2">50+</p>
-                <p className="text-sm text-muted-foreground">Countries</p>
+                <p className="text-sm text-muted-foreground">{t('index.socialProof.countries')}</p>
               </div>
               <div className="flex flex-col items-center">
                 <div className="flex gap-1 mb-2">
@@ -117,7 +120,7 @@ const Index = () => {
                     <Star key={i} className="h-5 w-5 fill-primary text-primary" />
                   ))}
                 </div>
-                <p className="text-sm text-muted-foreground">4.9/5 Rating</p>
+                <p className="text-sm text-muted-foreground">4.9/5 {t('index.socialProof.rating')}</p>
               </div>
             </div>
           </div>
