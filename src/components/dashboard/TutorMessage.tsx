@@ -8,20 +8,13 @@ import { ChevronDown, ChevronUp, RefreshCw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
+import { useTheme } from 'next-themes';
 
 interface TutorMessageProps {
   content: string;
   role: 'user' | 'assistant';
   timestamp: string;
 }
-
-// Initialize mermaid
-mermaid.initialize({
-  startOnLoad: false,
-  theme: 'neutral',
-  securityLevel: 'strict',
-  fontFamily: 'inherit',
-});
 
 export default function TutorMessage({ content, role, timestamp }: TutorMessageProps) {
   const [expandedSections, setExpandedSections] = useState<Set<number>>(new Set([0]));
@@ -30,6 +23,50 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
   const renderTimeoutRef = useRef<NodeJS.Timeout>();
   const renderedDiagrams = useRef<Set<string>>(new Set());
   const messageId = useRef(`${timestamp}-${Math.random().toString(36).substr(2, 9)}`).current;
+  const { theme, systemTheme } = useTheme();
+
+  // Initialize mermaid with dynamic theme
+  useEffect(() => {
+    const currentTheme = theme === 'system' ? systemTheme : theme;
+    const isDark = currentTheme === 'dark';
+    
+    mermaid.initialize({
+      startOnLoad: false,
+      securityLevel: 'strict',
+      fontFamily: 'inherit',
+      theme: isDark ? 'dark' : 'base',
+      themeVariables: isDark ? {
+        primaryColor: '#7c3aed',
+        primaryTextColor: '#fff',
+        primaryBorderColor: '#a78bfa',
+        lineColor: '#94a3b8',
+        secondaryColor: '#a855f7',
+        tertiaryColor: '#ec4899',
+        background: '#1e293b',
+        mainBkg: '#334155',
+        secondBkg: '#475569',
+        textColor: '#f1f5f9',
+        border1: '#64748b',
+        border2: '#475569',
+      } : {
+        primaryColor: '#7c3aed',
+        primaryTextColor: '#fff',
+        primaryBorderColor: '#6d28d9',
+        lineColor: '#475569',
+        secondaryColor: '#a855f7',
+        tertiaryColor: '#ec4899',
+        background: '#ffffff',
+        mainBkg: '#f1f5f9',
+        secondBkg: '#e2e8f0',
+        textColor: '#0f172a',
+        border1: '#cbd5e1',
+        border2: '#94a3b8',
+      }
+    });
+    
+    // Clear rendered diagrams when theme changes to force re-render
+    renderedDiagrams.current.clear();
+  }, [theme, systemTheme]);
 
   useEffect(() => {
     // Clear previous timeout
@@ -267,7 +304,7 @@ const MessageContent = memo(function MessageContent({
                     }}
                     data-mermaid-code={code}
                     data-mermaid-id={diagramId}
-                    className="flex justify-center bg-background/50 p-4 rounded-lg overflow-x-auto min-h-[100px]"
+                    className="mermaid-container flex justify-center bg-muted/80 p-4 rounded-lg overflow-x-auto min-h-[100px] border border-border not-prose"
                   />
                 )}
               </div>
