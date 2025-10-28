@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Bell } from "lucide-react";
 import DailyReportSettings from "./DailyReportSettings";
+import EmailPreferences from "./EmailPreferences";
 
 interface ParentDashboardProps {
   profile: any;
@@ -292,6 +293,8 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                 studentId={selectedStudent.id}
                 studentName={selectedStudent.full_name}
               />
+              
+              <EmailPreferences userId={profile.id} />
               
               <Card>
                 <CardHeader>
