@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save } from "lucide-react";
+import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import RealWorldExamples from "./RealWorldExamples";
 import TutorMessage from "./TutorMessage";
@@ -14,6 +14,8 @@ import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { useLiveProgress } from "@/hooks/useLiveProgress";
 import { useSessionAutoSave } from "@/hooks/useSessionAutoSave";
 import { useAchievements } from "./AchievementToast";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useTranslation } from "@/hooks/useTranslation";
 import 'katex/dist/katex.min.css';
 
 interface TutorChatProps {
@@ -38,6 +40,8 @@ const QUICK_REPLIES = [
 ];
 
 export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, onClose }: TutorChatProps) {
+  const { currentLanguage } = useLanguage();
+  const { t } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
   const [userInput, setUserInput] = useState('');
   const [loading, setLoading] = useState(false);
@@ -45,6 +49,26 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [studentId, setStudentId] = useState<string>('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
+
+  // Get language metadata for display
+  const languages = [
+    { code: 'English', name: 'English', flag: '🇬🇧' },
+    { code: 'Hindi', name: 'हिन्दी', flag: '🇮🇳' },
+    { code: 'Marathi', name: 'मराठी', flag: '🇮🇳' },
+    { code: 'Tamil', name: 'தமிழ்', flag: '🇮🇳' },
+    { code: 'Telugu', name: 'తెలుగు', flag: '🇮🇳' },
+    { code: 'Bengali', name: 'বাংলা', flag: '🇮🇳' },
+    { code: 'Gujarati', name: 'ગુજરાતી', flag: '🇮🇳' },
+    { code: 'Kannada', name: 'ಕನ್ನಡ', flag: '🇮🇳' },
+    { code: 'Malayalam', name: 'മലയാളം', flag: '🇮🇳' },
+    { code: 'Punjabi', name: 'ਪੰਜਾਬੀ', flag: '🇮🇳' },
+    { code: 'Spanish', name: 'Español', flag: '🇪🇸' },
+    { code: 'French', name: 'Français', flag: '🇫🇷' },
+    { code: 'German', name: 'Deutsch', flag: '🇩🇪' },
+    { code: 'Chinese', name: '中文', flag: '🇨🇳' },
+    { code: 'Arabic', name: 'العربية', flag: '🇸🇦' },
+  ];
+  const currentLangData = languages.find(l => l.code === currentLanguage) || languages[0];
 
   // Session timer hook
   const sessionTimer = useSessionTimer({
@@ -193,7 +217,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           conversationId,
           userMessage: messageToSend,
           topic,
-          academicLevel
+          academicLevel,
+          language: currentLanguage  // Pass current language to tutor
         }
       });
 

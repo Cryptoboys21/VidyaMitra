@@ -3,9 +3,11 @@ import { Card } from "@/components/ui/card";
 import { Upload, Clock, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export const Hero = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   
   useEffect(() => {
@@ -45,12 +47,10 @@ export const Hero = () => {
               </span>
             </div>
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold font-display leading-tight">
-              The Only AI Tutor That{" "}
-              <span className="text-gradient">Teaches Step-by-Step,</span><br />
-              Never Gives Direct Answers
+              {t('hero.title')}
             </h1>
             <p className="text-xl md:text-2xl text-muted-foreground max-w-3xl mx-auto leading-relaxed">
-              Upload your textbook's index. Our AI creates a personalized learning path. Study at your pace. Parents track everything.
+              {t('hero.subtitle')}
             </p>
           </div>
 

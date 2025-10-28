@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { GraduationCap, Menu, Sparkles, Globe, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -30,6 +31,7 @@ const currencies = [
 
 export const Navigation = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const [scrolled, setScrolled] = useState(false);
   const [selectedCurrency, setSelectedCurrency] = useState(currencies[0]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
@@ -70,16 +72,16 @@ export const Navigation = () => {
           
           <div className="hidden md:flex items-center gap-6">
             <Link to="/features" className="text-sm font-medium hover:text-primary transition-colors">
-              Features
+              {t('nav.features')}
             </Link>
             <Link to="/pricing" className="text-sm font-medium hover:text-primary transition-colors">
-              Pricing
+              {t('nav.pricing')}
             </Link>
             <Link to="/auth?redirect=/demo" className="text-sm font-medium text-primary hover:text-primary/80 transition-colors font-semibold">
-              Try Demo
+              {t('nav.tryDemo')}
             </Link>
             <Link to="/faq" className="text-sm font-medium hover:text-primary transition-colors">
-              FAQ
+              {t('nav.faq')}
             </Link>
           </div>
           
@@ -115,13 +117,13 @@ export const Navigation = () => {
               to="/auth"
               className="hidden md:inline-flex text-sm font-medium hover:text-primary transition-colors"
             >
-              Sign In
+              {t('nav.signIn')}
             </Link>
             <Button 
               className="bg-gradient-primary hover:shadow-glow transition-all duration-300 font-semibold hover:scale-105"
               onClick={() => navigate('/auth')}
             >
-              Get Started
+              {t('nav.getStarted')}
             </Button>
             
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
