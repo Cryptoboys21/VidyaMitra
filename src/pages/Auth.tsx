@@ -51,7 +51,16 @@ export default function Auth() {
         password,
       });
 
-      if (error) throw error;
+      if (error) {
+        if (error.message.includes('Invalid login credentials')) {
+          toast.error("Invalid email or password. Please try again.");
+        } else if (error.message.includes('Email not confirmed')) {
+          toast.error("Please confirm your email before logging in.");
+        } else {
+          toast.error(error.message);
+        }
+        throw error;
+      }
 
       toast.success("Welcome back!");
       navigate('/dashboard');
@@ -123,7 +132,7 @@ export default function Auth() {
         signupData.curriculum_type = degreeProgram; // For compatibility
       }
 
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
@@ -132,7 +141,38 @@ export default function Auth() {
         },
       });
 
-      if (error) throw error;
+      if (error) {
+        if (error.message.includes('already registered')) {
+          toast.error("This email is already registered. Please login instead.");
+          setMode('login');
+        } else if (error.message.includes('Password should be at least')) {
+          toast.error("Password must be at least 6 characters long.");
+        } else {
+          toast.error(error.message);
+        }
+        throw error;
+      }
+
+      // Handle referral code if present
+      if (referralCode && data.user) {
+        try {
+          const { data: referralData } = await supabase
+            .from('referral_codes')
+            .select('user_id')
+            .eq('code', referralCode)
+            .single();
+
+          if (referralData && referralData.user_id !== data.user.id) {
+            await supabase.from('referrals').insert({
+              referrer_id: referralData.user_id,
+              referred_user_id: data.user.id,
+            });
+            toast.success("🎉 Referral bonus applied! You got 20 free questions!");
+          }
+        } catch (refError) {
+          console.error('Referral processing error:', refError);
+        }
+      }
 
       toast.success("Account created! You can now login.");
       setMode('login');
