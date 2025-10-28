@@ -17,9 +17,9 @@ interface TutorMessageProps {
 
 // Initialize mermaid
 mermaid.initialize({
-  startOnLoad: true,
+  startOnLoad: false,
   theme: 'neutral',
-  securityLevel: 'loose',
+  securityLevel: 'strict',
   fontFamily: 'inherit',
 });
 
@@ -28,6 +28,8 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
   const [diagramErrors, setDiagramErrors] = useState<Set<string>>(new Set());
   const mermaidRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const renderTimeoutRef = useRef<NodeJS.Timeout>();
+  const renderedDiagrams = useRef<Set<string>>(new Set());
+  const messageId = useRef(`${timestamp}-${Math.random().toString(36).substr(2, 9)}`).current;
 
   useEffect(() => {
     // Clear previous timeout
@@ -45,34 +47,37 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
     // Add delay to ensure DOM is ready
     renderTimeoutRef.current = setTimeout(() => {
       mermaidRefs.current.forEach((element, id) => {
-        if (element && element.getAttribute('data-processed') !== 'true') {
+        if (element && !renderedDiagrams.current.has(id) && element.getAttribute('data-processed') !== 'true') {
           const mermaidCode = element.getAttribute('data-mermaid-code');
           if (mermaidCode) {
-            console.log(`Rendering mermaid diagram: ${id}`);
+            console.log(`[Mermaid] Attempting to render diagram: ${id}`);
+            console.log(`[Mermaid] Code:`, mermaidCode);
             mermaid.render(id, mermaidCode)
               .then(({ svg }) => {
                 if (element) {
                   element.innerHTML = svg;
                   element.setAttribute('data-processed', 'true');
-                  console.log(`Successfully rendered: ${id}`);
+                  renderedDiagrams.current.add(id);
+                  console.log(`[Mermaid] Successfully rendered: ${id}`);
                 }
               })
               .catch((error) => {
-                console.error(`Error rendering mermaid ${id}:`, error);
+                console.error(`[Mermaid] Error rendering ${id}:`, error);
+                console.error(`[Mermaid] Failed code:`, mermaidCode);
                 setDiagramErrors(prev => new Set(prev).add(id));
-                toast.error('Failed to render diagram');
+                toast.error(`Diagram rendering failed: ${error.message || 'Unknown error'}`);
               });
           }
         }
       });
-    }, 100);
+    }, 200);
 
     return () => {
       if (renderTimeoutRef.current) {
         clearTimeout(renderTimeoutRef.current);
       }
     };
-  }, [content, expandedSections]);
+  }, [content]);
 
   const toggleSection = (index: number) => {
     setExpandedSections(prev => {
@@ -93,21 +98,29 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
       return next;
     });
     
+    renderedDiagrams.current.delete(id);
+    
     const element = mermaidRefs.current.get(id);
     if (element) {
+      element.innerHTML = '';
       element.removeAttribute('data-processed');
       const mermaidCode = element.getAttribute('data-mermaid-code');
       if (mermaidCode) {
+        console.log(`[Mermaid] Retrying diagram: ${id}`);
         mermaid.render(id, mermaidCode)
           .then(({ svg }) => {
             if (element) {
               element.innerHTML = svg;
               element.setAttribute('data-processed', 'true');
+              renderedDiagrams.current.add(id);
+              console.log(`[Mermaid] Retry successful: ${id}`);
+              toast.success('Diagram rendered successfully');
             }
           })
           .catch((error) => {
-            console.error(`Retry failed for ${id}:`, error);
+            console.error(`[Mermaid] Retry failed for ${id}:`, error);
             setDiagramErrors(prev => new Set(prev).add(id));
+            toast.error(`Retry failed: ${error.message || 'Unknown error'}`);
           });
       }
     }
@@ -140,7 +153,7 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
               mermaidRefs={mermaidRefs}
               diagramErrors={diagramErrors}
               retryDiagram={retryDiagram}
-              timestamp={timestamp}
+              messageId={messageId}
             />
           ) : (
             sections.map((section, index) => {
@@ -156,7 +169,7 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
                       mermaidRefs={mermaidRefs}
                       diagramErrors={diagramErrors}
                       retryDiagram={retryDiagram}
-                      timestamp={timestamp}
+                      messageId={messageId}
                     />
                   ) : (
                     <>
@@ -176,7 +189,7 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
                             mermaidRefs={mermaidRefs}
                             diagramErrors={diagramErrors}
                             retryDiagram={retryDiagram}
-                            timestamp={timestamp}
+                            messageId={messageId}
                           />
                         </div>
                       )}
@@ -200,20 +213,15 @@ const MessageContent = memo(function MessageContent({
   mermaidRefs,
   diagramErrors,
   retryDiagram,
-  timestamp
+  messageId
 }: { 
   content: string; 
   mermaidRefs: React.MutableRefObject<Map<string, HTMLDivElement>>;
   diagramErrors: Set<string>;
   retryDiagram: (id: string) => void;
-  timestamp: string;
+  messageId: string;
 }) {
   const diagramCounter = useRef(0);
-  
-  // Sanitize ID to ensure valid CSS selectors (no colons, periods, etc.)
-  const sanitizeId = (id: string) => {
-    return 'diagram-' + id.replace(/[^a-zA-Z0-9]/g, '-');
-  };
   return (
     <ReactMarkdown
       remarkPlugins={[remarkGfm, remarkMath]}
@@ -229,7 +237,7 @@ const MessageContent = memo(function MessageContent({
           
           if (!inline && language === 'mermaid') {
             const code = String(children).replace(/\n$/, '');
-            const diagramId = sanitizeId(`${timestamp}-${diagramCounter.current++}`);
+            const diagramId = `diagram-${messageId}-${diagramCounter.current++}`;
             const hasError = diagramErrors.has(diagramId);
             
             return (
