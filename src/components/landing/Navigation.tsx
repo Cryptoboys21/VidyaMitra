@@ -87,6 +87,30 @@ export const Navigation = () => {
             <div className="hidden md:block">
               <LanguageSwitcher variant="minimal" />
             </div>
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button 
+                  variant="ghost" 
+                  size="icon"
+                  className="hidden md:inline-flex hover:bg-primary/10"
+                >
+                  <Globe className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56 bg-background border shadow-lg z-50">
+                {currencies.map((currency) => (
+                  <DropdownMenuItem
+                    key={currency.code}
+                    onClick={() => setSelectedCurrency(currency)}
+                    className="cursor-pointer"
+                  >
+                    <span className="mr-2">{currency.flag}</span>
+                    <span className="flex-1">{currency.name}</span>
+                    <span className="text-muted-foreground">{currency.symbol}</span>
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             <Link 
               to="/auth"
               className="hidden md:inline-flex text-sm font-medium hover:text-primary transition-colors"
@@ -157,6 +181,37 @@ export const Navigation = () => {
                   <div className="border-t pt-4 mt-4">
                     <p className="text-sm text-muted-foreground mb-3">Select Language</p>
                     <LanguageSwitcher variant="default" />
+                  </div>
+                  
+                  <div className="border-t pt-4 mt-4">
+                    <p className="text-sm text-muted-foreground mb-3">Select Currency</p>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button variant="outline" className="w-full justify-between">
+                          <span className="flex items-center gap-2">
+                            <span>{selectedCurrency.flag}</span>
+                            <span>{selectedCurrency.code}</span>
+                          </span>
+                          <Globe className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent className="w-full bg-background border shadow-lg z-50">
+                        {currencies.map((currency) => (
+                          <DropdownMenuItem
+                            key={currency.code}
+                            onClick={() => {
+                              setSelectedCurrency(currency);
+                              setMobileMenuOpen(false);
+                            }}
+                            className="cursor-pointer"
+                          >
+                            <span className="mr-2">{currency.flag}</span>
+                            <span className="flex-1">{currency.name}</span>
+                            <span className="text-muted-foreground">{currency.symbol}</span>
+                          </DropdownMenuItem>
+                        ))}
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 </div>
               </SheetContent>
