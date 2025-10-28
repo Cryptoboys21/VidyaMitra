@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [studentId, setStudentId] = useState<string>('');
   const scrollRef = useRef<HTMLDivElement>(null);
+  const timerStartedRef = useRef(false);
 
   // Session timer hook
   const sessionTimer = useSessionTimer({
@@ -83,54 +84,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     efficiency,
   });
 
-  useEffect(() => {
-    // Get student ID and load conversation
-    const init = async () => {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (session?.user) {
-        setStudentId(session.user.id);
-      }
-      loadConversation();
-    };
-    init();
-  }, [questionId]);
-
-  useEffect(() => {
-    // Auto-scroll to bottom when new messages arrive
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
-    }
-  }, [messages]);
-
-  // Start timer when conversation starts
-  useEffect(() => {
-    if (conversationId && !sessionTimer.isActive) {
-      sessionTimer.start();
-    }
-  }, [conversationId]);
-
-  // Track session end on component unmount
-  useEffect(() => {
-    return () => {
-      if (conversationId) {
-        sessionTimer.stop();
-        
-        // Mark session as completed
-        supabase
-          .from('teaching_sessions')
-          .update({ 
-            completed_at: new Date().toISOString(),
-            is_active: false 
-          })
-          .eq('id', conversationId)
-          .then(() => {
-            console.log('Session completed');
-          });
-      }
-    };
-  }, [conversationId, sessionTimer]);
-
-  const loadConversation = async () => {
+  const loadConversation = useCallback(async () => {
     try {
       const { data, error } = await supabase
         .from('teaching_sessions')
@@ -156,7 +110,60 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     } catch (error) {
       console.error('Error loading conversation:', error);
     }
-  };
+  }, [questionId]);
+
+  useEffect(() => {
+    // Get student ID and load conversation
+    const init = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.user) {
+        setStudentId(session.user.id);
+      }
+      loadConversation();
+    };
+    init();
+  }, [loadConversation]);
+
+  useEffect(() => {
+    // Auto-scroll to bottom when new messages arrive
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  // Start timer when conversation starts (only once)
+  useEffect(() => {
+    if (conversationId && !timerStartedRef.current) {
+      console.log('[TutorChat] Starting session timer');
+      sessionTimer.start();
+      timerStartedRef.current = true;
+    }
+  }, [conversationId, sessionTimer.start]);
+
+  // Track session end on component unmount
+  useEffect(() => {
+    const currentConversationId = conversationId;
+    const stopTimer = sessionTimer.stop;
+    
+    return () => {
+      if (currentConversationId) {
+        console.log('[TutorChat] Cleaning up session');
+        stopTimer();
+        
+        // Mark session as completed
+        supabase
+          .from('teaching_sessions')
+          .update({ 
+            completed_at: new Date().toISOString(),
+            is_active: false 
+          })
+          .eq('id', currentConversationId)
+          .then(() => {
+            console.log('Session completed');
+          });
+      }
+    };
+  }, [conversationId, sessionTimer.stop]);
 
   const sendMessage = async (messageOverride?: string) => {
     const messageToSend = messageOverride || userInput.trim();

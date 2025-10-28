@@ -1,4 +1,4 @@
-import { useEffect, useRef, useCallback } from 'react';
+import { useEffect, useRef, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface SessionState {
@@ -156,10 +156,10 @@ export function useSessionAutoSave({ enabled, sessionState, onRestore }: UseSess
     }
   }, []); // Only run once on mount
 
-  return {
+  return useMemo(() => ({
     save,
     restore,
     clearSaved,
     lastSaveTime: lastSaveTimeRef.current,
-  };
+  }), [save, restore, clearSaved]);
 }

@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import TutorCard from "./TutorCard";
 import TutorChat from "./TutorChat";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import CurriculumRoadmap from "./CurriculumRoadmap";
 import AnswerVerification from "./AnswerVerification";
 import ExamModeSelector from "./ExamModeSelector";
@@ -735,14 +736,16 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               )}
 
               {showChat && (
-                <TutorChat
-                  questionId={currentQuestion.id}
-                  tutorType={currentQuestion.tutor_type}
-                  tutorName={`${currentQuestion.subject} Tutor`}
-                  topic={currentQuestion.detected_topic || currentQuestion.subject}
-                  academicLevel={currentQuestion.academic_level}
-                  onClose={() => setShowChat(false)}
-                />
+                <ErrorBoundary>
+                  <TutorChat
+                    questionId={currentQuestion.id}
+                    tutorType={currentQuestion.tutor_type}
+                    tutorName={`${currentQuestion.subject} Tutor`}
+                    topic={currentQuestion.detected_topic || currentQuestion.subject}
+                    academicLevel={currentQuestion.academic_level}
+                    onClose={() => setShowChat(false)}
+                  />
+                </ErrorBoundary>
               )}
             </div>
           )}

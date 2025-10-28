@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from 'react';
+import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface UseSessionTimerProps {
@@ -183,13 +183,13 @@ export function useSessionTimer({ sessionId, subject, topic, onTimeUpdate }: Use
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
   }, [isActive, syncToDatabase]);
 
-  const formatTime = (seconds: number) => {
+  const formatTime = useCallback((seconds: number) => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
+  }, []);
 
-  return {
+  return useMemo(() => ({
     elapsedSeconds,
     elapsedMinutes: Math.floor(elapsedSeconds / 60),
     formattedTime: formatTime(elapsedSeconds),
@@ -199,5 +199,5 @@ export function useSessionTimer({ sessionId, subject, topic, onTimeUpdate }: Use
     stop,
     pause,
     resume,
-  };
+  }), [elapsedSeconds, formatTime, isActive, isPaused, start, stop, pause, resume]);
 }

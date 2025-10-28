@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 
 interface LiveProgressState {
@@ -98,7 +98,7 @@ export function useLiveProgress(studentId: string, subject?: string) {
     }));
   }, []);
 
-  return {
+  return useMemo(() => ({
     progress,
     loading,
     incrementQuestions,
@@ -106,5 +106,5 @@ export function useLiveProgress(studentId: string, subject?: string) {
     addConcept,
     addTimeSpent,
     refresh: loadProgress,
-  };
+  }), [progress, loading, incrementQuestions, incrementHints, addConcept, addTimeSpent, loadProgress]);
 }

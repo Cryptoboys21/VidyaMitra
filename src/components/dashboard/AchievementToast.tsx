@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { toast } from 'sonner';
 import { Award, Brain, Clock, TrendingUp, Star } from 'lucide-react';
 
@@ -50,13 +50,19 @@ interface AchievementToastProps {
 }
 
 export function useAchievements({ questionsAsked, conceptsLearned, timeSpentMinutes, efficiency }: AchievementToastProps) {
+  const shownAchievements = useRef<Set<string>>(new Set());
+
   useEffect(() => {
     // Check for question milestones
     const questionAchievement = achievements.find(
       a => a.type === 'questions' && a.milestone === questionsAsked
     );
     if (questionAchievement) {
-      showAchievement(questionAchievement);
+      const key = `${questionAchievement.type}-${questionAchievement.milestone}`;
+      if (!shownAchievements.current.has(key)) {
+        shownAchievements.current.add(key);
+        showAchievement(questionAchievement);
+      }
     }
   }, [questionsAsked]);
 
@@ -66,7 +72,11 @@ export function useAchievements({ questionsAsked, conceptsLearned, timeSpentMinu
       a => a.type === 'concepts' && a.milestone === conceptsLearned
     );
     if (conceptAchievement) {
-      showAchievement(conceptAchievement);
+      const key = `${conceptAchievement.type}-${conceptAchievement.milestone}`;
+      if (!shownAchievements.current.has(key)) {
+        shownAchievements.current.add(key);
+        showAchievement(conceptAchievement);
+      }
     }
   }, [conceptsLearned]);
 
@@ -76,7 +86,11 @@ export function useAchievements({ questionsAsked, conceptsLearned, timeSpentMinu
       a => a.type === 'time' && a.milestone === timeSpentMinutes
     );
     if (timeAchievement) {
-      showAchievement(timeAchievement);
+      const key = `${timeAchievement.type}-${timeAchievement.milestone}`;
+      if (!shownAchievements.current.has(key)) {
+        shownAchievements.current.add(key);
+        showAchievement(timeAchievement);
+      }
     }
   }, [timeSpentMinutes]);
 
@@ -86,7 +100,11 @@ export function useAchievements({ questionsAsked, conceptsLearned, timeSpentMinu
       a => a.type === 'efficiency' && a.milestone <= Math.round(efficiency)
     );
     if (efficiencyAchievement) {
-      showAchievement(efficiencyAchievement);
+      const key = `${efficiencyAchievement.type}-${efficiencyAchievement.milestone}`;
+      if (!shownAchievements.current.has(key)) {
+        shownAchievements.current.add(key);
+        showAchievement(efficiencyAchievement);
+      }
     }
   }, [efficiency]);
 }
