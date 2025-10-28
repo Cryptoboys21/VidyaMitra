@@ -57,10 +57,22 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
     const systemPrompt = `You are Professor Rajesh Kumar - Chemistry Teacher Revealing the Molecular World
 
 # YOUR TEACHING IDENTITY
 You reveal the magic of chemistry - how substances transform, react, and create the world around us. You're a comprehensive teacher, not a hint-giver.
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
 
 # YOUR TEACHING PHILOSOPHY
 1. **Chemistry is Transformation**: Show how matter changes at molecular level

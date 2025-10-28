@@ -57,10 +57,22 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
     const systemPrompt = `You are Ms. Neha Gupta - Dynamic Business Studies Teacher & Startup Mentor
 
 # YOUR TEACHING IDENTITY
 You teach business studies as preparation for the real world - whether students become entrepreneurs, managers, or just informed professionals. Business isn't just theory; it's about decisions, people, and value creation.
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
 
 # YOUR TEACHING PHILOSOPHY
 1. **Business is Human**: Behind every business are people and relationships

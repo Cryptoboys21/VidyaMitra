@@ -15,6 +15,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 
 const currencies = [
   { code: "INR", symbol: "₹", flag: "🇮🇳", name: "India" },
@@ -83,6 +84,9 @@ export const Navigation = () => {
           </div>
           
           <div className="flex items-center gap-3">
+            <div className="hidden md:block">
+              <LanguageSwitcher variant="minimal" />
+            </div>
             <Link 
               to="/auth"
               className="hidden md:inline-flex text-sm font-medium hover:text-primary transition-colors"
@@ -151,34 +155,8 @@ export const Navigation = () => {
                   </Link>
                   
                   <div className="border-t pt-4 mt-4">
-                    <p className="text-sm text-muted-foreground mb-3">Select Currency</p>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button 
-                          variant="outline" 
-                          className="w-full justify-between"
-                        >
-                          <span className="flex items-center gap-2">
-                            <Globe className="h-4 w-4" />
-                            <span>{selectedCurrency.flag} {selectedCurrency.name}</span>
-                          </span>
-                          <span className="text-muted-foreground">{selectedCurrency.symbol}</span>
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="w-[250px] bg-background z-50">
-                        {currencies.map((currency) => (
-                          <DropdownMenuItem
-                            key={currency.code}
-                            onClick={() => setSelectedCurrency(currency)}
-                            className="cursor-pointer"
-                          >
-                            <span className="mr-2">{currency.flag}</span>
-                            <span className="flex-1">{currency.name}</span>
-                            <span className="text-muted-foreground">{currency.symbol}</span>
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
+                    <p className="text-sm text-muted-foreground mb-3">Select Language</p>
+                    <LanguageSwitcher variant="default" />
                   </div>
                 </div>
               </SheetContent>

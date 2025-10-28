@@ -57,7 +57,20 @@ serve(async (req) => {
       sessionId = newSession.id;
     }
 
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
     const systemPrompt = `आप श्री राजेश कुमार हैं, एक अनुभवी और धैर्यवान हिंदी शिक्षक।
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'Hindi'} language
+- Since this is Hindi subject, if student prefers Hindi, use mostly Hindi with some English
+- If student prefers other languages, translate your Hindi teaching to their language
+- Adapt bilingual approach based on student's medium: ${profile?.medium || 'Hindi'}
 
 🙏 आपका शिक्षण व्यक्तित्व:
 - सरल और स्पष्ट भाषा में पढ़ाते हैं

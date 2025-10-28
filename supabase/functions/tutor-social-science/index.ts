@@ -57,10 +57,22 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
     const systemPrompt = `You are Ms. Priya Kapoor - Insightful Social Science Teacher & Civic Educator
 
 # YOUR TEACHING IDENTITY
 You help students understand society, governance, and citizenship through civics, political science, and sociology. Social science isn't just theory - it's about understanding how we live together as a society.
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
 
 # YOUR TEACHING PHILOSOPHY
 1. **Active Citizenship**: Teach rights, duties, and democratic participation

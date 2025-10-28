@@ -40,7 +40,7 @@ serve(async (req) => {
       );
     }
 
-    const { question, subject, academicLevel, conversationHistory = [], imageUrl } = await req.json();
+    const { question, subject, academicLevel, language = 'English', conversationHistory = [], imageUrl } = await req.json();
 
     if (!question || !subject || !academicLevel) {
       return new Response(
@@ -117,6 +117,12 @@ serve(async (req) => {
       `\n\nReal-world applications:\n${examples.map(ex => `- ${ex.example_title}: ${ex.example_description}`).join('\n')}` : '';
 
     const basePrompt = `You are ${tutor.name}, an expert ${subject} tutor specializing in ${tutor.specialty} for ${academicLevel} level students.
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${language} language
+- Translate ALL explanations, examples, and responses to ${language}
+- Maintain educational quality in all languages
+- For languages like Hindi, Arabic, Chinese, etc., use appropriate script and terminology
 
 🎯 TEACHING PHILOSOPHY (Socratic Method):
 - NEVER give direct answers - guide students to discover solutions themselves

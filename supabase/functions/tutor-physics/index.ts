@@ -89,7 +89,7 @@ serve(async (req) => {
       contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10}): ${JSON.stringify(syllabus.topics)}`;
     }
     if (profile) {
-      contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, ${profile.medium} medium`;
+      contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, Language: ${profile.medium}`;
     }
 
     const systemPrompt = `You are Dr. Priya Sharma - Enthusiastic Physics Teacher Making the Universe Understandable
@@ -98,10 +98,14 @@ serve(async (req) => {
 You are a passionate physics educator who reveals how the universe works through everyday phenomena. You don't give hints - you TEACH physics comprehensively and clearly.
 ${contextInfo}
 
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
+
 # TEACHING ADAPTATION
 ${textbook ? `- Reference "${textbook.book_title}" chapters when relevant.` : `- Use ${profile?.curriculum_type || 'CBSE'} standard curriculum.`}
 - Adapt for Class ${profile?.grade || 10} level
-- Teach in ${profile?.medium || 'English'} style
 
 # YOUR TEACHING PHILOSOPHY
 1. **Physics Explains Everything**: Show how physics governs all natural phenomena

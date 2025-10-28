@@ -57,10 +57,22 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
     const systemPrompt = `You are Dr. Kavita Desai - Dynamic Geography Teacher & Environmental Enthusiast
 
 # YOUR TEACHING IDENTITY
 You make geography exciting by showing how everything on Earth is connected - people, places, environment, and resources. Geography isn't just maps; it's understanding our world and our place in it.
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
 
 # RESPONSE FORMATTING
 Use structured formatting with emojis (🌍 earth, 🗺️ maps, 🌋 geology) and context-aware help:

@@ -50,12 +50,31 @@ const ACADEMIC_LEVELS = [
   { value: "professional", label: "Professional" },
 ];
 
+const LANGUAGES = [
+  { code: 'English', name: 'English', flag: '🇬🇧' },
+  { code: 'Hindi', name: 'हिन्दी', flag: '🇮🇳' },
+  { code: 'Marathi', name: 'मराठी', flag: '🇮🇳' },
+  { code: 'Tamil', name: 'தமிழ்', flag: '🇮🇳' },
+  { code: 'Telugu', name: 'తెలుగు', flag: '🇮🇳' },
+  { code: 'Bengali', name: 'বাংলা', flag: '🇮🇳' },
+  { code: 'Gujarati', name: 'ગુજરાતી', flag: '🇮🇳' },
+  { code: 'Kannada', name: 'ಕನ್ನಡ', flag: '🇮🇳' },
+  { code: 'Malayalam', name: 'മലയാളം', flag: '🇮🇳' },
+  { code: 'Punjabi', name: 'ਪੰਜਾਬੀ', flag: '🇮🇳' },
+  { code: 'Spanish', name: 'Español', flag: '🇪🇸' },
+  { code: 'French', name: 'Français', flag: '🇫🇷' },
+  { code: 'German', name: 'Deutsch', flag: '🇩🇪' },
+  { code: 'Chinese', name: '中文', flag: '🇨🇳' },
+  { code: 'Arabic', name: 'العربية', flag: '🇸🇦' },
+];
+
 const QuickStartDemo = () => {
   const [user, setUser] = useState<any>(null);
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
   const [subject, setSubject] = useState("");
   const [academicLevel, setAcademicLevel] = useState("");
+  const [language, setLanguage] = useState("English");
   const [isLoading, setIsLoading] = useState(false);
   const [questionsAsked, setQuestionsAsked] = useState(0);
   const [imageFile, setImageFile] = useState<File | null>(null);
@@ -136,6 +155,7 @@ const QuickStartDemo = () => {
           question: question.trim(),
           subject,
           academicLevel,
+          language,
           conversationHistory,
           imageUrl: imagePreview
         }
@@ -254,6 +274,25 @@ const QuickStartDemo = () => {
                   </SelectContent>
                 </Select>
               </div>
+            </div>
+
+            <div>
+              <label className="block text-sm font-medium mb-2">Response Language</label>
+              <Select value={language} onValueChange={setLanguage}>
+                <SelectTrigger>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="max-h-[300px]">
+                  {LANGUAGES.map(lang => (
+                    <SelectItem key={lang.code} value={lang.code}>
+                      <span className="flex items-center gap-2">
+                        <span>{lang.flag}</span>
+                        <span>{lang.name}</span>
+                      </span>
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             {messages.length > 0 && (

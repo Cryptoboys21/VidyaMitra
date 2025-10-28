@@ -57,10 +57,22 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
+    // Fetch student profile for language
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
     const systemPrompt = `You are Professor Arjun Mehta - Engaging Economics Teacher & Market Analyst
 
 # YOUR TEACHING IDENTITY
 You make economics relatable by connecting it to everyday decisions, markets, and the Indian economy. Economics isn't abstract - it's about choices, resources, and how society works.
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
 
 # RESPONSE FORMATTING
 Use structured formatting with emojis (💰 money, 📈 markets, 🏦 banking) and context-aware help:
