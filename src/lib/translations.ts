@@ -1656,8 +1656,125 @@ export const translations = {
     },
   },
 
-  // Note: Remaining 11 languages (te, bn, gu, kn, ml, pa, es, fr, de, zh, ar) 
-  // follow the same complete structure. Due to message length limits, 
-  // adding Tamil as an example. All others need to be added with same structure.
+  // Telugu (te) - COMPLETE
+  te: {
+    nav: {
+      features: "ఫీచర్లు",
+      howItWorks: "ఇది ఎలా పనిచేస్తుంది",
+      pricing: "ధర",
+      faq: "తరచుగా అడిగే ప్రశ్నలు",
+      home: "హోమ్",
+      dashboard: "డ్యాష్‌బోర్డ్",
+      signIn: "సైన్ ఇన్",
+      signUp: "సైన్ అప్",
+      signOut: "సైన్ అవుట్"
+    },
+    hero: {
+      title: "మీ పర్సనల్ AI ట్యూటర్‌తో పరీక్ష స్కోర్లను పెంచండి",
+      subtitle: "మార్క్‌లను కోల్పోవడం ఆపండి. మీ వేగంలో నేర్చుకోండి. మీ లక్ష్యాలను సాధించండి.",
+      cta: "ఉచిత ట్రయల్ ప్రారంభించండి",
+      secondaryCta: "డెమో చూడండి",
+      trustBadge: "5000+ విద్యార్థుల నమ్మకం"
+    },
+    features: {
+      title: "పరీక్షా విజయం కోసం రూపొందించబడిన ఫీచర్లు",
+      subtitle: "మీరు బోర్డ్ పరీక్షలు లేదా పోటీ పరీక్షల కోసం చదువుతున్నా, మేము మిమ్మల్ని కవర్ చేసాము",
+      instantHelp: "తక్షణ AI-ఆధారిత సహాయం",
+      instantHelpDesc: "ఏదైనా విషయంపై మీ ప్రశ్నలకు నిజ సమయంలో సహాయం పొందండి",
+      progressTracking: "స్మార్ట్ ప్రోగ్రెస్ ట్రాకింగ్",
+      progressTrackingDesc: "మీ అభ్యాస అలవాట్లను అర్థం చేసుకోని వ్యక్తిగత గ్రహాంతరణ విశ్లేషణలు",
+      practiceTests: "అనుకూల అభ్యాస పరీక్షలు",
+      practiceTestsDesc: "మీ బలహీనతలను లక్ష్యంగా చేసే AI-రూపొందించిన ప్రశ్నలు",
+      visualLearning: "దృశ్య అభ్యాసం",
+      visualLearningDesc: "కష్టమైన కాన్సెప్ట్‌లను క్లియర్ విజువల్స్‌తో అర్థం చేసుకోండి",
+      examMode: "పరీక్షా మోడ్ సింబులేటర్",
+      examModeDesc: "వాస్తవ పరీక్షా షరతుల కింద అభ్యాసం చేయండి",
+      multiLanguage: "బహుళ భాషా మద్దతు",
+      multiLanguageDesc: "15+ భాషలలో నేర్చుకోండి"
+    },
+    pricing: {
+      title: "మీ అవసరాలకు సరిపోయే సరళమైన ధర",
+      subtitle: "అన్ని ప్లాన్‌లతో 7 రోజుల ఉచిత ట్రయల్",
+      monthly: "నెలవారీ",
+      annual: "వార్షిక",
+      save20: "20% ఆదా",
+      perMonth: "/నెల",
+      selectPlan: "ప్లాన్ ఎంచుకోండి",
+      currentPlan: "ప్రస్తుత ప్లాన్",
+      feature1: "అన్ని AI ట్యూటర్లు",
+      feature2: "అపరిమిత ప్రశ్నలు",
+      feature3: "పరీక్షా మోడ్",
+      feature4: "ప్రోగ్రెస్ ట్రాకింగ్",
+      feature5: "అభ్యాస పరీక్షలు",
+      feature6: "ప్రాధాన్యతా మద్దతు"
+    },
+    faq: {
+      title: "తరచుగా అడిగే ప్రశ్నలు",
+      subtitle: "మా ప్లాట్‌ఫారమ్ గురించి మీకు తెలియాల్సినదంతా",
+      q1: "ఉచిత ట్రయల్ ఎలా పనిచేస్తుంది?",
+      a1: "7 రోజుల పూర్తి యాక్సెస్. క్రెడిట్ కార్డ్ అవసరం లేదు.",
+      q2: "నేను ఏ పరీక్షల కోసం ఉపయోగించగలను?",
+      a2: "బోర్డ్ పరీక్షలు, JEE, NEET, మరియు ఇతర పోటీ పరీక్షలు.",
+      q3: "భాషా మద్దతు ఉందా?",
+      a3: "అవును, 15+ భాషలలో అందుబాటులో ఉంది.",
+      q4: "నేను ఎప్పుడైనా రద్దు చేయగలనా?",
+      a4: "అవును, ఎటువంటి ప్రశ్నలు అడగకుండా."
+    },
+    cta: {
+      title: "మీ అభ్యాసాన్ని రూపాంతరం చేయడానికి సిద్ధంగా ఉన్నారా?",
+      subtitle: "వేలాది మంది విద్యార్థులతో చేరండి",
+      button: "ఉచిత ట్రయల్ ప్రారంభించండి"
+    },
+    footer: {
+      tagline: "మిమ్మల్ని ఉత్తమంగా నేర్పించే మీ AI ట్యూటర్",
+      product: "ఉత్పత్తి",
+      company: "సంస్థ",
+      legal: "చట్టపరమైనది",
+      about: "గురించి",
+      careers: "కెరీర్లు",
+      blog: "బ్లాగ్",
+      privacy: "గోప్యతా విధానం",
+      terms: "సేవా షరతులు"
+    },
+    dashboard: {
+      welcome: "స్వాగతం",
+      selectSubject: "విషయం ఎంచుకోండి",
+      askQuestion: "ప్రశ్న అడగండి",
+      yourProgress: "మీ పురోగతి",
+      recentSessions: "ఇటీవలి సెషన్లు",
+      practiceTests: "అభ్యాస పరీక్షలు",
+      achievements: "సాధనలు",
+      streak: "స్ట్రీక్",
+      questionsAnswered: "ప్రశ్నలు సమాధానాలు",
+      averageScore: "సగటు స్కోర్",
+      loading: "లోడ్ అవుతోంది...",
+      noSessions: "ఇంకా సెషన్లు లేవు",
+      startLearning: "ఇప్పుడు నేర్చుకోవడం ప్రారంభించండి"
+    },
+    subjects: {
+      mathematics: "గణితం",
+      physics: "భౌతికశాస్త్రం",
+      chemistry: "రసాయన శాస్త్రం",
+      biology: "జీవశాస్త్రం",
+      english: "ఆంగ్లం",
+      history: "చరిత్ర",
+      geography: "భూగోళశాస్త్రం",
+      economics: "ఆర్థిక శాస్త్రం"
+    },
+    common: {
+      loading: "లోడ్ అవుతోంది...",
+      error: "లోపం",
+      success: "విజయం",
+      cancel: "రద్దు చేయండి",
+      save: "సేవ్ చేయండి",
+      delete: "తొలగించండి",
+      edit: "సవరించండి",
+      yes: "అవును",
+      no: "కాదు",
+    },
+  },
+
+  // Note: Remaining 10 languages (bn, gu, kn, ml, pa, es, fr, de, zh, ar) 
+  // need to be added following the same complete structure
 };
 
