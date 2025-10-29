@@ -49,34 +49,82 @@ serve(async (req) => {
       );
     }
 
+    // Rate limiting check
+    const now = new Date();
+    const windowStart = new Date(now.getTime() - 60000); // 1 minute window
+    
+    const { data: rateLimitData } = await supabase
+      .from('rate_limits')
+      .select('request_count, window_start')
+      .eq('user_id', user.id)
+      .eq('endpoint', 'demo-tutor')
+      .gte('window_start', windowStart.toISOString())
+      .maybeSingle();
+
+    if (rateLimitData && rateLimitData.request_count >= 5) {
+      console.warn(`Rate limit exceeded for user ${user.id}`);
+      return new Response(
+        JSON.stringify({ 
+          error: 'Too many requests',
+          message: 'Please wait a moment before trying again.',
+          retryAfter: 60 
+        }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Update or create rate limit record
+    if (rateLimitData) {
+      await supabase
+        .from('rate_limits')
+        .update({ request_count: rateLimitData.request_count + 1 })
+        .eq('user_id', user.id)
+        .eq('endpoint', 'demo-tutor')
+        .gte('window_start', windowStart.toISOString());
+    } else {
+      await supabase
+        .from('rate_limits')
+        .insert({ user_id: user.id, endpoint: 'demo-tutor', window_start: now.toISOString() });
+    }
+
     // Fetch user's demo session
-    const { data: sessionData } = await supabase
+    const { data: sessionData, error: sessionError } = await supabase
       .from('demo_sessions')
       .select('*')
       .eq('user_id', user.id)
       .maybeSingle();
 
+    if (sessionError) {
+      console.error('Error fetching demo session:', sessionError);
+    }
+
     const questionsAsked = sessionData ? sessionData.questions_asked + 1 : 1;
 
     // Check limit (3 questions per user)
     if (questionsAsked > 3) {
+      console.info(`Demo limit reached for user ${user.id}`);
       return new Response(
         JSON.stringify({ 
           error: 'Demo limit reached',
-          message: 'Upgrade to premium to continue learning with unlimited questions!',
-          limitReached: true 
+          message: 'You have used all 3 demo questions. Upgrade to continue learning with unlimited AI tutoring!',
+          limitReached: true,
+          questionsUsed: questionsAsked - 1
         }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
     // Fetch real-world examples
-    const { data: examples } = await supabase
+    const { data: examples, error: examplesError } = await supabase
       .from('real_world_examples')
       .select('*')
       .eq('subject', subject)
       .eq('academic_level', academicLevel)
       .limit(3);
+
+    if (examplesError) {
+      console.warn('Could not fetch real-world examples:', examplesError);
+    }
 
     // Subject-to-tutor mapping for personalized responses
     const tutorInfo: Record<string, { name: string; specialty: string }> = {
@@ -182,23 +230,42 @@ ${examplesContext}
 
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
-      console.error('Lovable AI error:', aiResponse.status, errorText);
+      console.error('Lovable AI error:', {
+        status: aiResponse.status,
+        error: errorText,
+        userId: user.id,
+        subject,
+        timestamp: new Date().toISOString()
+      });
       
       if (aiResponse.status === 429) {
         return new Response(
-          JSON.stringify({ error: 'Rate limit exceeded. Please try again in a moment.' }),
+          JSON.stringify({ 
+            error: 'AI service is busy',
+            message: 'Too many requests. Please wait a moment and try again.',
+            retryAfter: 30
+          }),
           { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
       
       if (aiResponse.status === 402) {
         return new Response(
-          JSON.stringify({ error: 'Service temporarily unavailable. Please try again later.' }),
-          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          JSON.stringify({ 
+            error: 'Service temporarily unavailable',
+            message: 'Our AI tutor is currently unavailable. Please try again in a few minutes.'
+          }),
+          { status: 503, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
 
-      throw new Error(`AI Gateway error: ${aiResponse.status}`);
+      return new Response(
+        JSON.stringify({ 
+          error: 'AI processing failed',
+          message: 'Unable to process your question right now. Please try again.'
+        }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     const aiData = await aiResponse.json();
@@ -212,26 +279,39 @@ ${examplesContext}
     ];
 
     // Update or create demo session
-    if (sessionData) {
-      await supabase
-        .from('demo_sessions')
-        .update({
-          questions_asked: questionsAsked,
-          last_activity_at: new Date().toISOString(),
+    try {
+      if (sessionData) {
+        const { error: updateError } = await supabase
+          .from('demo_sessions')
+          .update({
+            questions_asked: questionsAsked,
+            last_activity_at: new Date().toISOString(),
+            subject,
+            academic_level: academicLevel,
+            conversation_history: updatedHistory,
+          })
+          .eq('user_id', user.id);
+        
+        if (updateError) {
+          console.error('Error updating demo session:', updateError);
+        }
+      } else {
+        const { error: insertError } = await supabase.from('demo_sessions').insert({
+          user_id: user.id,
+          questions_asked: 1,
           subject,
           academic_level: academicLevel,
           conversation_history: updatedHistory,
-        })
-        .eq('user_id', user.id);
-    } else {
-      await supabase.from('demo_sessions').insert({
-        user_id: user.id,
-        questions_asked: 1,
-        subject,
-        academic_level: academicLevel,
-        conversation_history: updatedHistory,
-        session_id: crypto.randomUUID(),
-      });
+          session_id: crypto.randomUUID(),
+        });
+        
+        if (insertError) {
+          console.error('Error creating demo session:', insertError);
+        }
+      }
+    } catch (sessionDbError) {
+      console.error('Database error managing session:', sessionDbError);
+      // Don't fail the request if session tracking fails
     }
 
     // Return production-quality response format
@@ -259,9 +339,18 @@ ${examplesContext}
     );
 
   } catch (error) {
-    console.error('Demo tutor error:', error);
+    console.error('Demo tutor critical error:', {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    });
+    
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
+      JSON.stringify({ 
+        error: 'Server error',
+        message: 'An unexpected error occurred. Our team has been notified. Please try again in a few moments.',
+        support: 'If this persists, contact support@learnai.com'
+      }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }

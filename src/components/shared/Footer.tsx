@@ -39,7 +39,14 @@ export const Footer = () => {
             <h4 className="font-semibold mb-4">{t('footer.legalSupport')}</h4>
             <ul className="space-y-2 text-sm text-muted-foreground">
               <li><Link to="/faq" className="hover:text-foreground transition-colors">{t('footer.helpCenter')}</Link></li>
-              <li><a href="mailto:support@learnai.app" className="hover:text-foreground transition-colors">{t('footer.contact')}</a></li>
+              <li>
+                <a 
+                  href="mailto:support@learnai.com" 
+                  className="hover:text-foreground transition-colors flex items-center gap-1"
+                >
+                  📧 {t('footer.contact')}
+                </a>
+              </li>
               <li><Link to="/privacy" className="hover:text-foreground transition-colors">{t('footer.privacy')}</Link></li>
               <li><Link to="/terms" className="hover:text-foreground transition-colors">{t('footer.terms')}</Link></li>
             </ul>

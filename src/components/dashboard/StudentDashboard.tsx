@@ -419,17 +419,59 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </CardContent>
       </Card>
 
-      {/* Subscription Badge */}
+      {/* Subscription Badge with Quota Counter */}
       {subscription && (
-        <Card>
-          <CardContent className="p-4 flex items-center justify-between">
-            <div>
-              <p className="text-sm text-muted-foreground">Current Plan</p>
-              <p className="text-lg font-semibold capitalize">{subscription.plan_type}</p>
+        <Card className="border-primary/20">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-3">
+              <div>
+                <p className="text-sm text-muted-foreground">Current Plan</p>
+                <p className="text-lg font-semibold capitalize">{subscription.plan_type}</p>
+              </div>
+              <Badge variant={getQuotaBadgeColor()} className="text-sm px-3 py-1">
+                {subscription.questions_used} / {subscription.questions_limit}
+              </Badge>
             </div>
-            <Badge variant={getQuotaBadgeColor()}>
-              {subscription.questions_used} / {subscription.questions_limit} questions used
-            </Badge>
+            
+            {/* Visual quota bar */}
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>Questions Used Today</span>
+                <span className="font-semibold">
+                  {subscription.questions_limit - subscription.questions_used} remaining
+                </span>
+              </div>
+              <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
+                <div 
+                  className={`h-full transition-all duration-300 ${
+                    (subscription.questions_used / subscription.questions_limit) * 100 >= 90 
+                      ? 'bg-destructive' 
+                      : (subscription.questions_used / subscription.questions_limit) * 100 >= 70
+                      ? 'bg-warning'
+                      : 'bg-primary'
+                  }`}
+                  style={{ 
+                    width: `${Math.min((subscription.questions_used / subscription.questions_limit) * 100, 100)}%` 
+                  }}
+                />
+              </div>
+              
+              {(subscription.questions_used / subscription.questions_limit) * 100 >= 90 && (
+                <Alert className="mt-2 py-2 border-destructive/50 bg-destructive/5">
+                  <AlertCircle className="h-4 w-4" />
+                  <AlertDescription className="text-xs">
+                    You've used {subscription.questions_used} of {subscription.questions_limit} questions. 
+                    <Button variant="link" className="h-auto p-0 ml-1 text-xs" onClick={() => setActiveTab('upgrade')}>
+                      Upgrade now
+                    </Button>
+                  </AlertDescription>
+                </Alert>
+              )}
+              
+              <p className="text-xs text-muted-foreground text-center">
+                Resets daily at midnight IST
+              </p>
+            </div>
           </CardContent>
         </Card>
       )}

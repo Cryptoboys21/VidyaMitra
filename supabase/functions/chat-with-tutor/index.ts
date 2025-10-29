@@ -52,7 +52,10 @@ serve(async (req) => {
         .eq('id', conversationId)
         .single();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error fetching conversation:', error);
+        throw new Error('Could not load conversation history');
+      }
       conversation = data;
     } else {
       // Create new conversation
@@ -67,17 +70,24 @@ serve(async (req) => {
         .select()
         .single();
       
-      if (error) throw error;
+      if (error) {
+        console.error('Error creating conversation:', error);
+        throw new Error('Could not start new conversation');
+      }
       conversation = data;
     }
 
     // Fetch relevant real-world examples from database
-    const { data: examples } = await supabase
+    const { data: examples, error: examplesError } = await supabase
       .from('real_world_examples')
       .select('*')
       .eq('subject', tutorType === 'computer-science' ? 'Computer Science' : tutorType.charAt(0).toUpperCase() + tutorType.slice(1))
       .eq('academic_level', academicLevel)
       .limit(3);
+
+    if (examplesError) {
+      console.warn('Could not fetch examples:', examplesError);
+    }
 
     const examplesContext = examples?.map(ex => 
       `Example: ${ex.example_title} - ${ex.example_description}`
@@ -151,13 +161,40 @@ Remember: Your job is to make them THINK, not to solve it for them!`;
     });
 
     if (!response.ok) {
-      if (response.status === 429 || response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
-          status: response.status,
+      console.error('AI Gateway error:', {
+        status: response.status,
+        userId: user.id,
+        tutorType,
+        timestamp: new Date().toISOString()
+      });
+      
+      if (response.status === 429) {
+        return new Response(JSON.stringify({ 
+          error: 'Too many requests',
+          message: 'The AI tutor is busy. Please wait a moment and try again.'
+        }), {
+          status: 429,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         });
       }
-      throw new Error('Chat generation failed');
+      
+      if (response.status === 402) {
+        return new Response(JSON.stringify({ 
+          error: 'Service unavailable',
+          message: 'AI tutor temporarily unavailable. Please try again in a few minutes.'
+        }), {
+          status: 503,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      
+      return new Response(JSON.stringify({ 
+        error: 'Processing failed',
+        message: 'Unable to generate response. Please try again.'
+      }), {
+        status: 500,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
     }
 
     const aiData = await response.json();
@@ -175,13 +212,18 @@ Remember: Your job is to make them THINK, not to solve it for them!`;
     });
 
     // Update conversation in database
-    await supabase
+    const { error: updateError } = await supabase
       .from('tutor_conversations')
       .update({
         messages: JSON.stringify(conversationHistory),
         updated_at: new Date().toISOString()
       })
       .eq('id', conversation.id);
+
+    if (updateError) {
+      console.error('Error updating conversation:', updateError);
+      // Don't fail the request if update fails - user already got their response
+    }
 
     return new Response(JSON.stringify({
       conversationId: conversation.id,
@@ -192,8 +234,17 @@ Remember: Your job is to make them THINK, not to solve it for them!`;
     });
 
   } catch (error) {
-    console.error('Error in chat-with-tutor:', error);
-    return new Response(JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }), {
+    console.error('Chat tutor critical error:', {
+      error: error instanceof Error ? error.message : 'Unknown error',
+      stack: error instanceof Error ? error.stack : undefined,
+      timestamp: new Date().toISOString()
+    });
+    
+    return new Response(JSON.stringify({ 
+      error: 'Server error',
+      message: error instanceof Error ? error.message : 'An unexpected error occurred. Please try again.',
+      support: 'If this continues, contact support@learnai.com'
+    }), {
       status: 500,
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });
