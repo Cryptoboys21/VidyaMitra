@@ -387,6 +387,180 @@ export const translations = {
       terms: "Terms of Service",
       copyright: "© 2025 LearnAI. All rights reserved.",
     },
+    about: {
+      title: "About LearnAI",
+      subtitle: "Democratizing quality education through artificial intelligence",
+      mission: {
+        title: "Our Mission",
+        description: "At LearnAI, we believe every student deserves access to world-class education, regardless of their location or financial situation. We're building an AI-powered learning platform that provides personalized, step-by-step guidance across all subjects - from school to professional certifications.",
+        impact: "Our AI tutors don't just give answers - they teach. They guide students through problems with progressive hints, ensuring real understanding and long-term retention."
+      },
+      story: {
+        title: "Our Story",
+        paragraph1: "LearnAI was born from a simple observation: private tutors cost ₹15,000-₹20,000 per month in India, and even more in developed countries. This puts quality education out of reach for millions of families.",
+        paragraph2: "We saw students copying answers from ChatGPT without learning, getting lost in generic YouTube videos, and parents having no visibility into their child's progress. Traditional tutoring platforms were expensive and didn't solve these fundamental problems.",
+        paragraph3: "So we built something different: an AI tutor that teaches from YOUR textbook, never gives direct answers, tracks progress daily, and costs less than a family meal per month."
+      },
+      approach: {
+        teaching: "Teaching, Not Answering",
+        teachingDesc: "We use progressive hints instead of direct answers, forcing students to think and learn.",
+        personalized: "Personalized Learning Paths",
+        personalizedDesc: "Students upload their textbook index and get a custom learning timeline based on their exam dates.",
+        progress: "Progressive Unlocking",
+        progressDesc: "Topics unlock only after passing tests, ensuring no knowledge gaps.",
+        transparency: "Parental Transparency",
+        transparencyDesc: "Daily reports show parents exactly what their child studied, for how long, and where they struggled."
+      },
+      global: {
+        title: "Global Impact",
+        description: "We support 15+ languages and offer country-specific pricing because quality education shouldn't be limited by language or economics. Whether you're in India, the US, Nigeria, or anywhere else, LearnAI adapts to your needs."
+      },
+      stats: {
+        languages: "Languages",
+        subjects: "Subjects",
+        countries: "Countries",
+        savings: "Cost Savings"
+      },
+      contact: {
+        title: "Get In Touch",
+        description: "We're constantly improving and would love to hear from you. Whether you have questions, feedback, or partnership opportunities:"
+      }
+    },
+    blog: {
+      header: {
+        title: "LearnAI Blog",
+        subtitle: "Insights on AI-powered learning, educational psychology, and student success strategies"
+      },
+      posts: {
+        aiVsTutor: {
+          title: "Why AI Tutors Are Better Than Private Tutors (And When They're Not)",
+          excerpt: "A honest comparison of AI-powered learning vs traditional tutoring, including the strengths and limitations of each approach."
+        },
+        progressiveHints: {
+          title: "The Science Behind Progressive Hints: Why They Work Better Than Answers",
+          excerpt: "Research shows that progressive hints lead to 3x better retention compared to direct answers. Here's the psychology behind it."
+        },
+        parentGuide: {
+          title: "Parent's Guide: How to Support Your Child's AI-Powered Learning",
+          excerpt: "Practical tips for parents to maximize their child's learning outcomes with AI tutors and understand the daily reports."
+        },
+        examPrep: {
+          title: "From Textbook to Exam: The 90-Day Strategy That Works",
+          excerpt: "How to use personalized learning timelines to prepare for board exams, competitive tests, and certifications."
+        }
+      },
+      newsletter: {
+        title: "Subscribe to Our Newsletter",
+        description: "Get weekly insights on effective learning strategies, AI education trends, and student success stories.",
+        placeholder: "Your email address",
+        button: "Subscribe",
+        privacy: "We respect your privacy. Unsubscribe anytime."
+      }
+    },
+    contact: {
+      header: {
+        title: "Get In Touch",
+        subtitle: "Have questions? We're here to help. Reach out to us and we'll respond as soon as possible."
+      },
+      methods: {
+        email: {
+          title: "Email Us",
+          description: "For general inquiries and support"
+        },
+        chat: {
+          title: "Live Chat",
+          description: "Available 24/7 in the app",
+          info: "Sign in to access live support"
+        },
+        response: {
+          title: "Response Time",
+          description: "We typically respond within",
+          time: "24 hours or less"
+        }
+      },
+      form: {
+        title: "Send us a message",
+        name: "Your Name",
+        namePlaceholder: "John Doe",
+        email: "Your Email",
+        emailPlaceholder: "john@example.com",
+        subject: "Subject",
+        subjectPlaceholder: "How can we help?",
+        message: "Message",
+        messagePlaceholder: "Tell us more about your inquiry...",
+        characters: "characters",
+        send: "Send Message",
+        sending: "Sending...",
+        success: {
+          title: "Message sent successfully!",
+          description: "We'll get back to you within 24 hours."
+        },
+        error: {
+          validation: "Validation Error",
+          title: "Failed to send message",
+          description: "Please try again or email us directly."
+        }
+      }
+    },
+    cookies: {
+      title: "We use cookies",
+      description: "We use essential cookies to make our site work. We'd also like to set analytics cookies to help us improve our website by collecting and reporting information on how you use it. The cookies collect information in a way that does not directly identify anyone.",
+      accept: "Accept All",
+      reject: "Reject Non-Essential",
+      learnMore: "Learn More"
+    },
+    feedback: {
+      title: "Send Feedback",
+      label: "What would you like to share?",
+      placeholder: "Tell us about bugs, feature requests, or general feedback...",
+      characters: "characters",
+      send: "Send Feedback",
+      sending: "Sending...",
+      cancel: "Cancel",
+      anonymous: "Your feedback is valuable and helps us improve. Thank you!",
+      success: {
+        title: "Thank you!",
+        description: "Your feedback helps us improve LearnAI."
+      },
+      error: {
+        short: "Too short",
+        shortDesc: "Please provide at least 10 characters of feedback.",
+        long: "Too long",
+        longDesc: "Feedback must be less than 1000 characters.",
+        title: "Failed to submit",
+        description: "Please try again or email us directly."
+      }
+    },
+    dataManagement: {
+      title: "Data Management",
+      description: "Manage your personal data and privacy settings. You have full control over your information.",
+      export: {
+        title: "Export Your Data",
+        description: "Download all your learning data, questions, and conversation history in JSON format.",
+        button: "Export Data",
+        loading: "Exporting...",
+        success: "Data exported successfully",
+        successDesc: "Your data has been downloaded to your device.",
+        error: "Export failed",
+        errorDesc: "Could not export your data. Please try again."
+      },
+      delete: {
+        title: "Delete Account",
+        description: "Permanently delete your account and all associated data. This action cannot be undone.",
+        button: "Delete Account",
+        confirm: {
+          title: "Are you absolutely sure?",
+          description: "This will permanently delete your account and remove all your data from our servers. This action cannot be undone. All your learning progress, questions, and conversation history will be lost forever.",
+          cancel: "Cancel",
+          button: "Yes, delete my account",
+          loading: "Deleting..."
+        },
+        success: "Account deleted",
+        successDesc: "Your account and all data have been permanently deleted.",
+        error: "Deletion failed",
+        errorDesc: "Could not delete your account. Please contact support."
+      }
+    },
     auth: {
       login: "Login",
       signup: "Sign Up",
@@ -444,6 +618,7 @@ export const translations = {
       loading: "Loading...",
     },
     common: {
+      back: "Back",
       loading: "Loading...",
       error: "Error",
       success: "Success",
