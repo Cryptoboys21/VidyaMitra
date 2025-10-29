@@ -2,62 +2,6 @@ import { Card } from "@/components/ui/card";
 import { Star, Quote } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
-const testimonials = [
-  {
-    type: "parent",
-    name: "Priya Sharma",
-    location: "Mumbai, India",
-    role: "Mother of 10th grader",
-    quote: "My daughter was failing Math. Private tutors cost ₹18,000/month and she was still confused. With LearnAI, she's scoring 85%+ now. The daily reports show me exactly what she's learning. Best ₹99 I've ever spent.",
-    rating: 5,
-    improvement: "Failed → 85%"
-  },
-  {
-    type: "student",
-    name: "Arjun Patel",
-    location: "Delhi, India",
-    role: "Class 12 Science Student",
-    quote: "I used to use ChatGPT for homework and just copy answers. Failed miserably in exams. LearnAI forces me to think. The hints system is genius - I actually understand now instead of memorizing.",
-    rating: 5,
-    improvement: "ChatGPT user → Top scorer"
-  },
-  {
-    type: "parent",
-    name: "David Chen",
-    location: "California, USA",
-    role: "Father of 9th grader",
-    quote: "Spent $500/month on tutors. My son would nod along but didn't retain anything. LearnAI's progressive unlocking means he can't skip ahead until he masters each concept. Game changer for $2/month.",
-    rating: 5,
-    improvement: "Saved $5,976/year"
-  },
-  {
-    type: "student",
-    name: "Fatima Ahmed",
-    location: "Lagos, Nigeria",
-    role: "Secondary School Student",
-    quote: "No good tutors in my area. YouTube videos too fast or too slow. LearnAI teaches at MY pace, in my language. I can study at 11pm when I'm free. Already improved 2 grades.",
-    rating: 5,
-    improvement: "2 grades up in 3 months"
-  },
-  {
-    type: "parent",
-    name: "Rajesh Kumar",
-    location: "Bangalore, India",
-    role: "Father of 11th grader",
-    quote: "My son was addicted to gaming. I had no idea if he was studying. Now I get daily updates showing exactly what he did, his scores, and weak topics. Finally, I have visibility and he's improving.",
-    rating: 5,
-    improvement: "Daily accountability"
-  },
-  {
-    type: "student",
-    name: "Maria Santos",
-    location: "Manila, Philippines",
-    quote: "I was too shy to ask teachers questions in class. Fell behind quickly. With LearnAI, I can ask anything without fear. The AI never judges, explains patiently, and I'm catching up fast.",
-    rating: 5,
-    role: "Grade 10 Student",
-    improvement: "Overcame learning gap"
-  }
-];
 
 export const Testimonials = () => {
   const { t } = useTranslation();
@@ -83,7 +27,7 @@ export const Testimonials = () => {
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto">
-          {testimonials.map((testimonial, index) => (
+          {t('testimonials.cards').map((testimonial: any, index: number) => (
             <Card 
               key={index}
               className="p-8 relative overflow-hidden hover:shadow-xl transition-all duration-500 bg-card/80 backdrop-blur hover:-translate-y-2 animate-fade-up"
@@ -97,7 +41,7 @@ export const Testimonials = () => {
               <div className="relative space-y-4">
                 {/* Rating */}
                 <div className="flex gap-1">
-                  {[...Array(testimonial.rating)].map((_, i) => (
+                  {[...Array(5)].map((_, i) => (
                     <Star key={i} className="h-4 w-4 fill-primary text-primary" />
                   ))}
                 </div>
@@ -118,7 +62,7 @@ export const Testimonials = () => {
                   <p className="text-sm text-muted-foreground">{testimonial.role}</p>
                   <p className="text-xs text-muted-foreground">{testimonial.location}</p>
                   <div className="inline-block px-2 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold">
-                    {testimonial.type === "parent" ? "👨‍👩‍👧‍👦 Parent" : "🎓 Student"}
+                    {testimonial.type === "Parent" ? `👨‍👩‍👧‍👦 ${t('testimonials.typeParent')}` : `🎓 ${t('testimonials.typeStudent')}`}
                   </div>
                 </div>
               </div>

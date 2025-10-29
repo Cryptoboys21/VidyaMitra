@@ -21,6 +21,61 @@ export const translations = {
       titleHighlight: "Real Solutions.",
       subtitle: "Every parent says \"AI tutor.\" Here's what makes us actually different.",
       comparisonTitle: "LearnAI vs Others",
+      cards: [
+        {
+          title: "Progressive Topic Unlocking",
+          problem: '"My son jumps around YouTube videos, never finishes anything."',
+          solution: "Topics unlock ONLY after passing the previous test (70%+)",
+          benefit: "Forces completion. No skipping. Real understanding.",
+          visual: "Lock → Test → Unlock"
+        },
+        {
+          title: "Hint System (Not Answer System)",
+          problem: '"She copies solutions from Google. Learns nothing."',
+          solution: "Upload homework photo → Get 3 hint levels → Student solves",
+          benefit: "Each hint impacts score. Forces thinking, not copying.",
+          visual: "Question → Hint 1 → Hint 2 → You Solve"
+        },
+        {
+          title: "Subject-Specific AI Tutors",
+          problem: '"Generic AI gives wrong Math formulas."',
+          solution: "Separate AI for Math, Physics, Chemistry, Biology, etc.",
+          benefit: "Each subject has specialized teaching methods & visual aids.",
+          visual: "Math AI ≠ Physics AI ≠ Accounting AI"
+        },
+        {
+          title: "Daily Parent Dashboard",
+          problem: '"I have no idea if he actually studies or just plays games."',
+          solution: "Daily update: Time spent, topics completed, test scores, weak areas",
+          benefit: "Know exactly what your child did today. No surprises.",
+          visual: "Today: 45 mins, Score: 85%, Topic: Algebra"
+        },
+        {
+          title: "Global, Multi-Language, Affordable",
+          problem: '"Private tutors cost ₹20,000/month. We can\'t afford it."',
+          solution: "AI teaches in 10+ languages. Priced for your country.",
+          benefit: "₹99 in India. $2 in US. One AI teaches millions.",
+          visual: "India ₹99 | US $2 | Nigeria ₦800"
+        }
+      ],
+      comparisonTable: {
+        feature: "Feature",
+        learnai: "LearnAI",
+        chatgpt: "ChatGPT/Perplexity",
+        byjus: "Byju's/Khan Academy",
+        textbook: "Teaches from YOUR textbook",
+        noAnswers: "Never gives direct answers",
+        unlocking: "Progressive unlocking (can't skip)",
+        parentUpdates: "Daily parent updates",
+        questionLimits: "Question limits per day",
+        questionLimitsLearnai: "20-100+",
+        questionLimitsOthers: "Unlimited",
+        questionLimitsLimited: "Limited",
+        price: "Price per month",
+        priceLearnai: "₹49-₹199",
+        priceChatgpt: "$20",
+        priceByjus: "₹1,500+"
+      }
     },
     index: {
       previewCards: {
@@ -67,13 +122,75 @@ export const translations = {
     liveSocialProof: { activeStudents: "Active Students", questionsSolved: "Questions Solved", countries: "Countries", rating: "Average Rating", liveActivity: "🔴 Live:" },
     faq: {
       badge: "Got Questions?",
-      title: "Answers to Your",
-      titleHighlight: "Biggest Concerns",
-      subtitle: "Everything parents and students ask before joining LearnAI.",
+      title: "Common Questions",
+      titleHighlight: "Answered",
+      subtitle: "Everything parents and students want to know",
       stillHaveQuestions: "Still have questions?",
-      stillHaveQuestionsDesc: "Chat with our team or join a live demo session.",
-      contactSupport: "Contact Support →",
-      joinDemo: "Join Live Demo →",
+      stillHaveQuestionsDesc: "We're here to help! Reach out anytime.",
+      contactSupport: "Contact Support",
+      joinDemo: "Join a Live Demo",
+      questions: [
+        {
+          question: "How is LearnAI different from ChatGPT?",
+          answer: "ChatGPT gives direct answers, which encourages copying. LearnAI gives hints and guides students to solve problems themselves. This builds real understanding. Plus, we teach from YOUR textbook, not generic content."
+        },
+        {
+          question: "Will my child get addicted to AI help?",
+          answer: "No. We've designed the system to force independent thinking. Each hint impacts their score, and topics only unlock after passing tests. Students must understand, not just copy. The AI is a teacher, not a solution provider."
+        },
+        {
+          question: "What if my child can't pass a topic test?",
+          answer: "The AI will identify weak areas and provide additional practice questions. They can retake tests multiple times. We also send parents detailed reports so you know exactly where they're struggling and can provide additional support."
+        },
+        {
+          question: "How do you ensure the AI teaches correctly?",
+          answer: "Each subject has a specialized AI tutor trained on verified educational content. We align with major curricula (CBSE, ICSE, State Boards, IB, etc.). Every answer is fact-checked against authoritative sources. Plus, parents see everything in the daily dashboard."
+        },
+        {
+          question: "Can I try before paying?",
+          answer: "Yes! 7-day free trial. No credit card required. Upload your syllabus, see how the AI creates your learning path, and try a few topics. If you don't love it, cancel anytime."
+        },
+        {
+          question: "What subjects do you support?",
+          answer: "Math, Physics, Chemistry, Biology, Accounting, Economics, Computer Science, and more. Each subject has its own specialized AI tutor with subject-specific teaching methods."
+        },
+        {
+          question: "What languages do you support?",
+          answer: "Currently 10+ languages including English, Hindi, Spanish, French, Arabic, Portuguese, Bengali, Urdu, Tamil, and Telugu. Students can learn in their most comfortable language."
+        },
+        {
+          question: "How does the daily parent dashboard work?",
+          answer: "Every day, you get a summary showing: time spent studying, topics completed, test scores, areas where they struggled, and overall progress. You'll know exactly what your child is doing."
+        },
+        {
+          question: "Can my child use this for homework help?",
+          answer: "Yes, but we don't give answers. Students upload homework photos, and the AI provides step-by-step hints. This ensures they learn the process, not just copy solutions."
+        },
+        {
+          question: "Is this only for India?",
+          answer: "No! LearnAI is a global platform. We support curricula from 50+ countries and price fairly based on your location. Students from India to USA to Nigeria are using LearnAI."
+        },
+        {
+          question: "What if we don't see improvement?",
+          answer: "We offer a 60-day money-back guarantee. If your child doesn't show measurable improvement, we'll refund 100%. We're confident in our teaching method."
+        },
+        {
+          question: "Do you have video lessons?",
+          answer: "Currently, teaching is text-based with visual aids. Voice support is coming soon. Video explainers are planned for later this year. But our text-based teaching has proven highly effective."
+        },
+        {
+          question: "What happens if I exceed my daily question limit?",
+          answer: "You can upgrade to a higher plan instantly and continue studying right away. Or wait until tomorrow when your questions reset. Premium tier gets unlimited questions during exam mode, so you never have to stop during critical preparation."
+        },
+        {
+          question: "Can I switch plans anytime?",
+          answer: "Yes! Upgrades are instant - you can switch from Starter to Standard or Premium anytime and continue studying immediately. Downgrades take effect at the start of your next billing cycle, so you keep your current benefits until then."
+        },
+        {
+          question: "Which plan should I choose?",
+          answer: "Starter (₹49) is great for trying out 1-2 subjects. Standard (₹99) is our most popular - unlimited subjects, 50 questions/day covers full curriculum for most students. Premium (₹199) is for intensive exam prep with 100+ questions/day and weekly tutor calls. Start with Starter, upgrade when you need more."
+        }
+      ]
     },
     howItWorks: {
       badge: "From Index Photo to Learning in 5 Minutes",
@@ -84,6 +201,42 @@ export const translations = {
       bottomCta: "Stop wasting time on generic videos. Learn from YOUR textbook.",
       bottomCtaDesc: "Upload your index page. See your personalized learning path in 60 seconds.",
       bottomCtaUrgency: "First 1,000 students get 50% off lifetime. Limited spots remaining.",
+      steps: [
+        {
+          title: "Upload Your Textbook's Index Page",
+          description: "Take 1 photo of your book's table of contents. AI extracts all chapters and topics automatically.",
+          visual: "Photo → AI Reads → Structured Topics",
+          time: "30 seconds"
+        },
+        {
+          title: "AI Creates Your Timeline",
+          description: "Set your exam date. AI creates a personalized study schedule: \"Complete Chapter 1 in 15 days, Chapter 2 in 20 days...\"",
+          visual: "Exam Date → AI Plans → Study Timeline",
+          time: "2 minutes"
+        },
+        {
+          title: "Learn → Test → Unlock",
+          description: "Study Topic A with AI tutor. Take test. Pass (70%+)? Topic B unlocks. Fail? AI gives more practice. Can't skip ahead.",
+          visual: "Learn 📚 → Test ✍️ → Pass ✓ → Unlock 🔓",
+          time: "Your pace (time-bounded)"
+        },
+        {
+          title: "Parents Get Daily Dashboard",
+          description: "Every day: \"Today your child studied 45 mins, completed Quadratic Equations, scored 85% on test, struggling with word problems.\"",
+          visual: "Daily Update 📊 → Full Visibility",
+          time: "Automated daily"
+        }
+      ],
+      cycle: {
+        locked: "Topic Locked",
+        lockedDesc: "Can't access until previous topic passed",
+        learn: "Learn with AI",
+        learnDesc: "Step-by-step teaching, examples, practice",
+        test: "Take Test",
+        testDesc: "Must score 70%+ to unlock next topic",
+        unlocked: "Unlocked!",
+        unlockedDesc: "Move to next topic in your timeline"
+      }
     },
     cta: {
       badge: "Your Child's Future Depends on This Decision",
@@ -105,6 +258,58 @@ export const translations = {
       bottomCta: "Join 15,000+ students already improving with LearnAI",
       bottomCtaDesc: "Start your 7-day free trial today. No credit card required.",
       bottomCtaStat: "92% of students report improved grades within 60 days",
+      cards: [
+        {
+          name: "Priya Sharma",
+          location: "Mumbai, India",
+          role: "Mother of 10th grader",
+          quote: "My daughter was failing Math. Private tutors cost ₹18,000/month and she was still confused. With LearnAI, she's scoring 85%+ now. The daily reports show me exactly what she's learning. Best ₹99 I've ever spent.",
+          improvement: "Failed → 85%",
+          type: "Parent"
+        },
+        {
+          name: "Arjun Patel",
+          location: "Delhi, India",
+          role: "Class 12 Science Student",
+          quote: "I used to use ChatGPT for homework and just copy answers. Failed miserably in exams. LearnAI forces me to think. The hints system is genius - I actually understand now instead of memorizing.",
+          improvement: "ChatGPT user → Top scorer",
+          type: "Student"
+        },
+        {
+          name: "David Chen",
+          location: "California, USA",
+          role: "Father of 9th grader",
+          quote: "Spent $500/month on tutors. My son would nod along but didn't retain anything. LearnAI's progressive unlocking means he can't skip ahead until he masters each concept. Game changer for $2/month.",
+          improvement: "Saved $5,976/year",
+          type: "Parent"
+        },
+        {
+          name: "Fatima Ahmed",
+          location: "Lagos, Nigeria",
+          role: "Secondary School Student",
+          quote: "No good tutors in my area. YouTube videos too fast or too slow. LearnAI teaches at MY pace, in my language. I can study at 11pm when I'm free. Already improved 2 grades.",
+          improvement: "2 grades up in 3 months",
+          type: "Student"
+        },
+        {
+          name: "Rajesh Kumar",
+          location: "Bangalore, India",
+          role: "Father of 11th grader",
+          quote: "My son was addicted to gaming. I had no idea if he was studying. Now I get daily updates showing exactly what he did, his scores, and weak topics. Finally, I have visibility and he's improving.",
+          improvement: "Daily accountability",
+          type: "Parent"
+        },
+        {
+          name: "Maria Santos",
+          location: "Manila, Philippines",
+          role: "Grade 10 Student",
+          quote: "I was too shy to ask teachers questions in class. Fell behind quickly. With LearnAI, I can ask anything without fear. The AI never judges, explains patiently, and I'm catching up fast.",
+          improvement: "Overcame learning gap",
+          type: "Student"
+        }
+      ],
+      typeParent: "Parent",
+      typeStudent: "Student"
     },
     comparison: {
       badge: "The Difference",

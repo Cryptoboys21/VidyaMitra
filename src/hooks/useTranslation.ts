@@ -4,7 +4,7 @@ import { translations } from '@/lib/translations';
 export const useTranslation = () => {
   const { currentLanguage } = useLanguage();
 
-  const t = (key: string): string => {
+  const t = (key: string): any => {
     // Map language names to codes
     const languageMap: Record<string, string> = {
       'English': 'en',

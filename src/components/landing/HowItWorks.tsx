@@ -2,43 +2,11 @@ import { Card } from "@/components/ui/card";
 import { Upload, Calendar, GraduationCap, Lock, Unlock, CheckCircle2, BarChart3, ArrowRight, Camera } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
-const steps = [
-  {
-    icon: <Camera className="h-8 w-8" />,
-    number: "01",
-    title: "Upload Your Textbook's Index Page",
-    description: "Take 1 photo of your book's table of contents. AI extracts all chapters and topics automatically.",
-    visual: "Photo → AI Reads → Structured Topics",
-    time: "30 seconds",
-    color: "from-primary to-secondary"
-  },
-  {
-    icon: <Calendar className="h-8 w-8" />,
-    number: "02",
-    title: "AI Creates Your Timeline",
-    description: "Set your exam date. AI creates a personalized study schedule: \"Complete Chapter 1 in 15 days, Chapter 2 in 20 days...\"",
-    visual: "Exam Date → AI Plans → Study Timeline",
-    time: "2 minutes",
-    color: "from-secondary to-accent"
-  },
-  {
-    icon: <GraduationCap className="h-8 w-8" />,
-    number: "03",
-    title: "Learn → Test → Unlock",
-    description: "Study Topic A with AI tutor. Take test. Pass (70%+)? Topic B unlocks. Fail? AI gives more practice. Can't skip ahead.",
-    visual: "Learn 📚 → Test ✍️ → Pass ✓ → Unlock 🔓",
-    time: "Your pace (time-bounded)",
-    color: "from-accent to-success"
-  },
-  {
-    icon: <BarChart3 className="h-8 w-8" />,
-    number: "04",
-    title: "Parents Get Daily Dashboard",
-    description: "Every day: \"Today your child studied 45 mins, completed Quadratic Equations, scored 85% on test, struggling with word problems.\"",
-    visual: "Daily Update 📊 → Full Visibility",
-    time: "Automated daily",
-    color: "from-success to-primary"
-  }
+const stepIcons = [
+  { icon: <Camera className="h-8 w-8" />, color: "from-primary to-secondary", number: "01" },
+  { icon: <Calendar className="h-8 w-8" />, color: "from-secondary to-accent", number: "02" },
+  { icon: <GraduationCap className="h-8 w-8" />, color: "from-accent to-success", number: "03" },
+  { icon: <BarChart3 className="h-8 w-8" />, color: "from-success to-primary", number: "04" }
 ];
 
 export const HowItWorks = () => {
@@ -68,59 +36,62 @@ export const HowItWorks = () => {
           {/* Connection lines */}
           <div className="hidden lg:block absolute top-1/2 left-0 right-0 h-0.5 bg-gradient-to-r from-primary via-secondary to-success opacity-20" style={{ transform: 'translateY(-50%)' }} />
           
-          {steps.map((step, index) => (
-            <Card 
-              key={index}
-              className="group relative p-8 overflow-hidden hover:shadow-xl transition-all duration-500 border-0 bg-card/80 backdrop-blur hover:-translate-y-2 animate-fade-up"
-              style={{ animationDelay: `${index * 0.15}s` }}
-            >
-              <div className="absolute top-0 right-0 text-[140px] font-bold opacity-5 leading-none font-display select-none">
-                {step.number}
-              </div>
-              
-              {/* Gradient overlay */}
-              <div className={`absolute inset-0 bg-gradient-to-br ${step.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`} />
-              
-              <div className="relative space-y-6">
-                <div className={`p-4 rounded-xl bg-gradient-to-br ${step.color} w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110`}>
-                  <div className="text-primary-foreground">
-                    {step.icon}
-                  </div>
+          {t('howItWorks.steps').map((step: any, index: number) => {
+            const iconData = stepIcons[index];
+            return (
+              <Card 
+                key={index}
+                className="group relative p-8 overflow-hidden hover:shadow-xl transition-all duration-500 border-0 bg-card/80 backdrop-blur hover:-translate-y-2 animate-fade-up"
+                style={{ animationDelay: `${index * 0.15}s` }}
+              >
+                <div className="absolute top-0 right-0 text-[140px] font-bold opacity-5 leading-none font-display select-none">
+                  {iconData.number}
                 </div>
                 
-                <div className="space-y-4">
-                  <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10">
-                    <span className="text-xs font-semibold text-primary font-display">Step {step.number}</span>
-                  </div>
-                  <h3 className="text-xl font-semibold font-display leading-snug">
-                    {step.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">
-                    {step.description}
-                  </p>
-                  
-                  {/* Visual Flow */}
-                  <div className="p-3 rounded-lg bg-muted/50 border">
-                    <p className="text-xs font-mono text-center">{step.visual}</p>
-                  </div>
-
-                  <div className="pt-2">
-                    <span className="text-xs font-semibold text-success bg-success/10 px-3 py-1 rounded-full">
-                      ⚡ {step.time}
-                    </span>
-                  </div>
-                </div>
-
-                {index < steps.length - 1 && (
-                  <div className="hidden lg:flex absolute -right-3 top-1/2 transform -translate-y-1/2 z-20">
-                    <div className="p-2 rounded-full bg-background shadow-soft">
-                      <ArrowRight className="h-4 w-4 text-primary animate-pulse" />
+                {/* Gradient overlay */}
+                <div className={`absolute inset-0 bg-gradient-to-br ${iconData.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`} />
+                
+                <div className="relative space-y-6">
+                  <div className={`p-4 rounded-xl bg-gradient-to-br ${iconData.color} w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110`}>
+                    <div className="text-primary-foreground">
+                      {iconData.icon}
                     </div>
                   </div>
-                )}
-              </div>
-            </Card>
-          ))}
+                  
+                  <div className="space-y-4">
+                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10">
+                      <span className="text-xs font-semibold text-primary font-display">Step {iconData.number}</span>
+                    </div>
+                    <h3 className="text-xl font-semibold font-display leading-snug">
+                      {step.title}
+                    </h3>
+                    <p className="text-sm text-muted-foreground leading-relaxed">
+                      {step.description}
+                    </p>
+                    
+                    {/* Visual Flow */}
+                    <div className="p-3 rounded-lg bg-muted/50 border">
+                      <p className="text-xs font-mono text-center">{step.visual}</p>
+                    </div>
+
+                    <div className="pt-2">
+                      <span className="text-xs font-semibold text-success bg-success/10 px-3 py-1 rounded-full">
+                        ⚡ {step.time}
+                      </span>
+                    </div>
+                  </div>
+
+                  {index < 3 && (
+                    <div className="hidden lg:flex absolute -right-3 top-1/2 transform -translate-y-1/2 z-20">
+                      <div className="p-2 rounded-full bg-background shadow-soft">
+                        <ArrowRight className="h-4 w-4 text-primary animate-pulse" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </Card>
+            );
+          })}
         </div>
 
         {/* Progressive Learning Visualization */}
@@ -133,26 +104,26 @@ export const HowItWorks = () => {
             <div className="grid md:grid-cols-4 gap-4">
               <Card className="p-6 bg-primary/5 border-primary/20 text-center">
                 <Lock className="h-8 w-8 mx-auto mb-3 text-primary" />
-                <p className="font-semibold mb-2">Topic Locked</p>
-                <p className="text-xs text-muted-foreground">Can't access until previous topic passed</p>
+                <p className="font-semibold mb-2">{t('howItWorks.cycle.locked')}</p>
+                <p className="text-xs text-muted-foreground">{t('howItWorks.cycle.lockedDesc')}</p>
               </Card>
               
               <Card className="p-6 bg-secondary/5 border-secondary/20 text-center">
                 <GraduationCap className="h-8 w-8 mx-auto mb-3 text-secondary" />
-                <p className="font-semibold mb-2">Learn with AI</p>
-                <p className="text-xs text-muted-foreground">Step-by-step teaching, examples, practice</p>
+                <p className="font-semibold mb-2">{t('howItWorks.cycle.learn')}</p>
+                <p className="text-xs text-muted-foreground">{t('howItWorks.cycle.learnDesc')}</p>
               </Card>
               
               <Card className="p-6 bg-accent/5 border-accent/20 text-center">
                 <CheckCircle2 className="h-8 w-8 mx-auto mb-3 text-accent" />
-                <p className="font-semibold mb-2">Take Test</p>
-                <p className="text-xs text-muted-foreground">Must score 70%+ to unlock next topic</p>
+                <p className="font-semibold mb-2">{t('howItWorks.cycle.test')}</p>
+                <p className="text-xs text-muted-foreground">{t('howItWorks.cycle.testDesc')}</p>
               </Card>
               
               <Card className="p-6 bg-success/5 border-success/20 text-center">
                 <Unlock className="h-8 w-8 mx-auto mb-3 text-success" />
-                <p className="font-semibold mb-2">Unlocked!</p>
-                <p className="text-xs text-muted-foreground">Move to next topic in your timeline</p>
+                <p className="font-semibold mb-2">{t('howItWorks.cycle.unlocked')}</p>
+                <p className="text-xs text-muted-foreground">{t('howItWorks.cycle.unlockedDesc')}</p>
               </Card>
             </div>
           </Card>
