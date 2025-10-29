@@ -1,5 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.39.3';
+import { processImageForVision, createImageAwareUserContent } from '../_shared/imageProcessing.ts';
+import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
+import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
