@@ -9,6 +9,7 @@ import { Upload, Loader2, AlertCircle } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import TutorMessage from "@/components/dashboard/TutorMessage";
 import { Alert, AlertDescription } from "@/components/ui/alert";
+import DemoLimitWarning from "@/components/landing/DemoLimitWarning";
 
 interface Message {
   role: "user" | "assistant";
@@ -219,29 +220,10 @@ const QuickStartDemo = () => {
 
   return (
     <div className="w-full max-w-4xl mx-auto space-y-6">
-      {questionsAsked >= 3 ? (
-        <Card className="p-8 text-center space-y-4">
-          <h2 className="text-2xl font-bold">Demo Complete! 🎉</h2>
-          <p className="text-muted-foreground">
-            You've experienced the power of our AI tutors. Upgrade now to continue learning!
-          </p>
-          <div className="flex gap-4 justify-center">
-            <Button onClick={() => navigate('/pricing')} size="lg">
-              View Plans
-            </Button>
-            <Button onClick={() => navigate('/dashboard')} variant="outline" size="lg">
-              Go to Dashboard
-            </Button>
-          </div>
-        </Card>
-      ) : (
+      <DemoLimitWarning questionsUsed={questionsAsked} questionsLimit={3} />
+      
+      {questionsAsked < 3 && (
         <>
-          <Alert>
-            <AlertDescription>
-              <strong>Demo Mode:</strong> {questionsAsked}/3 questions used. 
-              {questionsAsked < 3 && ` ${3 - questionsAsked} remaining.`}
-            </AlertDescription>
-          </Alert>
 
           <Card className="p-6 space-y-4">
             <div className="grid md:grid-cols-2 gap-4">
