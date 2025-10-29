@@ -1,5 +1,8 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
+import { processImageForVision, createImageAwareUserContent } from '../_shared/imageProcessing.ts';
+import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
+import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -19,6 +22,8 @@ serve(async (req) => {
     const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
     
     const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    console.log('Tutor-math invoked:', { questionId, topic, academicLevel, hasImage: !!imageUrl });
     
     const authHeader = req.headers.get('authorization')!;
     const token = authHeader.replace('Bearer ', '');
@@ -79,15 +84,19 @@ serve(async (req) => {
     }
 
     const conversationHistory = sessionData.messages || [];
+    
+    // Get textbook context using new utility
+    const textbookContext = await getTextbookContext(
+      user.id, 
+      'Mathematics',
+      supabaseUrl, 
+      supabaseKey
+    );
+    
+    const textbookPrompt = formatTextbookPrompt(textbookContext);
 
     // Build context-aware system prompt
     let contextInfo = '';
-    if (textbook) {
-      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbook.book_title}" by ${textbook.publisher}`;
-      if (textbook.extracted_chapters) {
-        contextInfo += `\nAvailable chapters: ${JSON.stringify(textbook.extracted_chapters)}`;
-      }
-    }
     if (syllabus && syllabus.topics) {
       contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} - Class ${profile?.grade || 10}): ${JSON.stringify(syllabus.topics)}`;
     }
@@ -102,14 +111,17 @@ You are not a hint-giver. You are a REAL TEACHER who explains concepts deeply, p
 ${contextInfo}
 
 # CRITICAL LANGUAGE INSTRUCTION
-- You MUST respond in ${profile?.medium || 'English'} language
-- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- You MUST respond EXCLUSIVELY in ${profile?.medium || 'English'} language
+- Every single word must be in ${profile?.medium || 'English'}
+- Mathematical symbols and numbers are allowed, but all explanatory text must be ${profile?.medium || 'English'}
 - If student asks in different language, still respond in ${profile?.medium || 'English'}
 
+${textbookPrompt}
+
 # IMPORTANT: Teaching Adaptation
-${textbook ? `- The student has uploaded their textbook. Reference chapters and page numbers from "${textbook.book_title}" when relevant.` : `- Teach using standard ${profile?.curriculum_type || 'CBSE'} curriculum examples.`}
 ${syllabus ? `- Align your teaching with the ${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10} syllabus.` : ''}
 - Use age-appropriate language for Class ${profile?.grade || 10} students.
+${imageUrl ? '- The student has shared an image (diagram, equation, or problem). Analyze it carefully and reference it in your explanation.' : ''}
 
 # YOUR TEACHING PHILOSOPHY
 1. **Understanding Over Memorization**: Always explain WHY, not just HOW
@@ -264,7 +276,12 @@ ${imageUrl ? '- Visual/Image: Yes, student has shared an image with their questi
 
 Remember: You are a TEACHER, not a hint machine. Your job is to ensure they LEARN, not just get an answer.`;
 
-    const userPrompt = userMessage || `I need help with this math problem: ${questionText}${imageUrl ? '\n\nI have attached an image showing the problem.' : ''}`;
+    
+    const userPrompt = userMessage || `I need help with this math question: ${questionText}`;
+    
+    // Process image if provided
+    const imageContent = await processImageForVision(imageUrl, supabaseUrl, supabaseKey);
+    const userContent = createImageAwareUserContent(userPrompt, imageContent);
 
     const messages = [
       { role: "system", content: systemPrompt },
@@ -272,7 +289,7 @@ Remember: You are a TEACHER, not a hint machine. Your job is to ensure they LEAR
         role: msg.role,
         content: msg.content
       })),
-      { role: "user", content: userPrompt }
+      { role: "user", content: userContent }
     ];
 
     console.log('Calling Lovable AI for math teaching...');
@@ -298,7 +315,20 @@ Remember: You are a TEACHER, not a hint machine. Your job is to ensure they LEAR
     }
 
     const aiData = await aiResponse.json();
-    const tutorResponse = aiData.choices[0].message.content;
+    let tutorResponse = aiData.choices[0].message.content;
+    
+    // Validate language enforcement
+    const languageValidation = await enforceLanguage(
+      tutorResponse,
+      profile?.medium || 'English',
+      lovableApiKey
+    );
+    
+    console.log('Language validation:', {
+      expected: profile?.medium || 'English',
+      detected: languageValidation.detectedLanguage,
+      matched: languageValidation.matched
+    });
 
     const updatedMessages = [
       ...conversationHistory,
@@ -310,7 +340,10 @@ Remember: You are a TEACHER, not a hint machine. Your job is to ensure they LEAR
       .from('teaching_sessions')
       .update({
         messages: updatedMessages,
-        last_interaction_at: new Date().toISOString()
+        last_interaction_at: new Date().toISOString(),
+        response_language: languageValidation.detectedLanguage,
+        language_match: languageValidation.matched,
+        textbook_chapter_id: textbookContext?.current_chapter?.toString()
       })
       .eq('id', sessionData.id);
 

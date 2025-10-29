@@ -1118,15 +1118,21 @@ export type Database = {
           created_at: string
           id: string
           is_active: boolean | null
+          language_match: boolean | null
+          language_retry_count: number | null
           last_interaction_at: string
           messages: Json
+          problem_solving_state: Json | null
           question_id: string | null
+          response_language: string | null
           session_duration_minutes: number | null
           session_type: string
           started_at: string
           student_id: string
           student_understanding_level: number | null
           subject: string
+          textbook_chapter_id: string | null
+          textbook_references: string[] | null
           topic: string | null
           tutor_type: string
         }
@@ -1137,15 +1143,21 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean | null
+          language_match?: boolean | null
+          language_retry_count?: number | null
           last_interaction_at?: string
           messages?: Json
+          problem_solving_state?: Json | null
           question_id?: string | null
+          response_language?: string | null
           session_duration_minutes?: number | null
           session_type?: string
           started_at?: string
           student_id: string
           student_understanding_level?: number | null
           subject: string
+          textbook_chapter_id?: string | null
+          textbook_references?: string[] | null
           topic?: string | null
           tutor_type: string
         }
@@ -1156,15 +1168,21 @@ export type Database = {
           created_at?: string
           id?: string
           is_active?: boolean | null
+          language_match?: boolean | null
+          language_retry_count?: number | null
           last_interaction_at?: string
           messages?: Json
+          problem_solving_state?: Json | null
           question_id?: string | null
+          response_language?: string | null
           session_duration_minutes?: number | null
           session_type?: string
           started_at?: string
           student_id?: string
           student_understanding_level?: number | null
           subject?: string
+          textbook_chapter_id?: string | null
+          textbook_references?: string[] | null
           topic?: string | null
           tutor_type?: string
         }

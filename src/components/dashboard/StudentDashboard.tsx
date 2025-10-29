@@ -276,8 +276,17 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         setClassificationWarning(classificationData.warning);
       }
 
+      // Use specialized tutor routing from classification
       const detectedSubject = classificationData.detected_subject || subject;
-      const tutorFunction = `tutor-${detectedSubject.toLowerCase().replace(/ /g, '-')}`;
+      const recommendedTutor = classificationData.tutor_recommendation || detectedSubject;
+      
+      // Map tutor recommendation to function name
+      const tutorFunctionName = `tutor-${recommendedTutor.toLowerCase().replace(/\s+/g, '-')}`;
+      
+      // Show redirection message if classified differently
+      if (classificationData.needs_redirection && classificationData.redirection_message) {
+        toast.info(classificationData.redirection_message, { duration: 5000 });
+      }
 
       const { data: questionData, error: questionError } = await supabase
         .from('questions')
@@ -289,16 +298,15 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           academic_level: academicLevel,
           detected_topic: classificationData.topic,
           difficulty_level: classificationData.difficulty,
-          tutor_type: currentTutor || tutorFunction
+          tutor_type: tutorFunctionName
         })
         .select()
         .single();
 
       if (questionError) throw questionError;
 
-      // Phase 2: Start teaching session with subject-specific tutor
-      const tutorFunctionName = `tutor-${(currentTutor || tutorFunction).toLowerCase().replace(/\s+/g, '-')}`;
-      console.log('Starting teaching session with:', tutorFunctionName);
+      // Phase 2: Start teaching session with classified tutor
+      console.log('Starting teaching session with:', tutorFunctionName, '(classified from:', subject, ')');
       
       let tutorResponse;
       let tutorName = 'Your Tutor';
