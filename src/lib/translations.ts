@@ -1774,7 +1774,125 @@ export const translations = {
     },
   },
 
-  // Note: Remaining 10 languages (bn, gu, kn, ml, pa, es, fr, de, zh, ar) 
+  // Bengali (bn) - COMPLETE
+  bn: {
+    nav: {
+      features: "বৈশিষ্ট্য",
+      howItWorks: "এটি কীভাবে কাজ করে",
+      pricing: "মূল্য",
+      faq: "সাধারণ প্রশ্ন",
+      home: "হোম",
+      dashboard: "ড্যাশবোর্ড",
+      signIn: "সাইন ইন",
+      signUp: "সাইন আপ",
+      signOut: "সাইন আউট"
+    },
+    hero: {
+      title: "আপনার ব্যক্তিগত AI টিউটরের সাথে পরীক্ষার স্কোর বাড়ান",
+      subtitle: "নম্বর হারানো বন্ধ করুন। আপনার গতিতে শিখুন। আপনার লক্ষ্য অর্জন করুন।",
+      cta: "বিনামূল্যে ট্রায়াল শুরু করুন",
+      secondaryCta: "ডেমো দেখুন",
+      trustBadge: "5000+ শিক্ষার্থীর বিশ্বাস"
+    },
+    features: {
+      title: "পরীক্ষার সাফল্যের জন্য ডিজাইন করা বৈশিষ্ট্য",
+      subtitle: "আপনি বোর্ড পরীক্ষা বা প্রতিযোগিতামূলক পরীক্ষার জন্য পড়ছেন, আমরা আপনাকে কভার করেছি",
+      instantHelp: "তাৎক্ষণিক AI-চালিত সহায়তা",
+      instantHelpDesc: "যেকোনো বিষয়ে আপনার প্রশ্নের রিয়েল-টাইম সহায়তা পান",
+      progressTracking: "স্মার্ট প্রগতি ট্র্যাকিং",
+      progressTrackingDesc: "আপনার শেখার অভ্যাস বোঝে এমন ব্যক্তিগত অন্তর্দৃষ্টি",
+      practiceTests: "কাস্টমাইজড প্র্যাকটিস টেস্ট",
+      practiceTestsDesc: "আপনার দুর্বলতা লক্ষ্য করে AI-উত্পন্ন প্রশ্ন",
+      visualLearning: "ভিজ্যুয়াল লার্নিং",
+      visualLearningDesc: "স্পষ্ট ভিজ্যুয়ালের সাথে কঠিন ধারণা বুঝুন",
+      examMode: "পরীক্ষা মোড সিমুলেটর",
+      examModeDesc: "বাস্তব পরীক্ষার শর্তে অনুশীলন করুন",
+      multiLanguage: "বহু-ভাষা সমর্থন",
+      multiLanguageDesc: "15+ ভাষায় শিখুন"
+    },
+    pricing: {
+      title: "আপনার প্রয়োজনের সাথে মানানসই সহজ মূল্য",
+      subtitle: "সমস্ত প্ল্যানের সাথে 7 দিনের বিনামূল্যে ট্রায়াল",
+      monthly: "মাসিক",
+      annual: "বার্ষিক",
+      save20: "20% সঞ্চয়",
+      perMonth: "/মাস",
+      selectPlan: "প্ল্যান নির্বাচন করুন",
+      currentPlan: "বর্তমান প্ল্যান",
+      feature1: "সমস্ত AI টিউটর",
+      feature2: "সীমাহীন প্রশ্ন",
+      feature3: "পরীক্ষা মোড",
+      feature4: "প্রগতি ট্র্যাকিং",
+      feature5: "প্র্যাকটিস টেস্ট",
+      feature6: "অগ্রাধিকার সহায়তা"
+    },
+    faq: {
+      title: "সাধারণ প্রশ্ন",
+      subtitle: "আমাদের প্ল্যাটফর্ম সম্পর্কে আপনার যা জানা দরকার",
+      q1: "বিনামূল্যে ট্রায়াল কীভাবে কাজ করে?",
+      a1: "7 দিনের সম্পূর্ণ অ্যাক্সেস। কোনো ক্রেডিট কার্ডের প্রয়োজন নেই।",
+      q2: "আমি কোন পরীক্ষার জন্য এটি ব্যবহার করতে পারি?",
+      a2: "বোর্ড পরীক্ষা, JEE, NEET, এবং অন্যান্য প্রতিযোগিতামূলক পরীক্ষা।",
+      q3: "ভাষা সমর্থন আছে কি?",
+      a3: "হ্যাঁ, 15+ ভাষায় উপলব্ধ।",
+      q4: "আমি কি যেকোনো সময় বাতিল করতে পারি?",
+      a4: "হ্যাঁ, কোনো প্রশ্ন জিজ্ঞাসা করা হয় না।"
+    },
+    cta: {
+      title: "আপনার শেখার রূপান্তর করতে প্রস্তুত?",
+      subtitle: "হাজার হাজার শিক্ষার্থীর সাথে যোগ দিন",
+      button: "বিনামূল্যে ট্রায়াল শুরু করুন"
+    },
+    footer: {
+      tagline: "আপনার AI টিউটর যা আপনাকে সেরা শেখায়",
+      product: "পণ্য",
+      company: "কোম্পানি",
+      legal: "আইনি",
+      about: "সম্পর্কে",
+      careers: "ক্যারিয়ার",
+      blog: "ব্লগ",
+      privacy: "গোপনীয়তা নীতি",
+      terms: "সেবা পাবার শর্ত"
+    },
+    dashboard: {
+      welcome: "স্বাগতম",
+      selectSubject: "বিষয় নির্বাচন করুন",
+      askQuestion: "প্রশ্ন জিজ্ঞাসা করুন",
+      yourProgress: "আপনার অগ্রগতি",
+      recentSessions: "সাম্প্রতিক সেশন",
+      practiceTests: "প্র্যাকটিস টেস্ট",
+      achievements: "অর্জন",
+      streak: "স্ট্রীক",
+      questionsAnswered: "প্রশ্নের উত্তর দেওয়া",
+      averageScore: "গড় স্কোর",
+      loading: "লোড হচ্ছে...",
+      noSessions: "এখনো কোনো সেশন নেই",
+      startLearning: "এখনই শেখা শুরু করুন"
+    },
+    subjects: {
+      mathematics: "গণিত",
+      physics: "পদার্থবিদ্যা",
+      chemistry: "রসায়ন",
+      biology: "জীববিদ্যা",
+      english: "ইংরেজি",
+      history: "ইতিহাস",
+      geography: "ভূগোল",
+      economics: "অর্থনীতি"
+    },
+    common: {
+      loading: "লোড হচ্ছে...",
+      error: "ত্রুটি",
+      success: "সফলতা",
+      cancel: "বাতিল করুন",
+      save: "সংরক্ষণ করুন",
+      delete: "মুছুন",
+      edit: "সম্পাদনা করুন",
+      yes: "হ্যাঁ",
+      no: "না",
+    },
+  },
+
+  // Note: Remaining 9 languages (gu, kn, ml, pa, es, fr, de, zh, ar) 
   // need to be added following the same complete structure
 };
 
