@@ -43,7 +43,7 @@ export const Hero = () => {
           <div className="text-center space-y-6 animate-fade-in">
             <div className="inline-block">
               <span className="px-4 py-2 rounded-full bg-primary/10 text-primary text-sm font-semibold font-display">
-                🎓 The Only AI That Teaches, Never Just Answers
+                {t('hero.badge')}
               </span>
             </div>
             <h1 className="text-5xl md:text-6xl lg:text-7xl font-bold font-display leading-tight">
@@ -62,8 +62,8 @@ export const Hero = () => {
                   <Upload className="h-6 w-6 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold">1. Upload Index</p>
-                  <p className="text-xs text-muted-foreground">30 seconds</p>
+                  <p className="font-semibold">{t('hero.quickSteps.uploadTitle')}</p>
+                  <p className="text-xs text-muted-foreground">{t('hero.quickSteps.uploadTime')}</p>
                 </div>
               </div>
             </Card>
@@ -73,8 +73,8 @@ export const Hero = () => {
                   <Clock className="h-6 w-6 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold">2. AI Creates Timeline</p>
-                  <p className="text-xs text-muted-foreground">2 minutes</p>
+                  <p className="font-semibold">{t('hero.quickSteps.timelineTitle')}</p>
+                  <p className="text-xs text-muted-foreground">{t('hero.quickSteps.timelineTime')}</p>
                 </div>
               </div>
             </Card>
@@ -84,8 +84,8 @@ export const Hero = () => {
                   <ArrowRight className="h-6 w-6 text-primary" />
                 </div>
                 <div>
-                  <p className="font-semibold">3. Start Learning</p>
-                  <p className="text-xs text-muted-foreground">Your pace</p>
+                  <p className="font-semibold">{t('hero.quickSteps.learningTitle')}</p>
+                  <p className="text-xs text-muted-foreground">{t('hero.quickSteps.learningTime')}</p>
                 </div>
               </div>
             </Card>
@@ -95,21 +95,21 @@ export const Hero = () => {
           <div className="text-center space-y-8 animate-fade-up" style={{ animationDelay: '0.4s' }}>
             <Card className="inline-block p-8 bg-gradient-to-r from-primary/8 to-primary/15 border-2 border-primary/30">
               <div className="space-y-4">
-                <p className="text-sm text-muted-foreground font-semibold">SAVE 99% VS PRIVATE TUTORS</p>
+                <p className="text-sm text-muted-foreground font-semibold">{t('hero.savingsLabel')}</p>
                 <div className="flex items-center justify-center gap-8">
                   <div className="text-center">
                     <p className="text-4xl font-bold text-muted-foreground line-through">₹15,000</p>
-                    <p className="text-sm text-muted-foreground">Private Tutor/month</p>
+                    <p className="text-sm text-muted-foreground">{t('hero.privateTutor')}</p>
                   </div>
                   <ArrowRight className="h-8 w-8 text-primary" />
                   <div className="text-center">
                     <p className="text-5xl font-bold text-gradient">₹49</p>
-                    <p className="text-sm text-foreground font-semibold">LearnAI/month</p>
-                    <p className="text-xs text-muted-foreground">(Most choose ₹99 Standard)</p>
+                    <p className="text-sm text-foreground font-semibold">{t('hero.learnaiPrice')}</p>
+                    <p className="text-xs text-muted-foreground">{t('hero.mostChoose')}</p>
                   </div>
                 </div>
                 <p className="text-lg text-muted-foreground">
-                  Yearly Savings: <span className="text-primary font-bold">₹1,78,800</span>
+                  {t('hero.yearlySavings')}: <span className="text-primary font-bold">₹1,78,800</span>
                 </p>
               </div>
             </Card>
@@ -123,7 +123,7 @@ export const Hero = () => {
                 className="text-lg px-12 py-8 rounded-full shadow-xl hover:shadow-2xl transition-all duration-300 bg-gradient-to-r from-primary via-primary to-secondary hover:scale-105"
                 onClick={() => navigate('/auth')}
               >
-                Upload Your Syllabus - See Learning Path in 60 Seconds
+                {t('hero.ctaPrimary')}
               </Button>
               <Button 
                 size="lg" 
@@ -131,32 +131,22 @@ export const Hero = () => {
                 className="text-lg px-8 py-8 rounded-full border-2 hover:bg-primary/10 transition-all duration-300 hover:scale-105"
                 onClick={() => navigate('/auth?redirect=/demo')}
               >
-                Try 3 Free Questions →
+                {t('hero.ctaSecondary')}
               </Button>
             </div>
             <p className="text-sm text-muted-foreground">
-              ✓ 7-day free trial • ✓ No credit card • ✓ Setup in 5 minutes
+              {t('hero.trustLine')}
             </p>
           </div>
 
           {/* Social Proof */}
           <div className="grid md:grid-cols-4 gap-6 animate-fade-up" style={{ animationDelay: '0.8s' }}>
-            <Card className="p-6 text-center bg-card/50 backdrop-blur">
-              <p className="text-3xl font-bold text-gradient mb-2">Step-by-Step</p>
-              <p className="text-sm text-muted-foreground">Teaching Method</p>
-            </Card>
-            <Card className="p-6 text-center bg-card/50 backdrop-blur">
-              <p className="text-3xl font-bold text-gradient mb-2">No Answers</p>
-              <p className="text-sm text-muted-foreground">Only Hints & Guidance</p>
-            </Card>
-            <Card className="p-6 text-center bg-card/50 backdrop-blur">
-              <p className="text-3xl font-bold text-gradient mb-2">Daily Reports</p>
-              <p className="text-sm text-muted-foreground">For Parents</p>
-            </Card>
-            <Card className="p-6 text-center bg-card/50 backdrop-blur">
-              <p className="text-3xl font-bold text-gradient mb-2">10+ Languages</p>
-              <p className="text-sm text-muted-foreground">Global Platform</p>
-            </Card>
+            {(t('hero.socialProofCards') as any[]).map((card: any, idx: number) => (
+              <Card key={idx} className="p-6 text-center bg-card/50 backdrop-blur">
+                <p className="text-3xl font-bold text-gradient mb-2">{card.title}</p>
+                <p className="text-sm text-muted-foreground">{card.description}</p>
+              </Card>
+            ))}
           </div>
         </div>
       </div>

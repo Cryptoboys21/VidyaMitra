@@ -147,49 +147,49 @@ export const Navigation = () => {
                   </SheetTitle>
                 </SheetHeader>
                 <div className="flex flex-col gap-4 mt-8">
-                  <Link 
-                    to="/features" 
-                    className="text-lg font-medium hover:text-primary transition-colors py-2"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Features
-                  </Link>
-                  <Link 
-                    to="/pricing" 
-                    className="text-lg font-medium hover:text-primary transition-colors py-2"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Pricing
-                  </Link>
-                  <Link 
-                    to="/auth?redirect=/demo" 
-                    className="text-lg font-medium text-primary hover:text-primary/80 transition-colors py-2"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    Try Demo
-                  </Link>
-                  <Link 
-                    to="/how-it-works" 
-                    className="text-lg font-medium hover:text-primary transition-colors py-2"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    How It Works
-                  </Link>
-                  <Link 
-                    to="/faq" 
-                    className="text-lg font-medium hover:text-primary transition-colors py-2"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    FAQ
-                  </Link>
-                  
-                  <div className="border-t pt-4 mt-4">
-                    <p className="text-sm text-muted-foreground mb-3">Select Language</p>
-                    <LanguageSwitcher variant="default" />
-                  </div>
-                  
-                  <div className="border-t pt-4 mt-4">
-                    <p className="text-sm text-muted-foreground mb-3">Select Currency</p>
+            <Link 
+              to="/features" 
+              className="text-lg font-medium hover:text-primary transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {t('nav.features')}
+            </Link>
+            <Link 
+              to="/pricing" 
+              className="text-lg font-medium hover:text-primary transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {t('nav.pricing')}
+            </Link>
+            <Link 
+              to="/auth?redirect=/demo" 
+              className="text-lg font-medium text-primary hover:text-primary/80 transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {t('nav.tryDemo')}
+            </Link>
+            <Link 
+              to="/how-it-works" 
+              className="text-lg font-medium hover:text-primary transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {t('nav.howItWorks')}
+            </Link>
+            <Link 
+              to="/faq" 
+              className="text-lg font-medium hover:text-primary transition-colors py-2"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              {t('nav.faq')}
+            </Link>
+
+            <div className="border-t pt-4 mt-4">
+              <p className="text-sm text-muted-foreground mb-3">{t('nav.selectLanguage')}</p>
+              <LanguageSwitcher variant="default" />
+            </div>
+
+            <div className="border-t pt-4 mt-4">
+              <p className="text-sm text-muted-foreground mb-3">{t('nav.selectCurrency')}</p>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="w-full justify-between">

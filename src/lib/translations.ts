@@ -8,12 +8,37 @@ export const translations = {
       tryDemo: "Try Demo",
       signIn: "Sign In",
       getStarted: "Get Started",
+      selectLanguage: "Select Language",
+      selectCurrency: "Select Currency",
     },
     hero: {
       title: "Learn Smarter with AI Tutors",
       subtitle: "Personalized education powered by AI across all subjects - from school to professional certifications",
       cta: "Start Learning Free",
       tryDemo: "Try Demo",
+      badge: "🎓 The Only AI That Teaches, Never Just Answers",
+      savingsLabel: "SAVE 99% VS PRIVATE TUTORS",
+      privateTutor: "Private Tutor/month",
+      learnaiPrice: "LearnAI/month",
+      mostChoose: "(Most choose ₹99 Standard)",
+      yearlySavings: "Yearly Savings",
+      ctaPrimary: "Upload Your Syllabus - See Learning Path in 60 Seconds",
+      ctaSecondary: "Try 3 Free Questions →",
+      trustLine: "✓ 7-day free trial • ✓ No credit card • ✓ Setup in 5 minutes",
+      quickSteps: {
+        uploadTitle: "1. Upload Index",
+        uploadTime: "30 seconds",
+        timelineTitle: "2. AI Creates Timeline",
+        timelineTime: "2 minutes",
+        learningTitle: "3. Start Learning",
+        learningTime: "Your pace"
+      },
+      socialProofCards: [
+        { title: "Step-by-Step", description: "Teaching Method" },
+        { title: "No Answers", description: "Only Hints & Guidance" },
+        { title: "Daily Reports", description: "For Parents" },
+        { title: "10+ Languages", description: "Global Platform" }
+      ]
     },
     features: {
       badge: "How We're Different",
@@ -96,7 +121,7 @@ export const translations = {
         { name: "Premium", tagline: "For serious exam prep", questionLimit: "100 questions/day", features: [{ text: "Unlimited subjects", highlight: false }, { text: "100 questions/day + Exam mode unlimited", highlight: true }, { text: "Text + Voice + Video support", highlight: true }, { text: "Progressive topic unlocking", highlight: false }, { text: "Hint system (no direct answers)", highlight: false }, { text: "Daily parent dashboard & reports", highlight: false }, { text: "Weekly 1-on-1 tutor calls", highlight: true }, { text: "Custom practice tests", highlight: true }, { text: "Multi-language support (10+)", highlight: false }, { text: "Mobile & web access", highlight: false }, { text: "24/7 priority support", highlight: false }] }
       ],
       perMonth: "/month", globalPricing: "for global pricing", cancelAnytime: "Cancel anytime",
-      buttons: { startTrial: "Start Free Trial", getStarted: "Get Started" },
+      buttons: { startTrial: "Start Free Trial", getStarted: "Get Started", viewPlans: "See Pricing Plans" },
       comparison: {
         title: "Why Question Limits Matter",
         starter: { count: "20", description: "Perfect for 1-2 subjects", time: "~30-45 mins daily study" },
@@ -123,10 +148,10 @@ export const translations = {
     liveSocialProof: { activeStudents: "Active Students", questionsSolved: "Questions Solved", countries: "Countries", rating: "Average Rating", liveActivity: "🔴 Live:" },
 
     howItWorks: {
-      badge: "4-Step Process",
-      title: "From Index Photo to",
-      titleHighlight: "Personalized Study Plan",
-      subtitle: "1 photo of your textbook's table of contents. Your complete study path created in 5 minutes.",
+      badge: "From Index Photo to Learning in 5 Minutes",
+      title: "How LearnAI",
+      titleHighlight: "Actually Works",
+      subtitle: "No generic videos. No skipping around. Just your textbook, your pace, your success.",
       cycleTitle: "The Learn → Test → Unlock Cycle",
       bottomCta: "Stop wasting time on generic videos. Learn from YOUR textbook.",
       bottomCtaDesc: "Upload your index page. See your personalized learning path in 60 seconds.",
@@ -253,6 +278,25 @@ export const translations = {
       result: "Result:",
       bottomMessage: "We don't just give fish. We teach how to fish.",
       bottomStat: "That's why students using LearnAI score 92% higher than those using ChatGPT.",
+      exampleQuestion: '"Solve: 2x + 5 = 15"',
+      chatgptAnswer: '"x = 5"',
+      chatgptNote: "Shows full solution instantly.",
+      chatgptResults: [
+        "Student copies answer",
+        "Doesn't understand process",
+        "Fails exam (can't use ChatGPT there)"
+      ],
+      learnaiHint1Label: "Hint 1",
+      learnaiHint1: '"What operation is the opposite of adding 5?"',
+      learnaiHint1Note: "No direct answer. Student thinks...",
+      learnaiHint2Label: "Hint 2",
+      learnaiHint2: '"Try subtracting 5 from both sides. What do you get?"',
+      learnaiHint2Note: "Student works it out: 2x = 10",
+      learnaiResults: [
+        "Student solves it themselves",
+        "Understands the process",
+        "Can solve similar problems in exam"
+      ]
     },
     faq: {
       badge: "Got Questions?",

@@ -39,7 +39,7 @@ export const Comparison = () => {
               <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-background/50 space-y-2">
                   <p className="font-semibold text-sm">{t('comparison.studentAsks')}</p>
-                  <p className="text-muted-foreground italic">"Solve: 2x + 5 = 15"</p>
+                  <p className="text-muted-foreground italic">{t('comparison.exampleQuestion')}</p>
                 </div>
 
                 <div className="flex justify-center">
@@ -48,8 +48,8 @@ export const Comparison = () => {
 
                 <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 space-y-2">
                   <p className="font-semibold text-sm text-destructive">{t('comparison.chatgptTitle')} {t('comparison.responds')}</p>
-                  <p className="text-foreground">"x = 5"</p>
-                  <p className="text-xs text-muted-foreground">Shows full solution instantly.</p>
+                  <p className="text-foreground">{t('comparison.chatgptAnswer')}</p>
+                  <p className="text-xs text-muted-foreground">{t('comparison.chatgptNote')}</p>
                 </div>
 
                 <div className="flex justify-center">
@@ -59,18 +59,12 @@ export const Comparison = () => {
                 <div className="p-4 rounded-lg bg-destructive/10 space-y-2">
                   <p className="font-semibold text-sm text-destructive">{t('comparison.result')}</p>
                   <ul className="space-y-2 text-sm">
-                    <li className="flex items-start gap-2">
-                      <X className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
-                      <span>Student copies answer</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <X className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
-                      <span>Doesn't understand process</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <X className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
-                      <span>Fails exam (can't use ChatGPT there)</span>
-                    </li>
+                    {(t('comparison.chatgptResults') as any[]).map((result: string, i: number) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <X className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
+                        <span>{result}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>
@@ -90,7 +84,7 @@ export const Comparison = () => {
               <div className="space-y-4">
                 <div className="p-4 rounded-lg bg-background/50 space-y-2">
                   <p className="font-semibold text-sm">{t('comparison.studentAsks')}</p>
-                  <p className="text-muted-foreground italic">"Solve: 2x + 5 = 15"</p>
+                  <p className="text-muted-foreground italic">{t('comparison.exampleQuestion')}</p>
                 </div>
 
                 <div className="flex justify-center">
@@ -100,9 +94,9 @@ export const Comparison = () => {
                 <div className="p-4 rounded-lg bg-primary/10 border border-primary/20 space-y-2">
                   <p className="font-semibold text-sm text-primary">{t('comparison.learnaiTitle')} {t('comparison.responds')}</p>
                   <p className="text-foreground">
-                    <strong>Hint 1:</strong> "What operation is the opposite of adding 5?"
+                    <strong>{t('comparison.learnaiHint1Label')}:</strong> {t('comparison.learnaiHint1')}
                   </p>
-                  <p className="text-xs text-muted-foreground">No direct answer. Student thinks...</p>
+                  <p className="text-xs text-muted-foreground">{t('comparison.learnaiHint1Note')}</p>
                 </div>
 
                 <div className="flex justify-center">
@@ -111,9 +105,9 @@ export const Comparison = () => {
 
                 <div className="p-4 rounded-lg bg-primary/10 border border-primary/20 space-y-2">
                   <p className="text-foreground">
-                    <strong>Hint 2:</strong> "Try subtracting 5 from both sides. What do you get?"
+                    <strong>{t('comparison.learnaiHint2Label')}:</strong> {t('comparison.learnaiHint2')}
                   </p>
-                  <p className="text-xs text-muted-foreground">Student works it out: 2x = 10</p>
+                  <p className="text-xs text-muted-foreground">{t('comparison.learnaiHint2Note')}</p>
                 </div>
 
                 <div className="flex justify-center">
@@ -123,18 +117,12 @@ export const Comparison = () => {
                 <div className="p-4 rounded-lg bg-success/10 space-y-2">
                   <p className="font-semibold text-sm text-success">{t('comparison.result')}</p>
                   <ul className="space-y-2 text-sm">
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
-                      <span>Student solves it themselves</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
-                      <span>Understands the process</span>
-                    </li>
-                    <li className="flex items-start gap-2">
-                      <Check className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
-                      <span>Can solve similar problems in exam</span>
-                    </li>
+                    {(t('comparison.learnaiResults') as any[]).map((result: string, i: number) => (
+                      <li key={i} className="flex items-start gap-2">
+                        <Check className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
+                        <span>{result}</span>
+                      </li>
+                    ))}
                   </ul>
                 </div>
               </div>

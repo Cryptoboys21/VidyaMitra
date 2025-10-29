@@ -6,47 +6,30 @@ import { Card } from "@/components/ui/card";
 import { CTA } from "@/components/landing/CTA";
 import { Camera, Calendar, GraduationCap, BarChart3, Lock, Unlock, CheckCircle2, ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useTranslation } from "@/hooks/useTranslation";
 
-const steps = [
-  {
-    icon: <Camera className="h-8 w-8" />,
-    number: "01",
-    title: "Upload Your Textbook's Index Page",
-    description: "Take 1 photo of your book's table of contents. AI extracts all chapters and topics automatically.",
-    visual: "Photo → AI Reads → Structured Topics",
-    time: "30 seconds",
-    color: "from-primary to-secondary"
-  },
-  {
-    icon: <Calendar className="h-8 w-8" />,
-    number: "02",
-    title: "AI Creates Your Timeline",
-    description: "Set your exam date. AI creates a personalized study schedule: \"Complete Chapter 1 in 15 days, Chapter 2 in 20 days...\"",
-    visual: "Exam Date → AI Plans → Study Timeline",
-    time: "2 minutes",
-    color: "from-secondary to-accent"
-  },
-  {
-    icon: <GraduationCap className="h-8 w-8" />,
-    number: "03",
-    title: "Learn → Test → Unlock",
-    description: "Study Topic A with AI tutor. Take test. Pass (70%+)? Topic B unlocks. Fail? AI gives more practice. Can't skip ahead.",
-    visual: "Learn 📚 → Test ✍️ → Pass ✓ → Unlock 🔓",
-    time: "Your pace (time-bounded)",
-    color: "from-accent to-success"
-  },
-  {
-    icon: <BarChart3 className="h-8 w-8" />,
-    number: "04",
-    title: "Parents Get Daily Dashboard",
-    description: "Every day: \"Today your child studied 45 mins, completed Quadratic Equations, scored 85% on test, struggling with word problems.\"",
-    visual: "Daily Update 📊 → Full Visibility",
-    time: "Automated daily",
-    color: "from-success to-primary"
-  }
+const stepIcons = [
+  <Camera className="h-8 w-8" />,
+  <Calendar className="h-8 w-8" />,
+  <GraduationCap className="h-8 w-8" />,
+  <BarChart3 className="h-8 w-8" />
+];
+
+const stepColors = [
+  "from-primary to-secondary",
+  "from-secondary to-accent",
+  "from-accent to-success",
+  "from-success to-primary"
 ];
 
 const HowItWorks = () => {
+  const { t } = useTranslation();
+  const steps = (t('howItWorks.steps') as any[]).map((step, idx) => ({
+    ...step,
+    icon: stepIcons[idx],
+    number: `0${idx + 1}`,
+    color: stepColors[idx]
+  }));
   return (
     <div className="min-h-screen">
       <Navigation />
@@ -56,11 +39,11 @@ const HowItWorks = () => {
           
           <div className="container mx-auto px-4 relative z-10">
             <PageHero 
-              badge="From Index Photo to Learning in 5 Minutes"
+              badge={t('howItWorks.badge')}
               badgeIcon="🚀"
-              title="How LearnAI"
-              titleHighlight="Actually Works"
-              subtitle="No generic videos. No skipping around. Just your textbook, your pace, your success."
+              title={t('howItWorks.title')}
+              titleHighlight={t('howItWorks.titleHighlight')}
+              subtitle={t('howItWorks.subtitle')}
               badgeColor="bg-secondary/10 text-secondary"
             />
             
@@ -126,32 +109,32 @@ const HowItWorks = () => {
             <div className="mt-20 max-w-4xl mx-auto mb-20 animate-fade-up" style={{ animationDelay: '0.6s' }}>
               <Card className="p-8 bg-card/80 backdrop-blur">
                 <h3 className="text-2xl font-bold font-display text-center mb-8">
-                  The Learn → Test → Unlock Cycle
+                  {t('howItWorks.cycleTitle')}
                 </h3>
                 
                 <div className="grid md:grid-cols-4 gap-4">
                   <Card className="p-6 bg-primary/5 border-primary/20 text-center">
                     <Lock className="h-8 w-8 mx-auto mb-3 text-primary" />
-                    <p className="font-semibold mb-2">Topic Locked</p>
-                    <p className="text-xs text-muted-foreground">Can't access until previous topic passed</p>
+                    <p className="font-semibold mb-2">{t('howItWorks.cycle.locked')}</p>
+                    <p className="text-xs text-muted-foreground">{t('howItWorks.cycle.lockedDesc')}</p>
                   </Card>
                   
                   <Card className="p-6 bg-secondary/5 border-secondary/20 text-center">
                     <GraduationCap className="h-8 w-8 mx-auto mb-3 text-secondary" />
-                    <p className="font-semibold mb-2">Learn with AI</p>
-                    <p className="text-xs text-muted-foreground">Step-by-step teaching, examples, practice</p>
+                    <p className="font-semibold mb-2">{t('howItWorks.cycle.learn')}</p>
+                    <p className="text-xs text-muted-foreground">{t('howItWorks.cycle.learnDesc')}</p>
                   </Card>
                   
                   <Card className="p-6 bg-accent/5 border-accent/20 text-center">
                     <CheckCircle2 className="h-8 w-8 mx-auto mb-3 text-accent" />
-                    <p className="font-semibold mb-2">Take Test</p>
-                    <p className="text-xs text-muted-foreground">Must score 70%+ to unlock next topic</p>
+                    <p className="font-semibold mb-2">{t('howItWorks.cycle.test')}</p>
+                    <p className="text-xs text-muted-foreground">{t('howItWorks.cycle.testDesc')}</p>
                   </Card>
                   
                   <Card className="p-6 bg-success/5 border-success/20 text-center">
                     <Unlock className="h-8 w-8 mx-auto mb-3 text-success" />
-                    <p className="font-semibold mb-2">Unlocked!</p>
-                    <p className="text-xs text-muted-foreground">Move to next topic in your timeline</p>
+                    <p className="font-semibold mb-2">{t('howItWorks.cycle.unlocked')}</p>
+                    <p className="text-xs text-muted-foreground">{t('howItWorks.cycle.unlockedDesc')}</p>
                   </Card>
                 </div>
               </Card>
@@ -161,13 +144,13 @@ const HowItWorks = () => {
             <div className="text-center mb-20">
               <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
                 <p className="text-2xl font-bold font-display mb-2">
-                  Stop wasting time on generic videos. Learn from YOUR textbook.
+                  {t('howItWorks.bottomCta')}
                 </p>
                 <p className="text-muted-foreground mb-4">
-                  Upload your index page. See your personalized learning path in 60 seconds.
+                  {t('howItWorks.bottomCtaDesc')}
                 </p>
                 <p className="text-sm text-success font-semibold">
-                  First 1,000 students get 50% off lifetime. Limited spots remaining.
+                  {t('howItWorks.bottomCtaUrgency')}
                 </p>
               </Card>
             </div>
@@ -176,7 +159,7 @@ const HowItWorks = () => {
             <div className="text-center">
               <Link to="/pricing">
                 <Button size="lg" className="bg-gradient-primary hover:shadow-glow transition-all duration-300 font-semibold hover:scale-105">
-                  See Pricing Plans →
+                  {t('pricing.buttons.viewPlans')} →
                 </Button>
               </Link>
             </div>
