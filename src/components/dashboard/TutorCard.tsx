@@ -195,21 +195,14 @@ export default function TutorCard({ subject, isSelected, onClick }: TutorCardPro
 
   return (
     <Card 
-      className={`group cursor-pointer transition-all duration-200 hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] relative overflow-hidden ${
-        isSelected ? 'ring-2 ring-primary shadow-xl bg-primary/5' : 'hover:border-primary/50'
+      className={`cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] ${
+        isSelected ? 'ring-2 ring-primary shadow-lg bg-primary/5' : 'hover:border-primary/50'
       }`}
       onClick={onClick}
     >
-      <div className="absolute top-2 right-2 opacity-0 group-hover:opacity-100 transition-opacity">
-        <span className="px-2 py-1 rounded-full bg-primary/20 text-xs font-semibold text-primary backdrop-blur">
-          Expert
-        </span>
-      </div>
-      
       <CardContent className="p-4 flex items-center gap-3">
-        <div className={`relative p-3 rounded-full bg-secondary/20 ${tutor.color} transition-transform ${isSelected ? 'scale-110' : 'group-hover:scale-105'}`}>
-          <div className="absolute inset-0 bg-primary/20 blur-lg opacity-0 group-hover:opacity-100 transition-opacity" />
-          <Icon className="w-6 h-6 relative z-10" />
+        <div className={`p-3 rounded-full bg-secondary/20 ${tutor.color} transition-transform ${isSelected ? 'scale-110' : ''}`}>
+          <Icon className="w-6 h-6" />
         </div>
         <div className="flex-1">
           <div className="font-semibold">{tutor.name}</div>
