@@ -1912,7 +1912,91 @@ export const translations = {
       secondaryCta: "ડેમો જુઓ",
       trustBadge: "5000+ વિદ્યાર્થીઓનો વિશ્વાસ"
     },
-...
+    features: {
+      title: "પરીક્ષા સફળતા માટે રચાયેલ સુવિધાઓ",
+      subtitle: "તમે બોર્ડ પરીક્ષાઓ કે સ્પર્ધાત્મક પરીક્ષાઓ માટે અભ્યાસ કરો છો",
+      instantHelp: "તાત્કાલિક AI સહાય",
+      instantHelpDesc: "કોઈપણ વિષય પર તમારા પ્રશ્નો માટે સહાય મેળવો",
+      progressTracking: "સ્માર્ટ પ્રગતિ ટ્રેકિંગ",
+      progressTrackingDesc: "તમારી શીખવાની આદતો સમજે તેવી આંતરદૃષ્ટિ",
+      practiceTests: "પ્રેક્ટિસ ટેસ્ટ",
+      practiceTestsDesc: "તમારી નબળાઈઓને લક્ષ્ય બનાવતા પ્રશ્નો",
+      visualLearning: "વિઝ્યુઅલ લર્નિંગ",
+      visualLearningDesc: "સ્પષ્ટ વિઝ્યુઅલ્સ સાથે ખ્યાલો સમજો",
+      examMode: "પરીક્ષા મોડ",
+      examModeDesc: "વાસ્તવિક પરીક્ષા શરતો હેઠળ પ્રેક્ટિસ કરો",
+      multiLanguage: "બહુ-ભાષા સપોર્ટ",
+      multiLanguageDesc: "15+ ભાષાઓમાં શીખો"
+    },
+    pricing: {
+      title: "સરળ કિંમત",
+      subtitle: "7 દિવસનો મફત ટ્રાયલ",
+      monthly: "માસિક",
+      annual: "વાર્ષિક",
+      save20: "20% બચત",
+      perMonth: "/મહિનો",
+      selectPlan: "પ્લાન પસંદ કરો",
+      currentPlan: "વર્તમાન પ્લાન",
+      feature1: "બધા AI ટ્યુટર",
+      feature2: "અમર્યાદિત પ્રશ્નો",
+      feature3: "પરીક્ષા મોડ",
+      feature4: "પ્રગતિ ટ્રેકિંગ",
+      feature5: "પ્રેક્ટિસ ટેસ્ટ",
+      feature6: "પ્રાથમિકતા સપોર્ટ"
+    },
+    faq: {
+      title: "વારંવાર પૂછાતા પ્રશ્નો",
+      subtitle: "અમારા પ્લેટફોર્મ વિશે જાણો",
+      q1: "મફત ટ્રાયલ કેવી રીતે કામ કરે છે?",
+      a1: "7 દિવસની સંપૂર્ણ ઍક્સેસ.",
+      q2: "હું કઈ પરીક્ષાઓ માટે ઉપયોગ કરી શકું?",
+      a2: "બોર્ડ પરીક્ષાઓ, JEE, NEET.",
+      q3: "ભાષા સપોર્ટ છે?",
+      a3: "હા, 15+ ભાષાઓમાં.",
+      q4: "શું હું કોઈપણ સમયે રદ કરી શકું?",
+      a4: "હા."
+    },
+    cta: {
+      title: "તમારા શીખવાને પરિવર્તિત કરવા તૈયાર છો?",
+      subtitle: "હજારો વિદ્યાર્થીઓ સાથે જોડાઓ",
+      button: "મફત ટ્રાયલ શરૂ કરો"
+    },
+    footer: {
+      tagline: "તમારા AI ટ્યુટર",
+      product: "ઉત્પાદન",
+      company: "કંપની",
+      legal: "કાનૂની",
+      about: "વિશે",
+      careers: "કારકિર્દી",
+      blog: "બ્લોગ",
+      privacy: "ગોપનીયતા નીતિ",
+      terms: "સેવાની શરતો"
+    },
+    dashboard: {
+      welcome: "સ્વાગત",
+      selectSubject: "વિષય પસંદ કરો",
+      askQuestion: "પ્રશ્ન પૂછો",
+      yourProgress: "તમારી પ્રગતિ",
+      recentSessions: "તાજેતરના સેશન",
+      practiceTests: "પ્રેક્ટિસ ટેસ્ટ",
+      achievements: "સિદ્ધિઓ",
+      streak: "સ્ટ્રીક",
+      questionsAnswered: "પ્રશ્નોના જવાબ",
+      averageScore: "સરેરાશ સ્કોર",
+      loading: "લોડ થઈ રહ્યું છે...",
+      noSessions: "હજુ સુધી કોઈ સેશન નથી",
+      startLearning: "શીખવાનું શરૂ કરો"
+    },
+    subjects: {
+      mathematics: "ગણિત",
+      physics: "ભૌતિકશાસ્ત્ર",
+      chemistry: "રસાયણશાસ્ત્ર",
+      biology: "જીવવિજ્ઞાન",
+      english: "અંગ્રેજી",
+      history: "ઇતિહાસ",
+      geography: "ભૂગોળ",
+      economics: "અર્થશાસ્ત્ર"
+    },
     common: {
       loading: "લોડ થઈ રહ્યું છે...",
       error: "ભૂલ",
@@ -1925,14 +2009,5 @@ export const translations = {
       no: "ના",
     },
   },
-
-  kn: { /* Kannada translations */ },
-  ml: { /* Malayalam translations */ },
-  pa: { /* Punjabi translations */ },
-  es: { /* Spanish translations */ },
-  fr: { /* French translations */ },
-  de: { /* German translations */ },
-  zh: { /* Chinese translations */ },
-  ar: { /* Arabic translations */ },
 };
 
