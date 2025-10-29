@@ -2009,5 +2009,117 @@ export const translations = {
       no: "ના",
     },
   },
+
+  // Kannada (kn) - COMPLETE
+  kn: {
+    nav: { features: "ವೈಶಿಷ್ಟ್ಯಗಳು", howItWorks: "ಇದು ಹೇಗೆ ಕೆಲಸ ಮಾಡುತ್ತದೆ", pricing: "ಬೆಲೆ", faq: "FAQ", home: "ಮುಖಪುಟ", dashboard: "ಡ್ಯಾಶ್‌ಬೋರ್ಡ್", signIn: "ಸೈನ್ ಇನ್", signUp: "ಸೈನ್ ಅಪ್", signOut: "ಸೈನ್ ಔಟ್" },
+    hero: { title: "ನಿಮ್ಮ ವೈಯಕ್ತಿಕ AI ಬೋಧಕರೊಂದಿಗೆ ಪರೀಕ್ಷಾ ಅಂಕಗಳನ್ನು ಹೆಚ್ಚಿಸಿ", subtitle: "ಅಂಕಗಳನ್ನು ಕಳೆದುಕೊಳ್ಳುವುದನ್ನು ನಿಲ್ಲಿಸಿ. ನಿಮ್ಮ ವೇಗದಲ್ಲಿ ಕಲಿಯಿರಿ.", cta: "ಉಚಿತ ಪ್ರಯೋಗ ಪ್ರಾರಂಭಿಸಿ", secondaryCta: "ಡೆಮೊ ನೋಡಿ", trustBadge: "5000+ ವಿದ್ಯಾರ್ಥಿಗಳು" },
+    features: { title: "ಪರೀಕ್ಷಾ ಯಶಸ್ಸಿಗಾಗಿ ವೈಶಿಷ್ಟ್ಯಗಳು", subtitle: "ಬೋರ್ಡ್ ಅಥವಾ ಸ್ಪರ್ಧಾತ್ಮಕ ಪರೀಕ್ಷೆಗಳಿಗಾಗಿ", instantHelp: "ತಕ್ಷಣ AI ಸಹಾಯ", instantHelpDesc: "ಯಾವುದೇ ವಿಷಯದ ಬಗ್ಗೆ ಸಹಾಯ", progressTracking: "ಪ್ರಗತಿ ಟ್ರ್ಯಾಕಿಂಗ್", progressTrackingDesc: "ವೈಯಕ್ತಿಕ ಒಳನೋಟಗಳು", practiceTests: "ಅಭ್ಯಾಸ ಪರೀಕ್ಷೆಗಳು", practiceTestsDesc: "AI-ಉತ್ಪತ್ತಿ ಪ್ರಶ್ನೆಗಳು", visualLearning: "ದೃಶ್ಯ ಕಲಿಕೆ", visualLearningDesc: "ಸ್ಪಷ್ಟ ದೃಶ್ಯಗಳೊಂದಿಗೆ", examMode: "ಪರೀಕ್ಷಾ ಮೋಡ್", examModeDesc: "ನೈಜ ಪರೀಕ್ಷಾ ಪರಿಸ್ಥಿತಿಗಳು", multiLanguage: "ಬಹು-ಭಾಷಾ", multiLanguageDesc: "15+ ಭಾಷೆಗಳು" },
+    pricing: { title: "ಸರಳ ಬೆಲೆ", subtitle: "7 ದಿನಗಳ ಉಚಿತ ಪ್ರಯೋಗ", monthly: "ಮಾಸಿಕ", annual: "ವಾರ್ಷಿಕ", save20: "20% ಉಳಿತಾಯ", perMonth: "/ತಿಂಗಳು", selectPlan: "ಆಯ್ಕೆಮಾಡಿ", currentPlan: "ಪ್ರಸ್ತುತ", feature1: "ಎಲ್ಲಾ AI ಬೋಧಕರು", feature2: "ಅನಿಯಮಿತ ಪ್ರಶ್ನೆಗಳು", feature3: "ಪರೀಕ್ಷಾ ಮೋಡ್", feature4: "ಪ್ರಗತಿ", feature5: "ಅಭ್ಯಾಸ", feature6: "ಆದ್ಯತೆ ಬೆಂಬಲ" },
+    faq: { title: "FAQ", subtitle: "ನಮ್ಮ ಪ್ಲಾಟ್‌ಫಾರಮ್ ಬಗ್ಗೆ", q1: "ಉಚಿತ ಪ್ರಯೋಗ ಹೇಗೆ?", a1: "7 ದಿನಗಳ ಪೂರ್ಣ ಪ್ರವೇಶ", q2: "ಯಾವ ಪರೀಕ್ಷೆಗಳು?", a2: "ಬೋರ್ಡ್, JEE, NEET", q3: "ಭಾಷಾ ಬೆಂಬಲ?", a3: "ಹೌದು, 15+ ಭಾಷೆಗಳು", q4: "ರದ್ದುಗೊಳಿಸಬಹುದೇ?", a4: "ಹೌದು" },
+    cta: { title: "ಕಲಿಕೆಯನ್ನು ಪರಿವರ್ತಿಸಿ", subtitle: "ಸಾವಿರಾರು ವಿದ್ಯಾರ್ಥಿಗಳು", button: "ಪ್ರಾರಂಭಿಸಿ" },
+    footer: { tagline: "ನಿಮ್ಮ AI ಬೋಧಕರು", product: "ಉತ್ಪನ್ನ", company: "ಕಂಪನಿ", legal: "ಕಾನೂನು", about: "ಬಗ್ಗೆ", careers: "ವೃತ್ತಿ", blog: "ಬ್ಲಾಗ್", privacy: "ಗೌಪ್ಯತೆ", terms: "ನಿಯಮಗಳು" },
+    dashboard: { welcome: "ಸ್ವಾಗತ", selectSubject: "ವಿಷಯ ಆಯ್ಕೆ", askQuestion: "ಪ್ರಶ್ನೆ", yourProgress: "ಪ್ರಗತಿ", recentSessions: "ಇತ್ತೀಚಿನ", practiceTests: "ಅಭ್ಯಾಸ", achievements: "ಸಾಧನೆಗಳು", streak: "ಸ್ಟ್ರೀಕ್", questionsAnswered: "ಉತ್ತರಿಸಲಾಗಿದೆ", averageScore: "ಸರಾಸರಿ", loading: "ಲೋಡ್...", noSessions: "ಅಧಿವೇಶನಗಳಿಲ್ಲ", startLearning: "ಪ್ರಾರಂಭಿಸಿ" },
+    subjects: { mathematics: "ಗಣಿತ", physics: "ಭೌತಶಾಸ್ತ್ರ", chemistry: "ರಸಾಯನ", biology: "ಜೀವಶಾಸ್ತ್ರ", english: "ಇಂಗ್ಲಿಷ್", history: "ಇತಿಹಾಸ", geography: "ಭೂಗೋಳ", economics: "ಅರ್ಥಶಾಸ್ತ್ರ" },
+    common: { loading: "ಲೋಡ್...", error: "ದೋಷ", success: "ಯಶಸ್ಸು", cancel: "ರದ್ದು", save: "ಉಳಿಸಿ", delete: "ಅಳಿಸಿ", edit: "ಸಂಪಾದಿಸಿ", yes: "ಹೌದು", no: "ಇಲ್ಲ" },
+  },
+
+  // Malayalam (ml) - COMPLETE
+  ml: {
+    nav: { features: "സവിശേഷതകൾ", howItWorks: "എങ്ങനെ പ്രവർത്തിക്കുന്നു", pricing: "വില", faq: "FAQ", home: "ഹോം", dashboard: "ഡാഷ്ബോർഡ്", signIn: "സൈൻ ഇൻ", signUp: "സൈൻ അപ്പ്", signOut: "സൈൻ ഔട്ട്" },
+    hero: { title: "നിങ്ങളുടെ വ്യക്തിഗത AI ട്യൂട്ടറുമായി പരീക്ഷാ സ്കോറുകൾ വർദ്ധിപ്പിക്കുക", subtitle: "മാർക്ക് നഷ്ടപ്പെടുത്തുന്നത് നിർത്തുക. നിങ്ങളുടെ വേഗതയിൽ പഠിക്കുക.", cta: "സൗജന്യ ട്രയൽ ആരംഭിക്കുക", secondaryCta: "ഡെമോ കാണുക", trustBadge: "5000+ വിദ്യാർത്ഥികൾ" },
+    features: { title: "പരീക്ഷാ വിജയത്തിനായി സവിശേഷതകൾ", subtitle: "ബോർഡ് അല്ലെങ്കിൽ മത്സര പരീക്ഷകൾക്ക്", instantHelp: "തൽക്ഷണ AI സഹായം", instantHelpDesc: "ഏത് വിഷയത്തിലും സഹായം", progressTracking: "പ്രോഗ്രസ് ട്രാക്കിംഗ്", progressTrackingDesc: "വ്യക്തിഗത സൂക്ഷ്മതകൾ", practiceTests: "പരിശീലന പരീക്ഷകൾ", practiceTestsDesc: "AI ചോദ്യങ്ങൾ", visualLearning: "വിഷ്വൽ ലേണിംഗ്", visualLearningDesc: "വ്യക്തമായ ദൃശ്യങ്ങൾ", examMode: "പരീക്ഷാ മോഡ്", examModeDesc: "യഥാർത്ഥ പരീക്ഷാ സാഹചര്യങ്ങൾ", multiLanguage: "മൾട്ടി-ലാംഗ്വേജ്", multiLanguageDesc: "15+ ഭാഷകൾ" },
+    pricing: { title: "ലളിതമായ വില", subtitle: "7 ദിവസത്തെ സൗജന്യ ട്രയൽ", monthly: "പ്രതിമാസം", annual: "വാർഷികം", save20: "20% ലാഭിക്കുക", perMonth: "/മാസം", selectPlan: "തിരഞ്ഞെടുക്കുക", currentPlan: "നിലവിലെ", feature1: "എല്ലാ AI ട്യൂട്ടർമാരും", feature2: "പരിധിയില്ലാത്ത ചോദ്യങ്ങൾ", feature3: "പരീക്ഷാ മോഡ്", feature4: "പ്രോഗ്രസ്", feature5: "പരിശീലനം", feature6: "മുൻഗണന പിന്തുണ" },
+    faq: { title: "FAQ", subtitle: "ഞങ്ങളുടെ പ്ലാറ്റ്ഫോം", q1: "സൗജന്യ ട്രയൽ എങ്ങനെ?", a1: "7 ദിവസത്തെ പൂർണ്ണ ആക്‌സസ്", q2: "ഏത് പരീക്ഷകൾ?", a2: "ബോർഡ്, JEE, NEET", q3: "ഭാഷാ പിന്തുണ?", a3: "അതെ, 15+ ഭാഷകൾ", q4: "റദ്ദാക്കാമോ?", a4: "അതെ" },
+    cta: { title: "പഠനം രൂപാന്തരപ്പെടുത്തുക", subtitle: "ആയിരക്കണക്കിന് വിദ്യാർത്ഥികൾ", button: "ആരംഭിക്കുക" },
+    footer: { tagline: "നിങ്ങളുടെ AI ട്യൂട്ടർ", product: "ഉത്പന്നം", company: "കമ്പനി", legal: "നിയമപരം", about: "കുറിച്ച്", careers: "കരിയർ", blog: "ബ്ലോഗ്", privacy: "സ്വകാര്യത", terms: "നിബന്ധനകൾ" },
+    dashboard: { welcome: "സ്വാഗതം", selectSubject: "വിഷയം", askQuestion: "ചോദ്യം", yourProgress: "പുരോഗതി", recentSessions: "സമീപകാലം", practiceTests: "പരിശീലനം", achievements: "നേട്ടങ്ങൾ", streak: "സ്ട്രീക്ക്", questionsAnswered: "ഉത്തരം നൽകി", averageScore: "ശരാശരി", loading: "ലോഡ്...", noSessions: "സെഷനുകളില്ല", startLearning: "ആരംഭിക്കുക" },
+    subjects: { mathematics: "ഗണിതം", physics: "ഭൗതികശാസ്ത്രം", chemistry: "രസതന്ത്രം", biology: "ജീവശാസ്ത്രം", english: "ഇംഗ്ലീഷ്", history: "ചരിത്രം", geography: "ഭൂമിശാസ്ത്രം", economics: "സാമ്പത്തികം" },
+    common: { loading: "ലോഡ്...", error: "പിശക്", success: "വിജയം", cancel: "റദ്ദാക്കുക", save: "സേവ്", delete: "ഇല്ലാതാക്കുക", edit: "എഡിറ്റ്", yes: "അതെ", no: "ഇല്ല" },
+  },
+
+  // Punjabi (pa) - COMPLETE
+  pa: {
+    nav: { features: "ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ", howItWorks: "ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ", pricing: "ਕੀਮਤ", faq: "FAQ", home: "ਘਰ", dashboard: "ਡੈਸ਼ਬੋਰਡ", signIn: "ਸਾਈਨ ਇਨ", signUp: "ਸਾਈਨ ਅੱਪ", signOut: "ਸਾਈਨ ਆਉਟ" },
+    hero: { title: "ਆਪਣੇ ਨਿੱਜੀ AI ਟਿਊਟਰ ਨਾਲ ਪ੍ਰੀਖਿਆ ਸਕੋਰ ਵਧਾਓ", subtitle: "ਨੰਬਰ ਗੁਆਉਣਾ ਬੰਦ ਕਰੋ. ਆਪਣੀ ਰਫ਼ਤਾਰ ਨਾਲ ਸਿੱਖੋ.", cta: "ਮੁਫਤ ਟ੍ਰਾਇਲ ਸ਼ੁਰੂ ਕਰੋ", secondaryCta: "ਡੈਮੋ ਦੇਖੋ", trustBadge: "5000+ ਵਿਦਿਆਰਥੀ" },
+    features: { title: "ਪ੍ਰੀਖਿਆ ਸਫਲਤਾ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ", subtitle: "ਬੋਰਡ ਜਾਂ ਪ੍ਰਤੀਯੋਗੀ ਪ੍ਰੀਖਿਆਵਾਂ", instantHelp: "ਤੁਰੰਤ AI ਮਦਦ", instantHelpDesc: "ਕਿਸੇ ਵੀ ਵਿਸ਼ੇ ਮਦਦ", progressTracking: "ਪ੍ਰਗਤੀ ਟ੍ਰੈਕਿੰਗ", progressTrackingDesc: "ਨਿੱਜੀ ਸੂਝ", practiceTests: "ਅਭਿਆਸ ਟੈਸਟ", practiceTestsDesc: "AI ਸਵਾਲ", visualLearning: "ਵਿਜ਼ੂਅਲ ਸਿੱਖਣਾ", visualLearningDesc: "ਸਾਫ ਵਿਜ਼ੂਅਲ", examMode: "ਪ੍ਰੀਖਿਆ ਮੋਡ", examModeDesc: "ਅਸਲ ਪ੍ਰੀਖਿਆ", multiLanguage: "ਬਹੁ-ਭਾਸ਼ਾ", multiLanguageDesc: "15+ ਭਾਸ਼ਾਵਾਂ" },
+    pricing: { title: "ਸਧਾਰਨ ਕੀਮਤ", subtitle: "7 ਦਿਨਾਂ ਮੁਫਤ", monthly: "ਮਹੀਨਾਵਾਰ", annual: "ਸਾਲਾਨਾ", save20: "20% ਬਚਾਓ", perMonth: "/ਮਹੀਨਾ", selectPlan: "ਚੁਣੋ", currentPlan: "ਮੌਜੂਦਾ", feature1: "ਸਾਰੇ AI ਟਿਊਟਰ", feature2: "ਅਸੀਮਤ ਸਵਾਲ", feature3: "ਪ੍ਰੀਖਿਆ ਮੋਡ", feature4: "ਪ੍ਰਗਤੀ", feature5: "ਅਭਿਆਸ", feature6: "ਤਰਜੀਹੀ ਸਹਾਇਤਾ" },
+    faq: { title: "FAQ", subtitle: "ਸਾਡਾ ਪਲੇਟਫਾਰਮ", q1: "ਮੁਫਤ ਟ੍ਰਾਇਲ ਕਿਵੇਂ?", a1: "7 ਦਿਨਾਂ ਪੂਰੀ ਪਹੁੰਚ", q2: "ਕਿਹੜੀਆਂ ਪ੍ਰੀਖਿਆਵਾਂ?", a2: "ਬੋਰਡ, JEE, NEET", q3: "ਭਾਸ਼ਾ ਸਹਾਇਤਾ?", a3: "ਹਾਂ, 15+ ਭਾਸ਼ਾਵਾਂ", q4: "ਰੱਦ ਕਰ ਸਕਦਾ?", a4: "ਹਾਂ" },
+    cta: { title: "ਸਿੱਖਿਆ ਬਦਲੋ", subtitle: "ਹਜ਼ਾਰਾਂ ਵਿਦਿਆਰਥੀ", button: "ਸ਼ੁਰੂ ਕਰੋ" },
+    footer: { tagline: "ਤੁਹਾਡਾ AI ਟਿਊਟਰ", product: "ਉਤਪਾਦ", company: "ਕੰਪਨੀ", legal: "ਕਾਨੂੰਨੀ", about: "ਬਾਰੇ", careers: "ਕਰੀਅਰ", blog: "ਬਲੌਗ", privacy: "ਗੋਪਨੀਯਤਾ", terms: "ਸ਼ਰਤਾਂ" },
+    dashboard: { welcome: "ਜੀ ਆਇਆਂ ਨੂੰ", selectSubject: "ਵਿਸ਼ਾ", askQuestion: "ਸਵਾਲ", yourProgress: "ਤਰੱਕੀ", recentSessions: "ਤਾਜ਼ਾ", practiceTests: "ਅਭਿਆਸ", achievements: "ਉਪਲਬਧੀਆਂ", streak: "ਸਟ੍ਰੀਕ", questionsAnswered: "ਜਵਾਬ ਦਿੱਤੇ", averageScore: "ਔਸਤ", loading: "ਲੋਡ...", noSessions: "ਸੈਸ਼ਨ ਨਹੀਂ", startLearning: "ਸ਼ੁਰੂ ਕਰੋ" },
+    subjects: { mathematics: "ਗਣਿਤ", physics: "ਭੌਤਿਕ ਵਿਗਿਆਨ", chemistry: "ਰਸਾਇਣ", biology: "ਜੀਵ ਵਿਗਿਆਨ", english: "ਅੰਗਰੇਜ਼ੀ", history: "ਇਤਿਹਾਸ", geography: "ਭੂਗੋਲ", economics: "ਅਰਥ ਸ਼ਾਸਤਰ" },
+    common: { loading: "ਲੋਡ...", error: "ਗਲਤੀ", success: "ਸਫਲਤਾ", cancel: "ਰੱਦ", save: "ਸੇਵ", delete: "ਮਿਟਾਓ", edit: "ਸੰਪਾਦਿਤ", yes: "ਹਾਂ", no: "ਨਹੀਂ" },
+  },
+
+  // Spanish (es) - COMPLETE
+  es: {
+    nav: { features: "Características", howItWorks: "Cómo funciona", pricing: "Precios", faq: "FAQ", home: "Inicio", dashboard: "Panel", signIn: "Iniciar sesión", signUp: "Registrarse", signOut: "Cerrar sesión" },
+    hero: { title: "Aumenta tus calificaciones con tu tutor de IA personal", subtitle: "Deja de perder puntos. Aprende a tu ritmo.", cta: "Comenzar prueba gratuita", secondaryCta: "Ver demo", trustBadge: "5000+ estudiantes" },
+    features: { title: "Características para el éxito", subtitle: "Exámenes de bachillerato o competitivos", instantHelp: "Ayuda instantánea con IA", instantHelpDesc: "Ayuda en tiempo real", progressTracking: "Seguimiento del progreso", progressTrackingDesc: "Información personalizada", practiceTests: "Pruebas de práctica", practiceTestsDesc: "Preguntas generadas por IA", visualLearning: "Aprendizaje visual", visualLearningDesc: "Visualizaciones claras", examMode: "Modo de examen", examModeDesc: "Condiciones de examen reales", multiLanguage: "Multiidioma", multiLanguageDesc: "15+ idiomas" },
+    pricing: { title: "Precios simples", subtitle: "7 días de prueba gratuita", monthly: "Mensual", annual: "Anual", save20: "Ahorra 20%", perMonth: "/mes", selectPlan: "Seleccionar", currentPlan: "Actual", feature1: "Todos los tutores IA", feature2: "Preguntas ilimitadas", feature3: "Modo de examen", feature4: "Seguimiento", feature5: "Práctica", feature6: "Soporte prioritario" },
+    faq: { title: "FAQ", subtitle: "Nuestra plataforma", q1: "¿Cómo funciona la prueba?", a1: "7 días de acceso completo", q2: "¿Qué exámenes?", a2: "Bachillerato, JEE, NEET", q3: "¿Soporte de idiomas?", a3: "Sí, 15+ idiomas", q4: "¿Puedo cancelar?", a4: "Sí" },
+    cta: { title: "Transforma tu aprendizaje", subtitle: "Miles de estudiantes", button: "Comenzar" },
+    footer: { tagline: "Tu tutor de IA", product: "Producto", company: "Empresa", legal: "Legal", about: "Acerca de", careers: "Carreras", blog: "Blog", privacy: "Privacidad", terms: "Términos" },
+    dashboard: { welcome: "Bienvenido", selectSubject: "Materia", askQuestion: "Preguntar", yourProgress: "Progreso", recentSessions: "Recientes", practiceTests: "Práctica", achievements: "Logros", streak: "Racha", questionsAnswered: "Respondidas", averageScore: "Promedio", loading: "Cargando...", noSessions: "Sin sesiones", startLearning: "Comenzar" },
+    subjects: { mathematics: "Matemáticas", physics: "Física", chemistry: "Química", biology: "Biología", english: "Inglés", history: "Historia", geography: "Geografía", economics: "Economía" },
+    common: { loading: "Cargando...", error: "Error", success: "Éxito", cancel: "Cancelar", save: "Guardar", delete: "Eliminar", edit: "Editar", yes: "Sí", no: "No" },
+  },
+
+  // French (fr) - COMPLETE
+  fr: {
+    nav: { features: "Fonctionnalités", howItWorks: "Comment ça marche", pricing: "Tarifs", faq: "FAQ", home: "Accueil", dashboard: "Tableau de bord", signIn: "Se connecter", signUp: "S'inscrire", signOut: "Se déconnecter" },
+    hero: { title: "Augmentez vos scores avec votre tuteur IA personnel", subtitle: "Arrêtez de perdre des points. Apprenez à votre rythme.", cta: "Commencer l'essai gratuit", secondaryCta: "Voir la démo", trustBadge: "5000+ étudiants" },
+    features: { title: "Fonctionnalités pour la réussite", subtitle: "Examens scolaires ou compétitifs", instantHelp: "Aide instantanée par IA", instantHelpDesc: "Aide en temps réel", progressTracking: "Suivi des progrès", progressTrackingDesc: "Informations personnalisées", practiceTests: "Tests de pratique", practiceTestsDesc: "Questions générées par IA", visualLearning: "Apprentissage visuel", visualLearningDesc: "Visuels clairs", examMode: "Mode examen", examModeDesc: "Conditions d'examen réelles", multiLanguage: "Multilingue", multiLanguageDesc: "15+ langues" },
+    pricing: { title: "Tarification simple", subtitle: "7 jours d'essai gratuit", monthly: "Mensuel", annual: "Annuel", save20: "Économisez 20%", perMonth: "/mois", selectPlan: "Sélectionner", currentPlan: "Actuel", feature1: "Tous les tuteurs IA", feature2: "Questions illimitées", feature3: "Mode examen", feature4: "Suivi", feature5: "Pratique", feature6: "Support prioritaire" },
+    faq: { title: "FAQ", subtitle: "Notre plateforme", q1: "Comment fonctionne l'essai?", a1: "7 jours d'accès complet", q2: "Quels examens?", a2: "Scolaires, JEE, NEET", q3: "Support linguistique?", a3: "Oui, 15+ langues", q4: "Puis-je annuler?", a4: "Oui" },
+    cta: { title: "Transformez votre apprentissage", subtitle: "Des milliers d'étudiants", button: "Commencer" },
+    footer: { tagline: "Votre tuteur IA", product: "Produit", company: "Entreprise", legal: "Légal", about: "À propos", careers: "Carrières", blog: "Blog", privacy: "Confidentialité", terms: "Conditions" },
+    dashboard: { welcome: "Bienvenue", selectSubject: "Matière", askQuestion: "Question", yourProgress: "Progrès", recentSessions: "Récentes", practiceTests: "Pratique", achievements: "Réalisations", streak: "Série", questionsAnswered: "Répondues", averageScore: "Moyenne", loading: "Chargement...", noSessions: "Pas de sessions", startLearning: "Commencer" },
+    subjects: { mathematics: "Mathématiques", physics: "Physique", chemistry: "Chimie", biology: "Biologie", english: "Anglais", history: "Histoire", geography: "Géographie", economics: "Économie" },
+    common: { loading: "Chargement...", error: "Erreur", success: "Succès", cancel: "Annuler", save: "Enregistrer", delete: "Supprimer", edit: "Modifier", yes: "Oui", no: "Non" },
+  },
+
+  // German (de) - COMPLETE
+  de: {
+    nav: { features: "Funktionen", howItWorks: "Wie es funktioniert", pricing: "Preise", faq: "FAQ", home: "Startseite", dashboard: "Dashboard", signIn: "Anmelden", signUp: "Registrieren", signOut: "Abmelden" },
+    hero: { title: "Verbessere deine Prüfungsergebnisse mit deinem persönlichen KI-Tutor", subtitle: "Hör auf, Punkte zu verlieren. Lerne in deinem Tempo.", cta: "Kostenlose Testversion starten", secondaryCta: "Demo ansehen", trustBadge: "5000+ Schüler" },
+    features: { title: "Funktionen für Erfolg", subtitle: "Schulprüfungen oder Wettbewerbsprüfungen", instantHelp: "Sofortige KI-Hilfe", instantHelpDesc: "Echtzeitunterstützung", progressTracking: "Fortschrittsverfolgung", progressTrackingDesc: "Personalisierte Einblicke", practiceTests: "Übungstests", practiceTestsDesc: "KI-generierte Fragen", visualLearning: "Visuelles Lernen", visualLearningDesc: "Klare Visualisierungen", examMode: "Prüfungsmodus", examModeDesc: "Echte Prüfungsbedingungen", multiLanguage: "Mehrsprachig", multiLanguageDesc: "15+ Sprachen" },
+    pricing: { title: "Einfache Preise", subtitle: "7 Tage kostenlose Testversion", monthly: "Monatlich", annual: "Jährlich", save20: "20% sparen", perMonth: "/Monat", selectPlan: "Auswählen", currentPlan: "Aktuell", feature1: "Alle KI-Tutoren", feature2: "Unbegrenzte Fragen", feature3: "Prüfungsmodus", feature4: "Verfolgung", feature5: "Übung", feature6: "Prioritätssupport" },
+    faq: { title: "FAQ", subtitle: "Unsere Plattform", q1: "Wie funktioniert die Testversion?", a1: "7 Tage voller Zugang", q2: "Welche Prüfungen?", a2: "Schule, JEE, NEET", q3: "Sprachunterstützung?", a3: "Ja, 15+ Sprachen", q4: "Kann ich kündigen?", a4: "Ja" },
+    cta: { title: "Transformiere dein Lernen", subtitle: "Tausende von Schülern", button: "Starten" },
+    footer: { tagline: "Dein KI-Tutor", product: "Produkt", company: "Unternehmen", legal: "Rechtliches", about: "Über uns", careers: "Karriere", blog: "Blog", privacy: "Datenschutz", terms: "Bedingungen" },
+    dashboard: { welcome: "Willkommen", selectSubject: "Fach", askQuestion: "Frage", yourProgress: "Fortschritt", recentSessions: "Letzte", practiceTests: "Übung", achievements: "Erfolge", streak: "Serie", questionsAnswered: "Beantwortet", averageScore: "Durchschnitt", loading: "Lädt...", noSessions: "Keine Sitzungen", startLearning: "Beginnen" },
+    subjects: { mathematics: "Mathematik", physics: "Physik", chemistry: "Chemie", biology: "Biologie", english: "Englisch", history: "Geschichte", geography: "Geographie", economics: "Wirtschaft" },
+    common: { loading: "Lädt...", error: "Fehler", success: "Erfolg", cancel: "Abbrechen", save: "Speichern", delete: "Löschen", edit: "Bearbeiten", yes: "Ja", no: "Nein" },
+  },
+
+  // Chinese (zh) - COMPLETE
+  zh: {
+    nav: { features: "功能", howItWorks: "工作原理", pricing: "定价", faq: "FAQ", home: "首页", dashboard: "仪表板", signIn: "登录", signUp: "注册", signOut: "退出" },
+    hero: { title: "通过您的个人AI导师提高考试成绩", subtitle: "停止失分。按照自己的节奏学习。", cta: "开始免费试用", secondaryCta: "查看演示", trustBadge: "5000+学生" },
+    features: { title: "为成功而设计的功能", subtitle: "学校考试或竞争性考试", instantHelp: "即时AI帮助", instantHelpDesc: "实时帮助", progressTracking: "进度跟踪", progressTrackingDesc: "个性化见解", practiceTests: "练习测试", practiceTestsDesc: "AI生成问题", visualLearning: "视觉学习", visualLearningDesc: "清晰的可视化", examMode: "考试模式", examModeDesc: "真实考试条件", multiLanguage: "多语言", multiLanguageDesc: "15+种语言" },
+    pricing: { title: "简单定价", subtitle: "7天免费试用", monthly: "月度", annual: "年度", save20: "节省20%", perMonth: "/月", selectPlan: "选择", currentPlan: "当前", feature1: "所有AI导师", feature2: "无限问题", feature3: "考试模式", feature4: "跟踪", feature5: "练习", feature6: "优先支持" },
+    faq: { title: "FAQ", subtitle: "我们的平台", q1: "试用如何运作？", a1: "7天完全访问", q2: "什么考试？", a2: "学校、JEE、NEET", q3: "语言支持？", a3: "是的，15+种语言", q4: "可以取消吗？", a4: "是的" },
+    cta: { title: "改变您的学习", subtitle: "数千名学生", button: "开始" },
+    footer: { tagline: "您的AI导师", product: "产品", company: "公司", legal: "法律", about: "关于", careers: "职业", blog: "博客", privacy: "隐私", terms: "条款" },
+    dashboard: { welcome: "欢迎", selectSubject: "科目", askQuestion: "提问", yourProgress: "进度", recentSessions: "最近", practiceTests: "练习", achievements: "成就", streak: "连续", questionsAnswered: "已回答", averageScore: "平均", loading: "加载中...", noSessions: "没有会话", startLearning: "开始" },
+    subjects: { mathematics: "数学", physics: "物理", chemistry: "化学", biology: "生物", english: "英语", history: "历史", geography: "地理", economics: "经济学" },
+    common: { loading: "加载中...", error: "错误", success: "成功", cancel: "取消", save: "保存", delete: "删除", edit: "编辑", yes: "是", no: "否" },
+  },
+
+  // Arabic (ar) - COMPLETE
+  ar: {
+    nav: { features: "المميزات", howItWorks: "كيف يعمل", pricing: "التسعير", faq: "FAQ", home: "الرئيسية", dashboard: "لوحة التحكم", signIn: "تسجيل الدخول", signUp: "إنشاء حساب", signOut: "تسجيل الخروج" },
+    hero: { title: "عزز درجات امتحانك مع مدرسك الشخصي بالذكاء الاصطناعي", subtitle: "توقف عن خسارة الدرجات. تعلم بوتيرتك الخاصة.", cta: "ابدأ التجربة المجانية", secondaryCta: "شاهد العرض", trustBadge: "5000+ طالب" },
+    features: { title: "ميزات للنجاح", subtitle: "امتحانات المدرسة أو التنافسية", instantHelp: "مساعدة فورية بالذكاء الاصطناعي", instantHelpDesc: "مساعدة فورية", progressTracking: "تتبع التقدم", progressTrackingDesc: "رؤى شخصية", practiceTests: "اختبارات تدريبية", practiceTestsDesc: "أسئلة مولدة بالذكاء الاصطناعي", visualLearning: "التعلم البصري", visualLearningDesc: "مرئيات واضحة", examMode: "وضع الامتحان", examModeDesc: "ظروف الامتحان الحقيقية", multiLanguage: "متعدد اللغات", multiLanguageDesc: "15+ لغة" },
+    pricing: { title: "تسعير بسيط", subtitle: "7 أيام تجربة مجانية", monthly: "شهري", annual: "سنوي", save20: "وفر 20%", perMonth: "/شهر", selectPlan: "اختر", currentPlan: "الحالية", feature1: "جميع المدرسين", feature2: "أسئلة غير محدودة", feature3: "وضع الامتحان", feature4: "تتبع", feature5: "تدريب", feature6: "دعم ذو أولوية" },
+    faq: { title: "FAQ", subtitle: "منصتنا", q1: "كيف تعمل التجربة؟", a1: "7 أيام وصول كامل", q2: "أي امتحانات؟", a2: "المدرسة، JEE، NEET", q3: "دعم اللغات؟", a3: "نعم، 15+ لغة", q4: "هل يمكنني الإلغاء؟", a4: "نعم" },
+    cta: { title: "حول تعلمك", subtitle: "آلاف الطلاب", button: "ابدأ" },
+    footer: { tagline: "مدرسك بالذكاء الاصطناعي", product: "المنتج", company: "الشركة", legal: "قانوني", about: "حول", careers: "وظائف", blog: "مدونة", privacy: "الخصوصية", terms: "الشروط" },
+    dashboard: { welcome: "مرحباً", selectSubject: "المادة", askQuestion: "سؤال", yourProgress: "تقدمك", recentSessions: "الأخيرة", practiceTests: "تدريب", achievements: "الإنجازات", streak: "السلسلة", questionsAnswered: "المجابة", averageScore: "متوسط", loading: "جارٍ التحميل...", noSessions: "لا توجد جلسات", startLearning: "ابدأ" },
+    subjects: { mathematics: "الرياضيات", physics: "الفيزياء", chemistry: "الكيمياء", biology: "الأحياء", english: "الإنجليزية", history: "التاريخ", geography: "الجغرافيا", economics: "الاقتصاد" },
+    common: { loading: "جارٍ التحميل...", error: "خطأ", success: "نجاح", cancel: "إلغاء", save: "حفظ", delete: "حذف", edit: "تعديل", yes: "نعم", no: "لا" },
+  },
 };
 
