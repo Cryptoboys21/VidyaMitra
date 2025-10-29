@@ -47,7 +47,14 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<any>(null);
   const [uploading, setUploading] = useState(false);
-  const [academicLevel, setAcademicLevel] = useState('high-school');
+  const [academicLevel, setAcademicLevel] = useState(() => {
+    if (profile.education_level === 'professional') return 'professional';
+    if (profile.education_level === 'college') return 'college';
+    if (profile.education_level === 'competitive-exam') return 'competitive-exam';
+    if (profile.grade <= 5) return 'K-5';
+    if (profile.grade <= 8) return 'middle-school';
+    return 'high-school';
+  });
   const [classificationWarning, setClassificationWarning] = useState<string | null>(null);
   const [currentTutor, setCurrentTutor] = useState<string>('');
   const [showChat, setShowChat] = useState(false);
@@ -61,8 +68,32 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [hintsRequested, setHintsRequested] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
-  // Dynamic subjects based on grade
-  const getSubjectsByGrade = (grade: number) => {
+  // Dynamic subjects based on education level and grade
+  const getSubjectsByEducationLevel = (profile: any) => {
+    const { grade, education_level } = profile;
+    
+    // For professional/competitive exam students
+    if (education_level === 'professional') {
+      return [
+        'CAT', 'CFA', 'CMA', 'Company Secretary', 'Taxation',
+        'Accountancy', 'Financial Accounting', 'Business Studies', 'Economics',
+        'English', 'Math'
+      ];
+    }
+    
+    // For college/university students
+    if (education_level === 'college' || education_level === 'competitive-exam') {
+      return [
+        'Math', 'Physics', 'Chemistry', 'Biology',
+        'Anatomy', 'Pharmacology',
+        'Computer Science', 'Data Structures', 'Operating Systems',
+        'English', 'History', 'Geography', 'Art Concepts',
+        'Economics', 'Accountancy', 'Business Studies', 'Financial Accounting',
+        'JEE Math', 'NEET Biology', 'CAT'
+      ];
+    }
+    
+    // For school students (grade-based logic)
     if (grade <= 5) {
       return ['Math', 'English', 'Environmental Studies', 'Hindi', 'General Knowledge'];
     }
@@ -72,10 +103,16 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     if (grade <= 10) {
       return ['Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Social Science', 'Hindi', 'Computer Science'];
     }
-    return ['Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 'English', 'Economics', 'Accountancy', 'Business Studies', 'History', 'Geography'];
+    // Grades 11-12
+    return [
+      'Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 
+      'English', 'Economics', 'Accountancy', 'Business Studies', 
+      'History', 'Geography', 'Hindi',
+      'JEE Math', 'NEET Biology'
+    ];
   };
 
-  const subjects = getSubjectsByGrade(profile.grade || 10);
+  const subjects = getSubjectsByEducationLevel(profile);
   const academicLevels = [
     { value: 'K-5', label: 'Elementary (K-5)' },
     { value: 'middle-school', label: 'Middle School (6-8)' },
@@ -488,7 +525,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
                     <div className="space-y-2">
                       <Label>Choose Your Tutor</Label>
-                      <div className="grid gap-3 md:grid-cols-2">
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 max-h-[600px] overflow-y-auto">
                         {subjects.map(s => (
                           <TutorCard
                             key={s}
@@ -654,21 +691,37 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   <Card>
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">
-                        <span>💡 Teaching with {currentQuestion.tutor_type === 'tutor-math' ? 'Professor Akash' :
+                        <span>💡 Teaching with {
+                          currentQuestion.tutor_type === 'tutor-math' ? 'Prof. Akash' :
                           currentQuestion.tutor_type === 'tutor-physics' ? 'Dr. Priya Sharma' :
                           currentQuestion.tutor_type === 'tutor-chemistry' ? 'Prof. Rajesh Kumar' :
                           currentQuestion.tutor_type === 'tutor-biology' ? 'Dr. Meera Patel' :
-                          currentQuestion.tutor_type === 'tutor-computer-science' ? 'Mr. Arjun Singh' :
-                          currentQuestion.tutor_type === 'tutor-jee-math' ? 'Professor Vikram' :
-                          currentQuestion.tutor_type === 'tutor-neet-biology' ? 'Dr. Anjali Reddy' :
-                          currentQuestion.tutor_type === 'tutor-english' ? 'Professor Anjali Sen' :
-                          currentQuestion.tutor_type === 'tutor-history' ? 'Dr. Vikram Malhotra' :
-                          currentQuestion.tutor_type === 'tutor-geography' ? 'Dr. Kavita Desai' :
-                          currentQuestion.tutor_type === 'tutor-economics' ? 'Professor Arjun Mehta' :
-                          currentQuestion.tutor_type === 'tutor-social-science' ? 'Ms. Priya Kapoor' :
-                          currentQuestion.tutor_type === 'tutor-accountancy' ? 'CA Rajesh Sharma' :
-                          currentQuestion.tutor_type === 'tutor-business-studies' ? 'Ms. Neha Gupta' :
-                          'Your Tutor'}</span>
+                          currentQuestion.tutor_type === 'tutor-computer-science' ? 'Arjun Singh' :
+                          currentQuestion.tutor_type === 'tutor-jee-math' ? 'Prof. Anand Kumar' :
+                          currentQuestion.tutor_type === 'tutor-neet-biology' ? 'Dr. Sunita Reddy' :
+                          currentQuestion.tutor_type === 'tutor-english' ? 'Prof. Sarah Williams' :
+                          currentQuestion.tutor_type === 'tutor-hindi' ? 'Prof. Ravi Sharma' :
+                          currentQuestion.tutor_type === 'tutor-history' ? 'Prof. Arjun Desai' :
+                          currentQuestion.tutor_type === 'tutor-geography' ? 'Dr. Kavita Nair' :
+                          currentQuestion.tutor_type === 'tutor-economics' ? 'Prof. Vikram Malhotra' :
+                          currentQuestion.tutor_type === 'tutor-social-science' ? 'Dr. Anjali Verma' :
+                          currentQuestion.tutor_type === 'tutor-accountancy' ? 'CA Priya Singh' :
+                          currentQuestion.tutor_type === 'tutor-business-studies' ? 'Prof. Rahul Gupta' :
+                          currentQuestion.tutor_type === 'tutor-environmental-studies' ? 'Dr. Maya Reddy' :
+                          currentQuestion.tutor_type === 'tutor-general-knowledge' ? 'Prof. Suresh Kumar' :
+                          currentQuestion.tutor_type === 'tutor-cat' ? 'Prof. Amit Agarwal' :
+                          currentQuestion.tutor_type === 'tutor-company-secretary' ? 'CS Ramesh Iyer' :
+                          currentQuestion.tutor_type === 'tutor-cma' ? 'CMA Sunil Kapoor' :
+                          currentQuestion.tutor_type === 'tutor-cfa' ? 'Dr. Michael Chen' :
+                          currentQuestion.tutor_type === 'tutor-anatomy' ? 'Dr. Pradeep Nair' :
+                          currentQuestion.tutor_type === 'tutor-pharmacology' ? 'Dr. Smita Rao' :
+                          currentQuestion.tutor_type === 'tutor-data-structures' ? 'Prof. Karan Mehta' :
+                          currentQuestion.tutor_type === 'tutor-operating-systems' ? 'Prof. Deepak Shah' :
+                          currentQuestion.tutor_type === 'tutor-taxation' ? 'CA Rajesh Khanna' :
+                          currentQuestion.tutor_type === 'tutor-financial-accounting' ? 'Prof. Neha Gupta' :
+                          currentQuestion.tutor_type === 'tutor-art-concepts' ? 'Prof. Anjali Bose' :
+                          'Your Tutor'
+                        }</span>
                         <Badge variant="secondary">{currentQuestion.subject}</Badge>
                       </CardTitle>
                       <CardDescription>
