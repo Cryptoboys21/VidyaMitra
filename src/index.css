@@ -17,16 +17,16 @@ All colors MUST be HSL.
     --popover: 0 0% 100%;
     --popover-foreground: 240 10% 3.9%;
 
-    --primary: 250 95% 63%;
+    --primary: 246 92% 56%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 280 90% 60%;
+    --secondary: 226 92% 50%;
     --secondary-foreground: 0 0% 100%;
 
     --muted: 240 4.8% 95.9%;
     --muted-foreground: 240 3.8% 46.1%;
 
-    --accent: 340 75% 55%;
+    --accent: 200 92% 50%;
     --accent-foreground: 0 0% 100%;
 
     --success: 142 76% 36%;
@@ -37,18 +37,18 @@ All colors MUST be HSL.
 
     --border: 240 5.9% 90%;
     --input: 240 5.9% 90%;
-    --ring: 250 95% 63%;
+    --ring: 246 92% 56%;
 
     --radius: 1rem;
 
-    --gradient-primary: linear-gradient(135deg, hsl(250 95% 63%) 0%, hsl(280 90% 60%) 50%, hsl(340 75% 55%) 100%);
-    --gradient-secondary: linear-gradient(120deg, hsl(250 95% 63% / 0.1) 0%, hsl(280 90% 60% / 0.1) 100%);
-    --gradient-glow: radial-gradient(circle at 50% 50%, hsl(250 95% 63% / 0.15), transparent 70%);
+    --gradient-primary: linear-gradient(135deg, hsl(246 92% 56%) 0%, hsl(226 92% 50%) 50%, hsl(200 92% 50%) 100%);
+    --gradient-secondary: linear-gradient(120deg, hsl(246 92% 56% / 0.1) 0%, hsl(226 92% 50% / 0.1) 100%);
+    --gradient-glow: radial-gradient(circle at 50% 50%, hsl(246 92% 56% / 0.15), transparent 70%);
     
-    --shadow-soft: 0 4px 20px -2px hsl(250 95% 63% / 0.15);
-    --shadow-lg: 0 10px 40px -5px hsl(250 95% 63% / 0.25);
-    --shadow-xl: 0 25px 50px -12px hsl(250 95% 63% / 0.35);
-    --shadow-glow: 0 0 40px hsl(250 95% 63% / 0.5);
+    --shadow-soft: 0 4px 20px -2px hsl(246 92% 56% / 0.15);
+    --shadow-lg: 0 10px 40px -5px hsl(246 92% 56% / 0.25);
+    --shadow-xl: 0 25px 50px -12px hsl(246 92% 56% / 0.35);
+    --shadow-glow: 0 0 40px hsl(246 92% 56% / 0.5);
 
     --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
     --transition-bounce: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
@@ -64,16 +64,16 @@ All colors MUST be HSL.
     --popover: 240 10% 6%;
     --popover-foreground: 0 0% 98%;
 
-    --primary: 250 95% 63%;
+    --primary: 246 92% 56%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 280 90% 60%;
+    --secondary: 226 92% 50%;
     --secondary-foreground: 0 0% 100%;
 
     --muted: 240 3.7% 15.9%;
     --muted-foreground: 240 5% 64.9%;
 
-    --accent: 340 75% 55%;
+    --accent: 200 92% 50%;
     --accent-foreground: 0 0% 100%;
 
     --success: 142 76% 36%;
@@ -84,16 +84,16 @@ All colors MUST be HSL.
 
     --border: 240 3.7% 15.9%;
     --input: 240 3.7% 15.9%;
-    --ring: 250 95% 63%;
+    --ring: 246 92% 56%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(250 95% 63%) 0%, hsl(280 90% 60%) 50%, hsl(340 75% 55%) 100%);
-    --gradient-secondary: linear-gradient(120deg, hsl(250 95% 63% / 0.2) 0%, hsl(280 90% 60% / 0.2) 100%);
-    --gradient-glow: radial-gradient(circle at 50% 50%, hsl(250 95% 63% / 0.25), transparent 70%);
+    --gradient-primary: linear-gradient(135deg, hsl(246 92% 56%) 0%, hsl(226 92% 50%) 50%, hsl(200 92% 50%) 100%);
+    --gradient-secondary: linear-gradient(120deg, hsl(246 92% 56% / 0.2) 0%, hsl(226 92% 50% / 0.2) 100%);
+    --gradient-glow: radial-gradient(circle at 50% 50%, hsl(246 92% 56% / 0.25), transparent 70%);
     
-    --shadow-soft: 0 4px 20px -2px hsl(250 95% 63% / 0.3);
-    --shadow-lg: 0 10px 40px -5px hsl(250 95% 63% / 0.4);
-    --shadow-xl: 0 25px 50px -12px hsl(250 95% 63% / 0.5);
-    --shadow-glow: 0 0 40px hsl(250 95% 63% / 0.7);
+    --shadow-soft: 0 4px 20px -2px hsl(246 92% 56% / 0.3);
+    --shadow-lg: 0 10px 40px -5px hsl(246 92% 56% / 0.4);
+    --shadow-xl: 0 25px 50px -12px hsl(246 92% 56% / 0.5);
+    --shadow-glow: 0 0 40px hsl(246 92% 56% / 0.7);
   }
 }
 
