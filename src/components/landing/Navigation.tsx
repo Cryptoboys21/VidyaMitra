@@ -80,6 +80,9 @@ export const Navigation = () => {
             <Link to="/auth?redirect=/demo" className="text-sm font-medium text-primary hover:text-primary/80 transition-colors font-semibold">
               {t('nav.tryDemo')}
             </Link>
+            <Link to="/how-it-works" className="text-sm font-medium hover:text-primary transition-colors">
+              {t('nav.howItWorks')}
+            </Link>
             <Link to="/faq" className="text-sm font-medium hover:text-primary transition-colors">
               {t('nav.faq')}
             </Link>
