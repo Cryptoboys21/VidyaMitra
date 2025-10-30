@@ -8,8 +8,10 @@ import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
+import { useTranslation } from '@/hooks/useTranslation';
 
 export default function Dashboard() {
+  const { t } = useTranslation();
   const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
@@ -90,11 +92,11 @@ export default function Dashboard() {
     <div className="min-h-screen bg-gradient-to-br from-background via-secondary/5 to-primary/5">
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold">LearnAI Dashboard</h1>
+          <h1 className="text-2xl font-bold">{t('dashboard.title')}</h1>
           <div className="flex items-center gap-3">
             <LanguageSwitcher variant="minimal" />
             <Button onClick={handleLogout} variant="outline">
-              Logout
+              {t('dashboard.logout')}
             </Button>
           </div>
         </div>

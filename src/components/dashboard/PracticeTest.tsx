@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2, Trophy, AlertCircle, CheckCircle2 } from "lucide-react";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface PracticeTestProps {
   profile: any;
@@ -24,6 +25,7 @@ interface Question {
 }
 
 export default function PracticeTest({ profile, onComplete }: PracticeTestProps) {
+  const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [questions, setQuestions] = useState<Question[]>([]);
@@ -182,14 +184,14 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
     return (
       <Card className="max-w-2xl mx-auto">
         <CardHeader>
-          <CardTitle className="text-2xl">Start Practice Test</CardTitle>
+          <CardTitle className="text-2xl">{t('dashboard.startPracticeTest')}</CardTitle>
           <CardDescription>
-            Test your knowledge with 10 questions from your curriculum
+            {t('dashboard.practiceTestDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="subject-select">Select Subject</Label>
+            <Label htmlFor="subject-select">{t('dashboard.selectSubjectForTest')}</Label>
             <select
               id="subject-select"
               value={selectedSubject}
@@ -197,26 +199,26 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
               className="w-full p-2 border rounded-md"
               disabled={loading}
             >
-              <option value="Math">Mathematics Only</option>
-              <option value="Physics">Physics Only</option>
-              <option value="Chemistry">Chemistry Only</option>
-              <option value="Biology">Biology Only</option>
-              <option value="Mixed">Mixed (Math, Physics, Chemistry)</option>
+              <option value="Math">{t('dashboard.mathOnly')}</option>
+              <option value="Physics">{t('dashboard.physicsOnly')}</option>
+              <option value="Chemistry">{t('dashboard.chemistryOnly')}</option>
+              <option value="Biology">{t('dashboard.biologyOnly')}</option>
+              <option value="Mixed">{t('dashboard.mixed')}</option>
             </select>
           </div>
 
           <div className="space-y-2">
             <div className="flex items-center justify-between">
-              <span className="font-medium">Duration:</span>
-              <span>60 minutes</span>
+              <span className="font-medium">{t('dashboard.duration')}:</span>
+              <span>60 {t('common.loading')}</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="font-medium">Questions:</span>
+              <span className="font-medium">{t('dashboard.numberOfQuestions')}:</span>
               <span>10</span>
             </div>
             <div className="flex items-center justify-between">
-              <span className="font-medium">Difficulty:</span>
-              <span>Mixed</span>
+              <span className="font-medium">{t('dashboard.difficulty')}:</span>
+              <span>{t('dashboard.mixed')}</span>
             </div>
           </div>
 
@@ -229,10 +231,10 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
             {loading ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Generating Questions...
+                {t('dashboard.generatingQuestions')}
               </>
             ) : (
-              "Start Test"
+              t('dashboard.startTest')
             )}
           </Button>
         </CardContent>
@@ -254,9 +256,9 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
               <AlertCircle className="h-16 w-16 text-orange-500" />
             )}
           </div>
-          <CardTitle className="text-3xl">Test Complete!</CardTitle>
+          <CardTitle className="text-3xl">{t('dashboard.testComplete')}</CardTitle>
           <CardDescription>
-            {passed ? "Great job! You passed!" : "Keep practicing to improve!"}
+            {passed ? t('dashboard.greatJob') : t('dashboard.keepPracticing')}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
@@ -265,12 +267,12 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
               {score}/{questions.length}
             </div>
             <div className="text-xl text-muted-foreground">
-              {percentage.toFixed(0)}% Correct
+              {percentage.toFixed(0)}% {t('dashboard.correct')}
             </div>
           </div>
 
           <div className="space-y-4">
-            <h3 className="font-semibold text-lg">Question Review:</h3>
+            <h3 className="font-semibold text-lg">{t('dashboard.questionReview')}</h3>
             {questions.map((q, idx) => {
               const userAnswer = selectedAnswers[q.id];
               const isCorrect = userAnswer === q.correct_answer;
@@ -293,14 +295,14 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
                   <p className="text-sm mb-2">{q.question_text}</p>
                   <div className="text-xs space-y-1">
                     <div>
-                      <span className="font-medium">Your Answer:</span>{" "}
+                      <span className="font-medium">{t('dashboard.yourAnswer')}</span>{" "}
                       <span className={isCorrect ? "text-green-700" : "text-red-700"}>
-                        {userAnswer || "Not answered"}
+                        {userAnswer || t('dashboard.notAnswered')}
                       </span>
                     </div>
                     {!isCorrect && (
                       <div>
-                        <span className="font-medium">Correct Answer:</span>{" "}
+                        <span className="font-medium">{t('dashboard.correctAnswer')}</span>{" "}
                         <span className="text-green-700">{q.correct_answer}</span>
                       </div>
                     )}
@@ -322,7 +324,7 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
             }}
             className="w-full"
           >
-            Take Another Test
+            {t('dashboard.takeAnotherTest')}
           </Button>
         </CardContent>
       </Card>
@@ -337,12 +339,12 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
           <div className="flex items-center justify-between mb-4">
             <div className="space-y-1">
               <div className="text-sm text-muted-foreground">
-                Question {currentQuestionIndex + 1} of {questions.length}
+                {t('dashboard.question')} {currentQuestionIndex + 1} of {questions.length}
               </div>
               <Progress value={progress} className="w-48" />
             </div>
             <div className="text-right">
-              <div className="text-sm text-muted-foreground">Time Remaining</div>
+              <div className="text-sm text-muted-foreground">{t('dashboard.timeRemaining')}</div>
               <div className={`text-2xl font-bold ${timeLeft < 300 ? "text-red-500" : ""}`}>
                 {formatTime(timeLeft)}
               </div>
@@ -355,7 +357,7 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between">
-            <CardTitle>Question {currentQuestionIndex + 1}</CardTitle>
+            <CardTitle>{t('dashboard.question')} {currentQuestionIndex + 1}</CardTitle>
             <div className="flex gap-2">
               <Badge variant="outline">{currentQuestion.topic}</Badge>
               <Badge variant="secondary">{currentQuestion.difficulty}</Badge>
@@ -385,14 +387,14 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
               onClick={() => setCurrentQuestionIndex((prev) => Math.max(0, prev - 1))}
               disabled={currentQuestionIndex === 0}
             >
-              Previous
+              {t('dashboard.previous')}
             </Button>
             {currentQuestionIndex < questions.length - 1 ? (
               <Button
                 onClick={() => setCurrentQuestionIndex((prev) => prev + 1)}
                 className="flex-1"
               >
-                Next Question
+                {t('dashboard.nextQuestion')}
               </Button>
             ) : (
               <Button
@@ -404,10 +406,10 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
                 {loading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Submitting...
+                    {t('dashboard.processing')}
                   </>
                 ) : (
-                  "Submit Test"
+                  t('dashboard.submitTest')
                 )}
               </Button>
             )}
@@ -418,7 +420,7 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
       {/* Answer Navigation */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-sm">Answer Status</CardTitle>
+          <CardTitle className="text-sm">{t('dashboard.answerStatus')}</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-10 gap-2">

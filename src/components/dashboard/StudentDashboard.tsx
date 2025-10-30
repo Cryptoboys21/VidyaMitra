@@ -31,12 +31,14 @@ import CollaborativeFeatures from "./CollaborativeFeatures";
 import LearningHistory from "./LearningHistory";
 import SessionDetails from "./SessionDetails";
 import ConceptMastery from "./ConceptMastery";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface StudentDashboardProps {
   profile: any;
 }
 
 export default function StudentDashboard({ profile }: StudentDashboardProps) {
+  const { t } = useTranslation();
   const [subject, setSubject] = useState('Math');
   const [questionText, setQuestionText] = useState('');
   const [loading, setLoading] = useState(false);
@@ -400,11 +402,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         <CardContent className="p-4">
           <div className="flex items-center justify-between">
             <div>
-              <p className="font-semibold">Learning Mode</p>
+              <p className="font-semibold">{t('dashboard.learningMode')}</p>
               <p className="text-sm text-muted-foreground">
                 {learningMode === 'learning' 
-                  ? 'Full AI teaching and explanations' 
-                  : 'Progressive hints with score tracking'}
+                  ? t('dashboard.learningModeDesc')
+                  : t('dashboard.testModeDesc')}
               </p>
             </div>
             <div className="flex gap-2">
@@ -413,14 +415,14 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                 onClick={() => setLearningMode('learning')}
                 size="sm"
               >
-                💡 Teaching
+                {t('dashboard.teachingButton')}
               </Button>
               <Button
                 variant={learningMode === 'test' ? 'default' : 'outline'}
                 onClick={() => setLearningMode('test')}
                 size="sm"
               >
-                🎯 Test Mode
+                {t('dashboard.testModeButton')}
               </Button>
             </div>
           </div>
@@ -433,7 +435,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           <CardContent className="p-4">
             <div className="flex items-center justify-between mb-3">
               <div>
-                <p className="text-sm text-muted-foreground">Current Plan</p>
+                <p className="text-sm text-muted-foreground">{t('dashboard.currentPlan')}</p>
                 <p className="text-lg font-semibold capitalize">{subscription.plan_type}</p>
               </div>
               <Badge variant={getQuotaBadgeColor()} className="text-sm px-3 py-1">
@@ -444,9 +446,9 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
             {/* Visual quota bar */}
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs text-muted-foreground">
-                <span>Questions Used Today</span>
+                <span>{t('dashboard.questionsUsedToday')}</span>
                 <span className="font-semibold">
-                  {subscription.questions_limit - subscription.questions_used} remaining
+                  {subscription.questions_limit - subscription.questions_used} {t('dashboard.remaining')}
                 </span>
               </div>
               <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
@@ -468,16 +470,16 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                 <Alert className="mt-2 py-2 border-destructive/50 bg-destructive/5">
                   <AlertCircle className="h-4 w-4" />
                   <AlertDescription className="text-xs">
-                    You've used {subscription.questions_used} of {subscription.questions_limit} questions. 
+                    {t('dashboard.quotaWarning').replace('{used}', subscription.questions_used).replace('{limit}', subscription.questions_limit)}
                     <Button variant="link" className="h-auto p-0 ml-1 text-xs" onClick={() => setActiveTab('upgrade')}>
-                      Upgrade now
+                      {t('dashboard.upgradeNow')}
                     </Button>
                   </AlertDescription>
                 </Alert>
               )}
               
               <p className="text-xs text-muted-foreground text-center">
-                Resets daily at midnight IST
+                {t('dashboard.resetsDaily')}
               </p>
             </div>
           </CardContent>
@@ -498,16 +500,16 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
         <TabsList className="grid w-full grid-cols-9 lg:grid-cols-11">
-          <TabsTrigger value="unlock">🔓 Unlock</TabsTrigger>
-          <TabsTrigger value="textbook">📚 Textbook</TabsTrigger>
-          <TabsTrigger value="questions">💬 Questions</TabsTrigger>
-          <TabsTrigger value="history">📖 History</TabsTrigger>
-          <TabsTrigger value="concepts">🧠 Concepts</TabsTrigger>
-          <TabsTrigger value="roadmap">🗺️ Roadmap</TabsTrigger>
-          <TabsTrigger value="analytics">📊 Analytics</TabsTrigger>
-          <TabsTrigger value="community">👥 Community</TabsTrigger>
-          <TabsTrigger value="settings">⚙️ Settings</TabsTrigger>
-          <TabsTrigger value="upgrade">⚡ Upgrade</TabsTrigger>
+          <TabsTrigger value="unlock">{t('dashboard.tabUnlock')}</TabsTrigger>
+          <TabsTrigger value="textbook">{t('dashboard.tabTextbook')}</TabsTrigger>
+          <TabsTrigger value="questions">{t('dashboard.tabQuestions')}</TabsTrigger>
+          <TabsTrigger value="history">{t('dashboard.tabHistory')}</TabsTrigger>
+          <TabsTrigger value="concepts">{t('dashboard.tabConcepts')}</TabsTrigger>
+          <TabsTrigger value="roadmap">{t('dashboard.tabRoadmap')}</TabsTrigger>
+          <TabsTrigger value="analytics">{t('dashboard.tabAnalytics')}</TabsTrigger>
+          <TabsTrigger value="community">{t('dashboard.tabCommunity')}</TabsTrigger>
+          <TabsTrigger value="settings">{t('dashboard.tabSettings')}</TabsTrigger>
+          <TabsTrigger value="upgrade">{t('dashboard.tabUpgrade')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="unlock" className="space-y-6">
@@ -531,11 +533,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           {!currentQuestion ? (
             <Card>
               <CardHeader>
-                <CardTitle>Ask Your Question</CardTitle>
+                <CardTitle>{t('dashboard.askYourQuestion')}</CardTitle>
                 <CardDescription>
                   {learningMode === 'learning' 
-                    ? 'Get personalized teaching and explanations from an AI tutor.' 
-                    : 'Get progressive hints (with score penalties) or ask the tutor directly.'}
+                    ? t('dashboard.askQuestionDesc')
+                    : t('dashboard.askQuestionDescTest')}
                 </CardDescription>
               </CardHeader>
               <CardContent className="space-y-6">
@@ -543,7 +545,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   <>
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="subject">Subject</Label>
+                        <Label htmlFor="subject">{t('dashboard.subject')}</Label>
                         <Select value={subject} onValueChange={setSubject}>
                           <SelectTrigger>
                             <SelectValue />
@@ -557,7 +559,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="academic-level">Academic Level</Label>
+                        <Label htmlFor="academic-level">{t('dashboard.academicLevel')}</Label>
                         <Select value={academicLevel} onValueChange={setAcademicLevel}>
                           <SelectTrigger>
                             <SelectValue />
@@ -646,10 +648,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
                     <div className="space-y-4">
                       <div className="space-y-2">
-                        <Label htmlFor="question">Your Question</Label>
+                        <Label htmlFor="question">{t('dashboard.yourQuestion')}</Label>
                         <Textarea
                           id="question"
-                          placeholder="Type your question here..."
+                          placeholder={t('dashboard.questionPlaceholder')}
                           value={questionText}
                           onChange={(e) => setQuestionText(e.target.value)}
                           className="min-h-[120px]"
@@ -657,7 +659,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                       </div>
 
                       <div className="space-y-2">
-                        <Label htmlFor="image-upload">Upload Image (Optional)</Label>
+                        <Label htmlFor="image-upload">{t('dashboard.uploadImage')}</Label>
                         <div className="flex items-center gap-2">
                           <Input
                             id="image-upload"

@@ -7,12 +7,14 @@ import { Lock, CheckCircle2, Clock, BookOpen } from "lucide-react";
 import { toast } from "sonner";
 import { format, differenceInDays } from "date-fns";
 import { ChapterProgressCard } from "./ChapterProgressCard";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface PersonalizedRoadmapProps {
   textbookIndexId: string;
 }
 
 export default function PersonalizedRoadmap({ textbookIndexId }: PersonalizedRoadmapProps) {
+  const { t } = useTranslation();
   const [timeline, setTimeline] = useState<any>(null);
   const [textbook, setTextbook] = useState<any>(null);
   const [loading, setLoading] = useState(true);
@@ -56,11 +58,11 @@ export default function PersonalizedRoadmap({ textbookIndexId }: PersonalizedRoa
   };
 
   if (loading) {
-    return <div className="text-center py-8">Loading your roadmap...</div>;
+    return <div className="text-center py-8">{t('dashboard.loadingRoadmap')}</div>;
   }
 
   if (!timeline || !textbook) {
-    return <div className="text-center py-8">No roadmap found</div>;
+    return <div className="text-center py-8">{t('dashboard.noRoadmapFound')}</div>;
   }
 
   const chapters = timeline.chapters || [];
@@ -85,23 +87,23 @@ export default function PersonalizedRoadmap({ textbookIndexId }: PersonalizedRoa
             <div>
               <CardTitle className="flex items-center gap-2">
                 <BookOpen className="w-5 h-5" />
-                {textbook.book_title || 'Your Textbook'}
+                {textbook.book_title || t('dashboard.yourTextbook')}
               </CardTitle>
               <CardDescription>
-                {textbook.subject} • Grade {textbook.grade_level}
+                {textbook.subject} • {t('dashboard.gradeLevel')} {textbook.grade_level}
               </CardDescription>
             </div>
             <Badge variant="outline" className="flex items-center gap-1">
               <Clock className="w-3 h-3" />
-              {daysUntilExam} days until exam
+              {t('dashboard.daysUntilExam').replace('{days}', daysUntilExam)}
             </Badge>
           </div>
         </CardHeader>
         <CardContent>
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span>Overall Progress</span>
-              <span>{completedChapters}/{totalChapters} chapters</span>
+              <span>{t('dashboard.overallProgress')}</span>
+              <span>{completedChapters}/{totalChapters} {t('dashboard.chapters')}</span>
             </div>
             <Progress value={progress} className="h-2" />
           </div>
@@ -138,7 +140,7 @@ export default function PersonalizedRoadmap({ textbookIndexId }: PersonalizedRoa
                     <div className="flex items-start justify-between">
                       <div>
                         <h3 className="font-semibold">
-                          Chapter {chapter.chapter_number}: {chapter.title}
+                          {t('dashboard.chapter')} {chapter.chapter_number}: {chapter.title}
                         </h3>
                         {chapter.topics && chapter.topics.length > 0 && (
                           <p className="text-sm text-muted-foreground mt-1">
@@ -148,15 +150,15 @@ export default function PersonalizedRoadmap({ textbookIndexId }: PersonalizedRoa
                         )}
                       </div>
                       {isCurrent && (
-                        <Badge variant="default">Current</Badge>
+                        <Badge variant="default">{t('dashboard.current')}</Badge>
                       )}
                       {isCompleted && (
                         <Badge variant="outline" className="text-success border-success">
-                          Completed
+                          {t('dashboard.completed')}
                         </Badge>
                       )}
                       {!isUnlocked && (
-                        <Badge variant="secondary">Locked</Badge>
+                        <Badge variant="secondary">{t('dashboard.locked')}</Badge>
                       )}
                     </div>
 
@@ -167,7 +169,7 @@ export default function PersonalizedRoadmap({ textbookIndexId }: PersonalizedRoa
 
                     {!isUnlocked && (
                       <p className="text-xs text-muted-foreground">
-                        🔒 Complete the previous chapter to unlock this one
+                        {t('dashboard.completePreviousChapter')}
                       </p>
                     )}
                   </div>

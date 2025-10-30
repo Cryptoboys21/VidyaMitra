@@ -7,12 +7,14 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Upload, Camera, Loader2, CheckCircle2, AlertCircle } from "lucide-react";
 import { toast } from "sonner";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface BookIndexUploaderProps {
   onUploadComplete: () => void;
 }
 
 export default function BookIndexUploader({ onUploadComplete }: BookIndexUploaderProps) {
+  const { t } = useTranslation();
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
   const [subject, setSubject] = useState<string>("");
@@ -121,18 +123,18 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Upload className="w-5 h-5" />
-          Upload Your Textbook Index
+          {t('dashboard.uploadTextbook')}
         </CardTitle>
         <CardDescription>
-          Upload a photo of your textbook's table of contents to get a personalized learning plan
+          {t('dashboard.uploadTextbookDesc')}
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
         <div className="space-y-2">
-          <Label htmlFor="subject">Subject</Label>
+          <Label htmlFor="subject">{t('dashboard.subject')}</Label>
           <Select value={subject} onValueChange={setSubject}>
             <SelectTrigger>
-              <SelectValue placeholder="Select subject" />
+              <SelectValue placeholder={t('dashboard.selectSubject')} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="Math">Mathematics</SelectItem>
@@ -145,10 +147,10 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="grade">Grade Level</Label>
+          <Label htmlFor="grade">{t('dashboard.gradeLevel')}</Label>
           <Select value={gradeLevel} onValueChange={setGradeLevel}>
             <SelectTrigger>
-              <SelectValue placeholder="Select grade" />
+              <SelectValue placeholder={t('dashboard.selectGrade')} />
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="9">Grade 9</SelectItem>
@@ -160,7 +162,7 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
         </div>
 
         <div className="space-y-2">
-          <Label htmlFor="file-upload">Textbook Index Page</Label>
+          <Label htmlFor="file-upload">{t('dashboard.textbookIndexPage')}</Label>
           <div className="flex items-center gap-2">
             <Input
               id="file-upload"
@@ -194,10 +196,10 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
           <div className="bg-success/10 border border-success rounded-lg p-4 space-y-2">
             <div className="flex items-center gap-2 text-success">
               <CheckCircle2 className="w-5 h-5" />
-              <span className="font-semibold">Extraction Complete!</span>
+              <span className="font-semibold">{t('dashboard.extractionComplete')}</span>
             </div>
             <p className="text-sm">
-              Found {extractedData.chapters?.length || 0} chapters from "{extractedData.book_title}"
+              {t('dashboard.foundChapters').replace('{count}', extractedData.chapters?.length || 0).replace('{title}', extractedData.book_title)}
             </p>
           </div>
         )}
@@ -206,7 +208,7 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
           <div className="bg-destructive/10 border border-destructive rounded-lg p-4 space-y-2">
             <div className="flex items-center gap-2 text-destructive">
               <AlertCircle className="w-5 h-5" />
-              <span className="font-semibold">Extraction Failed</span>
+              <span className="font-semibold">{t('dashboard.extractionFailed')}</span>
             </div>
             <p className="text-sm">{extractionError}</p>
             <Button 
@@ -218,7 +220,7 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
                 setPreviewUrl("");
               }}
             >
-              Try Again with Different Image
+              {t('dashboard.tryAgainDifferentImage')}
             </Button>
           </div>
         )}
@@ -230,7 +232,7 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
         >
           {uploading && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
           {extracting && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-          {extracting ? "Extracting Chapters..." : uploading ? "Uploading..." : "Upload & Extract"}
+          {extracting ? t('dashboard.extractingChapters') : uploading ? t('dashboard.uploading') : t('dashboard.uploadExtract')}
         </Button>
       </CardContent>
     </Card>
