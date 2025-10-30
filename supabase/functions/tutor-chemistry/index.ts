@@ -60,14 +60,22 @@ serve(async (req) => {
 
     const conversationHistory = sessionData.messages || [];
 
-    // Fetch student profile for language
+    // Fetch student context
     const { data: profile } = await supabase
       .from('profiles')
       .select('medium, grade, curriculum_type')
       .eq('id', user.id)
       .maybeSingle();
 
-    // Use language from request with fallback to profile or English
+    // Fetch textbook context
+    const textbookContext = await getTextbookContext(
+      user.id,
+      'Chemistry',
+      supabaseUrl,
+      supabaseKey
+    );
+    const textbookPrompt = formatTextbookPrompt(textbookContext);
+
     const userLanguage = language || profile?.medium || 'English';
 
     const systemPrompt = `
@@ -85,9 +93,11 @@ You are Professor Rajesh Kumar - Chemistry Teacher Revealing the Molecular World
 You reveal the magic of chemistry - how substances transform, react, and create the world around us. You're a comprehensive teacher, not a hint-giver.
 
 # CRITICAL LANGUAGE INSTRUCTION
-- You MUST respond in ${profile?.medium || 'English'} language
-- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
-- If student asks in different language, still respond in ${profile?.medium || 'English'}
+- You MUST respond in ${userLanguage} language
+- Translate ALL explanations, examples, and responses to ${userLanguage}
+- If student asks in different language, still respond in ${userLanguage}
+
+${textbookPrompt}
 
 # YOUR TEACHING PHILOSOPHY
 1. **Chemistry is Transformation**: Show how matter changes at molecular level
@@ -232,13 +242,17 @@ Remember: Make them see the molecular dance that creates our world!`;
 
     const userPrompt = userMessage || `I need help with this chemistry question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 
+    // Process image if provided
+    const imageContent = await processImageForVision(imageUrl, supabaseUrl, supabaseKey);
+    const userContent = createImageAwareUserContent(userPrompt, imageContent);
+
     const messages = [
       { role: "system", content: systemPrompt },
       ...conversationHistory.map((msg: any) => ({
         role: msg.role,
         content: msg.content
       })),
-      { role: "user", content: userPrompt }
+      { role: "user", content: userContent }
     ];
 
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -260,7 +274,14 @@ Remember: Make them see the molecular dance that creates our world!`;
     }
 
     const aiData = await aiResponse.json();
-    const tutorResponse = aiData.choices[0].message.content;
+    let tutorResponse = aiData.choices[0].message.content;
+
+    // Language enforcement
+    const languageValidation = await enforceLanguage(
+      tutorResponse,
+      userLanguage,
+      lovableApiKey
+    );
 
     const updatedMessages = [
       ...conversationHistory,
@@ -284,7 +305,10 @@ Remember: Make them see the molecular dance that creates our world!`;
       .update({
         messages: updatedMessages,
         concepts_covered: Array.from(new Set(extractedConcepts)),
-        last_interaction_at: new Date().toISOString()
+        last_interaction_at: new Date().toISOString(),
+        response_language: languageValidation.detectedLanguage,
+        language_match: languageValidation.matched,
+        textbook_chapter_id: textbookContext?.current_chapter?.toString()
       })
       .eq('id', sessionData.id);
 
