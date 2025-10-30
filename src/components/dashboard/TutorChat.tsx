@@ -5,7 +5,9 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe } from "lucide-react";
+import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe, Mic, MicOff } from "lucide-react";
+import { VoiceRecorder } from "./VoiceRecorder";
+import { AudioPlayer } from "./AudioPlayer";
 import { Badge } from "@/components/ui/badge";
 import RealWorldExamples from "./RealWorldExamples";
 import TutorMessage from "./TutorMessage";
@@ -47,6 +49,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [loading, setLoading] = useState(false);
   const [conversationId, setConversationId] = useState<string | null>(null);
   const [studentId, setStudentId] = useState<string>('');
+  const [voiceMode, setVoiceMode] = useState(false);
+  const [isProcessingVoice, setIsProcessingVoice] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
 
@@ -189,6 +193,51 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     };
   }, [conversationId, sessionTimer.stop]);
 
+  const handleVoiceRecording = async (audioBase64: string) => {
+    setIsProcessingVoice(true);
+    
+    try {
+      const newUserMsg: Message = {
+        role: 'user',
+        content: '[Voice message]',
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, newUserMsg]);
+
+      const { data, error } = await supabase.functions.invoke('voice-tutor-chat', {
+        body: {
+          audioData: audioBase64,
+          subject: tutorType,
+          topic,
+          conversationId,
+          language: currentLanguage
+        }
+      });
+
+      if (error) throw error;
+
+      const tutorMsg: Message = {
+        role: 'assistant',
+        content: data.tutorResponse,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, tutorMsg]);
+
+      if (!conversationId) {
+        setConversationId(data.conversationId);
+      }
+
+      liveProgress.incrementQuestions();
+
+    } catch (error: any) {
+      console.error('Voice chat error:', error);
+      toast.error('Failed to process voice message. Please try again.');
+      setMessages(prev => prev.slice(0, -1));
+    } finally {
+      setIsProcessingVoice(false);
+    }
+  };
+
   const sendMessage = async (messageOverride?: string) => {
     const messageToSend = messageOverride || userInput.trim();
     if (!messageToSend || loading) return;
@@ -328,12 +377,22 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         <ScrollArea className="flex-1 pr-4" ref={scrollRef}>
           <div className="space-y-4">
             {messages.map((msg, idx) => (
-              <TutorMessage
-                key={idx}
-                content={msg.content}
-                role={msg.role}
-                timestamp={msg.timestamp}
-              />
+              <div key={idx}>
+                <TutorMessage
+                  content={msg.content}
+                  role={msg.role}
+                  timestamp={msg.timestamp}
+                />
+                {msg.role === 'assistant' && msg.content !== '[Voice message]' && voiceMode && (
+                  <div className="mt-2 ml-12">
+                    <AudioPlayer 
+                      text={msg.content} 
+                      language={currentLanguage}
+                      autoPlay={idx === messages.length - 1}
+                    />
+                  </div>
+                )}
+              </div>
             ))}
             {loading && (
               <div className="flex justify-start">
@@ -375,27 +434,53 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           academicLevel={academicLevel}
         />
 
-        <div className="flex gap-2 items-end pt-3">
-          <Input
-            placeholder="Ask a question or share your thoughts..."
-            value={userInput}
-            onChange={(e) => setUserInput(e.target.value)}
-            onKeyPress={handleKeyPress}
-            disabled={loading}
-            className="flex-1 text-base md:text-sm"
-          />
-          <Button
-            onClick={() => sendMessage()}
-            disabled={!userInput.trim() || loading}
-            size="icon"
-            className="shrink-0"
-          >
-            {loading ? (
-              <Loader2 className="w-4 h-4 animate-spin" />
-            ) : (
-              <Send className="w-4 h-4" />
-            )}
-          </Button>
+        <div className="space-y-3 pt-3">
+          <div className="flex items-center justify-between">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setVoiceMode(!voiceMode)}
+              className="gap-2"
+            >
+              {voiceMode ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+              {voiceMode ? 'Switch to Text' : 'Voice Mode'}
+            </Button>
+            <Badge variant="outline" className="gap-1.5">
+              <Globe className="w-3 h-3" />
+              {currentLangData.flag} {currentLangData.name}
+            </Badge>
+          </div>
+
+          {voiceMode ? (
+            <VoiceRecorder
+              onRecordingComplete={handleVoiceRecording}
+              isProcessing={isProcessingVoice}
+              language={currentLangData.name}
+            />
+          ) : (
+            <div className="flex gap-2 items-end">
+              <Input
+                placeholder="Ask a question or share your thoughts..."
+                value={userInput}
+                onChange={(e) => setUserInput(e.target.value)}
+                onKeyPress={handleKeyPress}
+                disabled={loading}
+                className="flex-1 text-base md:text-sm"
+              />
+              <Button
+                onClick={() => sendMessage()}
+                disabled={!userInput.trim() || loading}
+                size="icon"
+                className="shrink-0"
+              >
+                {loading ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Send className="w-4 h-4" />
+                )}
+              </Button>
+            </div>
+          )}
         </div>
 
         <p className="text-xs text-muted-foreground text-center">

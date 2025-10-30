@@ -1278,9 +1278,11 @@ export type Database = {
       teaching_sessions: {
         Row: {
           academic_level: string
+          audio_input_duration_seconds: number | null
           completed_at: string | null
           concepts_covered: string[] | null
           created_at: string
+          detected_language: string | null
           id: string
           is_active: boolean | null
           language_match: boolean | null
@@ -1300,12 +1302,15 @@ export type Database = {
           textbook_references: string[] | null
           topic: string | null
           tutor_type: string
+          voice_mode_enabled: boolean | null
         }
         Insert: {
           academic_level: string
+          audio_input_duration_seconds?: number | null
           completed_at?: string | null
           concepts_covered?: string[] | null
           created_at?: string
+          detected_language?: string | null
           id?: string
           is_active?: boolean | null
           language_match?: boolean | null
@@ -1325,12 +1330,15 @@ export type Database = {
           textbook_references?: string[] | null
           topic?: string | null
           tutor_type: string
+          voice_mode_enabled?: boolean | null
         }
         Update: {
           academic_level?: string
+          audio_input_duration_seconds?: number | null
           completed_at?: string | null
           concepts_covered?: string[] | null
           created_at?: string
+          detected_language?: string | null
           id?: string
           is_active?: boolean | null
           language_match?: boolean | null
@@ -1350,6 +1358,7 @@ export type Database = {
           textbook_references?: string[] | null
           topic?: string | null
           tutor_type?: string
+          voice_mode_enabled?: boolean | null
         }
         Relationships: [
           {
@@ -1513,6 +1522,44 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      voice_usage_logs: {
+        Row: {
+          audio_duration_seconds: number | null
+          created_at: string | null
+          detected_language: string | null
+          id: string
+          model_used: string | null
+          session_id: string | null
+          user_id: string
+        }
+        Insert: {
+          audio_duration_seconds?: number | null
+          created_at?: string | null
+          detected_language?: string | null
+          id?: string
+          model_used?: string | null
+          session_id?: string | null
+          user_id: string
+        }
+        Update: {
+          audio_duration_seconds?: number | null
+          created_at?: string | null
+          detected_language?: string | null
+          id?: string
+          model_used?: string | null
+          session_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "voice_usage_logs_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
     }
     Views: {
