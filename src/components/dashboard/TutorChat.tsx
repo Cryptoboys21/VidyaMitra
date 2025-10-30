@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe, Mic, MicOff } from "lucide-react";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { AudioPlayer } from "./AudioPlayer";
+import { WhisperTranscription } from "./WhisperTranscription";
 import { Badge } from "@/components/ui/badge";
 import RealWorldExamples from "./RealWorldExamples";
 import TutorMessage from "./TutorMessage";
@@ -51,6 +52,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [studentId, setStudentId] = useState<string>('');
   const [voiceMode, setVoiceMode] = useState(false);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
+  const [transcribingAudioBlob, setTranscribingAudioBlob] = useState<Blob | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
 
@@ -193,79 +195,41 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     };
   }, [conversationId, sessionTimer.stop]);
 
-  const handleVoiceRecording = async (audioBase64: string, mimeType: string) => {
+  const handleVoiceRecording = async (audioBlob: Blob, mimeType: string) => {
+    console.log('[TutorChat] Voice recording received, starting transcription...');
     setIsProcessingVoice(true);
+    setTranscribingAudioBlob(audioBlob);
+  };
+
+  const handleTranscriptComplete = async (transcribedText: string) => {
+    console.log('[TutorChat] Transcription complete:', transcribedText);
+    setTranscribingAudioBlob(null);
     
     try {
+      // Add user message with transcribed text
       const newUserMsg: Message = {
         role: 'user',
-        content: '🎤 [Voice message]',
+        content: `🎤 "${transcribedText}"`,
         timestamp: new Date().toISOString()
       };
       setMessages(prev => [...prev, newUserMsg]);
 
-      const { data, error } = await supabase.functions.invoke('voice-tutor-chat', {
-        body: {
-          audioData: audioBase64,
-          audioMimeType: mimeType,
-          subject: tutorType,
-          topic,
-          conversationId,
-          language: currentLanguage
-        }
-      });
-
-      if (error) {
-        // Handle specific error codes
-        if (error.message?.includes('429') || error.message?.includes('Too many requests')) {
-          toast.error('Too many requests. Please wait 30 seconds and try again.');
-        } else if (error.message?.includes('402') || error.message?.includes('temporarily unavailable')) {
-          toast.error('Voice mode temporarily unavailable. Please use text input.');
-        } else if (error.message?.includes('Unsupported audio format')) {
-          toast.error('Audio format not supported. Please use a modern browser.');
-        } else {
-          throw error;
-        }
-        setMessages(prev => prev.slice(0, -1));
-        return;
-      }
-
-      // Show detected language if different from profile preference
-      if (data.detectedLanguage && data.detectedLanguage !== currentLanguage) {
-        toast(`Detected: ${data.detectedLanguage}. Responding in ${currentLanguage}.`, {
-          duration: 3000,
-        });
-      }
-
-      const tutorMsg: Message = {
-        role: 'assistant',
-        content: data.tutorResponse,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, tutorMsg]);
-
-      if (!conversationId) {
-        setConversationId(data.conversationId);
-      }
-
-      liveProgress.incrementQuestions();
+      // Send transcribed text to tutor (using existing text-based function)
+      await sendMessage(transcribedText);
 
     } catch (error: any) {
-      console.error('Voice chat error:', error);
-      
-      // User-friendly error messages
-      if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        toast.error('No internet connection. Check your network and try again.');
-      } else if (error.message?.includes('timeout')) {
-        toast.error('Request timed out. Try a shorter message.');
-      } else {
-        toast.error('Voice mode failed. Try text input or record again.');
-      }
-      
-      setMessages(prev => prev.slice(0, -1));
+      console.error('Error sending transcribed message:', error);
+      toast.error('Failed to send message. Please try again.');
     } finally {
       setIsProcessingVoice(false);
     }
+  };
+
+  const handleTranscriptError = (errorMessage: string) => {
+    console.error('[TutorChat] Transcription error:', errorMessage);
+    setTranscribingAudioBlob(null);
+    setIsProcessingVoice(false);
+    toast.error(errorMessage);
   };
 
   const sendMessage = async (messageOverride?: string) => {
@@ -517,6 +481,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           💡 Tip: Your tutor will ask guiding questions to help you think through the problem
         </p>
       </CardContent>
+
+      {/* Whisper Transcription Component */}
+      {transcribingAudioBlob && (
+        <WhisperTranscription
+          audioBlob={transcribingAudioBlob}
+          language={currentLangData.name}
+          onTranscript={handleTranscriptComplete}
+          onError={handleTranscriptError}
+        />
+      )}
     </Card>
   );
 }

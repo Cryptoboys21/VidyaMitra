@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
 interface VoiceRecorderProps {
-  onRecordingComplete: (audioBase64: string, mimeType: string) => void;
+  onRecordingComplete: (audioBlob: Blob, mimeType: string) => void;
   isProcessing: boolean;
   language?: string;
 }
@@ -47,22 +47,7 @@ export const VoiceRecorder = ({ onRecordingComplete, isProcessing, language = 'E
 
       mediaRecorder.onstop = async () => {
         const audioBlob = new Blob(audioChunksRef.current, { type: mimeTypeRef.current });
-        const reader = new FileReader();
-        
-        reader.onloadend = () => {
-          const base64Audio = (reader.result as string).split(',')[1];
-          onRecordingComplete(base64Audio, mimeTypeRef.current);
-        };
-        
-        reader.onerror = () => {
-          toast({
-            title: 'Recording Failed',
-            description: 'Failed to process audio. Please try again.',
-            variant: 'destructive'
-          });
-        };
-        
-        reader.readAsDataURL(audioBlob);
+        onRecordingComplete(audioBlob, mimeTypeRef.current);
         stream.getTracks().forEach(track => track.stop());
       };
 
