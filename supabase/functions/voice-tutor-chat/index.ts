@@ -95,21 +95,22 @@ Remember: You're speaking to a student, so be warm and encouraging!`;
       throw new Error('Unsupported audio format. Please use a modern browser.');
     }
 
-    // Prepare messages for Gemini with correct audio format
+    // Prepare messages with audio content for Gemini
     const messages = [
       { role: 'system', content: systemPrompt },
-      ...conversationHistory,
+      ...conversationHistory.map((msg: any) => ({
+        role: msg.role,
+        content: typeof msg.content === 'string' ? msg.content : JSON.stringify(msg.content)
+      })),
       {
         role: 'user',
-        content: [
-          {
-            type: 'inline_data',
-            inline_data: {
-              mime_type: mimeType,
-              data: audioData
-            }
+        content: JSON.stringify({
+          type: 'audio',
+          audio: {
+            data: audioData,
+            format: mimeType
           }
-        ]
+        })
       }
     ];
 
