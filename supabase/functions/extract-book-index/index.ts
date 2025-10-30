@@ -38,13 +38,40 @@ serve(async (req) => {
     console.log('Processing textbook index:', { textbookIndexId, imageUrl });
 
     // Update status to processing
-    await supabase
+    const { error: statusError } = await supabase
       .from('textbook_indices')
       .update({ processing_status: 'processing' })
       .eq('id', textbookIndexId);
 
-    // Call Lovable AI with vision to extract chapters
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+    if (statusError) {
+      console.error('Error updating status:', statusError);
+      throw statusError;
+    }
+
+    // Extract file path from URL and create signed URL
+    const imagePath = imageUrl.split('/').slice(-2).join('/');
+    const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+      .from('textbook-indices')
+      .createSignedUrl(imagePath, 3600); // Valid for 1 hour
+
+    if (signedUrlError || !signedUrlData) {
+      console.error('Error creating signed URL:', signedUrlError);
+      throw new Error('Failed to generate signed URL for image');
+    }
+
+    const accessibleImageUrl = signedUrlData.signedUrl;
+    console.log('Using signed URL for image extraction');
+
+    // Call Lovable AI with vision using retry logic
+    let aiResponse;
+    let attempts = 0;
+    const maxAttempts = 3;
+
+    while (attempts < maxAttempts) {
+      attempts++;
+      console.log(`Extraction attempt ${attempts} of ${maxAttempts}`);
+
+      aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
         'Authorization': `Bearer ${lovableApiKey}`,
@@ -84,7 +111,7 @@ Be thorough - extract ALL chapters and topics visible in the image.`
               {
                 type: 'image_url',
                 image_url: {
-                  url: imageUrl
+                  url: accessibleImageUrl
                 }
               }
             ]
@@ -92,21 +119,31 @@ Be thorough - extract ALL chapters and topics visible in the image.`
         ],
         temperature: 0.1
       })
-    });
+      });
 
-    if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      console.error('AI API error:', aiResponse.status, errorText);
+      if (aiResponse.ok) break;
+      
+      if (attempts < maxAttempts) {
+        console.log(`Attempt ${attempts} failed, retrying in ${attempts} seconds...`);
+        await new Promise(resolve => setTimeout(resolve, 1000 * attempts));
+      }
+    }
+
+    if (!aiResponse || !aiResponse.ok) {
+      const errorText = aiResponse ? await aiResponse.text() : 'No response';
+      console.error('AI Vision error after all attempts:', errorText);
       
       await supabase
         .from('textbook_indices')
         .update({ 
           processing_status: 'failed',
-          error_message: 'AI extraction failed'
+          error_message: 'AI extraction failed. Please try again or enter chapters manually.'
         })
         .eq('id', textbookIndexId);
 
-      return new Response(JSON.stringify({ error: 'AI extraction failed' }), {
+      return new Response(JSON.stringify({ 
+        error: `AI extraction failed after ${maxAttempts} attempts. Please try with a clearer image.` 
+      }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
       });

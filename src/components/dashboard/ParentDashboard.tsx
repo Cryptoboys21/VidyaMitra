@@ -172,17 +172,26 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         .eq('email', studentEmail)
         .maybeSingle();
 
-      if (findError || !studentProfile) throw new Error("Student not found with this email");
+      if (findError || !studentProfile) {
+        throw new Error("No account exists with this email");
+      }
 
-      // Check if student has student role
-      const { data: roleData } = await supabase
-        .from('user_roles')
-        .select('*')
-        .eq('user_id', studentProfile.id)
-        .eq('role', 'student')
+      // Check if account is a student
+      if (studentProfile.role !== 'student') {
+        throw new Error("This account is not a student account");
+      }
+
+      // Check if already linked
+      const { data: existingLink } = await supabase
+        .from('parent_students')
+        .select('id')
+        .eq('parent_id', profile.id)
+        .eq('student_id', studentProfile.id)
         .maybeSingle();
 
-      if (!roleData) throw new Error("This account is not a student account");
+      if (existingLink) {
+        throw new Error("This student is already linked to your account");
+      }
 
       // Create relationship
       const { error: linkError } = await supabase
@@ -193,13 +202,11 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         });
 
       if (linkError) {
-        if (linkError.code === '23505') {
-          throw new Error("This student is already linked to your account");
-        }
-        throw linkError;
+        console.error('Link error:', linkError);
+        throw new Error("Failed to link student. Please try again.");
       }
 
-      toast.success("Student linked successfully!");
+      toast.success("Successfully linked! You can now monitor their progress.");
       setStudentEmail('');
       loadStudents();
     } catch (error: any) {

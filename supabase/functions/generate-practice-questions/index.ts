@@ -19,8 +19,18 @@ serve(async (req) => {
 
     const { sessionId, grade, subjects, questionsCount, difficulty } = await req.json();
 
-    console.log(`Generating ${questionsCount} practice questions for grade ${grade}`);
+    console.log(`Generating ${questionsCount} practice questions for grade ${grade}, subjects: ${subjects.join(", ")}`);
 
+    // Validate subjects
+    if (!subjects || !Array.isArray(subjects) || subjects.length === 0) {
+      return new Response(
+        JSON.stringify({ error: "Invalid subjects array" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const subjectList = subjects.join(", ");
+    
     // Generate questions using Lovable AI
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -33,11 +43,18 @@ serve(async (req) => {
         messages: [
           {
             role: "system",
-            content: `You are an expert educator creating practice questions for Grade ${grade} students. Generate challenging but age-appropriate questions covering ${subjects.join(", ")}. Each question must have 4 options with exactly one correct answer.`
+            content: `You are an expert educator creating practice questions for Grade ${grade} students.
+
+CRITICAL SUBJECT RULE:
+- Generate questions ONLY for: ${subjectList}
+- DO NOT include questions from any other subjects
+- If multiple subjects are requested, ensure questions are evenly distributed
+
+Each question must have 4 options with exactly one correct answer.`
           },
           {
             role: "user",
-            content: `Generate ${questionsCount} multiple-choice questions with difficulty level: ${difficulty}. 
+            content: `Generate ${questionsCount} multiple-choice questions STRICTLY for ${subjectList} ONLY with difficulty level: ${difficulty}.
             
 Format each question as JSON:
 {
@@ -91,16 +108,35 @@ Return ONLY a JSON array of questions, no additional text.`
     }
 
     // Validate and add IDs
-    const validatedQuestions = questions.map((q: any) => ({
-      id: crypto.randomUUID(),
-      question_text: q.question_text,
-      options: q.options,
-      correct_answer: q.correct_answer,
-      difficulty: q.difficulty || difficulty,
-      topic: q.topic || "General",
-    }));
+    const validatedQuestions = questions.map((q: any) => {
+      const questionSubject = q.topic?.toLowerCase() || "";
+      const isValidSubject = subjects.some((s: string) => 
+        questionSubject.includes(s.toLowerCase()) || 
+        q.question_text?.toLowerCase().includes(s.toLowerCase())
+      );
 
-    console.log(`Successfully generated ${validatedQuestions.length} questions`);
+      if (!isValidSubject) {
+        console.warn(`Question filtered out - subject mismatch: ${q.topic}, expected: ${subjects.join(", ")}`);
+      }
+
+      return {
+        id: crypto.randomUUID(),
+        question_text: q.question_text,
+        options: q.options,
+        correct_answer: q.correct_answer,
+        difficulty: q.difficulty || difficulty,
+        topic: q.topic || "General",
+      };
+    }).filter((q: any) => {
+      // Filter out questions that don't match requested subjects
+      const questionSubject = q.topic?.toLowerCase() || "";
+      return subjects.some((s: string) => 
+        questionSubject.includes(s.toLowerCase()) || 
+        q.question_text?.toLowerCase().includes(s.toLowerCase())
+      );
+    });
+
+    console.log(`Successfully generated and validated ${validatedQuestions.length} questions`);
 
     return new Response(
       JSON.stringify({ questions: validatedQuestions }),

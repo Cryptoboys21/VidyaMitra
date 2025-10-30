@@ -32,11 +32,12 @@ serve(async (req) => {
 
     const systemPrompt = `You are an expert ${subject} educator creating high-quality practice questions.
 
-CRITICAL LANGUAGE RULE:
-- Generate ALL questions in ${language || 'English'} language
-- Every word, instruction, and explanation must be in ${language || 'English'}
+CRITICAL RULES:
+1. SUBJECT RESTRICTION: Generate questions ONLY for ${subject}. DO NOT include questions from other subjects.
+2. LANGUAGE: Generate ALL questions in ${language || 'English'} language
+3. Every word, instruction, and explanation must be in ${language || 'English'}
 
-Create ${count || 5} ${difficulty || 'medium'} difficulty questions on "${topic}" for ${subject}.
+Create ${count || 5} ${difficulty || 'medium'} difficulty questions on "${topic}" for ${subject} ONLY.
 Grade Level: ${studentGrade || '10'}
 
 Question Types:

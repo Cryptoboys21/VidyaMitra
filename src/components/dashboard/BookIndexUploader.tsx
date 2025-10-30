@@ -20,6 +20,7 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
   const [uploading, setUploading] = useState(false);
   const [extracting, setExtracting] = useState(false);
   const [extractedData, setExtractedData] = useState<any>(null);
+  const [extractionError, setExtractionError] = useState<string>("");
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -75,9 +76,10 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
 
       if (insertError) throw insertError;
 
-      toast.success("Image uploaded! Extracting chapters...");
+      toast.success("Image uploaded! Processing...");
       setUploading(false);
       setExtracting(true);
+      setExtractionError("");
 
       // Call extraction function
       const { data: extractResult, error: extractError } = await supabase.functions.invoke('extract-book-index', {
@@ -87,7 +89,13 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
         }
       });
 
-      if (extractError) throw extractError;
+      if (extractError) {
+        console.error('Extraction error:', extractError);
+        setExtractionError(extractError.message || "Failed to extract chapters. Please try again with a clearer image.");
+        toast.error("Extraction failed. Please try again.");
+        setExtracting(false);
+        return;
+      }
 
       setExtractedData(extractResult.extracted);
       toast.success("Chapters extracted successfully!");
@@ -100,7 +108,9 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
 
     } catch (error: any) {
       console.error('Upload error:', error);
-      toast.error(error.message || "Failed to upload textbook");
+      const errorMessage = error.message || "Failed to upload textbook";
+      setExtractionError(errorMessage);
+      toast.error(errorMessage);
       setUploading(false);
       setExtracting(false);
     }
@@ -189,6 +199,27 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
             <p className="text-sm">
               Found {extractedData.chapters?.length || 0} chapters from "{extractedData.book_title}"
             </p>
+          </div>
+        )}
+
+        {extractionError && (
+          <div className="bg-destructive/10 border border-destructive rounded-lg p-4 space-y-2">
+            <div className="flex items-center gap-2 text-destructive">
+              <AlertCircle className="w-5 h-5" />
+              <span className="font-semibold">Extraction Failed</span>
+            </div>
+            <p className="text-sm">{extractionError}</p>
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => {
+                setExtractionError("");
+                setSelectedFile(null);
+                setPreviewUrl("");
+              }}
+            >
+              Try Again with Different Image
+            </Button>
           </div>
         )}
 

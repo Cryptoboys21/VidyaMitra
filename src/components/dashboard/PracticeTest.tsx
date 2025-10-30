@@ -33,6 +33,7 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
   const [score, setScore] = useState(0);
   const [timeLeft, setTimeLeft] = useState(3600); // 60 minutes
   const [isStarted, setIsStarted] = useState(false);
+  const [selectedSubject, setSelectedSubject] = useState<string>("Math");
 
   // Timer countdown
   useEffect(() => {
@@ -55,11 +56,15 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
     setLoading(true);
     try {
       // Create practice session
+      const subjects = selectedSubject === "Mixed" 
+        ? ["Math", "Physics", "Chemistry"] 
+        : [selectedSubject];
+
       const { data: session, error: sessionError } = await supabase
         .from("practice_sessions")
         .insert({
           student_id: profile.id,
-          subject: "Mixed",
+          subject: selectedSubject,
           academic_level: `Grade ${profile.grade}`,
           exam_type: profile.curriculum_type,
           duration_minutes: 60,
@@ -80,7 +85,7 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
           body: {
             sessionId: session.id,
             grade: profile.grade,
-            subjects: ["Math", "Physics", "Chemistry"],
+            subjects: subjects,
             questionsCount: 10,
             difficulty: "mixed",
           },
@@ -179,10 +184,27 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
         <CardHeader>
           <CardTitle className="text-2xl">Start Practice Test</CardTitle>
           <CardDescription>
-            Test your knowledge with 10 mixed questions from your curriculum
+            Test your knowledge with 10 questions from your curriculum
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
+          <div className="space-y-2">
+            <Label htmlFor="subject-select">Select Subject</Label>
+            <select
+              id="subject-select"
+              value={selectedSubject}
+              onChange={(e) => setSelectedSubject(e.target.value)}
+              className="w-full p-2 border rounded-md"
+              disabled={loading}
+            >
+              <option value="Math">Mathematics Only</option>
+              <option value="Physics">Physics Only</option>
+              <option value="Chemistry">Chemistry Only</option>
+              <option value="Biology">Biology Only</option>
+              <option value="Mixed">Mixed (Math, Physics, Chemistry)</option>
+            </select>
+          </div>
+
           <div className="space-y-2">
             <div className="flex items-center justify-between">
               <span className="font-medium">Duration:</span>
@@ -191,10 +213,6 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
             <div className="flex items-center justify-between">
               <span className="font-medium">Questions:</span>
               <span>10</span>
-            </div>
-            <div className="flex items-center justify-between">
-              <span className="font-medium">Subjects:</span>
-              <span>Math, Physics, Chemistry</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-medium">Difficulty:</span>
