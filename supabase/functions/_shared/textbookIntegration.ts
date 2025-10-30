@@ -63,12 +63,23 @@ export async function getTextbookContext(
     // Get current chapter from learning timeline if available
     const { data: timeline } = await supabase
       .from('learning_timeline')
-      .select('current_chapter, target_chapters')
+      .select('current_chapter, current_chapter_index, chapters')
       .eq('student_id', studentId)
       .eq('subject', subject)
       .maybeSingle();
 
-    const currentChapter = timeline?.current_chapter || 1;
+    // Extract current chapter number with fallback logic
+    let currentChapter = 1;
+    if (timeline?.current_chapter) {
+      currentChapter = timeline.current_chapter;
+    } else if (timeline?.chapters && Array.isArray(timeline.chapters) && timeline.current_chapter_index >= 0) {
+      const chapterData = timeline.chapters[timeline.current_chapter_index] as any;
+      if (chapterData?.chapter_number) {
+        currentChapter = parseInt(String(chapterData.chapter_number));
+      } else if (chapterData?.number) {
+        currentChapter = parseInt(String(chapterData.number));
+      }
+    }
 
     return {
       book_title: textbook.book_title,

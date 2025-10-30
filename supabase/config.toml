@@ -140,3 +140,15 @@ verify_jwt = true
 
 [functions.demo-tutor]
 verify_jwt = true
+
+[functions.update-chapter-progress]
+verify_jwt = true
+
+[functions.generate-progressive-hints-v2]
+verify_jwt = true
+
+[functions.generate-practice-questions-v2]
+verify_jwt = true
+
+[functions.generate-realworld-examples]
+verify_jwt = true

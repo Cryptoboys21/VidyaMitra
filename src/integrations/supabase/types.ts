@@ -508,30 +508,36 @@ export type Database = {
         Row: {
           chapters: Json
           created_at: string
+          current_chapter: number | null
           current_chapter_index: number
           exam_date: string
           id: string
           student_id: string
+          subject: string
           textbook_index_id: string
           updated_at: string
         }
         Insert: {
           chapters?: Json
           created_at?: string
+          current_chapter?: number | null
           current_chapter_index?: number
           exam_date: string
           id?: string
           student_id: string
+          subject: string
           textbook_index_id: string
           updated_at?: string
         }
         Update: {
           chapters?: Json
           created_at?: string
+          current_chapter?: number | null
           current_chapter_index?: number
           exam_date?: string
           id?: string
           student_id?: string
+          subject?: string
           textbook_index_id?: string
           updated_at?: string
         }
