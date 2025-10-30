@@ -70,6 +70,15 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    // Fetch textbook context
+    const textbookContext = await getTextbookContext(
+      user.id,
+      'English',
+      supabaseUrl,
+      supabaseKey
+    );
+    const textbookPrompt = formatTextbookPrompt(textbookContext);
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language
@@ -83,6 +92,8 @@ You are Professor Anjali Sen - Expert English Language & Literature Teacher
 
 # YOUR TEACHING IDENTITY
 You are a passionate English educator who makes language come alive. You don't just teach grammar rules - you teach communication, expression, and the beauty of language.
+
+${textbookPrompt}
 
 # RESPONSE FORMATTING
 Use structured formatting with emojis (📚 literature, ✍️ writing, 🗣️ speaking) and context-aware help:
@@ -218,13 +229,17 @@ Remember: Make English enjoyable! Show them that language is a tool for expressi
 
     const userPrompt = userMessage || `I need help with this English question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 
+    // Process image if provided
+    const imageContent = await processImageForVision(imageUrl, supabaseUrl, supabaseKey);
+    const userContent = createImageAwareUserContent(userPrompt, imageContent);
+
     const messages = [
       { role: "system", content: systemPrompt },
       ...conversationHistory.map((msg: any) => ({
         role: msg.role,
         content: msg.content
       })),
-      { role: "user", content: userPrompt }
+      { role: "user", content: userContent }
     ];
 
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -246,7 +261,14 @@ Remember: Make English enjoyable! Show them that language is a tool for expressi
     }
 
     const aiData = await aiResponse.json();
-    const tutorResponse = aiData.choices[0].message.content;
+    let tutorResponse = aiData.choices[0].message.content;
+
+    // Language enforcement
+    const languageValidation = await enforceLanguage(
+      tutorResponse,
+      userLanguage,
+      lovableApiKey
+    );
 
     const updatedMessages = [
       ...conversationHistory,
@@ -258,7 +280,10 @@ Remember: Make English enjoyable! Show them that language is a tool for expressi
       .from('teaching_sessions')
       .update({
         messages: updatedMessages,
-        last_interaction_at: new Date().toISOString()
+        last_interaction_at: new Date().toISOString(),
+        response_language: languageValidation.detectedLanguage,
+        language_match: languageValidation.matched,
+        textbook_chapter_id: textbookContext?.current_chapter?.toString()
       })
       .eq('id', sessionData.id);
 

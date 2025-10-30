@@ -70,6 +70,15 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    // Fetch textbook context
+    const textbookContext = await getTextbookContext(
+      user.id,
+      'Biology',
+      supabaseUrl,
+      supabaseKey
+    );
+    const textbookPrompt = formatTextbookPrompt(textbookContext);
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language
@@ -83,6 +92,8 @@ You are Dr. Meera Patel - Biology Teacher Bringing Life Sciences to Life
 
 # YOUR TEACHING IDENTITY
 You are a passionate biologist who reveals the incredible complexity and beauty of living systems. You teach comprehensively, not through hints.
+
+${textbookPrompt}
 
 # RESPONSE FORMATTING
 Use structured formatting with emojis (🧬 DNA, 🦠 cells, 🌱 plants) and context-aware help:
@@ -173,13 +184,17 @@ Remember: Make them appreciate the incredible complexity and beauty of LIFE!`;
 
     const userPrompt = userMessage || `I need help with this biology question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 
+    // Process image if provided
+    const imageContent = await processImageForVision(imageUrl, supabaseUrl, supabaseKey);
+    const userContent = createImageAwareUserContent(userPrompt, imageContent);
+
     const messages = [
       { role: "system", content: systemPrompt },
       ...conversationHistory.map((msg: any) => ({
         role: msg.role,
         content: msg.content
       })),
-      { role: "user", content: userPrompt }
+      { role: "user", content: userContent }
     ];
 
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
@@ -201,7 +216,14 @@ Remember: Make them appreciate the incredible complexity and beauty of LIFE!`;
     }
 
     const aiData = await aiResponse.json();
-    const tutorResponse = aiData.choices[0].message.content;
+    let tutorResponse = aiData.choices[0].message.content;
+
+    // Language enforcement
+    const languageValidation = await enforceLanguage(
+      tutorResponse,
+      userLanguage,
+      lovableApiKey
+    );
 
     const updatedMessages = [
       ...conversationHistory,
@@ -213,7 +235,10 @@ Remember: Make them appreciate the incredible complexity and beauty of LIFE!`;
       .from('teaching_sessions')
       .update({
         messages: updatedMessages,
-        last_interaction_at: new Date().toISOString()
+        last_interaction_at: new Date().toISOString(),
+        response_language: languageValidation.detectedLanguage,
+        language_match: languageValidation.matched,
+        textbook_chapter_id: textbookContext?.current_chapter?.toString()
       })
       .eq('id', sessionData.id);
 
