@@ -274,7 +274,23 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           conversationId,
           questionId
         });
-        throw error;
+        
+        // Provide specific error messages based on error type
+        let errorMessage = 'Failed to send message. Please try again.';
+        
+        if (error.message?.includes('rate limit') || error.message?.includes('429')) {
+          errorMessage = 'Too many requests. Please wait a moment and try again.';
+        } else if (error.message?.includes('quota') || error.message?.includes('limit exceeded')) {
+          errorMessage = 'Daily question limit reached. Please upgrade your plan or try tomorrow.';
+        } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+          errorMessage = 'Network error. Please check your connection and try again.';
+        } else if (error.message?.includes('timeout')) {
+          errorMessage = 'Request timed out. Please try again.';
+        } else if (error.message?.includes('unauthorized') || error.message?.includes('401')) {
+          errorMessage = 'Session expired. Please refresh the page and log in again.';
+        }
+        
+        throw new Error(errorMessage);
       }
 
       // Add tutor response to messages
