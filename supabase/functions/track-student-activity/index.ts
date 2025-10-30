@@ -72,37 +72,23 @@ serve(async (req) => {
       });
     }
 
-    if (existingProgress) {
-      // Update existing record
-      const { error: updateError } = await supabase
-        .from('student_progress')
-        .update({
-          questions_asked: existingProgress.questions_asked + 1,
-          hints_used: existingProgress.hints_used + hints_used,
-          time_spent_minutes: existingProgress.time_spent_minutes + time_spent_minutes,
-          subjects: updatedSubjects
-        })
-        .eq('id', existingProgress.id);
+    // Use upsert to handle race conditions (atomic operation)
+    const { error: upsertError } = await supabase
+      .from('student_progress')
+      .upsert({
+        student_id: user.id,
+        date: today,
+        questions_asked: (existingProgress?.questions_asked || 0) + 1,
+        hints_used: (existingProgress?.hints_used || 0) + hints_used,
+        time_spent_minutes: (existingProgress?.time_spent_minutes || 0) + time_spent_minutes,
+        subjects: updatedSubjects
+      }, {
+        onConflict: 'student_id,date',
+        ignoreDuplicates: false
+      });
 
-      if (updateError) {
-        throw updateError;
-      }
-    } else {
-      // Create new record
-      const { error: insertError } = await supabase
-        .from('student_progress')
-        .insert({
-          student_id: user.id,
-          date: today,
-          questions_asked: 1,
-          hints_used: hints_used,
-          time_spent_minutes: time_spent_minutes,
-          subjects: updatedSubjects
-        });
-
-      if (insertError) {
-        throw insertError;
-      }
+    if (upsertError) {
+      throw upsertError;
     }
 
     return new Response(
