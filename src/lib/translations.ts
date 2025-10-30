@@ -23,6 +23,9 @@ export const translations = {
       learnaiPrice: "LearnAI/month",
       mostChoose: "(Most choose ₹99 Standard)",
       yearlySavings: "Yearly Savings",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
       ctaPrimary: "Upload Your Syllabus - See Learning Path in 60 Seconds",
       ctaSecondary: "Try 3 Free Questions →",
       trustLine: "✓ 7-day free trial • ✓ No credit card • ✓ Setup in 5 minutes",
@@ -816,6 +819,32 @@ export const translations = {
       subtitle: "स्कूल से लेकर व्यावसायिक प्रमाणपत्रों तक सभी विषयों में AI द्वारा संचालित व्यक्तिगत शिक्षा",
       cta: "मुफ्त सीखना शुरू करें",
       tryDemo: "डेमो आज़माएं",
+      badge: "🎓 एकमात्र AI जो सिखाता है, कभी सिर्फ उत्तर नहीं देता",
+      savingsLabel: "निजी ट्यूटर्स की तुलना में 99% बचाएं",
+      privateTutor: "निजी ट्यूटर/माह",
+      learnaiPrice: "LearnAI/माह",
+      mostChoose: "(अधिकांश ₹99 स्टैंडर्ड चुनते हैं)",
+      yearlySavings: "वार्षिक बचत",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "अपना पाठ्यक्रम अपलोड करें - 60 सेकंड में सीखने का रास्ता देखें",
+      ctaSecondary: "3 मुफ्त प्रश्न आज़माएं →",
+      trustLine: "✓ 7-दिन की मुफ्त परीक्षण • ✓ क्रेडिट कार्ड की आवश्यकता नहीं • ✓ 5 मिनट में सेटअप",
+      quickSteps: {
+        uploadTitle: "1. इंडेक्स अपलोड करें",
+        uploadTime: "30 सेकंड",
+        timelineTitle: "2. AI टाइमलाइन बनाता है",
+        timelineTime: "2 मिनट",
+        learningTitle: "3. सीखना शुरू करें",
+        learningTime: "आपकी गति"
+      },
+      socialProofCards: [
+        { title: "चरण-दर-चरण", description: "शिक्षण विधि" },
+        { title: "कोई उत्तर नहीं", description: "केवल संकेत और मार्गदर्शन" },
+        { title: "दैनिक रिपोर्ट", description: "माता-पिता के लिए" },
+        { title: "10+ भाषाएं", description: "वैश्विक मंच" }
+      ]
     },
     features: {
       badge: "हम कैसे अलग हैं",
@@ -1241,6 +1270,32 @@ export const translations = {
       subtitle: "शाळेपासून व्यावसायिक प्रमाणपत्रांपर्यंत सर्व विषयांमध्ये AI द्वारे चालवलेले वैयक्तिक शिक्षण",
       cta: "मोफत शिकायला सुरुवात करा",
       tryDemo: "डेमो वापरून पहा",
+      badge: "🎓 एकमेव AI जो शिकवतो, कधीही फक्त उत्तरे देत नाही",
+      savingsLabel: "खाजगी शिक्षकांच्या तुलनेत 99% बचत",
+      privateTutor: "खाजगी शिक्षक/महिना",
+      learnaiPrice: "LearnAI/महिना",
+      mostChoose: "(बहुतेक ₹99 स्टँडर्ड निवडतात)",
+      yearlySavings: "वार्षिक बचत",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "तुमचा अभ्यासक्रम अपलोड करा - 60 सेकंदात शिकण्याचा मार्ग पहा",
+      ctaSecondary: "3 मोफत प्रश्न वापरून पहा →",
+      trustLine: "✓ 7-दिवसांची मोफत चाचणी • ✓ क्रेडिट कार्डची आवश्यकता नाही • ✓ 5 मिनिटांत सेटअप",
+      quickSteps: {
+        uploadTitle: "1. इंडेक्स अपलोड करा",
+        uploadTime: "30 सेकंद",
+        timelineTitle: "2. AI टाइमलाइन तयार करतो",
+        timelineTime: "2 मिनिटे",
+        learningTitle: "3. शिकायला सुरुवात करा",
+        learningTime: "तुमचा वेग"
+      },
+      socialProofCards: [
+        { title: "पायरी-पायरी", description: "शिकवण्याची पद्धत" },
+        { title: "उत्तरे नाहीत", description: "फक्त संकेत आणि मार्गदर्शन" },
+        { title: "दैनंदिन अहवाल", description: "पालकांसाठी" },
+        { title: "10+ भाषा", description: "जागतिक व्यासपीठ" }
+      ]
     },
     features: {
       badge: "आम्ही कसे वेगळे आहोत",
@@ -1663,6 +1718,32 @@ export const translations = {
       subtitle: "பள்ளியிலிருந்து தொழில்முறை சான்றிதழ்கள் வரை அனைத்து பாடங்களிலும் AI மூலம் இயக்கப்படும் தனிப்பயனாக்கப்பட்ட கல்வி",
       cta: "இலவசமாக கற்றல் தொடங்குங்கள்",
       tryDemo: "டெமோவை முயற்சிக்கவும்",
+      badge: "🎓 கற்பிக்கும் ஒரே AI, ஒருபோதும் பதில்களை மட்டும் கொடுப்பதில்லை",
+      savingsLabel: "தனியார் ஆசிரியர்களுடன் ஒப்பிடும்போது 99% சேமிப்பு",
+      privateTutor: "தனியார் ஆசிரியர்/மாதம்",
+      learnaiPrice: "LearnAI/மாதம்",
+      mostChoose: "(பெரும்பாலானோர் ₹99 நிலையானதை தேர்வு செய்கிறார்கள்)",
+      yearlySavings: "வருடாந்திர சேமிப்பு",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "உங்கள் பாடத்திட்டத்தை பதிவேற்றவும் - 60 வினாடிகளில் கற்றல் பாதையைப் பார்க்கவும்",
+      ctaSecondary: "3 இலவச கேள்விகளை முயற்சிக்கவும் →",
+      trustLine: "✓ 7-நாள் இலவச சோதனை • ✓ கிரெடிட் கார்டு தேவையில்லை • ✓ 5 நிமிடங்களில் அமைவு",
+      quickSteps: {
+        uploadTitle: "1. குறியீட்டை பதிவேற்றவும்",
+        uploadTime: "30 வினாடிகள்",
+        timelineTitle: "2. AI காலவரிசையை உருவாக்குகிறது",
+        timelineTime: "2 நிமிடங்கள்",
+        learningTitle: "3. கற்றல் தொடங்கவும்",
+        learningTime: "உங்கள் வேகம்"
+      },
+      socialProofCards: [
+        { title: "படிப்படியாக", description: "கற்பித்தல் முறை" },
+        { title: "பதில்கள் இல்லை", description: "குறிப்புகள் மற்றும் வழிகாட்டுதல் மட்டும்" },
+        { title: "தினசரி அறிக்கைகள்", description: "பெற்றோருக்காக" },
+        { title: "10+ மொழிகள்", description: "உலகளாவிய தளம்" }
+      ]
     },
     features: {
       badge: "நாங்கள் எவ்வாறு வேறுபட்டவர்கள்",
@@ -2077,7 +2158,33 @@ export const translations = {
       subtitle: "మార్క్‌లను కోల్పోవడం ఆపండి. మీ వేగంలో నేర్చుకోండి. మీ లక్ష్యాలను సాధించండి.",
       cta: "ఉచిత ట్రయల్ ప్రారంభించండి",
       secondaryCta: "డెమో చూడండి",
-      trustBadge: "5000+ విద్యార్థుల నమ్మకం"
+      trustBadge: "5000+ విద్యార్థుల నమ్మకం",
+      badge: "🎓 బోధించే ఏకైక AI, ఎప్పుడూ సమాధానాలు మాత్రమే ఇవ్వదు",
+      savingsLabel: "ప్రైవేట్ ట్యూటర్లతో పోలిస్తే 99% ఆదా",
+      privateTutor: "ప్రైవేట్ ట్యూటర్/నెల",
+      learnaiPrice: "LearnAI/నెల",
+      mostChoose: "(చాలామంది ₹99 స్టాండర్డ్ ఎంచుకుంటారు)",
+      yearlySavings: "వార్షిక ఆదా",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "మీ సిలబస్ అప్‌లోడ్ చేయండి - 60 సెకన్లలో నేర్చుకునే మార్గాన్ని చూడండి",
+      ctaSecondary: "3 ఉచిత ప్రశ్నలను ప్రయత్నించండి →",
+      trustLine: "✓ 7-రోజుల ఉచిత ట్రయల్ • ✓ క్రెడిట్ కార్డ్ అవసరం లేదు • ✓ 5 నిమిషాల్లో సెటప్",
+      quickSteps: {
+        uploadTitle: "1. ఇండెక్స్ అప్‌లోడ్ చేయండి",
+        uploadTime: "30 సెకన్లు",
+        timelineTitle: "2. AI టైమ్‌లైన్ సృష్టిస్తుంది",
+        timelineTime: "2 నిమిషాలు",
+        learningTitle: "3. నేర్చుకోవడం ప్రారంభించండి",
+        learningTime: "మీ వేగం"
+      },
+      socialProofCards: [
+        { title: "దశల వారీగా", description: "బోధనా పద్ధతి" },
+        { title: "సమాధానాలు లేవు", description: "కేవలం సూచనలు & మార్గదర్శకత్వం" },
+        { title: "రోజువారీ నివేదికలు", description: "తల్లిదండ్రులకు" },
+        { title: "10+ భాషలు", description: "ప్రపంచ వేదిక" }
+      ]
     },
     features: {
       title: "పరీక్షా విజయం కోసం రూపొందించబడిన ఫీచర్లు",
@@ -2195,7 +2302,33 @@ export const translations = {
       subtitle: "নম্বর হারানো বন্ধ করুন। আপনার গতিতে শিখুন। আপনার লক্ষ্য অর্জন করুন।",
       cta: "বিনামূল্যে ট্রায়াল শুরু করুন",
       secondaryCta: "ডেমো দেখুন",
-      trustBadge: "5000+ শিক্ষার্থীর বিশ্বাস"
+      trustBadge: "5000+ শিক্ষার্থীর বিশ্বাস",
+      badge: "🎓 একমাত্র AI যা শেখায়, কখনো শুধু উত্তর দেয় না",
+      savingsLabel: "প্রাইভেট টিউটরদের তুলনায় 99% সাশ্রয়",
+      privateTutor: "প্রাইভেট টিউটর/মাস",
+      learnaiPrice: "LearnAI/মাস",
+      mostChoose: "(বেশিরভাগ ₹99 স্ট্যান্ডার্ড বেছে নেয়)",
+      yearlySavings: "বার্ষিক সাশ্রয়",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "আপনার পাঠ্যক্রম আপলোড করুন - 60 সেকেন্ডে শেখার পথ দেখুন",
+      ctaSecondary: "3টি বিনামূল্যে প্রশ্ন চেষ্টা করুন →",
+      trustLine: "✓ 7-দিনের বিনামূল্যে ট্রায়াল • ✓ কোনো ক্রেডিট কার্ড প্রয়োজন নেই • ✓ 5 মিনিটে সেটআপ",
+      quickSteps: {
+        uploadTitle: "1. সূচি আপলোড করুন",
+        uploadTime: "30 সেকেন্ড",
+        timelineTitle: "2. AI টাইমলাইন তৈরি করে",
+        timelineTime: "2 মিনিট",
+        learningTitle: "3. শেখা শুরু করুন",
+        learningTime: "আপনার গতি"
+      },
+      socialProofCards: [
+        { title: "ধাপে ধাপে", description: "শিক্ষণ পদ্ধতি" },
+        { title: "কোনো উত্তর নেই", description: "শুধুমাত্র ইঙ্গিত এবং নির্দেশনা" },
+        { title: "দৈনিক প্রতিবেদন", description: "অভিভাবকদের জন্য" },
+        { title: "10+ ভাষা", description: "বৈশ্বিক প্ল্যাটফর্ম" }
+      ]
     },
     features: {
       title: "পরীক্ষার সাফল্যের জন্য ডিজাইন করা বৈশিষ্ট্য",
@@ -2458,7 +2591,39 @@ export const translations = {
   // Spanish (es) - COMPLETE
   es: {
     nav: { features: "Características", howItWorks: "Cómo funciona", pricing: "Precios", faq: "FAQ", home: "Inicio", dashboard: "Panel", signIn: "Iniciar sesión", signUp: "Registrarse", signOut: "Cerrar sesión", tryDemo: "Probar Demo", getStarted: "Empezar", selectLanguage: "Seleccionar idioma", selectCurrency: "Seleccionar moneda", aiPoweredBadge: "Con IA" },
-    hero: { title: "Aumenta tus calificaciones con tu tutor de IA personal", subtitle: "Deja de perder puntos. Aprende a tu ritmo.", cta: "Comenzar prueba gratuita", secondaryCta: "Ver demo", trustBadge: "5000+ estudiantes" },
+    hero: { 
+      title: "Aumenta tus calificaciones con tu tutor de IA personal", 
+      subtitle: "Deja de perder puntos. Aprende a tu ritmo.", 
+      cta: "Comenzar prueba gratuita", 
+      secondaryCta: "Ver demo", 
+      trustBadge: "5000+ estudiantes",
+      badge: "🎓 La única IA que enseña, nunca solo responde",
+      savingsLabel: "AHORRA 99% VS TUTORES PRIVADOS",
+      privateTutor: "Tutor Privado/mes",
+      learnaiPrice: "LearnAI/mes",
+      mostChoose: "(La mayoría elige ₹99 Estándar)",
+      yearlySavings: "Ahorro Anual",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "Sube tu plan de estudios - Ve la ruta de aprendizaje en 60 segundos",
+      ctaSecondary: "Prueba 3 preguntas gratis →",
+      trustLine: "✓ Prueba gratis de 7 días • ✓ No se requiere tarjeta de crédito • ✓ Configuración en 5 minutos",
+      quickSteps: {
+        uploadTitle: "1. Subir Índice",
+        uploadTime: "30 segundos",
+        timelineTitle: "2. IA Crea Cronología",
+        timelineTime: "2 minutos",
+        learningTitle: "3. Comenzar a Aprender",
+        learningTime: "Tu ritmo"
+      },
+      socialProofCards: [
+        { title: "Paso a Paso", description: "Método de Enseñanza" },
+        { title: "Sin Respuestas", description: "Solo Pistas y Orientación" },
+        { title: "Informes Diarios", description: "Para Padres" },
+        { title: "10+ Idiomas", description: "Plataforma Global" }
+      ]
+    },
     features: { title: "Características para el éxito", subtitle: "Exámenes de bachillerato o competitivos", instantHelp: "Ayuda instantánea con IA", instantHelpDesc: "Ayuda en tiempo real", progressTracking: "Seguimiento del progreso", progressTrackingDesc: "Información personalizada", practiceTests: "Pruebas de práctica", practiceTestsDesc: "Preguntas generadas por IA", visualLearning: "Aprendizaje visual", visualLearningDesc: "Visualizaciones claras", examMode: "Modo de examen", examModeDesc: "Condiciones de examen reales", multiLanguage: "Multiidioma", multiLanguageDesc: "15+ idiomas" },
     pricing: { title: "Precios simples", subtitle: "7 días de prueba gratuita", monthly: "Mensual", annual: "Anual", save20: "Ahorra 20%", perMonth: "/mes", selectPlan: "Seleccionar", currentPlan: "Actual", feature1: "Todos los tutores IA", feature2: "Preguntas ilimitadas", feature3: "Modo de examen", feature4: "Seguimiento", feature5: "Práctica", feature6: "Soporte prioritario" },
     faq: { title: "FAQ", subtitle: "Nuestra plataforma", q1: "¿Cómo funciona la prueba?", a1: "7 días de acceso completo", q2: "¿Qué exámenes?", a2: "Bachillerato, JEE, NEET", q3: "¿Soporte de idiomas?", a3: "Sí, 15+ idiomas", q4: "¿Puedo cancelar?", a4: "Sí" },
@@ -2472,7 +2637,39 @@ export const translations = {
   // French (fr) - COMPLETE
   fr: {
     nav: { features: "Fonctionnalités", howItWorks: "Comment ça marche", pricing: "Tarifs", faq: "FAQ", home: "Accueil", dashboard: "Tableau de bord", signIn: "Se connecter", signUp: "S'inscrire", signOut: "Se déconnecter", tryDemo: "Essayer la démo", getStarted: "Commencer", selectLanguage: "Sélectionner la langue", selectCurrency: "Sélectionner la devise", aiPoweredBadge: "Propulsé par l'IA" },
-    hero: { title: "Augmentez vos scores avec votre tuteur IA personnel", subtitle: "Arrêtez de perdre des points. Apprenez à votre rythme.", cta: "Commencer l'essai gratuit", secondaryCta: "Voir la démo", trustBadge: "5000+ étudiants" },
+    hero: { 
+      title: "Augmentez vos scores avec votre tuteur IA personnel", 
+      subtitle: "Arrêtez de perdre des points. Apprenez à votre rythme.", 
+      cta: "Commencer l'essai gratuit", 
+      secondaryCta: "Voir la démo", 
+      trustBadge: "5000+ étudiants",
+      badge: "🎓 La seule IA qui enseigne, jamais seulement répond",
+      savingsLabel: "ÉCONOMISEZ 99% VS TUTEURS PRIVÉS",
+      privateTutor: "Tuteur Privé/mois",
+      learnaiPrice: "LearnAI/mois",
+      mostChoose: "(La plupart choisissent ₹99 Standard)",
+      yearlySavings: "Économies Annuelles",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "Téléchargez votre programme - Voyez le chemin d'apprentissage en 60 secondes",
+      ctaSecondary: "Essayez 3 questions gratuites →",
+      trustLine: "✓ Essai gratuit de 7 jours • ✓ Pas de carte de crédit requise • ✓ Configuration en 5 minutes",
+      quickSteps: {
+        uploadTitle: "1. Télécharger l'Index",
+        uploadTime: "30 secondes",
+        timelineTitle: "2. L'IA Crée la Chronologie",
+        timelineTime: "2 minutes",
+        learningTitle: "3. Commencer à Apprendre",
+        learningTime: "Votre rythme"
+      },
+      socialProofCards: [
+        { title: "Étape par Étape", description: "Méthode d'Enseignement" },
+        { title: "Pas de Réponses", description: "Seulement Indices et Guidage" },
+        { title: "Rapports Quotidiens", description: "Pour les Parents" },
+        { title: "10+ Langues", description: "Plateforme Mondiale" }
+      ]
+    },
     features: { title: "Fonctionnalités pour la réussite", subtitle: "Examens scolaires ou compétitifs", instantHelp: "Aide instantanée par IA", instantHelpDesc: "Aide en temps réel", progressTracking: "Suivi des progrès", progressTrackingDesc: "Informations personnalisées", practiceTests: "Tests de pratique", practiceTestsDesc: "Questions générées par IA", visualLearning: "Apprentissage visuel", visualLearningDesc: "Visuels clairs", examMode: "Mode examen", examModeDesc: "Conditions d'examen réelles", multiLanguage: "Multilingue", multiLanguageDesc: "15+ langues" },
     pricing: { title: "Tarification simple", subtitle: "7 jours d'essai gratuit", monthly: "Mensuel", annual: "Annuel", save20: "Économisez 20%", perMonth: "/mois", selectPlan: "Sélectionner", currentPlan: "Actuel", feature1: "Tous les tuteurs IA", feature2: "Questions illimitées", feature3: "Mode examen", feature4: "Suivi", feature5: "Pratique", feature6: "Support prioritaire" },
     faq: { title: "FAQ", subtitle: "Notre plateforme", q1: "Comment fonctionne l'essai?", a1: "7 jours d'accès complet", q2: "Quels examens?", a2: "Scolaires, JEE, NEET", q3: "Support linguistique?", a3: "Oui, 15+ langues", q4: "Puis-je annuler?", a4: "Oui" },
@@ -2486,7 +2683,39 @@ export const translations = {
   // German (de) - COMPLETE
   de: {
     nav: { features: "Funktionen", howItWorks: "Wie es funktioniert", pricing: "Preise", faq: "FAQ", home: "Startseite", dashboard: "Dashboard", signIn: "Anmelden", signUp: "Registrieren", signOut: "Abmelden", tryDemo: "Demo testen", getStarted: "Loslegen", selectLanguage: "Sprache wählen", selectCurrency: "Währung wählen", aiPoweredBadge: "KI-gestützt" },
-    hero: { title: "Verbessere deine Prüfungsergebnisse mit deinem persönlichen KI-Tutor", subtitle: "Hör auf, Punkte zu verlieren. Lerne in deinem Tempo.", cta: "Kostenlose Testversion starten", secondaryCta: "Demo ansehen", trustBadge: "5000+ Schüler" },
+    hero: { 
+      title: "Verbessere deine Prüfungsergebnisse mit deinem persönlichen KI-Tutor", 
+      subtitle: "Hör auf, Punkte zu verlieren. Lerne in deinem Tempo.", 
+      cta: "Kostenlose Testversion starten", 
+      secondaryCta: "Demo ansehen", 
+      trustBadge: "5000+ Schüler",
+      badge: "🎓 Die einzige KI, die lehrt, nie nur antwortet",
+      savingsLabel: "SPARE 99% VS PRIVATLEHRERN",
+      privateTutor: "Privatlehrer/Monat",
+      learnaiPrice: "LearnAI/Monat",
+      mostChoose: "(Die meisten wählen ₹99 Standard)",
+      yearlySavings: "Jährliche Ersparnis",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "Lade deinen Lehrplan hoch - Siehe Lernpfad in 60 Sekunden",
+      ctaSecondary: "Probiere 3 kostenlose Fragen →",
+      trustLine: "✓ 7-tägige kostenlose Testversion • ✓ Keine Kreditkarte erforderlich • ✓ Einrichtung in 5 Minuten",
+      quickSteps: {
+        uploadTitle: "1. Index Hochladen",
+        uploadTime: "30 Sekunden",
+        timelineTitle: "2. KI Erstellt Zeitplan",
+        timelineTime: "2 Minuten",
+        learningTitle: "3. Lernen Beginnen",
+        learningTime: "Dein Tempo"
+      },
+      socialProofCards: [
+        { title: "Schritt für Schritt", description: "Lehrmethode" },
+        { title: "Keine Antworten", description: "Nur Hinweise und Anleitung" },
+        { title: "Tägliche Berichte", description: "Für Eltern" },
+        { title: "10+ Sprachen", description: "Globale Plattform" }
+      ]
+    },
     features: { title: "Funktionen für den Erfolg", subtitle: "Schul- oder Wettbewerbsprüfungen", instantHelp: "Sofortige KI-Hilfe", instantHelpDesc: "Echtzeithilfe", progressTracking: "Fortschrittsverfolgung", progressTrackingDesc: "Personalisierte Einblicke", practiceTests: "Übungstests", practiceTestsDesc: "KI-generierte Fragen", visualLearning: "Visuelles Lernen", visualLearningDesc: "Klare Visualisierungen", examMode: "Prüfungsmodus", examModeDesc: "Echte Prüfungsbedingungen", multiLanguage: "Mehrsprachig", multiLanguageDesc: "15+ Sprachen" },
     pricing: { title: "Einfache Preise", subtitle: "7 Tage kostenlose Testversion", monthly: "Monatlich", annual: "Jährlich", save20: "Sparen Sie 20%", perMonth: "/Monat", selectPlan: "Wählen", currentPlan: "Aktuell", feature1: "Alle KI-Tutoren", feature2: "Unbegrenzte Fragen", feature3: "Prüfungsmodus", feature4: "Verfolgung", feature5: "Übung", feature6: "Prioritätssupport" },
     faq: { title: "FAQ", subtitle: "Unsere Plattform", q1: "Wie funktioniert die Testversion?", a1: "7 Tage voller Zugang", q2: "Welche Prüfungen?", a2: "Schule, JEE, NEET", q3: "Sprachunterstützung?", a3: "Ja, 15+ Sprachen", q4: "Kann ich kündigen?", a4: "Ja" },
@@ -2500,7 +2729,39 @@ export const translations = {
   // Chinese (zh) - COMPLETE
   zh: {
     nav: { features: "功能", howItWorks: "工作原理", pricing: "定价", faq: "FAQ", home: "首页", dashboard: "仪表板", signIn: "登录", signUp: "注册", signOut: "退出", tryDemo: "试用演示", getStarted: "开始使用", selectLanguage: "选择语言", selectCurrency: "选择货币", aiPoweredBadge: "AI驱动" },
-    hero: { title: "通过您的个人AI导师提高考试成绩", subtitle: "停止失分。按照自己的节奏学习。", cta: "开始免费试用", secondaryCta: "查看演示", trustBadge: "5000+学生" },
+    hero: { 
+      title: "通过您的个人AI导师提高考试成绩", 
+      subtitle: "停止失分。按照自己的节奏学习。", 
+      cta: "开始免费试用", 
+      secondaryCta: "查看演示", 
+      trustBadge: "5000+学生",
+      badge: "🎓 唯一教学的AI，从不只是回答",
+      savingsLabel: "比私人导师节省99%",
+      privateTutor: "私人导师/月",
+      learnaiPrice: "LearnAI/月",
+      mostChoose: "(大多数选择₹99标准版)",
+      yearlySavings: "每年节省",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "上传您的教学大纲 - 60秒内查看学习路径",
+      ctaSecondary: "尝试3个免费问题 →",
+      trustLine: "✓ 7天免费试用 • ✓ 无需信用卡 • ✓ 5分钟设置",
+      quickSteps: {
+        uploadTitle: "1. 上传索引",
+        uploadTime: "30秒",
+        timelineTitle: "2. AI创建时间表",
+        timelineTime: "2分钟",
+        learningTitle: "3. 开始学习",
+        learningTime: "您的节奏"
+      },
+      socialProofCards: [
+        { title: "循序渐进", description: "教学方法" },
+        { title: "不给答案", description: "仅提示和指导" },
+        { title: "每日报告", description: "为家长" },
+        { title: "10+语言", description: "全球平台" }
+      ]
+    },
     features: { title: "为成功而设计的功能", subtitle: "学校考试或竞争性考试", instantHelp: "即时AI帮助", instantHelpDesc: "实时帮助", progressTracking: "进度跟踪", progressTrackingDesc: "个性化见解", practiceTests: "练习测试", practiceTestsDesc: "AI生成问题", visualLearning: "视觉学习", visualLearningDesc: "清晰的可视化", examMode: "考试模式", examModeDesc: "真实考试条件", multiLanguage: "多语言", multiLanguageDesc: "15+种语言" },
     pricing: { title: "简单定价", subtitle: "7天免费试用", monthly: "月度", annual: "年度", save20: "节省20%", perMonth: "/月", selectPlan: "选择", currentPlan: "当前", feature1: "所有AI导师", feature2: "无限问题", feature3: "考试模式", feature4: "跟踪", feature5: "练习", feature6: "优先支持" },
     faq: { title: "FAQ", subtitle: "我们的平台", q1: "试用如何运作？", a1: "7天完全访问", q2: "什么考试？", a2: "学校、JEE、NEET", q3: "语言支持？", a3: "是的，15+种语言", q4: "可以取消吗？", a4: "是的" },
@@ -2514,7 +2775,39 @@ export const translations = {
   // Arabic (ar) - COMPLETE
   ar: {
     nav: { features: "المميزات", howItWorks: "كيف يعمل", pricing: "التسعير", faq: "FAQ", home: "الرئيسية", dashboard: "لوحة التحكم", signIn: "تسجيل الدخول", signUp: "إنشاء حساب", signOut: "تسجيل الخروج", tryDemo: "تجربة العرض", getStarted: "ابدأ", selectLanguage: "اختر اللغة", selectCurrency: "اختر العملة", aiPoweredBadge: "مدعوم بالذكاء الاصطناعي" },
-    hero: { title: "عزز درجات امتحانك مع مدرسك الشخصي بالذكاء الاصطناعي", subtitle: "توقف عن خسارة الدرجات. تعلم بوتيرتك الخاصة.", cta: "ابدأ التجربة المجانية", secondaryCta: "شاهد العرض", trustBadge: "5000+ طالب" },
+    hero: { 
+      title: "عزز درجات امتحانك مع مدرسك الشخصي بالذكاء الاصطناعي", 
+      subtitle: "توقف عن خسارة الدرجات. تعلم بوتيرتك الخاصة.", 
+      cta: "ابدأ التجربة المجانية", 
+      secondaryCta: "شاهد العرض", 
+      trustBadge: "5000+ طالب",
+      badge: "🎓 الذكاء الاصطناعي الوحيد الذي يُعلّم، لا يجيب فقط",
+      savingsLabel: "وفّر 99% مقارنة بالمعلمين الخصوصيين",
+      privateTutor: "معلم خصوصي/شهر",
+      learnaiPrice: "LearnAI/شهر",
+      mostChoose: "(معظمهم يختارون ₹99 القياسي)",
+      yearlySavings: "التوفير السنوي",
+      oldPrice: "₹15,000",
+      newPrice: "₹49",
+      yearlySavingsAmount: "₹1,78,800",
+      ctaPrimary: "ارفع منهجك الدراسي - شاهد مسار التعلم في 60 ثانية",
+      ctaSecondary: "جرب 3 أسئلة مجانية →",
+      trustLine: "✓ تجربة مجانية لمدة 7 أيام • ✓ لا حاجة لبطاقة ائتمان • ✓ إعداد في 5 دقائق",
+      quickSteps: {
+        uploadTitle: "1. رفع الفهرس",
+        uploadTime: "30 ثانية",
+        timelineTitle: "2. الذكاء الاصطناعي ينشئ الجدول الزمني",
+        timelineTime: "دقيقتان",
+        learningTitle: "3. بدء التعلم",
+        learningTime: "وتيرتك الخاصة"
+      },
+      socialProofCards: [
+        { title: "خطوة بخطوة", description: "طريقة التدريس" },
+        { title: "لا إجابات", description: "فقط تلميحات وإرشاد" },
+        { title: "تقارير يومية", description: "للآباء" },
+        { title: "أكثر من 10 لغات", description: "منصة عالمية" }
+      ]
+    },
     features: { title: "ميزات للنجاح", subtitle: "امتحانات المدرسة أو التنافسية", instantHelp: "مساعدة فورية بالذكاء الاصطناعي", instantHelpDesc: "مساعدة فورية", progressTracking: "تتبع التقدم", progressTrackingDesc: "رؤى شخصية", practiceTests: "اختبارات تدريبية", practiceTestsDesc: "أسئلة مولدة بالذكاء الاصطناعي", visualLearning: "التعلم البصري", visualLearningDesc: "مرئيات واضحة", examMode: "وضع الامتحان", examModeDesc: "ظروف الامتحان الحقيقية", multiLanguage: "متعدد اللغات", multiLanguageDesc: "15+ لغة" },
     pricing: { title: "تسعير بسيط", subtitle: "7 أيام تجربة مجانية", monthly: "شهري", annual: "سنوي", save20: "وفر 20%", perMonth: "/شهر", selectPlan: "اختر", currentPlan: "الحالية", feature1: "جميع المدرسين", feature2: "أسئلة غير محدودة", feature3: "وضع الامتحان", feature4: "تتبع", feature5: "تدريب", feature6: "دعم ذو أولوية" },
     faq: { title: "FAQ", subtitle: "منصتنا", q1: "كيف تعمل التجربة؟", a1: "7 أيام وصول كامل", q2: "أي امتحانات؟", a2: "المدرسة، JEE، NEET", q3: "دعم اللغات؟", a3: "نعم، 15+ لغة", q4: "هل يمكنني الإلغاء؟", a4: "نعم" },

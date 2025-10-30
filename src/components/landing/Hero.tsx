@@ -98,18 +98,18 @@ export const Hero = () => {
                 <p className="text-sm text-muted-foreground font-semibold">{t('hero.savingsLabel')}</p>
                 <div className="flex items-center justify-center gap-8">
                   <div className="text-center">
-                    <p className="text-4xl font-bold text-muted-foreground line-through">₹15,000</p>
+                    <p className="text-4xl font-bold text-muted-foreground line-through">{t('hero.oldPrice')}</p>
                     <p className="text-sm text-muted-foreground">{t('hero.privateTutor')}</p>
                   </div>
                   <ArrowRight className="h-8 w-8 text-primary" />
                   <div className="text-center">
-                    <p className="text-5xl font-bold text-gradient">₹49</p>
+                    <p className="text-5xl font-bold text-gradient">{t('hero.newPrice')}</p>
                     <p className="text-sm text-foreground font-semibold">{t('hero.learnaiPrice')}</p>
                     <p className="text-xs text-muted-foreground">{t('hero.mostChoose')}</p>
                   </div>
                 </div>
                 <p className="text-lg text-muted-foreground">
-                  {t('hero.yearlySavings')}: <span className="text-primary font-bold">₹1,78,800</span>
+                  {t('hero.yearlySavings')}: <span className="text-primary font-bold">{t('hero.yearlySavingsAmount')}</span>
                 </p>
               </div>
             </Card>
