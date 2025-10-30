@@ -18,7 +18,7 @@ const featureIcons = [
 
 const Features = () => {
   const { t } = useTranslation();
-  const features = t('features.cards');
+  const featuresData = t('features.cards') as any[];
   
   return (
     <div className="min-h-screen">
@@ -39,7 +39,7 @@ const Features = () => {
             
             {/* Feature Cards */}
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-7xl mx-auto mb-20">
-              {features.map((feature: any, index: number) => {
+              {featuresData.map((feature: any, index: number) => {
                 const IconComponent = featureIcons[index].icon;
                 const colorClass = featureIcons[index].color;
                 return (
@@ -95,52 +95,52 @@ const Features = () => {
             {/* Comparison Table */}
             <div className="max-w-5xl mx-auto mb-20 animate-fade-up" style={{ animationDelay: '0.6s' }}>
               <h3 className="text-3xl font-bold text-center mb-12 font-display">
-                {t('features.comparison.title')}
+                {t('comparison.tableTitle') || "LearnAI vs Others"}
               </h3>
               <Card className="overflow-hidden">
                 <div className="overflow-x-auto">
                   <table className="w-full">
                     <thead className="bg-muted/50">
                       <tr>
-                        <th className="text-left p-4 font-semibold">{t('features.comparison.tableHeaders.feature')}</th>
-                        <th className="text-center p-4 font-semibold">{t('features.comparison.tableHeaders.learnai')}</th>
-                        <th className="text-center p-4 font-semibold text-muted-foreground">{t('features.comparison.tableHeaders.chatgpt')}</th>
-                        <th className="text-center p-4 font-semibold text-muted-foreground">{t('features.comparison.tableHeaders.byjus')}</th>
+                        <th className="text-left p-4 font-semibold">Feature</th>
+                        <th className="text-center p-4 font-semibold">LearnAI</th>
+                        <th className="text-center p-4 font-semibold text-muted-foreground">ChatGPT/Perplexity</th>
+                        <th className="text-center p-4 font-semibold text-muted-foreground">Byju's/Khan Academy</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y">
                       <tr>
-                        <td className="p-4">{t('features.comparison.rows.textbook')}</td>
+                        <td className="p-4">Teaches from YOUR textbook</td>
                         <td className="text-center p-4 text-success text-2xl">✓</td>
                         <td className="text-center p-4 text-destructive text-2xl">✗</td>
                         <td className="text-center p-4 text-destructive text-2xl">✗</td>
                       </tr>
                       <tr className="bg-muted/20">
-                        <td className="p-4">{t('features.comparison.rows.noAnswers')}</td>
+                        <td className="p-4">Never gives direct answers</td>
                         <td className="text-center p-4 text-success text-2xl">✓</td>
                         <td className="text-center p-4 text-destructive text-2xl">✗</td>
                         <td className="text-center p-4 text-muted-foreground">-</td>
                       </tr>
                       <tr>
-                        <td className="p-4">{t('features.comparison.rows.unlocking')}</td>
+                        <td className="p-4">Progressive unlocking (can't skip)</td>
                         <td className="text-center p-4 text-success text-2xl">✓</td>
                         <td className="text-center p-4 text-destructive text-2xl">✗</td>
                         <td className="text-center p-4 text-destructive text-2xl">✗</td>
                       </tr>
                       <tr className="bg-muted/20">
-                        <td className="p-4">{t('features.comparison.rows.parentUpdates')}</td>
+                        <td className="p-4">Daily parent updates</td>
                         <td className="text-center p-4 text-success text-2xl">✓</td>
                         <td className="text-center p-4 text-destructive text-2xl">✗</td>
-                        <td className="text-center p-4 text-muted-foreground">{t('features.comparison.values.limited')}</td>
+                        <td className="text-center p-4 text-muted-foreground">Limited</td>
                       </tr>
                       <tr>
-                        <td className="p-4">{t('features.comparison.rows.questionLimits')}</td>
+                        <td className="p-4">Question limits per day</td>
                         <td className="text-center p-4 font-bold text-success">20-100+</td>
-                        <td className="text-center p-4 text-muted-foreground">{t('features.comparison.values.unlimited')}</td>
-                        <td className="text-center p-4 text-muted-foreground">{t('features.comparison.values.limited')}</td>
+                        <td className="text-center p-4 text-muted-foreground">Unlimited</td>
+                        <td className="text-center p-4 text-muted-foreground">Limited</td>
                       </tr>
                       <tr className="bg-muted/20">
-                        <td className="p-4">{t('features.comparison.rows.price')}</td>
+                        <td className="p-4">Price per month</td>
                         <td className="text-center p-4 font-bold text-success">₹49-₹199</td>
                         <td className="text-center p-4 text-muted-foreground">$20</td>
                         <td className="text-center p-4 text-muted-foreground">₹1,500+</td>
@@ -154,7 +154,7 @@ const Features = () => {
             {/* ChatGPT vs LearnAI Side-by-Side */}
             <div className="max-w-6xl mx-auto mb-20">
               <h3 className="text-3xl font-bold text-center mb-12 font-display">
-                {t('features.vsSection.title')} <span className="text-gradient">{t('features.vsSection.titleHighlight')}</span>
+                {t('comparison.title')} <span className="text-gradient">{t('comparison.titleHighlight')}</span>
               </h3>
               <div className="grid md:grid-cols-2 gap-8">
                 {/* ChatGPT */}
@@ -164,13 +164,13 @@ const Features = () => {
                       <div className="p-3 rounded-full bg-destructive/10">
                         <X className="h-6 w-6 text-destructive" />
                       </div>
-                      <h3 className="text-2xl font-bold font-display">{t('features.vsSection.chatgpt.title')}</h3>
+                      <h3 className="text-2xl font-bold font-display">{t('comparison.chatgptTitle')}</h3>
                     </div>
 
                     <div className="space-y-4">
                       <div className="p-4 rounded-lg bg-background/50 space-y-2">
-                        <p className="font-semibold text-sm">{t('features.vsSection.chatgpt.questionLabel')}</p>
-                        <p className="text-muted-foreground italic">{t('features.vsSection.chatgpt.question')}</p>
+                        <p className="font-semibold text-sm">{t('comparison.studentAsks')}</p>
+                        <p className="text-muted-foreground italic">{t('comparison.exampleQuestion')}</p>
                       </div>
 
                       <div className="flex justify-center">
@@ -178,15 +178,15 @@ const Features = () => {
                       </div>
 
                       <div className="p-4 rounded-lg bg-destructive/10 border border-destructive/20 space-y-2">
-                        <p className="font-semibold text-sm text-destructive">{t('features.vsSection.chatgpt.responseLabel')}</p>
-                        <p className="text-foreground">{t('features.vsSection.chatgpt.response')}</p>
-                        <p className="text-xs text-muted-foreground">{t('features.vsSection.chatgpt.responseNote')}</p>
+                        <p className="font-semibold text-sm text-destructive">{t('comparison.chatgptTitle')} {t('comparison.responds')}</p>
+                        <p className="text-foreground">{t('comparison.chatgptAnswer')}</p>
+                        <p className="text-xs text-muted-foreground">{t('comparison.chatgptNote')}</p>
                       </div>
 
                       <div className="p-4 rounded-lg bg-destructive/10 space-y-2">
-                        <p className="font-semibold text-sm text-destructive">{t('features.vsSection.chatgpt.resultLabel')}</p>
+                        <p className="font-semibold text-sm text-destructive">{t('comparison.result')}</p>
                         <ul className="space-y-2 text-sm">
-                          {(t('features.vsSection.chatgpt.results') as string[]).map((result: string, idx: number) => (
+                          {(t('comparison.chatgptResults') as string[]).map((result: string, idx: number) => (
                             <li key={idx} className="flex items-start gap-2">
                               <X className="h-4 w-4 text-destructive mt-0.5 flex-shrink-0" />
                               <span>{result}</span>
@@ -205,13 +205,13 @@ const Features = () => {
                       <div className="p-3 rounded-full bg-success/10">
                         <Check className="h-6 w-6 text-success" />
                       </div>
-                      <h3 className="text-2xl font-bold font-display">{t('features.vsSection.learnai.title')}</h3>
+                      <h3 className="text-2xl font-bold font-display">{t('comparison.learnaiTitle')}</h3>
                     </div>
 
                     <div className="space-y-4">
                       <div className="p-4 rounded-lg bg-background/50 space-y-2">
-                        <p className="font-semibold text-sm">{t('features.vsSection.learnai.questionLabel')}</p>
-                        <p className="text-muted-foreground italic">{t('features.vsSection.learnai.question')}</p>
+                        <p className="font-semibold text-sm">{t('comparison.studentAsks')}</p>
+                        <p className="text-muted-foreground italic">{t('comparison.exampleQuestion')}</p>
                       </div>
 
                       <div className="flex justify-center">
@@ -219,24 +219,24 @@ const Features = () => {
                       </div>
 
                       <div className="p-4 rounded-lg bg-primary/10 border border-primary/20 space-y-2">
-                        <p className="font-semibold text-sm text-primary">{t('features.vsSection.learnai.responseLabel')}</p>
+                        <p className="font-semibold text-sm text-primary">{t('comparison.learnaiTitle')} {t('comparison.responds')}</p>
                         <p className="text-foreground">
-                          <strong>Hint 1:</strong> {t('features.vsSection.learnai.hint1')}
+                          <strong>{t('comparison.learnaiHint1Label')}:</strong> {t('comparison.learnaiHint1')}
                         </p>
-                        <p className="text-xs text-muted-foreground">{t('features.vsSection.learnai.hint1Note')}</p>
+                        <p className="text-xs text-muted-foreground">{t('comparison.learnaiHint1Note')}</p>
                       </div>
 
                       <div className="p-4 rounded-lg bg-primary/10 border border-primary/20 space-y-2">
                         <p className="text-foreground">
-                          <strong>Hint 2:</strong> {t('features.vsSection.learnai.hint2')}
+                          <strong>{t('comparison.learnaiHint2Label')}:</strong> {t('comparison.learnaiHint2')}
                         </p>
-                        <p className="text-xs text-muted-foreground">{t('features.vsSection.learnai.hint2Note')}</p>
+                        <p className="text-xs text-muted-foreground">{t('comparison.learnaiHint2Note')}</p>
                       </div>
 
                       <div className="p-4 rounded-lg bg-success/10 space-y-2">
-                        <p className="font-semibold text-sm text-success">{t('features.vsSection.learnai.resultLabel')}</p>
+                        <p className="font-semibold text-sm text-success">{t('comparison.result')}</p>
                         <ul className="space-y-2 text-sm">
-                          {(t('features.vsSection.learnai.results') as string[]).map((result: string, idx: number) => (
+                          {(t('comparison.learnaiResults') as string[]).map((result: string, idx: number) => (
                             <li key={idx} className="flex items-start gap-2">
                               <Check className="h-4 w-4 text-success mt-0.5 flex-shrink-0" />
                               <span>{result}</span>
@@ -253,10 +253,10 @@ const Features = () => {
               <div className="text-center mt-16">
                 <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-success/10 border-2 border-primary/20">
                   <p className="text-2xl font-bold font-display mb-2">
-                    {t('features.vsSection.bottomMessage')}
+                    {t('comparison.bottomMessage')}
                   </p>
                   <p className="text-muted-foreground">
-                    {t('features.vsSection.bottomSubtext')}
+                    {t('comparison.bottomStat')}
                   </p>
                 </Card>
               </div>
@@ -266,7 +266,7 @@ const Features = () => {
             <div className="text-center">
               <Link to="/how-it-works">
                 <Button size="lg" className="bg-gradient-primary hover:shadow-glow transition-all duration-300 font-semibold hover:scale-105">
-                  {t('features.ctaButton')}
+                  {t('cta.button') || 'See How It Works →'}
                 </Button>
               </Link>
             </div>
