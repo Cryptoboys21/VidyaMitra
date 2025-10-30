@@ -340,6 +340,42 @@ export type Database = {
         }
         Relationships: []
       }
+      hint_generations: {
+        Row: {
+          created_at: string | null
+          difficulty: string | null
+          hints_generated: Json
+          id: string
+          language: string | null
+          question_text: string
+          student_id: string
+          subject: string
+          topic: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          difficulty?: string | null
+          hints_generated: Json
+          id?: string
+          language?: string | null
+          question_text: string
+          student_id: string
+          subject: string
+          topic?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          difficulty?: string | null
+          hints_generated?: Json
+          id?: string
+          language?: string | null
+          question_text?: string
+          student_id?: string
+          subject?: string
+          topic?: string | null
+        }
+        Relationships: []
+      }
       hints: {
         Row: {
           hint_text: string
@@ -601,6 +637,48 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      practice_question_sets: {
+        Row: {
+          completed: boolean | null
+          created_at: string | null
+          difficulty: string | null
+          id: string
+          language: string | null
+          metadata: Json | null
+          questions: Json
+          score: number | null
+          student_id: string
+          subject: string
+          topic: string
+        }
+        Insert: {
+          completed?: boolean | null
+          created_at?: string | null
+          difficulty?: string | null
+          id?: string
+          language?: string | null
+          metadata?: Json | null
+          questions: Json
+          score?: number | null
+          student_id: string
+          subject: string
+          topic: string
+        }
+        Update: {
+          completed?: boolean | null
+          created_at?: string | null
+          difficulty?: string | null
+          id?: string
+          language?: string | null
+          metadata?: Json | null
+          questions?: Json
+          score?: number | null
+          student_id?: string
+          subject?: string
+          topic?: string
+        }
+        Relationships: []
       }
       practice_questions: {
         Row: {
@@ -970,6 +1048,42 @@ export type Database = {
         }
         Relationships: []
       }
+      realworld_examples_log: {
+        Row: {
+          concept: string
+          country: string | null
+          created_at: string | null
+          examples_generated: Json
+          helpful_rating: number | null
+          id: string
+          language: string | null
+          student_id: string
+          subject: string
+        }
+        Insert: {
+          concept: string
+          country?: string | null
+          created_at?: string | null
+          examples_generated: Json
+          helpful_rating?: number | null
+          id?: string
+          language?: string | null
+          student_id: string
+          subject: string
+        }
+        Update: {
+          concept?: string
+          country?: string | null
+          created_at?: string | null
+          examples_generated?: Json
+          helpful_rating?: number | null
+          id?: string
+          language?: string | null
+          student_id?: string
+          subject?: string
+        }
+        Relationships: []
+      }
       referral_codes: {
         Row: {
           bonus_questions_earned: number | null
@@ -1064,6 +1178,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      study_sessions: {
+        Row: {
+          duration_minutes: number | null
+          ended_at: string | null
+          focus_score: number | null
+          hints_used: number | null
+          id: string
+          questions_attempted: number | null
+          questions_correct: number | null
+          session_type: string | null
+          started_at: string | null
+          student_id: string
+          subject: string
+          topics_covered: string[] | null
+        }
+        Insert: {
+          duration_minutes?: number | null
+          ended_at?: string | null
+          focus_score?: number | null
+          hints_used?: number | null
+          id?: string
+          questions_attempted?: number | null
+          questions_correct?: number | null
+          session_type?: string | null
+          started_at?: string | null
+          student_id: string
+          subject: string
+          topics_covered?: string[] | null
+        }
+        Update: {
+          duration_minutes?: number | null
+          ended_at?: string | null
+          focus_score?: number | null
+          hints_used?: number | null
+          id?: string
+          questions_attempted?: number | null
+          questions_correct?: number | null
+          session_type?: string | null
+          started_at?: string | null
+          student_id?: string
+          subject?: string
+          topics_covered?: string[] | null
+        }
+        Relationships: []
       }
       subscriptions: {
         Row: {
