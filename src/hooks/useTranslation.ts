@@ -27,27 +27,27 @@ export const useTranslation = () => {
     const langCode = languageMap[currentLanguage] || 'en';
     const keys = key.split('.');
     
-    // Navigate through nested object
+    // Try to get value in selected language
     let value: any = translations[langCode as keyof typeof translations];
     
     for (const k of keys) {
-      if (value && typeof value === 'object') {
+      if (value && typeof value === 'object' && k in value) {
         value = value[k];
       } else {
-        // Fallback to English if translation not found
-        value = translations.en;
+        // Translation not found, fallback to English
+        let fallbackValue: any = translations.en;
         for (const fallbackKey of keys) {
-          if (value && typeof value === 'object') {
-            value = value[fallbackKey];
+          if (fallbackValue && typeof fallbackValue === 'object' && fallbackKey in fallbackValue) {
+            fallbackValue = fallbackValue[fallbackKey];
           } else {
             return key; // Return key if not found even in English
           }
         }
-        return value || key;
+        return fallbackValue !== undefined ? fallbackValue : key;
       }
     }
     
-    return value || key;
+    return value !== undefined ? value : key;
   };
 
   return { t, currentLanguage };
