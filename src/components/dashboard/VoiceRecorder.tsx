@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useToast } from '@/hooks/use-toast';
 
 interface VoiceRecorderProps {
-  onRecordingComplete: (audioBase64: string) => void;
+  onRecordingComplete: (audioBase64: string, mimeType: string) => void;
   isProcessing: boolean;
   language?: string;
 }
@@ -13,6 +13,7 @@ export const VoiceRecorder = ({ onRecordingComplete, isProcessing, language = 'E
   const [isRecording, setIsRecording] = useState(false);
   const [recordingTime, setRecordingTime] = useState(0);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const mimeTypeRef = useRef<string>('audio/webm');
   const audioChunksRef = useRef<Blob[]>([]);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
   const { toast } = useToast();
@@ -27,8 +28,12 @@ export const VoiceRecorder = ({ onRecordingComplete, isProcessing, language = 'E
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       
+      // Detect and store MIME type
+      const detectedMimeType = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4';
+      mimeTypeRef.current = detectedMimeType;
+      
       const mediaRecorder = new MediaRecorder(stream, {
-        mimeType: MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : 'audio/mp4'
+        mimeType: detectedMimeType
       });
       
       mediaRecorderRef.current = mediaRecorder;
@@ -41,12 +46,20 @@ export const VoiceRecorder = ({ onRecordingComplete, isProcessing, language = 'E
       };
 
       mediaRecorder.onstop = async () => {
-        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const audioBlob = new Blob(audioChunksRef.current, { type: mimeTypeRef.current });
         const reader = new FileReader();
         
         reader.onloadend = () => {
           const base64Audio = (reader.result as string).split(',')[1];
-          onRecordingComplete(base64Audio);
+          onRecordingComplete(base64Audio, mimeTypeRef.current);
+        };
+        
+        reader.onerror = () => {
+          toast({
+            title: 'Recording Failed',
+            description: 'Failed to process audio. Please try again.',
+            variant: 'destructive'
+          });
         };
         
         reader.readAsDataURL(audioBlob);

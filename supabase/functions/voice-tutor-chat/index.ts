@@ -12,7 +12,7 @@ serve(async (req) => {
   }
 
   try {
-    const { audioData, subject, topic, conversationId, language } = await req.json();
+    const { audioData, audioMimeType, subject, topic, conversationId, language } = await req.json();
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
     const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -87,7 +87,15 @@ Language: ${responseLanguage}
 
 Remember: You're speaking to a student, so be warm and encouraging!`;
 
-    // Prepare messages for Gemini
+    // Validate audio format
+    const supportedFormats = ['audio/webm', 'audio/mp4', 'audio/wav', 'audio/mpeg'];
+    const mimeType = audioMimeType || 'audio/webm';
+    
+    if (!supportedFormats.includes(mimeType)) {
+      throw new Error('Unsupported audio format. Please use a modern browser.');
+    }
+
+    // Prepare messages for Gemini with correct audio format
     const messages = [
       { role: 'system', content: systemPrompt },
       ...conversationHistory,
@@ -95,8 +103,11 @@ Remember: You're speaking to a student, so be warm and encouraging!`;
         role: 'user',
         content: [
           {
-            type: 'audio',
-            audio: audioData
+            type: 'inline_data',
+            inline_data: {
+              mime_type: mimeType,
+              data: audioData
+            }
           }
         ]
       }
@@ -116,7 +127,19 @@ Remember: You're speaking to a student, so be warm and encouraging!`;
     });
 
     if (!aiResponse.ok) {
-      const errorData = await aiResponse.json();
+      if (aiResponse.status === 429) {
+        return new Response(
+          JSON.stringify({ error: 'Too many requests. Please wait a moment and try again.' }),
+          { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (aiResponse.status === 402) {
+        return new Response(
+          JSON.stringify({ error: 'Voice mode temporarily unavailable. Please use text input.' }),
+          { status: 402, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      const errorData = await aiResponse.json().catch(() => ({ error: 'Unknown error' }));
       throw new Error(`AI Gateway error: ${errorData.error || aiResponse.statusText}`);
     }
 
@@ -152,7 +175,8 @@ Remember: You're speaking to a student, so be warm and encouraging!`;
       JSON.stringify({
         tutorResponse,
         conversationId: sessionId,
-        language: responseLanguage
+        language: responseLanguage,
+        detectedLanguage: responseLanguage // Gemini auto-detects from audio
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

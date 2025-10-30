@@ -193,13 +193,13 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     };
   }, [conversationId, sessionTimer.stop]);
 
-  const handleVoiceRecording = async (audioBase64: string) => {
+  const handleVoiceRecording = async (audioBase64: string, mimeType: string) => {
     setIsProcessingVoice(true);
     
     try {
       const newUserMsg: Message = {
         role: 'user',
-        content: '[Voice message]',
+        content: '🎤 [Voice message]',
         timestamp: new Date().toISOString()
       };
       setMessages(prev => [...prev, newUserMsg]);
@@ -207,6 +207,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       const { data, error } = await supabase.functions.invoke('voice-tutor-chat', {
         body: {
           audioData: audioBase64,
+          audioMimeType: mimeType,
           subject: tutorType,
           topic,
           conversationId,
@@ -214,7 +215,27 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        // Handle specific error codes
+        if (error.message?.includes('429') || error.message?.includes('Too many requests')) {
+          toast.error('Too many requests. Please wait 30 seconds and try again.');
+        } else if (error.message?.includes('402') || error.message?.includes('temporarily unavailable')) {
+          toast.error('Voice mode temporarily unavailable. Please use text input.');
+        } else if (error.message?.includes('Unsupported audio format')) {
+          toast.error('Audio format not supported. Please use a modern browser.');
+        } else {
+          throw error;
+        }
+        setMessages(prev => prev.slice(0, -1));
+        return;
+      }
+
+      // Show detected language if different from profile preference
+      if (data.detectedLanguage && data.detectedLanguage !== currentLanguage) {
+        toast(`Detected: ${data.detectedLanguage}. Responding in ${currentLanguage}.`, {
+          duration: 3000,
+        });
+      }
 
       const tutorMsg: Message = {
         role: 'assistant',
@@ -231,7 +252,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
     } catch (error: any) {
       console.error('Voice chat error:', error);
-      toast.error('Failed to process voice message. Please try again.');
+      
+      // User-friendly error messages
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error('No internet connection. Check your network and try again.');
+      } else if (error.message?.includes('timeout')) {
+        toast.error('Request timed out. Try a shorter message.');
+      } else {
+        toast.error('Voice mode failed. Try text input or record again.');
+      }
+      
       setMessages(prev => prev.slice(0, -1));
     } finally {
       setIsProcessingVoice(false);
