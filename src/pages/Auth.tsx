@@ -8,14 +8,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export default function Auth() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  const { t } = useTranslation();
   const referralCode = searchParams.get("ref");
   const redirectTo = searchParams.get("redirect");
   const [loading, setLoading] = useState(false);
-  const [mode, setMode] = useState<'login' | 'signup'>('signup'); // Default to signup if ref code exists
+  const [mode, setMode] = useState<'login' | 'signup'>('signup');
   const [signupStep, setSignupStep] = useState(1);
 
   // Step 1: Basic Info
@@ -54,16 +56,16 @@ export default function Auth() {
 
       if (error) {
         if (error.message.includes('Invalid login credentials')) {
-          toast.error("Invalid email or password. Please try again.");
+          toast.error(t('auth.errors.invalidCredentials'));
         } else if (error.message.includes('Email not confirmed')) {
-          toast.error("Please confirm your email before logging in.");
+          toast.error(t('auth.errors.emailNotConfirmed'));
         } else {
           toast.error(error.message);
         }
         throw error;
       }
 
-      toast.success("Welcome back!");
+      toast.success(t('auth.success.welcomeBack'));
       navigate(redirectTo || '/dashboard');
     } catch (error: any) {
       toast.error(error.message);
@@ -77,12 +79,12 @@ export default function Auth() {
     
     // Validate current step before proceeding
     if (signupStep === 1 && (!fullName || !email || !password)) {
-      toast.error("Please fill in all required fields.");
+      toast.error(t('auth.errors.fillAllFields'));
       return;
     }
 
     if (signupStep === 3 && educationLevel !== 'school' && !degreeProgram) {
-      toast.error("Please enter your degree program.");
+      toast.error(t('auth.errors.enterDegreeProgram'));
       return;
     }
 
@@ -144,10 +146,10 @@ export default function Auth() {
 
       if (error) {
         if (error.message.includes('already registered')) {
-          toast.error("This email is already registered. Please login instead.");
+          toast.error(t('auth.errors.alreadyRegistered'));
           setMode('login');
         } else if (error.message.includes('Password should be at least')) {
-          toast.error("Password must be at least 6 characters long.");
+          toast.error(t('auth.errors.passwordTooShort'));
         } else {
           toast.error(error.message);
         }
@@ -169,14 +171,14 @@ export default function Auth() {
               referred_user_id: data.user.id,
               referral_code: referralCode,
             });
-            toast.success("🎉 Referral bonus applied! You got 20 free questions!");
+            toast.success(t('auth.success.referralApplied'));
           }
         } catch (refError) {
           console.error('Referral processing error:', refError);
         }
       }
 
-      toast.success("Account created! Redirecting...");
+      toast.success(t('auth.success.accountCreated'));
       setTimeout(() => {
         navigate(redirectTo || '/dashboard');
       }, 1000);
@@ -191,20 +193,20 @@ export default function Auth() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-secondary/5 to-primary/5 p-4">
       <Card className="w-full max-w-2xl">
         <CardHeader>
-          <CardTitle className="text-2xl">LearnAI Global</CardTitle>
-          <CardDescription>Empowering learners worldwide - from school to professional certifications</CardDescription>
+          <CardTitle className="text-2xl">{t('auth.title')}</CardTitle>
+          <CardDescription>{t('auth.subtitle')}</CardDescription>
         </CardHeader>
         <CardContent>
           <Tabs value={mode} onValueChange={(v) => setMode(v as 'login' | 'signup')}>
             <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">Login</TabsTrigger>
-              <TabsTrigger value="signup">Sign Up</TabsTrigger>
+              <TabsTrigger value="login">{t('auth.login')}</TabsTrigger>
+              <TabsTrigger value="signup">{t('auth.signup')}</TabsTrigger>
             </TabsList>
 
             <TabsContent value="login">
               <form onSubmit={handleLogin} className="space-y-4">
                 <div className="space-y-2">
-                  <Label htmlFor="email">Email</Label>
+                  <Label htmlFor="email">{t('auth.email')}</Label>
                   <Input
                     id="email"
                     type="email"
@@ -214,7 +216,7 @@ export default function Auth() {
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="password">Password</Label>
+                  <Label htmlFor="password">{t('auth.password')}</Label>
                   <Input
                     id="password"
                     type="password"
@@ -224,7 +226,7 @@ export default function Auth() {
                   />
                 </div>
                 <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? 'Logging in...' : 'Login'}
+                  {loading ? t('auth.loggingIn') : t('auth.login')}
                 </Button>
               </form>
             </TabsContent>
@@ -248,35 +250,35 @@ export default function Auth() {
                 {/* Step 1: Basic Info */}
                 {signupStep === 1 && (
                   <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">Basic Information</h3>
+                    <h3 className="font-semibold text-lg">{t('auth.basicInfo')}</h3>
                     <div className="space-y-2">
-                      <Label htmlFor="signup-name">Full Name</Label>
+                      <Label htmlFor="signup-name">{t('auth.fullName')}</Label>
                       <Input
                         id="signup-name"
                         type="text"
-                        placeholder="Enter your full name"
+                        placeholder={t('auth.fullNamePlaceholder')}
                         value={fullName}
                         onChange={(e) => setFullName(e.target.value)}
                         required
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="signup-email">Email</Label>
+                      <Label htmlFor="signup-email">{t('auth.email')}</Label>
                       <Input
                         id="signup-email"
                         type="email"
-                        placeholder="Enter your email"
+                        placeholder={t('auth.emailPlaceholder')}
                         value={email}
                         onChange={(e) => setEmail(e.target.value)}
                         required
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="signup-password">Password</Label>
+                      <Label htmlFor="signup-password">{t('auth.password')}</Label>
                       <Input
                         id="signup-password"
                         type="password"
-                        placeholder="Create a password (min 6 characters)"
+                        placeholder={t('auth.passwordPlaceholder')}
                         value={password}
                         onChange={(e) => setPassword(e.target.value)}
                         required
@@ -284,14 +286,14 @@ export default function Auth() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="role">I am a</Label>
+                      <Label htmlFor="role">{t('auth.role')}</Label>
                       <Select value={role} onValueChange={(v) => setRole(v as 'student' | 'parent')}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="student">Student</SelectItem>
-                          <SelectItem value="parent">Parent</SelectItem>
+                          <SelectItem value="student">{t('auth.student')}</SelectItem>
+                          <SelectItem value="parent">{t('auth.parent')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -301,9 +303,9 @@ export default function Auth() {
                 {/* Step 2: Country & Education Level */}
                 {signupStep === 2 && (
                   <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">Location & Education Level</h3>
+                    <h3 className="font-semibold text-lg">{t('auth.locationEducation')}</h3>
                     <div className="space-y-2">
-                      <Label htmlFor="country">Country</Label>
+                      <Label htmlFor="country">{t('auth.country')}</Label>
                       <Select value={country} onValueChange={setCountry}>
                         <SelectTrigger>
                           <SelectValue />
@@ -317,16 +319,16 @@ export default function Auth() {
                       </Select>
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="education-level">Education Level</Label>
+                      <Label htmlFor="education-level">{t('auth.educationLevel')}</Label>
                       <Select value={educationLevel} onValueChange={(v: any) => setEducationLevel(v)}>
                         <SelectTrigger>
                           <SelectValue />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="school">🎒 School (K-12)</SelectItem>
-                          <SelectItem value="undergraduate">🎓 Undergraduate (Bachelor's)</SelectItem>
-                          <SelectItem value="postgraduate">📚 Postgraduate (Master's/PhD)</SelectItem>
-                          <SelectItem value="professional">💼 Professional Certification</SelectItem>
+                          <SelectItem value="school">{t('auth.school')}</SelectItem>
+                          <SelectItem value="undergraduate">{t('auth.undergraduate')}</SelectItem>
+                          <SelectItem value="postgraduate">{t('auth.postgraduate')}</SelectItem>
+                          <SelectItem value="professional">{t('auth.professional')}</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -337,13 +339,13 @@ export default function Auth() {
                 {signupStep === 3 && (
                   <div className="space-y-4">
                     <h3 className="font-semibold text-lg">
-                      {educationLevel === 'school' ? 'Academic Details' : 'Program Details'}
+                      {educationLevel === 'school' ? t('auth.academicDetails') : t('auth.programDetails')}
                     </h3>
                     
                     {educationLevel === 'school' ? (
                       <>
                         <div className="space-y-2">
-                          <Label htmlFor="grade">Grade/Class</Label>
+                          <Label htmlFor="grade">{t('auth.grade')}</Label>
                           <Select value={grade} onValueChange={setGrade}>
                             <SelectTrigger>
                               <SelectValue />
@@ -362,7 +364,7 @@ export default function Auth() {
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="board">Curriculum</Label>
+                          <Label htmlFor="board">{t('auth.curriculum')}</Label>
                           <Select value={board} onValueChange={setBoard}>
                             <SelectTrigger>
                               <SelectValue />
@@ -405,10 +407,10 @@ export default function Auth() {
                         </div>
                         {country === 'India' && board === 'State Board' && (
                           <div className="space-y-2">
-                            <Label htmlFor="state">State</Label>
+                            <Label htmlFor="state">{t('auth.state')}</Label>
                             <Select value={state} onValueChange={setState}>
                               <SelectTrigger>
-                                <SelectValue placeholder="Select your state" />
+                                <SelectValue placeholder={t('auth.selectState')} />
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="Maharashtra">Maharashtra</SelectItem>
@@ -429,32 +431,26 @@ export default function Auth() {
                     ) : (
                       <>
                         <div className="space-y-2">
-                          <Label htmlFor="degree-program">Degree Program *</Label>
+                          <Label htmlFor="degree-program">{t('auth.degreeProgram')}</Label>
                           <Input
                             id="degree-program"
-                            placeholder={
-                              educationLevel === 'professional' 
-                                ? "e.g., CA, CPA, ACCA, CFA" 
-                                : educationLevel === 'undergraduate'
-                                ? "e.g., B.Tech CSE, MBBS, MBA, BBA, LLB"
-                                : "e.g., M.Tech AI, MS CS, MBA Finance"
-                            }
+                            placeholder={t('auth.degreePlaceholder')}
                             value={degreeProgram}
                             onChange={(e) => setDegreeProgram(e.target.value)}
                             required
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="specialization">Specialization (Optional)</Label>
+                          <Label htmlFor="specialization">{t('auth.specialization')}</Label>
                           <Input
                             id="specialization"
-                            placeholder="e.g., Machine Learning, Cardiology, Corporate Law"
+                            placeholder={t('auth.specializationPlaceholder')}
                             value={specialization}
                             onChange={(e) => setSpecialization(e.target.value)}
                           />
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="year-of-study">Year/Level</Label>
+                          <Label htmlFor="year-of-study">{t('auth.yearOfStudy')}</Label>
                           <Select value={yearOfStudy} onValueChange={setYearOfStudy}>
                             <SelectTrigger>
                               <SelectValue />
@@ -475,10 +471,10 @@ export default function Auth() {
                           </Select>
                         </div>
                         <div className="space-y-2">
-                          <Label htmlFor="university">University/Institution (Optional)</Label>
+                          <Label htmlFor="university">{t('auth.university')}</Label>
                           <Input
                             id="university"
-                            placeholder="e.g., MIT, Oxford, IIT Delhi, Stanford"
+                            placeholder={t('auth.universityPlaceholder')}
                             value={university}
                             onChange={(e) => setUniversity(e.target.value)}
                           />
@@ -491,9 +487,9 @@ export default function Auth() {
                 {/* Step 4: Preferences */}
                 {signupStep === 4 && (
                   <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">Preferences</h3>
+                    <h3 className="font-semibold text-lg">{t('auth.preferences')}</h3>
                     <div className="space-y-2">
-                      <Label htmlFor="medium">Medium of Instruction</Label>
+                      <Label htmlFor="medium">{t('auth.mediumOfInstruction')}</Label>
                       <Select value={medium} onValueChange={setMedium}>
                         <SelectTrigger>
                           <SelectValue />
@@ -510,11 +506,11 @@ export default function Auth() {
                       </Select>
                     </div>
                     <div className="p-4 bg-muted rounded-lg space-y-2">
-                      <p className="font-medium">Ready to get started! 🎉</p>
+                      <p className="font-medium">{t('auth.readyMessage')}</p>
                       <p className="text-sm text-muted-foreground">
-                        Click "Create Account" to join thousands of learners across {country} mastering {
+                        {t('auth.readySubtext')} {country} {
                           educationLevel === 'school' ? `Class ${grade}` : degreeProgram
-                        } with AI-powered tutoring.
+                        }.
                       </p>
                     </div>
                   </div>
@@ -530,11 +526,11 @@ export default function Auth() {
                       className="flex-1"
                       disabled={loading}
                     >
-                      Back
+                      {t('auth.back')}
                     </Button>
                   )}
                   <Button type="submit" className="flex-1" disabled={loading}>
-                    {loading ? "Creating account..." : signupStep === 4 ? "Create Account" : "Next"}
+                    {loading ? t('auth.creatingAccount') : signupStep === 4 ? t('auth.createAccount') : t('auth.next')}
                   </Button>
                 </div>
               </form>
