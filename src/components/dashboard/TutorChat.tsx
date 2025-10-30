@@ -243,7 +243,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     setLoading(true);
 
     // Call the subject-specific tutor function directly
-    const tutorFunctionName = `tutor-${tutorType.toLowerCase().replace(/\s+/g, '-')}`;
+    const tutorFunctionName = tutorType; // Already has correct format like "tutor-chemistry"
 
     try {
       // Optimistically add user message to UI
