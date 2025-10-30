@@ -10,6 +10,7 @@ export const translations = {
       getStarted: "Get Started",
       selectLanguage: "Select Language",
       selectCurrency: "Select Currency",
+      aiPoweredBadge: "AI Powered",
     },
     hero: {
       title: "Learn Smarter with AI Tutors",
@@ -204,6 +205,12 @@ export const translations = {
       buttonText: "Upload Your Syllabus - Start Free Trial",
       trust: ["7-day free trial", "No credit card required", "60-day money-back guarantee"],
       urgency: "First 1,000 students get 50% off for life. Only 127 spots left!",
+      perMonth: "per month",
+      privateTutors: "private tutors",
+      yearSavings: "₹1,78,800/year",
+      freeTrialText: "7-day free trial",
+      noCreditCard: "No credit card required",
+      moneyBackGuarantee: "60-day money-back guarantee",
     },
     testimonials: {
       badge: "Real Results",
@@ -800,6 +807,9 @@ export const translations = {
       tryDemo: "डेमो आज़माएं",
       signIn: "साइन इन करें",
       getStarted: "शुरू करें",
+      selectLanguage: "भाषा चुनें",
+      selectCurrency: "मुद्रा चुनें",
+      aiPoweredBadge: "AI संचालित",
     },
     hero: {
       title: "AI ट्यूटर्स के साथ स्मार्ट तरीके से सीखें",
@@ -973,6 +983,12 @@ export const translations = {
       buttonText: "अपना सिलेबस अपलोड करें - मुफ्त परीक्षण शुरू करें",
       trust: ["7-दिन मुफ्त परीक्षण", "क्रेडिट कार्ड आवश्यक नहीं", "60-दिन मनी-बैक गारंटी"],
       urgency: "पहले 1,000 छात्रों को जीवन भर के लिए 50% छूट मिलती है। केवल 127 स्थान बचे!",
+      perMonth: "प्रति माह",
+      privateTutors: "निजी ट्यूटर",
+      yearSavings: "₹1,78,800/वर्ष",
+      freeTrialText: "7-दिन मुफ्त परीक्षण",
+      noCreditCard: "क्रेडिट कार्ड आवश्यक नहीं",
+      moneyBackGuarantee: "60-दिन मनी-बैक गारंटी",
     },
     testimonials: {
       badge: "वास्तविक परिणाम",
@@ -1216,6 +1232,9 @@ export const translations = {
       tryDemo: "डेमो वापरून पहा",
       signIn: "साइन इन करा",
       getStarted: "सुरू करा",
+      selectLanguage: "भाषा निवडा",
+      selectCurrency: "चलन निवडा",
+      aiPoweredBadge: "AI संचालित",
     },
     hero: {
       title: "AI शिक्षकांसह स्मार्ट शिका",
@@ -1389,6 +1408,12 @@ export const translations = {
       buttonText: "तुमचा अभ्यासक्रम अपलोड करा - मोफत चाचणी सुरू करा",
       trust: ["7-दिवस मोफत चाचणी", "क्रेडिट कार्ड आवश्यक नाही", "60-दिवस मनी-बॅक हमी"],
       urgency: "पहिल्या 1,000 विद्यार्थ्यांना आयुष्यभर 50% सूट मिळते. फक्त 127 जागा उरल्या आहेत!",
+      perMonth: "प्रति महिना",
+      privateTutors: "खाजगी शिक्षक",
+      yearSavings: "₹1,78,800/वर्ष",
+      freeTrialText: "7-दिवस मोफत चाचणी",
+      noCreditCard: "क्रेडिट कार्ड आवश्यक नाही",
+      moneyBackGuarantee: "60-दिवस मनी-बॅक हमी",
     },
     testimonials: {
       badge: "वास्तविक निकाल",
@@ -2432,12 +2457,12 @@ export const translations = {
 
   // Spanish (es) - COMPLETE
   es: {
-    nav: { features: "Características", howItWorks: "Cómo funciona", pricing: "Precios", faq: "FAQ", home: "Inicio", dashboard: "Panel", signIn: "Iniciar sesión", signUp: "Registrarse", signOut: "Cerrar sesión" },
+    nav: { features: "Características", howItWorks: "Cómo funciona", pricing: "Precios", faq: "FAQ", home: "Inicio", dashboard: "Panel", signIn: "Iniciar sesión", signUp: "Registrarse", signOut: "Cerrar sesión", tryDemo: "Probar Demo", getStarted: "Empezar", selectLanguage: "Seleccionar idioma", selectCurrency: "Seleccionar moneda", aiPoweredBadge: "Con IA" },
     hero: { title: "Aumenta tus calificaciones con tu tutor de IA personal", subtitle: "Deja de perder puntos. Aprende a tu ritmo.", cta: "Comenzar prueba gratuita", secondaryCta: "Ver demo", trustBadge: "5000+ estudiantes" },
     features: { title: "Características para el éxito", subtitle: "Exámenes de bachillerato o competitivos", instantHelp: "Ayuda instantánea con IA", instantHelpDesc: "Ayuda en tiempo real", progressTracking: "Seguimiento del progreso", progressTrackingDesc: "Información personalizada", practiceTests: "Pruebas de práctica", practiceTestsDesc: "Preguntas generadas por IA", visualLearning: "Aprendizaje visual", visualLearningDesc: "Visualizaciones claras", examMode: "Modo de examen", examModeDesc: "Condiciones de examen reales", multiLanguage: "Multiidioma", multiLanguageDesc: "15+ idiomas" },
     pricing: { title: "Precios simples", subtitle: "7 días de prueba gratuita", monthly: "Mensual", annual: "Anual", save20: "Ahorra 20%", perMonth: "/mes", selectPlan: "Seleccionar", currentPlan: "Actual", feature1: "Todos los tutores IA", feature2: "Preguntas ilimitadas", feature3: "Modo de examen", feature4: "Seguimiento", feature5: "Práctica", feature6: "Soporte prioritario" },
     faq: { title: "FAQ", subtitle: "Nuestra plataforma", q1: "¿Cómo funciona la prueba?", a1: "7 días de acceso completo", q2: "¿Qué exámenes?", a2: "Bachillerato, JEE, NEET", q3: "¿Soporte de idiomas?", a3: "Sí, 15+ idiomas", q4: "¿Puedo cancelar?", a4: "Sí" },
-    cta: { title: "Transforma tu aprendizaje", subtitle: "Miles de estudiantes", button: "Comenzar" },
+    cta: { title: "Transforma tu aprendizaje", subtitle: "Miles de estudiantes", button: "Comenzar", badge: "El futuro de tu hijo depende de esta decisión", titleHighlight: "Resultados mediocres", payLabel: "TÚ PAGAS", othersLabel: "OTROS COBRAN", saveLabel: "TÚ AHORRAS", buttonText: "Sube tu plan de estudios - Comienza prueba gratuita", trust: ["Prueba gratuita de 7 días", "No se requiere tarjeta de crédito", "Garantía de devolución de 60 días"], urgency: "Los primeros 1,000 estudiantes obtienen 50% de descuento de por vida. ¡Solo quedan 127 lugares!", perMonth: "por mes", privateTutors: "tutores privados", yearSavings: "₹1,78,800/año", freeTrialText: "Prueba gratuita de 7 días", noCreditCard: "No se requiere tarjeta de crédito", moneyBackGuarantee: "Garantía de devolución de 60 días" },
     footer: { tagline: "Tu tutor de IA", product: "Producto", company: "Empresa", legal: "Legal", about: "Acerca de", careers: "Carreras", blog: "Blog", privacy: "Privacidad", terms: "Términos" },
     dashboard: { welcome: "Bienvenido", selectSubject: "Materia", askQuestion: "Preguntar", yourProgress: "Progreso", recentSessions: "Recientes", practiceTests: "Práctica", achievements: "Logros", streak: "Racha", questionsAnswered: "Respondidas", averageScore: "Promedio", loading: "Cargando...", noSessions: "Sin sesiones", startLearning: "Comenzar" },
     subjects: { mathematics: "Matemáticas", physics: "Física", chemistry: "Química", biology: "Biología", english: "Inglés", history: "Historia", geography: "Geografía", economics: "Economía" },
@@ -2446,12 +2471,12 @@ export const translations = {
 
   // French (fr) - COMPLETE
   fr: {
-    nav: { features: "Fonctionnalités", howItWorks: "Comment ça marche", pricing: "Tarifs", faq: "FAQ", home: "Accueil", dashboard: "Tableau de bord", signIn: "Se connecter", signUp: "S'inscrire", signOut: "Se déconnecter" },
+    nav: { features: "Fonctionnalités", howItWorks: "Comment ça marche", pricing: "Tarifs", faq: "FAQ", home: "Accueil", dashboard: "Tableau de bord", signIn: "Se connecter", signUp: "S'inscrire", signOut: "Se déconnecter", tryDemo: "Essayer la démo", getStarted: "Commencer", selectLanguage: "Sélectionner la langue", selectCurrency: "Sélectionner la devise", aiPoweredBadge: "Propulsé par l'IA" },
     hero: { title: "Augmentez vos scores avec votre tuteur IA personnel", subtitle: "Arrêtez de perdre des points. Apprenez à votre rythme.", cta: "Commencer l'essai gratuit", secondaryCta: "Voir la démo", trustBadge: "5000+ étudiants" },
     features: { title: "Fonctionnalités pour la réussite", subtitle: "Examens scolaires ou compétitifs", instantHelp: "Aide instantanée par IA", instantHelpDesc: "Aide en temps réel", progressTracking: "Suivi des progrès", progressTrackingDesc: "Informations personnalisées", practiceTests: "Tests de pratique", practiceTestsDesc: "Questions générées par IA", visualLearning: "Apprentissage visuel", visualLearningDesc: "Visuels clairs", examMode: "Mode examen", examModeDesc: "Conditions d'examen réelles", multiLanguage: "Multilingue", multiLanguageDesc: "15+ langues" },
     pricing: { title: "Tarification simple", subtitle: "7 jours d'essai gratuit", monthly: "Mensuel", annual: "Annuel", save20: "Économisez 20%", perMonth: "/mois", selectPlan: "Sélectionner", currentPlan: "Actuel", feature1: "Tous les tuteurs IA", feature2: "Questions illimitées", feature3: "Mode examen", feature4: "Suivi", feature5: "Pratique", feature6: "Support prioritaire" },
     faq: { title: "FAQ", subtitle: "Notre plateforme", q1: "Comment fonctionne l'essai?", a1: "7 jours d'accès complet", q2: "Quels examens?", a2: "Scolaires, JEE, NEET", q3: "Support linguistique?", a3: "Oui, 15+ langues", q4: "Puis-je annuler?", a4: "Oui" },
-    cta: { title: "Transformez votre apprentissage", subtitle: "Des milliers d'étudiants", button: "Commencer" },
+    cta: { title: "Transformez votre apprentissage", subtitle: "Des milliers d'étudiants", button: "Commencer", badge: "L'avenir de votre enfant dépend de cette décision", titleHighlight: "Résultats médiocres", payLabel: "VOUS PAYEZ", othersLabel: "LES AUTRES FACTURENT", saveLabel: "VOUS ÉCONOMISEZ", buttonText: "Téléchargez votre programme - Commencez l'essai gratuit", trust: ["Essai gratuit de 7 jours", "Aucune carte de crédit requise", "Garantie de remboursement de 60 jours"], urgency: "Les 1 000 premiers étudiants bénéficient de 50 % de réduction à vie. Il ne reste que 127 places!", perMonth: "par mois", privateTutors: "tuteurs privés", yearSavings: "₹1,78,800/an", freeTrialText: "Essai gratuit de 7 jours", noCreditCard: "Aucune carte de crédit requise", moneyBackGuarantee: "Garantie de remboursement de 60 jours" },
     footer: { tagline: "Votre tuteur IA", product: "Produit", company: "Entreprise", legal: "Légal", about: "À propos", careers: "Carrières", blog: "Blog", privacy: "Confidentialité", terms: "Conditions" },
     dashboard: { welcome: "Bienvenue", selectSubject: "Matière", askQuestion: "Question", yourProgress: "Progrès", recentSessions: "Récentes", practiceTests: "Pratique", achievements: "Réalisations", streak: "Série", questionsAnswered: "Répondues", averageScore: "Moyenne", loading: "Chargement...", noSessions: "Pas de sessions", startLearning: "Commencer" },
     subjects: { mathematics: "Mathématiques", physics: "Physique", chemistry: "Chimie", biology: "Biologie", english: "Anglais", history: "Histoire", geography: "Géographie", economics: "Économie" },
@@ -2460,26 +2485,26 @@ export const translations = {
 
   // German (de) - COMPLETE
   de: {
-    nav: { features: "Funktionen", howItWorks: "Wie es funktioniert", pricing: "Preise", faq: "FAQ", home: "Startseite", dashboard: "Dashboard", signIn: "Anmelden", signUp: "Registrieren", signOut: "Abmelden" },
+    nav: { features: "Funktionen", howItWorks: "Wie es funktioniert", pricing: "Preise", faq: "FAQ", home: "Startseite", dashboard: "Dashboard", signIn: "Anmelden", signUp: "Registrieren", signOut: "Abmelden", tryDemo: "Demo testen", getStarted: "Loslegen", selectLanguage: "Sprache wählen", selectCurrency: "Währung wählen", aiPoweredBadge: "KI-gestützt" },
     hero: { title: "Verbessere deine Prüfungsergebnisse mit deinem persönlichen KI-Tutor", subtitle: "Hör auf, Punkte zu verlieren. Lerne in deinem Tempo.", cta: "Kostenlose Testversion starten", secondaryCta: "Demo ansehen", trustBadge: "5000+ Schüler" },
-    features: { title: "Funktionen für Erfolg", subtitle: "Schulprüfungen oder Wettbewerbsprüfungen", instantHelp: "Sofortige KI-Hilfe", instantHelpDesc: "Echtzeitunterstützung", progressTracking: "Fortschrittsverfolgung", progressTrackingDesc: "Personalisierte Einblicke", practiceTests: "Übungstests", practiceTestsDesc: "KI-generierte Fragen", visualLearning: "Visuelles Lernen", visualLearningDesc: "Klare Visualisierungen", examMode: "Prüfungsmodus", examModeDesc: "Echte Prüfungsbedingungen", multiLanguage: "Mehrsprachig", multiLanguageDesc: "15+ Sprachen" },
-    pricing: { title: "Einfache Preise", subtitle: "7 Tage kostenlose Testversion", monthly: "Monatlich", annual: "Jährlich", save20: "20% sparen", perMonth: "/Monat", selectPlan: "Auswählen", currentPlan: "Aktuell", feature1: "Alle KI-Tutoren", feature2: "Unbegrenzte Fragen", feature3: "Prüfungsmodus", feature4: "Verfolgung", feature5: "Übung", feature6: "Prioritätssupport" },
+    features: { title: "Funktionen für den Erfolg", subtitle: "Schul- oder Wettbewerbsprüfungen", instantHelp: "Sofortige KI-Hilfe", instantHelpDesc: "Echtzeithilfe", progressTracking: "Fortschrittsverfolgung", progressTrackingDesc: "Personalisierte Einblicke", practiceTests: "Übungstests", practiceTestsDesc: "KI-generierte Fragen", visualLearning: "Visuelles Lernen", visualLearningDesc: "Klare Visualisierungen", examMode: "Prüfungsmodus", examModeDesc: "Echte Prüfungsbedingungen", multiLanguage: "Mehrsprachig", multiLanguageDesc: "15+ Sprachen" },
+    pricing: { title: "Einfache Preise", subtitle: "7 Tage kostenlose Testversion", monthly: "Monatlich", annual: "Jährlich", save20: "Sparen Sie 20%", perMonth: "/Monat", selectPlan: "Wählen", currentPlan: "Aktuell", feature1: "Alle KI-Tutoren", feature2: "Unbegrenzte Fragen", feature3: "Prüfungsmodus", feature4: "Verfolgung", feature5: "Übung", feature6: "Prioritätssupport" },
     faq: { title: "FAQ", subtitle: "Unsere Plattform", q1: "Wie funktioniert die Testversion?", a1: "7 Tage voller Zugang", q2: "Welche Prüfungen?", a2: "Schule, JEE, NEET", q3: "Sprachunterstützung?", a3: "Ja, 15+ Sprachen", q4: "Kann ich kündigen?", a4: "Ja" },
-    cta: { title: "Transformiere dein Lernen", subtitle: "Tausende von Schülern", button: "Starten" },
+    cta: { title: "Transformiere dein Lernen", subtitle: "Tausende von Schülern", button: "Starten", badge: "Die Zukunft Ihres Kindes hängt von dieser Entscheidung ab", titleHighlight: "Mittelmäßige Ergebnisse", payLabel: "SIE ZAHLEN", othersLabel: "ANDERE BERECHNEN", saveLabel: "SIE SPAREN", buttonText: "Laden Sie Ihren Lehrplan hoch - Kostenlose Testversion starten", trust: ["7 Tage kostenlose Testversion", "Keine Kreditkarte erforderlich", "60 Tage Geld-zurück-Garantie"], urgency: "Die ersten 1.000 Schüler erhalten lebenslang 50% Rabatt. Nur noch 127 Plätze verfügbar!", perMonth: "pro Monat", privateTutors: "Privatlehrer", yearSavings: "₹1,78,800/Jahr", freeTrialText: "7 Tage kostenlose Testversion", noCreditCard: "Keine Kreditkarte erforderlich", moneyBackGuarantee: "60 Tage Geld-zurück-Garantie" },
     footer: { tagline: "Dein KI-Tutor", product: "Produkt", company: "Unternehmen", legal: "Rechtliches", about: "Über uns", careers: "Karriere", blog: "Blog", privacy: "Datenschutz", terms: "Bedingungen" },
-    dashboard: { welcome: "Willkommen", selectSubject: "Fach", askQuestion: "Frage", yourProgress: "Fortschritt", recentSessions: "Letzte", practiceTests: "Übung", achievements: "Erfolge", streak: "Serie", questionsAnswered: "Beantwortet", averageScore: "Durchschnitt", loading: "Lädt...", noSessions: "Keine Sitzungen", startLearning: "Beginnen" },
+    dashboard: { welcome: "Willkommen", selectSubject: "Fach", askQuestion: "Frage", yourProgress: "Fortschritt", recentSessions: "Letzte", practiceTests: "Übung", achievements: "Erfolge", streak: "Serie", questionsAnswered: "Beantwortet", averageScore: "Durchschnitt", loading: "Laden...", noSessions: "Keine Sitzungen", startLearning: "Starten" },
     subjects: { mathematics: "Mathematik", physics: "Physik", chemistry: "Chemie", biology: "Biologie", english: "Englisch", history: "Geschichte", geography: "Geographie", economics: "Wirtschaft" },
-    common: { loading: "Lädt...", error: "Fehler", success: "Erfolg", cancel: "Abbrechen", save: "Speichern", delete: "Löschen", edit: "Bearbeiten", yes: "Ja", no: "Nein" },
+    common: { loading: "Laden...", error: "Fehler", success: "Erfolg", cancel: "Abbrechen", save: "Speichern", delete: "Löschen", edit: "Bearbeiten", yes: "Ja", no: "Nein" },
   },
 
   // Chinese (zh) - COMPLETE
   zh: {
-    nav: { features: "功能", howItWorks: "工作原理", pricing: "定价", faq: "FAQ", home: "首页", dashboard: "仪表板", signIn: "登录", signUp: "注册", signOut: "退出" },
+    nav: { features: "功能", howItWorks: "工作原理", pricing: "定价", faq: "FAQ", home: "首页", dashboard: "仪表板", signIn: "登录", signUp: "注册", signOut: "退出", tryDemo: "试用演示", getStarted: "开始使用", selectLanguage: "选择语言", selectCurrency: "选择货币", aiPoweredBadge: "AI驱动" },
     hero: { title: "通过您的个人AI导师提高考试成绩", subtitle: "停止失分。按照自己的节奏学习。", cta: "开始免费试用", secondaryCta: "查看演示", trustBadge: "5000+学生" },
     features: { title: "为成功而设计的功能", subtitle: "学校考试或竞争性考试", instantHelp: "即时AI帮助", instantHelpDesc: "实时帮助", progressTracking: "进度跟踪", progressTrackingDesc: "个性化见解", practiceTests: "练习测试", practiceTestsDesc: "AI生成问题", visualLearning: "视觉学习", visualLearningDesc: "清晰的可视化", examMode: "考试模式", examModeDesc: "真实考试条件", multiLanguage: "多语言", multiLanguageDesc: "15+种语言" },
     pricing: { title: "简单定价", subtitle: "7天免费试用", monthly: "月度", annual: "年度", save20: "节省20%", perMonth: "/月", selectPlan: "选择", currentPlan: "当前", feature1: "所有AI导师", feature2: "无限问题", feature3: "考试模式", feature4: "跟踪", feature5: "练习", feature6: "优先支持" },
     faq: { title: "FAQ", subtitle: "我们的平台", q1: "试用如何运作？", a1: "7天完全访问", q2: "什么考试？", a2: "学校、JEE、NEET", q3: "语言支持？", a3: "是的，15+种语言", q4: "可以取消吗？", a4: "是的" },
-    cta: { title: "改变您的学习", subtitle: "数千名学生", button: "开始" },
+    cta: { title: "改变您的学习", subtitle: "数千名学生", button: "开始", badge: "您孩子的未来取决于这个决定", titleHighlight: "平庸的结果", payLabel: "您支付", othersLabel: "其他人收费", saveLabel: "您节省", buttonText: "上传您的教学大纲 - 开始免费试用", trust: ["7天免费试用", "无需信用卡", "60天退款保证"], urgency: "前1,000名学生终身享受50%折扣。仅剩127个名额！", perMonth: "每月", privateTutors: "私人导师", yearSavings: "₹1,78,800/年", freeTrialText: "7天免费试用", noCreditCard: "无需信用卡", moneyBackGuarantee: "60天退款保证" },
     footer: { tagline: "您的AI导师", product: "产品", company: "公司", legal: "法律", about: "关于", careers: "职业", blog: "博客", privacy: "隐私", terms: "条款" },
     dashboard: { welcome: "欢迎", selectSubject: "科目", askQuestion: "提问", yourProgress: "进度", recentSessions: "最近", practiceTests: "练习", achievements: "成就", streak: "连续", questionsAnswered: "已回答", averageScore: "平均", loading: "加载中...", noSessions: "没有会话", startLearning: "开始" },
     subjects: { mathematics: "数学", physics: "物理", chemistry: "化学", biology: "生物", english: "英语", history: "历史", geography: "地理", economics: "经济学" },
@@ -2488,12 +2513,12 @@ export const translations = {
 
   // Arabic (ar) - COMPLETE
   ar: {
-    nav: { features: "المميزات", howItWorks: "كيف يعمل", pricing: "التسعير", faq: "FAQ", home: "الرئيسية", dashboard: "لوحة التحكم", signIn: "تسجيل الدخول", signUp: "إنشاء حساب", signOut: "تسجيل الخروج" },
+    nav: { features: "المميزات", howItWorks: "كيف يعمل", pricing: "التسعير", faq: "FAQ", home: "الرئيسية", dashboard: "لوحة التحكم", signIn: "تسجيل الدخول", signUp: "إنشاء حساب", signOut: "تسجيل الخروج", tryDemo: "تجربة العرض", getStarted: "ابدأ", selectLanguage: "اختر اللغة", selectCurrency: "اختر العملة", aiPoweredBadge: "مدعوم بالذكاء الاصطناعي" },
     hero: { title: "عزز درجات امتحانك مع مدرسك الشخصي بالذكاء الاصطناعي", subtitle: "توقف عن خسارة الدرجات. تعلم بوتيرتك الخاصة.", cta: "ابدأ التجربة المجانية", secondaryCta: "شاهد العرض", trustBadge: "5000+ طالب" },
     features: { title: "ميزات للنجاح", subtitle: "امتحانات المدرسة أو التنافسية", instantHelp: "مساعدة فورية بالذكاء الاصطناعي", instantHelpDesc: "مساعدة فورية", progressTracking: "تتبع التقدم", progressTrackingDesc: "رؤى شخصية", practiceTests: "اختبارات تدريبية", practiceTestsDesc: "أسئلة مولدة بالذكاء الاصطناعي", visualLearning: "التعلم البصري", visualLearningDesc: "مرئيات واضحة", examMode: "وضع الامتحان", examModeDesc: "ظروف الامتحان الحقيقية", multiLanguage: "متعدد اللغات", multiLanguageDesc: "15+ لغة" },
     pricing: { title: "تسعير بسيط", subtitle: "7 أيام تجربة مجانية", monthly: "شهري", annual: "سنوي", save20: "وفر 20%", perMonth: "/شهر", selectPlan: "اختر", currentPlan: "الحالية", feature1: "جميع المدرسين", feature2: "أسئلة غير محدودة", feature3: "وضع الامتحان", feature4: "تتبع", feature5: "تدريب", feature6: "دعم ذو أولوية" },
     faq: { title: "FAQ", subtitle: "منصتنا", q1: "كيف تعمل التجربة؟", a1: "7 أيام وصول كامل", q2: "أي امتحانات؟", a2: "المدرسة، JEE، NEET", q3: "دعم اللغات؟", a3: "نعم، 15+ لغة", q4: "هل يمكنني الإلغاء؟", a4: "نعم" },
-    cta: { title: "حول تعلمك", subtitle: "آلاف الطلاب", button: "ابدأ" },
+    cta: { title: "حول تعلمك", subtitle: "آلاف الطلاب", button: "ابدأ", badge: "مستقبل طفلك يعتمد على هذا القرار", titleHighlight: "نتائج متوسطة", payLabel: "أنت تدفع", othersLabel: "الآخرون يتقاضون", saveLabel: "أنت توفر", buttonText: "ارفع منهجك - ابدأ التجربة المجانية", trust: ["تجربة مجانية لمدة 7 أيام", "لا حاجة لبطاقة ائتمان", "ضمان استرداد الأموال لمدة 60 يومًا"], urgency: "أول 1000 طالب يحصلون على خصم 50٪ مدى الحياة. بقي 127 مكانًا فقط!", perMonth: "في الشهر", privateTutors: "معلمون خاصون", yearSavings: "₹1,78,800/سنة", freeTrialText: "تجربة مجانية لمدة 7 أيام", noCreditCard: "لا حاجة لبطاقة ائتمان", moneyBackGuarantee: "ضمان استرداد الأموال لمدة 60 يومًا" },
     footer: { tagline: "مدرسك بالذكاء الاصطناعي", product: "المنتج", company: "الشركة", legal: "قانوني", about: "حول", careers: "وظائف", blog: "مدونة", privacy: "الخصوصية", terms: "الشروط" },
     dashboard: { welcome: "مرحباً", selectSubject: "المادة", askQuestion: "سؤال", yourProgress: "تقدمك", recentSessions: "الأخيرة", practiceTests: "تدريب", achievements: "الإنجازات", streak: "السلسلة", questionsAnswered: "المجابة", averageScore: "متوسط", loading: "جارٍ التحميل...", noSessions: "لا توجد جلسات", startLearning: "ابدأ" },
     subjects: { mathematics: "الرياضيات", physics: "الفيزياء", chemistry: "الكيمياء", biology: "الأحياء", english: "الإنجليزية", history: "التاريخ", geography: "الجغرافيا", economics: "الاقتصاد" },

@@ -36,19 +36,19 @@ export const CTA = () => {
                   <div className="text-center md:text-left">
                     <p className="text-sm text-muted-foreground mb-1">{t('cta.payLabel')}</p>
                     <p className="text-5xl font-bold text-gradient">₹99</p>
-                    <p className="text-sm text-muted-foreground">per month</p>
+                    <p className="text-sm text-muted-foreground">{t('cta.perMonth')}</p>
                   </div>
                   <div className="hidden md:block h-16 w-px bg-border" />
                   <div className="text-center md:text-left">
                     <p className="text-sm text-muted-foreground mb-1">{t('cta.othersLabel')}</p>
                     <p className="text-4xl font-bold text-destructive line-through">₹15,000</p>
-                    <p className="text-sm text-muted-foreground">private tutors</p>
+                    <p className="text-sm text-muted-foreground">{t('cta.privateTutors')}</p>
                   </div>
                   <div className="hidden md:block h-16 w-px bg-border" />
                   <div className="text-center md:text-left">
                     <p className="text-sm text-muted-foreground mb-1">{t('cta.saveLabel')}</p>
                     <p className="text-4xl font-bold text-success">99%</p>
-                    <p className="text-sm text-muted-foreground">₹1,78,800/year</p>
+                    <p className="text-sm text-muted-foreground">{t('cta.yearSavings')}</p>
                   </div>
                 </div>
               </Card>
@@ -68,15 +68,15 @@ export const CTA = () => {
             <div className="flex flex-wrap justify-center gap-8 text-sm text-muted-foreground">
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success" />
-                <span>7-day free trial</span>
+                <span>{t('cta.freeTrialText')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success" />
-                <span>No credit card required</span>
+                <span>{t('cta.noCreditCard')}</span>
               </div>
               <div className="flex items-center gap-2">
                 <div className="w-2 h-2 rounded-full bg-success" />
-                <span>60-day money-back guarantee</span>
+                <span>{t('cta.moneyBackGuarantee')}</span>
               </div>
             </div>
 

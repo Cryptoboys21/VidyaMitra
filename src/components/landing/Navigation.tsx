@@ -66,7 +66,7 @@ export const Navigation = () => {
             </span>
             <div className="hidden md:flex items-center gap-1 ml-2 px-2 py-1 rounded-full bg-primary/10">
               <Sparkles className="h-3 w-3 text-primary" />
-              <span className="text-xs font-semibold text-primary">AI Powered</span>
+              <span className="text-xs font-semibold text-primary">{t('nav.aiPoweredBadge')}</span>
             </div>
           </Link>
           
