@@ -33,17 +33,24 @@ serve(async (req) => {
     let existingMessages = [];
 
     if (conversationId) {
-      const { data: session } = await supabase
+      const { data: session, error } = await supabase
         .from('teaching_sessions')
         .select('*')
         .eq('id', conversationId)
         .single();
       
-      if (session) {
-        existingMessages = session.messages || [];
+      if (error) {
+        console.error('Session fetch error:', error);
+        throw new Error(`Invalid conversation session: ${error.message}`);
       }
+      
+      if (!session) {
+        throw new Error('Conversation session not found');
+      }
+      
+      existingMessages = Array.isArray(session.messages) ? session.messages : [];
     } else {
-      const { data: newSession } = await supabase
+      const { data: newSession, error } = await supabase
         .from('teaching_sessions')
         .insert({
           student_id: user.id,
@@ -57,6 +64,7 @@ serve(async (req) => {
         .select()
         .single();
       
+      if (error) throw error;
       sessionId = newSession.id;
     }
 

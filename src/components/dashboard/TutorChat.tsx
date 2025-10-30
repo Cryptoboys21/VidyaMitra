@@ -199,6 +199,9 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
     setLoading(true);
 
+    // Call the subject-specific tutor function directly
+    const tutorFunctionName = `tutor-${tutorType.toLowerCase().replace(/\s+/g, '-')}`;
+
     try {
       // Optimistically add user message to UI
       const newUserMsg: Message = {
@@ -207,22 +210,29 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         timestamp: new Date().toISOString()
       };
       setMessages(prev => [...prev, newUserMsg]);
-
-      // Call the subject-specific tutor function directly
-      const tutorFunctionName = `tutor-${tutorType.toLowerCase().replace(/\s+/g, '-')}`;
       
       const { data, error } = await supabase.functions.invoke(tutorFunctionName, {
         body: {
           questionId,
           conversationId,
           userMessage: messageToSend,
+          questionText: messageToSend, // For backward compatibility
           topic,
           academicLevel,
-          language: currentLanguage  // Pass current language to tutor
+          language: currentLanguage,
+          imageUrl: null // Explicitly null for follow-ups
         }
       });
 
-      if (error) throw error;
+      if (error) {
+        console.error('Edge function error:', {
+          error: error.message,
+          tutorFunction: tutorFunctionName,
+          conversationId,
+          questionId
+        });
+        throw error;
+      }
 
       // Add tutor response to messages
       const tutorMsg: Message = {
@@ -240,8 +250,24 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       liveProgress.incrementQuestions();
 
     } catch (error: any) {
-      console.error('Error sending message:', error);
-      toast.error(error.message || 'Failed to send message');
+      console.error('Error sending message:', {
+        error: error.message,
+        tutorFunction: tutorFunctionName,
+        conversationId,
+        questionId
+      });
+      
+      // User-friendly error messages
+      if (error.message?.includes('conversation session') || error.message?.includes('not found')) {
+        toast.error('Session expired. Please start a new conversation.');
+      } else if (error.message?.includes('Rate limit') || error.message?.includes('429')) {
+        toast.error('Too many requests. Please wait a moment.');
+      } else if (error.message?.includes('Unauthorized')) {
+        toast.error('Please log in again to continue.');
+      } else {
+        toast.error('Failed to send message. Please try again.');
+      }
+      
       // Remove optimistically added message on error
       setMessages(prev => prev.slice(0, -1));
       if (!messageOverride) {

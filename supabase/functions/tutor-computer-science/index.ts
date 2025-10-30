@@ -33,11 +33,21 @@ serve(async (req) => {
 
     let sessionData;
     if (conversationId) {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('teaching_sessions')
         .select('*')
         .eq('id', conversationId)
         .single();
+      
+      if (error) {
+        console.error('Session fetch error:', error);
+        throw new Error(`Invalid conversation session: ${error.message}`);
+      }
+      
+      if (!data) {
+        throw new Error('Conversation session not found');
+      }
+      
       sessionData = data;
     } else {
       const { data, error } = await supabase
@@ -58,7 +68,7 @@ serve(async (req) => {
       sessionData = data;
     }
 
-    const conversationHistory = sessionData.messages || [];
+    const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
     const systemPrompt = `You are Mr. Arjun Singh - Computer Science Teacher & Tech Enthusiast
 
