@@ -30,9 +30,6 @@ const Index = () => {
                       <Sparkles className="h-8 w-8 text-primary-foreground" />
                     </div>
                     <h3 className="text-2xl font-bold font-display">{t('index.previewCards.demo.title')}</h3>
-                    <p className="text-muted-foreground">
-                      {t('index.previewCards.demo.description')}
-                    </p>
                     <div className="flex items-center gap-2 text-accent font-semibold group-hover:gap-3 transition-all">
                       {t('index.previewCards.demo.cta')} <ArrowRight className="h-4 w-4" />
                     </div>
