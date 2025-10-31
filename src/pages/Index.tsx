@@ -23,8 +23,8 @@ const Index = () => {
           <div className="container mx-auto px-4">
             <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 max-w-7xl mx-auto">
               {/* Try Demo Card - Featured */}
-              <Link to="/demo">
-                <Card className="group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-gradient-to-br from-accent/20 to-primary/20 border-2 border-accent">
+              <Link to="/demo" className="h-full">
+                <Card className="h-full group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-gradient-to-br from-accent/20 to-primary/20 border-2 border-accent">
                   <div className="space-y-4">
                     <div className="p-4 rounded-xl bg-gradient-to-br from-accent to-primary w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
                       <Sparkles className="h-8 w-8 text-primary-foreground" />
@@ -41,8 +41,8 @@ const Index = () => {
               </Link>
 
               {/* Features Card */}
-              <Link to="/features">
-                <Card className="group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-card/80 backdrop-blur">
+              <Link to="/features" className="h-full">
+                <Card className="h-full group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-card/80 backdrop-blur">
                   <div className="space-y-4">
                     <div className="p-4 rounded-xl bg-gradient-to-br from-primary to-secondary w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
                       <Lightbulb className="h-8 w-8 text-primary-foreground" />
@@ -59,8 +59,8 @@ const Index = () => {
               </Link>
 
               {/* How It Works Card */}
-              <Link to="/how-it-works">
-                <Card className="group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-card/80 backdrop-blur">
+              <Link to="/how-it-works" className="h-full">
+                <Card className="h-full group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-card/80 backdrop-blur">
                   <div className="space-y-4">
                     <div className="p-4 rounded-xl bg-gradient-to-br from-secondary to-accent w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
                       <Rocket className="h-8 w-8 text-primary-foreground" />
@@ -77,8 +77,8 @@ const Index = () => {
               </Link>
 
               {/* Pricing Card */}
-              <Link to="/pricing">
-                <Card className="group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-gradient-to-br from-primary/10 to-success/10 border-2 border-primary">
+              <Link to="/pricing" className="h-full">
+                <Card className="h-full group p-8 hover:shadow-xl transition-all duration-500 cursor-pointer hover:-translate-y-2 bg-gradient-to-br from-primary/10 to-success/10 border-2 border-primary">
                   <div className="space-y-4">
                     <div className="p-4 rounded-xl bg-gradient-to-br from-success to-primary w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110">
                       <DollarSign className="h-8 w-8 text-primary-foreground" />
