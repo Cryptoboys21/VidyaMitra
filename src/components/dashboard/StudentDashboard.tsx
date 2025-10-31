@@ -630,24 +630,31 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                         Continue with {subject} Tutor →
                       </Button>
 
-                      <div className="relative">
-                        <div className="absolute inset-0 flex items-center">
-                          <span className="w-full border-t" />
-                        </div>
-                        <div className="relative flex justify-center text-xs uppercase">
-                          <span className="bg-background px-2 text-muted-foreground">
-                            or
-                          </span>
-                        </div>
-                      </div>
+                      {/* Only show exam mode for Grade 11+, college, and professional students */}
+                      {(profile.grade >= 11 || profile.education_level === 'college' || 
+                        profile.education_level === 'professional' || 
+                        profile.education_level === 'competitive-exam') && (
+                        <>
+                          <div className="relative">
+                            <div className="absolute inset-0 flex items-center">
+                              <span className="w-full border-t" />
+                            </div>
+                            <div className="relative flex justify-center text-xs uppercase">
+                              <span className="bg-background px-2 text-muted-foreground">
+                                or
+                              </span>
+                            </div>
+                          </div>
 
-                      <Button 
-                        onClick={() => setShowExamMode(true)} 
-                        variant="outline"
-                        className="w-full"
-                      >
-                        🎯 Choose Exam Mode (JEE/NEET/SAT/UPSC)
-                      </Button>
+                          <Button 
+                            onClick={() => setShowExamMode(true)} 
+                            variant="outline"
+                            className="w-full"
+                          >
+                            🎯 Choose Exam Mode (JEE/NEET/SAT/UPSC)
+                          </Button>
+                        </>
+                      )}
                     </div>
                   </>
                 ) : showExamMode ? (
