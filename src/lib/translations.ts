@@ -368,7 +368,7 @@ export const translations = {
         },
         {
           question: "Is LearnAI available in my country?",
-          answer: "Yes! We're global: India ₹49, USA $2, Nigeria ₦800, Philippines ₱100. Fair pricing for every country."
+          answer: "Yes, we are global."
         },
         {
           question: "Is the AI accurate? I don't want kids learning wrong answers.",
@@ -1177,7 +1177,7 @@ export const translations = {
         },
         {
           question: "क्या LearnAI मेरे देश में उपलब्ध है?",
-          answer: "हां! हम वैश्विक हैं: भारत ₹49, यूएसए $2, नाइजीरिया ₦800, फिलीपींस ₱100। प्रत्येक देश के लिए उचित मूल्य।"
+          answer: "हां, हम वैश्विक हैं।"
         },
         {
           question: "क्या एआई सटीक है? मैं नहीं चाहता कि बच्चे गलत उत्तर सीखें।",
@@ -1652,7 +1652,7 @@ export const translations = {
         },
         {
           question: "LearnAI माझ्या देशात उपलब्ध आहे का?",
-          answer: "होय! आम्ही जागतिक आहोत: भारत ₹49, यूएसए $2, नायजेरिया ₦800, फिलीपिन्स ₱100. प्रत्येक देशासाठी योग्य किंमत."
+          answer: "होय, आम्ही जागतिक आहोत।"
         },
         {
           question: "एआय अचूक आहे का? मला मुलांना चुकीचे उत्तर शिकवायचे नाही.",
@@ -2114,7 +2114,7 @@ export const translations = {
         },
         {
           question: "LearnAI என் நாட்டில் கிடைக்குமா?",
-          answer: "ஆம்! நாங்கள் உலகளாவியவர்கள்: இந்தியா ₹49, அமெரிக்கா $2, நைஜீரியா ₦800, பிலிப்பைன்ஸ் ₱100. ஒவ்வொரு நாட்டிற்கும் நியாயமான விலை."
+          answer: "ஆம், நாங்கள் உலகளாவியவர்கள்."
         },
         {
           question: "AI துல்லியமானதா? குழந்தைகள் தவறான பதில்களைக் கற்க நான் விரும்பவில்லை.",
