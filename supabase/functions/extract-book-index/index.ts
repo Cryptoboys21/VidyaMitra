@@ -62,33 +62,32 @@ serve(async (req) => {
     const accessibleImageUrl = signedUrlData.signedUrl;
     console.log('Using signed URL for image extraction');
 
-    // Call Lovable AI with vision using retry logic
+    // Call Lovable AI with vision using improved retry logic
     let aiResponse;
     let attempts = 0;
-    const maxAttempts = 3;
+    const maxAttempts = 4;
+    const retryDelays = [2000, 5000, 10000, 15000]; // Exponential backoff in ms
 
     while (attempts < maxAttempts) {
       attempts++;
       console.log(`Extraction attempt ${attempts} of ${maxAttempts}`);
 
-      aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-pro',
-        messages: [
-          {
-            role: 'system',
-            content: `You are an expert at extracting structured data from textbook table of contents images. 
-Extract all chapters/topics with their details in JSON format.
-
-Return ONLY valid JSON (no markdown, no explanation) in this exact format:
+      try {
+        aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${lovableApiKey}`,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            model: 'google/gemini-2.5-flash', // Using faster, more cost-effective model
+            messages: [
+              {
+                role: 'system',
+                content: `Extract textbook table of contents as JSON. Return ONLY valid JSON (no markdown):
 {
-  "book_title": "extracted title",
-  "publisher": "extracted publisher if visible",
+  "book_title": "title",
+  "publisher": "publisher or empty string",
   "chapters": [
     {
       "chapter_number": "1",
@@ -98,51 +97,109 @@ Return ONLY valid JSON (no markdown, no explanation) in this exact format:
     }
   ]
 }
-
-Be thorough - extract ALL chapters and topics visible in the image.`
-          },
-          {
-            role: 'user',
-            content: [
-              {
-                type: 'text',
-                text: 'Extract all chapters and topics from this textbook index page:'
+Extract ALL visible chapters and topics.`
               },
               {
-                type: 'image_url',
-                image_url: {
-                  url: accessibleImageUrl
-                }
+                role: 'user',
+                content: [
+                  {
+                    type: 'text',
+                    text: 'Extract all chapters and topics from this textbook index:'
+                  },
+                  {
+                    type: 'image_url',
+                    image_url: {
+                      url: accessibleImageUrl
+                    }
+                  }
+                ]
               }
-            ]
-          }
-        ],
-        temperature: 0.1
-      })
-      });
+            ],
+            temperature: 0.1
+          })
+        });
 
-      if (aiResponse.ok) break;
-      
-      if (attempts < maxAttempts) {
-        console.log(`Attempt ${attempts} failed, retrying in ${attempts} seconds...`);
-        await new Promise(resolve => setTimeout(resolve, 1000 * attempts));
+        // Check for rate limiting or payment errors
+        if (aiResponse.status === 429) {
+          console.log(`Rate limit hit on attempt ${attempts}`);
+          if (attempts < maxAttempts) {
+            const delay = retryDelays[attempts - 1];
+            console.log(`Waiting ${delay / 1000} seconds before retry...`);
+            await new Promise(resolve => setTimeout(resolve, delay));
+            continue;
+          }
+          
+          await supabase
+            .from('textbook_indices')
+            .update({ 
+              processing_status: 'failed',
+              error_message: 'Rate limit exceeded. Please try again in a few minutes.'
+            })
+            .eq('id', textbookIndexId);
+
+          return new Response(JSON.stringify({ 
+            error: 'Too many requests. Please wait a few minutes and try again.' 
+          }), {
+            status: 429,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          });
+        }
+
+        if (aiResponse.status === 402) {
+          console.log('Payment required error');
+          
+          await supabase
+            .from('textbook_indices')
+            .update({ 
+              processing_status: 'failed',
+              error_message: 'Service temporarily unavailable. Please contact support.'
+            })
+            .eq('id', textbookIndexId);
+
+          return new Response(JSON.stringify({ 
+            error: 'AI service temporarily unavailable. Please contact support.' 
+          }), {
+            status: 402,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          });
+        }
+
+        if (aiResponse.ok) {
+          console.log(`Successfully extracted data on attempt ${attempts}`);
+          break;
+        }
+
+        // For other errors, retry with backoff
+        console.log(`Attempt ${attempts} failed with status ${aiResponse.status}`);
+        if (attempts < maxAttempts) {
+          const delay = retryDelays[attempts - 1];
+          console.log(`Retrying in ${delay / 1000} seconds...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
+      } catch (fetchError) {
+        console.error(`Fetch error on attempt ${attempts}:`, fetchError);
+        if (attempts < maxAttempts) {
+          const delay = retryDelays[attempts - 1];
+          console.log(`Network error, retrying in ${delay / 1000} seconds...`);
+          await new Promise(resolve => setTimeout(resolve, delay));
+        }
       }
     }
 
     if (!aiResponse || !aiResponse.ok) {
-      const errorText = aiResponse ? await aiResponse.text() : 'No response';
+      const errorText = aiResponse ? await aiResponse.text() : 'No response received';
       console.error('AI Vision error after all attempts:', errorText);
       
       await supabase
         .from('textbook_indices')
         .update({ 
           processing_status: 'failed',
-          error_message: 'AI extraction failed. Please try again or enter chapters manually.'
+          error_message: 'Extraction failed after multiple attempts. Please try with a clearer image or enter chapters manually.'
         })
         .eq('id', textbookIndexId);
 
       return new Response(JSON.stringify({ 
-        error: `AI extraction failed after ${maxAttempts} attempts. Please try with a clearer image.` 
+        error: `Extraction failed after ${maxAttempts} attempts. Please try with a clearer, high-contrast image.` 
       }), {
         status: 500,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' }
