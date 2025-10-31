@@ -68,53 +68,67 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [hintsRequested, setHintsRequested] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
 
-  // Dynamic subjects based on education level and grade
+  // Dynamic subjects based on education level and grade - ALL 28 TUTORS
   const getSubjectsByEducationLevel = (profile: any) => {
     const { grade, education_level } = profile;
     
-    // For professional/competitive exam students
+    // For professional/competitive exam students (18 subjects)
     if (education_level === 'professional') {
       return [
-        'CAT', 'CFA', 'CMA', 'Company Secretary', 'Taxation',
-        'Accountancy', 'Financial Accounting', 'Business Studies', 'Economics',
-        'English', 'Math'
+        'Math', 'English', 'Economics', 'Accountancy', 'Financial Accounting',
+        'Business Studies', 'Taxation', 
+        'CAT', 'CFA', 'CMA', 'Company Secretary',
+        'History', 'Geography', 'General Knowledge',
+        'Computer Science', 'Data Structures', 'Operating Systems',
+        'Art Concepts'
       ];
     }
     
-    // For college/university students
+    // For college/university students (ALL 28 subjects available)
     if (education_level === 'college' || education_level === 'competitive-exam') {
       return [
-        'Math', 'Physics', 'Chemistry', 'Biology',
-        'Anatomy', 'Pharmacology',
+        'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi',
         'Computer Science', 'Data Structures', 'Operating Systems',
-        'English', 'History', 'Geography', 'Art Concepts',
-        'Economics', 'Accountancy', 'Business Studies', 'Financial Accounting',
-        'JEE Math', 'NEET Biology', 'CAT'
+        'Anatomy', 'Pharmacology', 'NEET Biology',
+        'Economics', 'Accountancy', 'Business Studies', 'Financial Accounting', 'Taxation',
+        'History', 'Geography', 'Social Science', 'Art Concepts',
+        'JEE Math', 'CAT', 'CFA', 'CMA', 'Company Secretary',
+        'General Knowledge', 'Environmental Studies'
       ];
     }
     
     // For school students (grade-based logic)
     if (grade <= 5) {
-      return ['Math', 'English', 'Environmental Studies', 'Hindi', 'General Knowledge'];
+      // Primary level - 8 subjects
+      return [
+        'Math', 'English', 'Hindi', 'Environmental Studies', 
+        'General Knowledge', 'Art Concepts', 'Computer Science', 'History'
+      ];
     }
     if (grade <= 8) {
+      // Middle school - 14 subjects
       return [
-        'Math', 'Physics', 'Chemistry', 'Biology', 'English', 
-        'History', 'Geography', 'Hindi', 'General Knowledge', 'Computer Science'
+        'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi',
+        'History', 'Geography', 'Social Science', 'General Knowledge', 
+        'Computer Science', 'Art Concepts', 'Environmental Studies', 'Economics'
       ];
     }
     if (grade <= 10) {
+      // High school - 16 subjects
       return [
-        'Math', 'Physics', 'Chemistry', 'Biology', 'English', 
-        'History', 'Geography', 'Social Science', 'Hindi', 'Computer Science'
+        'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi',
+        'History', 'Geography', 'Social Science', 'Economics',
+        'Computer Science', 'Accountancy', 'Business Studies',
+        'General Knowledge', 'Art Concepts', 'Environmental Studies'
       ];
     }
-    // Grades 11-12
+    // Grades 11-12 - 20 subjects
     return [
-      'Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science', 
-      'English', 'Economics', 'Accountancy', 'Business Studies', 
-      'History', 'Geography', 'Hindi',
-      'JEE Math', 'NEET Biology'
+      'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi',
+      'Computer Science', 'Economics', 'Accountancy', 'Business Studies', 
+      'Financial Accounting', 'History', 'Geography', 'Social Science',
+      'JEE Math', 'NEET Biology', 'General Knowledge', 'Art Concepts',
+      'Taxation', 'Environmental Studies'
     ];
   };
 
