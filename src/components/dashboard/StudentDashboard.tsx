@@ -564,7 +564,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                           </SelectTrigger>
                           <SelectContent>
                             {subjects.map(s => (
-                              <SelectItem key={s} value={s}>{s}</SelectItem>
+                              <SelectItem key={s} value={s}>{t(`subjects.${s}`)}</SelectItem>
                             ))}
                           </SelectContent>
                         </Select>
@@ -572,7 +572,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                     </div>
 
                     <div className="space-y-2">
-                      <Label>Choose Your Tutor</Label>
+                      <Label>{t('dashboard.chooseYourTutor')}</Label>
                       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                         {subjects.map(s => (
                           <TutorCard
@@ -592,7 +592,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                         className="w-full"
                         size="lg"
                       >
-                        Continue with {subject} Tutor →
+                        {t('dashboard.continueWithTutor').replace('{subject}', t(`subjects.${subject}`))}
                       </Button>
 
                       {/* Only show exam mode for Grade 11+, college, and professional students */}
@@ -606,7 +606,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                             </div>
                             <div className="relative flex justify-center text-xs uppercase">
                               <span className="bg-background px-2 text-muted-foreground">
-                                or
+                                {t('dashboard.or')}
                               </span>
                             </div>
                           </div>
@@ -616,7 +616,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                             variant="outline"
                             className="w-full"
                           >
-                            🎯 Choose Exam Mode (JEE/NEET/SAT/UPSC)
+                            {t('dashboard.chooseExamMode')}
                           </Button>
                         </>
                       )}
@@ -629,7 +629,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                       onClick={() => setShowExamMode(false)}
                       className="mb-4"
                     >
-                      ← Back to Tutor Selection
+                      {t('dashboard.backToTutorSelection')}
                     </Button>
                     <ExamModeSelector 
                       onSelectMode={handleExamModeSelect}
@@ -646,7 +646,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                       }}
                       className="mb-4"
                     >
-                      ← Change Tutor
+                      {t('dashboard.changeTutor')}
                     </Button>
 
                     <div className="space-y-4">
