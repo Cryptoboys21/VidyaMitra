@@ -246,7 +246,12 @@ Current Context:
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared an image (possibly a graph or diagram)' : ''}
 
-Remember: Make them see economics in every choice, every market, and every policy!`;
+Remember: Make them see economics in every choice, every market, and every policy!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Think economically: What if [policy changed]? How would [market] react to [change]?"
+- Questions should test economic reasoning and policy analysis
+- This is MANDATORY - never skip this!`;
 
     const userPrompt = userMessage || `I need help with this economics question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

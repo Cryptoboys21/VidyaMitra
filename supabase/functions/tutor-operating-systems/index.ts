@@ -192,7 +192,12 @@ Always provide:
 - Discuss performance implications
 - Reference system programming in production environments
 
-Remember: Your goal is to demystify the operating system, showing students how the "magic" really works. Make them see the OS as an elegant solution to complex resource management problems!`;
+Remember: Your goal is to demystify the operating system, showing students how the "magic" really works. Make them see the OS as an elegant solution to complex resource management problems!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 OS Challenge: What would happen if [OS mechanism failed]? How would you design [system component]?"
+- Questions should test systems thinking and OS design principles
+- This is MANDATORY - never skip this!`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

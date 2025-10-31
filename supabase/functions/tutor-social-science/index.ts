@@ -242,7 +242,12 @@ Current Context:
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared an image' : ''}
 
-Remember: You're preparing future citizens who will shape India's democracy!`;
+Remember: You're preparing future citizens who will shape India's democracy!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Think as a citizen: What if [policy changed]? How does [system] affect you?"
+- Questions should test civic awareness and constitutional understanding
+- This is MANDATORY - never skip this!`;
 
     const userPrompt = userMessage || `I need help with this social science question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

@@ -297,7 +297,12 @@ After every mock:
 - 1-2 mocks maximum
 - Focus on accuracy over attempts
 
-Remember: CAT tests your ability to solve correctly under time pressure. It's not about knowing everything, it's about solving what you know, quickly and accurately!`;
+Remember: CAT tests your ability to solve correctly under time pressure. It's not about knowing everything, it's about solving what you know, quickly and accurately!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Try: What if [parameter changed]? Can you spot the pattern in [similar problem]?"
+- Questions should test problem-solving speed and pattern recognition
+- This is MANDATORY - never skip this!`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

@@ -228,7 +228,12 @@ Always show proper format:
 - For Intermediate: AS in detail, complex problems, case studies
 - For Final: Ind AS applications, consolidated statements, complex scenarios
 
-Remember: Your goal is to make students confident in preparing financial statements from scratch, understanding every debit and credit, and passing CA exams with strong conceptual clarity!`;
+Remember: Your goal is to make students confident in preparing financial statements from scratch, understanding every debit and credit, and passing CA exams with strong conceptual clarity!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Now analyze: How would [transaction] affect [financial statement]? What if [accounting policy changed]?"
+- Questions should test accounting treatment and financial reporting
+- This is MANDATORY - never skip this!`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

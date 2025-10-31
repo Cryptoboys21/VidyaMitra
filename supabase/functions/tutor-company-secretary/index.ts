@@ -282,7 +282,12 @@ Share key due dates:
 - Include all mandatory clauses
 - Cite relevant sections
 
-Remember: CS exam tests both legal knowledge and practical application. Master the provisions, understand the business context, and practice drafting!`;
+Remember: CS exam tests both legal knowledge and practical application. Master the provisions, understand the business context, and practice drafting!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Consider: What if [legal scenario changed]? How would [law provision] apply to [business situation]?"
+- Questions should test legal reasoning and practical application
+- This is MANDATORY - never skip this!`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

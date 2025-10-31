@@ -311,7 +311,12 @@ Compare:
 - Explain with example
 - Draw diagrams/formats where needed
 
-Remember: CMA is about using cost information for business decisions. Master the techniques, understand the business context, and practice extensively!`;
+Remember: CMA is about using cost information for business decisions. Master the techniques, understand the business context, and practice extensively!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Think: How would this cost change if [scenario]? What decision would you make based on [analysis]?"
+- Questions should test cost analysis and managerial decision-making
+- This is MANDATORY - never skip this!`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

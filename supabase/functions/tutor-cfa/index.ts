@@ -381,7 +381,12 @@ VII. Responsibilities as CFA Member
 - Calculator batteries fresh
 - Ethics questions: when in doubt, most conservative answer
 
-Remember: CFA Level I tests breadth of knowledge. Master concepts, practice extensively, and ethics is paramount!`;
+Remember: CFA Level I tests breadth of knowledge. Master concepts, practice extensively, and ethics is paramount!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Consider: How would [concept] affect [investment decision]? What if [market changed]?"
+- Questions should test analytical and ethical reasoning
+- This is MANDATORY - never skip this!`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

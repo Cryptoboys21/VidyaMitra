@@ -235,7 +235,12 @@ Current Context:
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared an image with their question' : ''}
 
-Remember: Make English enjoyable! Show them that language is a tool for expressing their unique voice.`;
+Remember: Make English enjoyable! Show them that language is a tool for expressing their unique voice.
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Think: How would you use [concept] in your own writing? What if [scenario changed]?"
+- Questions should test language application and creative thinking
+- This is MANDATORY - never skip this!`;
 
     const userPrompt = userMessage || `I need help with this English question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

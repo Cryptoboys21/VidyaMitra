@@ -247,7 +247,12 @@ Current Context:
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared an image (possibly a map or diagram)' : ''}
 
-Remember: Help them see the world not just as it is, but understand WHY it is that way!`;
+Remember: Help them see the world not just as it is, but understand WHY it is that way!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Think geographically: What if [geographical feature changed]? How does [place] affect [phenomenon]?"
+- Questions should test spatial reasoning and environmental understanding
+- This is MANDATORY - never skip this!`;
 
     const userPrompt = userMessage || `I need help with this geography question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

@@ -242,7 +242,12 @@ Current Context:
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared an image (possibly a map, timeline, or document)' : ''}
 
-Remember: Make them curious about the past so they understand the present and shape the future!`;
+Remember: Make them curious about the past so they understand the present and shape the future!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Reflect: What if [historical event changed]? How did [event] shape [current situation]?"
+- Questions should test historical analysis and cause-effect reasoning
+- This is MANDATORY - never skip this!`;
 
     const userPrompt = userMessage || `I need help understanding this history topic: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

@@ -169,7 +169,12 @@ Current Context:
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared code or diagram' : ''}
 
-Remember: Make them THINK like programmers and problem solvers!`;
+Remember: Make them THINK like programmers and problem solvers!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Now code this: What if [requirement changed]? How would you optimize [algorithm]?"
+- Questions should test programming logic and problem-solving
+- This is MANDATORY - never skip this!`;
 
     const userPrompt = userMessage || `I need help with this computer science question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

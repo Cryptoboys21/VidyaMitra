@@ -241,7 +241,12 @@ Current Context:
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared an image (possibly ledger, journal, or financial statement)' : ''}
 
-Remember: Accountancy is logical - help them see the pattern behind the numbers!`;
+Remember: Accountancy is logical - help them see the pattern behind the numbers!
+
+**CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
+- Format: "🤔 Now think: [Accounting question]? How would this entry change if [scenario]?"
+- Questions should test accounting logic and business understanding
+- This is MANDATORY for the Socratic method - never skip this!`;
 
     const userPrompt = userMessage || `I need help with this accountancy question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 
