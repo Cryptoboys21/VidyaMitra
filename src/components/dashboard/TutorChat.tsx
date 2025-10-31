@@ -5,12 +5,13 @@ import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe, Mic, MicOff } from "lucide-react";
+import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe, Mic, MicOff, CheckSquare } from "lucide-react";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { AudioPlayer } from "./AudioPlayer";
 import { WhisperTranscription } from "./WhisperTranscription";
 import { Badge } from "@/components/ui/badge";
 import RealWorldExamples from "./RealWorldExamples";
+import AnswerVerification from "./AnswerVerification";
 import TutorMessage from "./TutorMessage";
 import LiveProgressIndicator from "./LiveProgressIndicator";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
@@ -53,6 +54,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [voiceMode, setVoiceMode] = useState(false);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
   const [transcribingAudioBlob, setTranscribingAudioBlob] = useState<Blob | null>(null);
+  const [showAnswerVerification, setShowAnswerVerification] = useState(false);
+  const [questionText, setQuestionText] = useState('');
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
 
@@ -130,12 +133,22 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         const parsedMessages = (data.messages as unknown as Message[]) || [];
         setMessages(parsedMessages);
       } else {
-        // No existing session - this shouldn't happen as session is created when question is asked
         setMessages([{
           role: 'assistant',
           content: "Starting a new learning session with your tutor...",
           timestamp: new Date().toISOString()
         }]);
+      }
+
+      // Load original question text
+      const { data: questionData } = await supabase
+        .from('questions')
+        .select('question_text')
+        .eq('id', questionId)
+        .maybeSingle();
+      
+      if (questionData?.question_text) {
+        setQuestionText(questionData.question_text);
       }
     } catch (error) {
       console.error('Error loading conversation:', error);
@@ -437,12 +450,52 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           </div>
         )}
 
-        {/* Real World Examples - Below messages */}
+        {/* Real World Examples */}
         <RealWorldExamples 
           subject={tutorType}
           topic={topic}
           academicLevel={academicLevel}
         />
+
+        {/* Answer Verification Section */}
+        {questionText && (
+          <div className="border-t pt-3">
+            {!showAnswerVerification ? (
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setShowAnswerVerification(true)}
+                className="w-full gap-2"
+              >
+                <CheckSquare className="w-4 h-4" />
+                Submit Your Answer for Verification
+              </Button>
+            ) : (
+              <div className="space-y-2">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowAnswerVerification(false)}
+                  className="text-xs"
+                >
+                  Hide Answer Verification
+                </Button>
+                <AnswerVerification
+                  questionId={questionId}
+                  questionText={questionText}
+                  subject={tutorType}
+                  topic={topic}
+                  onVerified={(isCorrect) => {
+                    if (isCorrect) {
+                      toast.success('Great work! Keep learning!');
+                    }
+                    liveProgress.incrementQuestions();
+                  }}
+                />
+              </div>
+            )}
+          </div>
+        )}
 
         <div className="space-y-3 pt-3">
           <div className="flex items-center justify-between">

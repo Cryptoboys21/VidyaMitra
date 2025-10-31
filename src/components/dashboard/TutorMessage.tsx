@@ -15,12 +15,26 @@ interface TutorMessageProps {
   timestamp: string;
 }
 
-// Initialize mermaid
+// Initialize mermaid with improved error handling
 mermaid.initialize({
   startOnLoad: true,
   theme: 'neutral',
   securityLevel: 'loose',
   fontFamily: 'inherit',
+  themeVariables: {
+    // Ensure good contrast for all diagram elements
+    primaryColor: '#6366f1',
+    primaryTextColor: '#1e293b',
+    primaryBorderColor: '#4f46e5',
+    lineColor: '#64748b',
+    secondaryColor: '#f59e0b',
+    tertiaryColor: '#10b981',
+    background: '#ffffff',
+    mainBkg: '#f8fafc',
+    secondBkg: '#e2e8f0',
+    textColor: '#0f172a',
+    fontSize: '14px',
+  }
 });
 
 export default function TutorMessage({ content, role, timestamp }: TutorMessageProps) {
@@ -49,19 +63,46 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
           const mermaidCode = element.getAttribute('data-mermaid-code');
           if (mermaidCode) {
             console.log(`Rendering mermaid diagram: ${id}`);
-            mermaid.render(id, mermaidCode)
-              .then(({ svg }) => {
-                if (element) {
-                  element.innerHTML = svg;
-                  element.setAttribute('data-processed', 'true');
-                  console.log(`Successfully rendered: ${id}`);
-                }
-              })
-              .catch((error) => {
-                console.error(`Error rendering mermaid ${id}:`, error);
-                setDiagramErrors(prev => new Set(prev).add(id));
-                toast.error('Failed to render diagram');
-              });
+            
+            // Validate mermaid syntax before rendering
+            try {
+              // Basic syntax validation
+              if (!mermaidCode.trim().match(/^(graph|sequenceDiagram|classDiagram|stateDiagram|erDiagram|journey|gantt|pie|gitGraph|flowchart)/)) {
+                throw new Error('Invalid mermaid diagram type');
+              }
+              
+              mermaid.render(id, mermaidCode)
+                .then(({ svg }) => {
+                  if (element) {
+                    element.innerHTML = svg;
+                    element.setAttribute('data-processed', 'true');
+                    console.log(`Successfully rendered: ${id}`);
+                  }
+                })
+                .catch((error) => {
+                  console.error(`Error rendering mermaid ${id}:`, error);
+                  setDiagramErrors(prev => new Set(prev).add(id));
+                  if (element) {
+                    element.innerHTML = `
+                      <div class="text-xs text-muted-foreground p-2">
+                        <p class="font-semibold mb-1">⚠️ Diagram rendering failed</p>
+                        <p>Syntax error or invalid diagram format</p>
+                      </div>
+                    `;
+                  }
+                });
+            } catch (validationError) {
+              console.error(`Validation error for ${id}:`, validationError);
+              setDiagramErrors(prev => new Set(prev).add(id));
+              if (element) {
+                element.innerHTML = `
+                  <div class="text-xs text-muted-foreground p-2">
+                    <p class="font-semibold mb-1">⚠️ Invalid diagram syntax</p>
+                    <p>Please check the diagram format</p>
+                  </div>
+                `;
+              }
+            }
           }
         }
       });

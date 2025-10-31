@@ -49,16 +49,24 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
 
   const loadAnalytics = async () => {
     try {
-      // Load overall progress
-      const { data: progressData } = await supabase
+      const now = new Date();
+      const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
+      
+      // Load overall progress with date filter
+      const { data: progressData, error: progressError } = await supabase
         .from("student_progress")
         .select("*")
         .eq("student_id", profile.id)
+        .gte("date", thirtyDaysAgo.toISOString().split('T')[0])
         .order("date", { ascending: false })
         .limit(30);
 
+      if (progressError) {
+        console.error('Error loading progress data:', progressError);
+      }
+
       // Load test scores
-      const { data: practiceData } = await supabase
+      const { data: practiceData, error: practiceError } = await supabase
         .from("practice_sessions")
         .select("*")
         .eq("student_id", profile.id)
@@ -66,19 +74,28 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
         .order("completed_at", { ascending: false })
         .limit(10);
 
+      if (practiceError) {
+        console.error('Error loading practice data:', practiceError);
+      }
+
       // Load questions data
-      const { data: questionsData } = await supabase
+      const { data: questionsData, error: questionsError } = await supabase
         .from("questions")
         .select("subject, created_at, hints_used")
         .eq("student_id", profile.id)
+        .gte("created_at", thirtyDaysAgo.toISOString())
         .order("created_at", { ascending: false })
         .limit(100);
 
+      if (questionsError) {
+        console.error('Error loading questions data:', questionsError);
+      }
+
       // Process data
       if (progressData && progressData.length > 0) {
-        const totalQuestions = progressData.reduce((sum, p) => sum + p.questions_asked, 0);
-        const totalHints = progressData.reduce((sum, p) => sum + p.hints_used, 0);
-        const totalTime = progressData.reduce((sum, p) => sum + p.time_spent_minutes, 0);
+        const totalQuestions = progressData.reduce((sum, p) => sum + (p.questions_asked || 0), 0);
+        const totalHints = progressData.reduce((sum, p) => sum + (p.hints_used || 0), 0);
+        const totalTime = progressData.reduce((sum, p) => sum + (p.time_spent_minutes || 0), 0);
         const avgHintsPerQuestion = totalQuestions > 0 ? totalHints / totalQuestions : 0;
 
         setOverallProgress({
@@ -87,6 +104,15 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
           totalTimeMinutes: totalTime,
           avgHintsPerQuestion: avgHintsPerQuestion.toFixed(1),
           daysActive: progressData.length,
+        });
+      } else {
+        // Set default if no data
+        setOverallProgress({
+          totalQuestions: 0,
+          totalHints: 0,
+          totalTimeMinutes: 0,
+          avgHintsPerQuestion: '0.0',
+          daysActive: 0,
         });
       }
 

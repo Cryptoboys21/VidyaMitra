@@ -165,15 +165,20 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
     setLoading(true);
 
     try {
-      // Find student by email
+      // Find student by email (case-insensitive)
       const { data: studentProfile, error: findError } = await supabase
         .from('profiles')
         .select('*')
-        .eq('email', studentEmail)
+        .ilike('email', studentEmail.trim())
         .maybeSingle();
 
-      if (findError || !studentProfile) {
-        throw new Error("No account exists with this email");
+      if (findError) {
+        console.error('Error finding student:', findError);
+        throw new Error("Failed to search for student account");
+      }
+
+      if (!studentProfile) {
+        throw new Error(`No account found with email: ${studentEmail.trim()}. Please check the email address or ask your child to sign up first.`);
       }
 
       // Check if account is a student
