@@ -109,7 +109,7 @@ export const translations = {
 
     index: {
       previewCards: {
-        demo: { title: "Try Demo", description: "Ask 3 questions for FREE. No signup required. Experience real AI teaching!", cta: "Try Now" },
+        demo: { title: "Try Demo", description: "Ask 3 questions for FREE. Experience real AI teaching!", cta: "Try Now" },
         features: { title: "How We're Different", description: "See why parents choose LearnAI over ChatGPT and traditional tutors.", cta: "Explore Features" },
         howItWorks: { title: "See It In Action", description: "From index photo to learning in 5 minutes. See the 4-step process.", cta: "Learn How" },
         pricing: { title: "Pricing Plans", description: "Starting ₹49/month. Fair pricing for every country. 60-day guarantee.", cta: "View Pricing" }
@@ -935,7 +935,7 @@ export const translations = {
 
     index: {
       previewCards: {
-        demo: { title: "डेमो आज़माएं", description: "मुफ्त में 3 प्रश्न पूछें। साइनअप आवश्यक नहीं। वास्तविक एआई शिक्षण का अनुभव करें!", cta: "अभी प्रयास करें" },
+        demo: { title: "डेमो आज़माएं", description: "मुफ्त में 3 प्रश्न पूछें। वास्तविक एआई शिक्षण का अनुभव करें!", cta: "अभी प्रयास करें" },
         features: { title: "हम कैसे अलग हैं", description: "देखें कि माता-पिता ChatGPT और पारंपरिक ट्यूटर्स के बजाय LearnAI क्यों चुनते हैं।", cta: "विशेषताएं देखें" },
         howItWorks: { title: "इसे क्रिया में देखें", description: "इंडेक्स फोटो से 5 मिनट में सीखने तक। 4-चरण प्रक्रिया देखें।", cta: "कैसे जानें" },
         pricing: { title: "मूल्य योजनाएं", description: "₹49/माह से शुरू। हर देश के लिए उचित मूल्य। 60-दिन की गारंटी।", cta: "मूल्य देखें" }
@@ -1410,7 +1410,7 @@ export const translations = {
 
     index: {
       previewCards: {
-        demo: { title: "डेमो वापरून पहा", description: "मोफत 3 प्रश्न विचारा. साइनअप आवश्यक नाही. वास्तविक एआय शिकवणी अनुभवा!", cta: "आता प्रयत्न करा" },
+        demo: { title: "डेमो वापरून पहा", description: "मोफत 3 प्रश्न विचारा. वास्तविक एआय शिकवणी अनुभवा!", cta: "आता प्रयत्न करा" },
         features: { title: "आम्ही कसे वेगळे आहोत", description: "पालक ChatGPT आणि पारंपारिक शिक्षकांपेक्षा LearnAI का निवडतात ते पहा.", cta: "वैशिष्ट्ये एक्सप्लोर करा" },
         howItWorks: { title: "ते कृतीत पहा", description: "इंडेक्स फोटोपासून 5 मिनिटांत शिकण्यापर्यंत. 4-चरण प्रक्रिया पहा.", cta: "कसे ते जाणून घ्या" },
         pricing: { title: "किंमत योजना", description: "₹49/महिना पासून सुरू. प्रत्येक देशासाठी योग्य किंमत. 60-दिवस हमी.", cta: "किंमत पहा" }
@@ -1881,7 +1881,7 @@ export const translations = {
     },
     index: {
       previewCards: {
-        demo: { title: "டெமோவை முயற்சிக்கவும்", description: "இலவசமாக 3 கேள்விகள் கேளுங்கள். பதிவு தேவையில்லை. உண்மையான AI கற்பித்தலை அனுபவியுங்கள்!", cta: "இப்போது முயற்சிக்கவும்" },
+        demo: { title: "டெமோவை முயற்சிக்கவும்", description: "இலவசமாக 3 கேள்விகள் கேளுங்கள். உண்மையான AI கற்பித்தலை அனுபவியுங்கள்!", cta: "இப்போது முயற்சிக்கவும்" },
         features: { title: "நாங்கள் எவ்வாறு வேறுபட்டவர்கள்", description: "பெற்றோர்கள் ChatGPT மற்றும் பாரம்பரிய ஆசிரியர்களை விட LearnAI ஐ ஏன் தேர்ந்தெடுக்கிறார்கள் என்பதைப் பாருங்கள்.", cta: "அம்சங்களை ஆராயுங்கள்" },
         howItWorks: { title: "செயலில் பார்க்கவும்", description: "குறியீடு புகைப்படத்திலிருந்து 5 நிமிடங்களில் கற்றல் வரை. 4-படி செயல்முறையைப் பாருங்கள்.", cta: "எவ்வாறு என்பதை அறியவும்" },
         pricing: { title: "விலை திட்டங்கள்", description: "₹49/மாதம் முதல் தொடங்குகிறது. ஒவ்வொரு நாட்டிற்கும் நியாயமான விலை. 60 நாள் உத்தரவாதம்.", cta: "விலையைப் பார்க்கவும்" }
