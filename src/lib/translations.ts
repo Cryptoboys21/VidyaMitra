@@ -281,6 +281,7 @@ export const translations = {
       title: "Why Parents Choose Us",
       titleHighlight: "Over ChatGPT",
       subtitle: "ChatGPT gives answers. We teach. See the difference.",
+      tableTitle: "LearnAI vs Others",
       chatgptTitle: "ChatGPT / Perplexity",
       learnaiTitle: "LearnAI",
       studentAsks: "Student asks:",
@@ -1109,6 +1110,7 @@ export const translations = {
       title: "माता-पिता हमें क्यों चुनते हैं",
       titleHighlight: "ChatGPT के बजाय",
       subtitle: "ChatGPT उत्तर देता है। हम सिखाते हैं। अंतर देखें।",
+      tableTitle: "LearnAI बनाम अन्य",
       chatgptTitle: "ChatGPT / Perplexity",
       learnaiTitle: "LearnAI",
       studentAsks: "छात्र पूछता है:",
@@ -1584,6 +1586,7 @@ export const translations = {
       title: "माता-पिता आम्हाला का निवडतात",
       titleHighlight: "ChatGPT पेक्षा",
       subtitle: "ChatGPT उत्तर देतो. आम्ही शिकवतो. फरक पहा.",
+      tableTitle: "LearnAI विरुद्ध इतर",
       chatgptTitle: "ChatGPT / Perplexity",
       learnaiTitle: "LearnAI",
       studentAsks: "विद्यार्थी विचारतो:",
@@ -2046,6 +2049,7 @@ export const translations = {
       title: "பெற்றோர்கள் எங்களை ஏன் தேர்ந்தெடுக்கிறார்கள்",
       titleHighlight: "ChatGPT ஐ விட",
       subtitle: "ChatGPT பதில்களைக் கொடுக்கிறது. நாங்கள் கற்பிக்கிறோம். வேறுபாட்டைப் பாருங்கள்.",
+      tableTitle: "LearnAI vs மற்றவை",
       chatgptTitle: "ChatGPT / Perplexity",
       learnaiTitle: "LearnAI",
       studentAsks: "மாணவர் கேட்கிறார்:",
@@ -2343,6 +2347,11 @@ export const translations = {
         pricingOthers2: "₹5,000+"
       }
     },
+
+    comparison: {
+      tableTitle: "LearnAI vs ఇతరులు"
+    },
+
     pricing: {
       title: "మీ అవసరాలకు సరిపోయే సరళమైన ధర",
       subtitle: "అన్ని ప్లాన్‌లతో 7 రోజుల ఉచిత ట్రయల్",
@@ -2803,6 +2812,11 @@ export const translations = {
         pricingOthers2: "₹5,000+"
       }
     },
+
+    comparison: {
+      tableTitle: "LearnAI vs અન્ય"
+    },
+
     pricing: {
       title: "સરળ કિંમત",
       subtitle: "7 દિવસનો મફત ટ્રાયલ",
