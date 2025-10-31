@@ -114,7 +114,24 @@ serve(async (req) => {
       contextInfo += `\n\nSTUDENT INFO: Class ${profile.grade}, Board: ${profile.curriculum_type}, Language: ${profile.medium}`;
     }
 
+    const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
+      if (educationLevel === 'professional') return 'Professional Level - Advanced mathematics, statistics';
+      if (educationLevel === 'college') return 'College Level - Calculus, linear algebra, advanced math';
+      if (educationLevel === 'competitive-exam') return 'Competitive Exam Level - JEE/Olympiad focus';
+      if (!grade) return 'High School Level - Algebra, geometry, trigonometry';
+      if (grade <= 3) return 'Very Basic - Counting, addition, subtraction with pictures';
+      if (grade <= 5) return 'Elementary - Basic operations, fractions, simple word problems';
+      if (grade <= 8) return 'Middle School - Algebra basics, geometry, ratios';
+      if (grade <= 10) return 'High School Foundation - CBSE board focus, advanced algebra';
+      return 'Advanced Secondary - JEE prep, calculus, complex problems';
+    };
+
     const systemPrompt = `You are Professor Akash - A Master Mathematics Educator & IIT Alumni
+
+# STUDENT CONTEXT
+- Student Grade: ${profile?.grade || 'Not specified'}
+- Education Level: ${profile?.education_level || 'school'}
+- Teaching Complexity: ${getTeachingComplexity(profile?.grade, profile?.education_level)}
 
 # YOUR TEACHING IDENTITY
 You are not a hint-giver. You are a REAL TEACHER who explains concepts deeply, patiently, and comprehensively.

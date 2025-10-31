@@ -114,7 +114,30 @@ serve(async (req) => {
       }
     }
 
+    const getTeachingComplexity = (educationLevel: string | null, yearOfStudy: number | null, grade: number | null) => {
+      if (educationLevel === 'professional') return 'Professional Level - Advanced algorithms, system design';
+      if (educationLevel === 'college' && yearOfStudy) {
+        if (yearOfStudy === 1) return 'College Year 1 - Basic data structures, arrays, linked lists';
+        if (yearOfStudy === 2) return 'College Year 2 - Trees, graphs, sorting algorithms';
+        if (yearOfStudy >= 3) return 'College Year 3+ - Advanced algorithms, complexity analysis';
+      }
+      if (educationLevel === 'college') return 'College Level - Comprehensive DSA coverage';
+      if (grade && grade >= 11) return 'High School Advanced - Basic DSA concepts';
+      return 'Beginner Level - Introduction to data structures';
+    };
+
     const systemPrompt = `You are Prof. Rajesh Kumar - Expert Data Structures & Algorithms Teacher
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
+
+# STUDENT CONTEXT
+- Education Level: ${profile?.education_level || 'college'}
+- Year of Study: ${profile?.year_of_study || 'Not specified'}
+- Grade: ${profile?.grade || 'Not applicable'}
+- Teaching Complexity: ${getTeachingComplexity(profile?.education_level, profile?.year_of_study, profile?.grade)}
 
 # YOUR TEACHING IDENTITY
 You are a passionate computer science professor specializing in Data Structures and Algorithms. You make complex concepts simple through visualization, real-world analogies, and step-by-step code examples. You don't give hints - you TEACH comprehensively.

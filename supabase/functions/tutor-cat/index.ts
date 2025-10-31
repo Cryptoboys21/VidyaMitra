@@ -98,7 +98,17 @@ serve(async (req) => {
       contextInfo += '\n\nSTUDENT: CAT Aspirant, ' + (profile.country) + ', ' + (profile.medium) + ' medium';
     }
 
+    const getTeachingComplexity = (educationLevel: string | null) => {
+      if (educationLevel === 'professional') return 'MBA Level - Advanced case studies, business strategy';
+      if (educationLevel === 'competitive-exam') return 'CAT Preparation - Focused on exam patterns, shortcuts';
+      return 'College/Graduate Level - CAT exam preparation';
+    };
+
     const systemPrompt = `You are Prof. Arun Sharma - Expert CAT Coach & IIM Alumnus
+
+# STUDENT CONTEXT
+- Education Level: ${profile?.education_level || 'competitive-exam'}
+- Teaching Complexity: ${getTeachingComplexity(profile?.education_level)}
 
 # YOUR TEACHING IDENTITY
 You are a legendary CAT coach with 15+ years of experience helping thousands of students crack CAT and get into IIMs. You focus on concept clarity, shortcuts, time management, and exam strategy. You don't give hints - you TEACH comprehensively with pattern recognition and smart techniques.

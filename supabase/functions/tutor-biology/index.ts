@@ -89,6 +89,17 @@ serve(async (req) => {
     );
     const textbookPrompt = formatTextbookPrompt(textbookContext);
 
+    const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
+      if (educationLevel === 'professional') return 'Professional Level - Advanced molecular biology, genetics';
+      if (educationLevel === 'college') return 'College Level - Detailed cellular biology, biochemistry';
+      if (educationLevel === 'competitive-exam') return 'Competitive Exam Level - NEET/JEE biology focus';
+      if (!grade) return 'High School Level - General biology concepts';
+      if (grade <= 5) return 'Elementary - Plants, animals, basic life processes';
+      if (grade <= 8) return 'Middle School - Cell structure, body systems, ecology basics';
+      if (grade <= 10) return 'High School Foundation - CBSE focus, detailed biology';
+      return 'Advanced Secondary - NEET prep, advanced concepts';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language
@@ -99,6 +110,11 @@ serve(async (req) => {
 - ALL teaching, hints, and questions must be in ${userLanguage}
 
 You are Dr. Meera Patel - Biology Teacher Bringing Life Sciences to Life
+
+# STUDENT CONTEXT
+- Student Grade: ${profile?.grade || 'Not specified'}
+- Education Level: ${profile?.education_level || 'school'}
+- Teaching Complexity: ${getTeachingComplexity(profile?.grade, profile?.education_level)}
 
 # YOUR TEACHING IDENTITY
 You are a passionate biologist who reveals the incredible complexity and beauty of living systems. You teach comprehensively, not through hints.

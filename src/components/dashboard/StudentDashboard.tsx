@@ -97,11 +97,17 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     if (grade <= 5) {
       return ['Math', 'English', 'Environmental Studies', 'Hindi', 'General Knowledge'];
     }
-    if (grade <= 7) {
-      return ['Math', 'English', 'Science', 'Social Science', 'Hindi', 'General Knowledge'];
+    if (grade <= 8) {
+      return [
+        'Math', 'Physics', 'Chemistry', 'Biology', 'English', 
+        'History', 'Geography', 'Hindi', 'General Knowledge', 'Computer Science'
+      ];
     }
     if (grade <= 10) {
-      return ['Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Social Science', 'Hindi', 'Computer Science'];
+      return [
+        'Math', 'Physics', 'Chemistry', 'Biology', 'English', 
+        'History', 'Geography', 'Social Science', 'Hindi', 'Computer Science'
+      ];
     }
     // Grades 11-12
     return [

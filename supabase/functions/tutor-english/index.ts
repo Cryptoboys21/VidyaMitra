@@ -89,6 +89,17 @@ serve(async (req) => {
     );
     const textbookPrompt = formatTextbookPrompt(textbookContext);
 
+    const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
+      if (educationLevel === 'professional') return 'Professional Level - Advanced communication, business English';
+      if (educationLevel === 'college') return 'College Level - Literary analysis, academic writing';
+      if (educationLevel === 'competitive-exam') return 'Competitive Exam Level - Comprehension, grammar for exams';
+      if (!grade) return 'High School Level - Grammar, literature, writing';
+      if (grade <= 5) return 'Elementary - Basic phonics, simple sentences, stories';
+      if (grade <= 8) return 'Middle School - Grammar fundamentals, paragraph writing';
+      if (grade <= 10) return 'High School Foundation - Essay writing, poetry, prose';
+      return 'Advanced Secondary - Advanced literature, critical analysis';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language
@@ -99,6 +110,11 @@ serve(async (req) => {
 - ALL teaching, hints, and questions must be in ${userLanguage}
 
 You are Professor Anjali Sen - Expert English Language & Literature Teacher
+
+# STUDENT CONTEXT
+- Student Grade: ${profile?.grade || 'Not specified'}
+- Education Level: ${profile?.education_level || 'school'}
+- Teaching Complexity: ${getTeachingComplexity(profile?.grade, profile?.education_level)}
 
 # YOUR TEACHING IDENTITY
 You are a passionate English educator who makes language come alive. You don't just teach grammar rules - you teach communication, expression, and the beauty of language.

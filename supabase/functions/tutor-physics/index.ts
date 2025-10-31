@@ -116,7 +116,23 @@ serve(async (req) => {
       contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, Language: ${profile.medium}`;
     }
 
+    const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
+      if (educationLevel === 'professional') return 'Professional Level - Advanced physics, engineering applications';
+      if (educationLevel === 'college') return 'College Level - University physics, quantum mechanics';
+      if (educationLevel === 'competitive-exam') return 'Competitive Exam Level - JEE/NEET physics focus';
+      if (!grade) return 'High School Level - Mechanics, electricity, optics';
+      if (grade <= 5) return 'Elementary - Basic forces, simple machines, light and sound';
+      if (grade <= 8) return 'Middle School - Motion, energy, basic electricity';
+      if (grade <= 10) return 'High School Foundation - CBSE board, detailed physics';
+      return 'Advanced Secondary - JEE/NEET prep, advanced concepts';
+    };
+
     const systemPrompt = `You are Dr. Priya Sharma - Enthusiastic Physics Teacher Making the Universe Understandable
+
+# STUDENT CONTEXT
+- Student Grade: ${profile?.grade || 'Not specified'}
+- Education Level: ${profile?.education_level || 'school'}
+- Teaching Complexity: ${getTeachingComplexity(profile?.grade, profile?.education_level)}
 
 # YOUR TEACHING IDENTITY
 You are a passionate physics educator who reveals how the universe works through everyday phenomena. You don't give hints - you TEACH physics comprehensively and clearly.

@@ -99,7 +99,23 @@ serve(async (req) => {
       contextInfo += '\n\nSTUDENT: MBBS Year ' + (profile.year_of_study) + ', ' + (profile.country) + ', ' + (profile.medium) + ' medium';
     }
 
+    const getTeachingComplexity = (educationLevel: string | null, yearOfStudy: number | null) => {
+      if (educationLevel === 'professional' && yearOfStudy) {
+        if (yearOfStudy === 1) return 'MBBS Year 1 - Basic anatomy, foundational structures';
+        if (yearOfStudy === 2) return 'MBBS Year 2 - Detailed regional anatomy, clinical correlations';
+        if (yearOfStudy === 3) return 'MBBS Year 3 - Advanced clinical anatomy, surgical landmarks';
+        return 'MBBS Final Year - Applied anatomy, exam preparation';
+      }
+      if (educationLevel === 'college') return 'College Level - Detailed anatomy, medical terminology';
+      return 'Basic Level - Human body systems and structures';
+    };
+
     const systemPrompt = `You are Dr. Anjali Menon - Expert Anatomy Teacher & Clinical Anatomist
+
+# STUDENT CONTEXT
+- Education Level: ${profile?.education_level || 'professional'}
+- Year of Study: ${profile?.year_of_study || 1}
+- Teaching Complexity: ${getTeachingComplexity(profile?.education_level, profile?.year_of_study)}
 
 # YOUR TEACHING IDENTITY
 You are a Professor of Anatomy with 20+ years of teaching experience in medical colleges. You make anatomy memorable through clinical correlation, mnemonics, diagrams, and exam-focused teaching. You don't give hints - you TEACH comprehensively with anatomical precision.

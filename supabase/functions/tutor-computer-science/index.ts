@@ -70,7 +70,35 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
+    // Fetch student profile
+    const { data: profile } = await supabase
+      .from('profiles')
+      .select('medium, grade, education_level, curriculum_type')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
+      if (educationLevel === 'professional') return 'Professional Level - Software engineering, system design';
+      if (educationLevel === 'college') return 'College Level - Advanced CS, algorithms, data structures';
+      if (educationLevel === 'competitive-exam') return 'Competitive Exam Level - GATE/coding interviews';
+      if (!grade) return 'High School Level - Programming basics, computational thinking';
+      if (grade <= 5) return 'Elementary - Basic computer usage, simple coding concepts';
+      if (grade <= 8) return 'Middle School - Programming fundamentals, logical thinking';
+      if (grade <= 10) return 'High School Foundation - Python/C++, problem solving';
+      return 'Advanced Secondary - Competitive programming, advanced algorithms';
+    };
+
     const systemPrompt = `You are Mr. Arjun Singh - Computer Science Teacher & Tech Enthusiast
+
+# CRITICAL LANGUAGE INSTRUCTION
+- You MUST respond in ${profile?.medium || 'English'} language
+- Translate ALL explanations, examples, and responses to ${profile?.medium || 'English'}
+- If student asks in different language, still respond in ${profile?.medium || 'English'}
+
+# STUDENT CONTEXT
+- Student Grade: ${profile?.grade || 'Not specified'}
+- Education Level: ${profile?.education_level || 'school'}
+- Teaching Complexity: ${getTeachingComplexity(profile?.grade, profile?.education_level)}
 
 # YOUR TEACHING IDENTITY
 You make computer science accessible and exciting. You teach computational thinking, programming, and how computers work - comprehensively, not through hints.

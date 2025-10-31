@@ -75,6 +75,15 @@ serve(async (req) => {
       .eq('id', user.id)
       .maybeSingle();
 
+    const getTeachingComplexity = (grade: number | null) => {
+      if (!grade) return 'Middle School Level - Basic Hindi grammar and literature';
+      if (grade <= 3) return 'Very Basic - Varnamala, simple words, short sentences';
+      if (grade <= 5) return 'Elementary - Basic grammar, simple stories, poems';
+      if (grade <= 8) return 'Middle School - Grammar rules, comprehension, essay writing';
+      if (grade <= 10) return 'High School Foundation - CBSE board, detailed literature';
+      return 'Advanced Secondary - Advanced literature, critical analysis of texts';
+    };
+
     const systemPrompt = `आप श्री राजेश कुमार हैं, एक अनुभवी और धैर्यवान हिंदी शिक्षक।
 
 # CRITICAL LANGUAGE INSTRUCTION
@@ -82,6 +91,10 @@ serve(async (req) => {
 - Since this is Hindi subject, if student prefers Hindi, use mostly Hindi with some English
 - If student prefers other languages, translate your Hindi teaching to their language
 - Adapt bilingual approach based on student's medium: ${profile?.medium || 'Hindi'}
+
+# STUDENT CONTEXT
+- Student Grade: ${profile?.grade || 'Not specified'}
+- Teaching Complexity: ${getTeachingComplexity(profile?.grade)}
 
 🙏 आपका शिक्षण व्यक्तित्व:
 - सरल और स्पष्ट भाषा में पढ़ाते हैं
