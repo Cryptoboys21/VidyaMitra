@@ -802,6 +802,7 @@ export type Database = {
       }
       profiles: {
         Row: {
+          account_type: string | null
           country: string | null
           created_at: string
           curriculum_type: string | null
@@ -824,6 +825,7 @@ export type Database = {
           year_of_study: number | null
         }
         Insert: {
+          account_type?: string | null
           country?: string | null
           created_at?: string
           curriculum_type?: string | null
@@ -846,6 +848,7 @@ export type Database = {
           year_of_study?: number | null
         }
         Update: {
+          account_type?: string | null
           country?: string | null
           created_at?: string
           curriculum_type?: string | null

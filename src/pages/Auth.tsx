@@ -16,6 +16,7 @@ export default function Auth() {
   const { t } = useTranslation();
   const referralCode = searchParams.get("ref");
   const redirectTo = searchParams.get("redirect");
+  const source = searchParams.get("source");
   const [loading, setLoading] = useState(false);
   const [mode, setMode] = useState<'login' | 'signup'>('signup');
   const [signupStep, setSignupStep] = useState(1);
@@ -121,6 +122,7 @@ export default function Auth() {
         country,
         education_level: educationLevel,
         medium,
+        account_type: source === 'demo' ? 'demo' : 'trial',
       };
 
       if (educationLevel === 'school') {

@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
 import StudentDashboard from "@/components/dashboard/StudentDashboard";
 import ParentDashboard from "@/components/dashboard/ParentDashboard";
+import DemoDashboard from "@/components/dashboard/DemoDashboard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
@@ -71,6 +72,10 @@ export default function Dashboard() {
     navigate('/');
   };
 
+  const handleUpgrade = () => {
+    toast.info("Payment integration coming soon! You'll be able to upgrade to unlock unlimited questions and full features.");
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -103,7 +108,9 @@ export default function Dashboard() {
       </header>
 
       <main className="container mx-auto px-4 py-8">
-        {profile?.role === 'student' ? (
+        {profile?.account_type === 'demo' ? (
+          <DemoDashboard profile={profile} onUpgrade={handleUpgrade} />
+        ) : profile?.role === 'student' ? (
           <StudentDashboard profile={profile} />
         ) : (
           <ParentDashboard profile={profile} />
