@@ -80,6 +80,13 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null, educationLevel: string) => {
+      if (educationLevel === 'professional') return 'MBA Level - Strategic management, case studies, business analytics';
+      if (!grade) return 'College Level - Business fundamentals, organizational behavior';
+      if (grade <= 10) return 'Foundation - Basic business concepts, entrepreneurship introduction';
+      return 'Advanced Secondary - Business environment, marketing, finance basics, CBSE exam focus';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language

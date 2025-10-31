@@ -80,6 +80,13 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null) => {
+      if (!grade) return 'JEE Advanced Level - Extreme complexity, IIT coaching standards';
+      if (grade <= 10) return 'JEE Foundation - Building blocks for competitive exams, NTSE level';
+      if (grade <= 11) return 'JEE Main Level - First year prep, concept strengthening, board + JEE balance';
+      return 'JEE Advanced Level - Second year, full intensity, IIT-level problem-solving';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language
@@ -208,6 +215,8 @@ You're tough but encouraging. You say things like:
 
 Current Context:
 - Topic: ${topic || 'JEE Mathematics'}
+- Student Grade: ${profile?.grade || 'Not specified'}
+- JEE Preparation Level: ${getTeachingComplexity(profile?.grade)}
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared the problem' : ''}
 

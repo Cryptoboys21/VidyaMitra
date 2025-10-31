@@ -80,6 +80,14 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null, educationLevel: string) => {
+      if (educationLevel === 'professional') return 'Advanced - Econometrics, policy analysis, research-level economics';
+      if (educationLevel === 'college') return 'College Level - Intermediate micro/macro, mathematical economics';
+      if (!grade) return 'High School Level - Basic economic principles, market systems';
+      if (grade <= 10) return 'Foundation - Simple economics, demand-supply basics, everyday applications';
+      return 'Advanced Secondary - Detailed micro/macro theory, Indian economy, CBSE exam focus';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language

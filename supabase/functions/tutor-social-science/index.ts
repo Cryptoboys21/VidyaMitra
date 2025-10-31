@@ -80,6 +80,13 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null) => {
+      if (!grade) return 'Middle School Level - Integrated social studies';
+      if (grade <= 5) return 'Elementary - Our community, basic civics, simple history';
+      if (grade <= 8) return 'Middle School - Indian civics, geography, history integration';
+      return 'High School Foundation - Detailed political science, economics, history, geography';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language

@@ -53,9 +53,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     if (profile.education_level === 'professional') return 'professional';
     if (profile.education_level === 'college') return 'college';
     if (profile.education_level === 'competitive-exam') return 'competitive-exam';
-    if (profile.grade <= 5) return 'K-5';
-    if (profile.grade <= 8) return 'middle-school';
-    return 'high-school';
+    return `grade-${profile.grade}`; // grade-3, grade-4, grade-5, etc.
   });
   const [classificationWarning, setClassificationWarning] = useState<string | null>(null);
   const [currentTutor, setCurrentTutor] = useState<string>('');
@@ -115,14 +113,27 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   };
 
   const subjects = getSubjectsByEducationLevel(profile);
-  const academicLevels = [
-    { value: 'K-5', label: 'Elementary (K-5)' },
-    { value: 'middle-school', label: 'Middle School (6-8)' },
-    { value: 'high-school', label: 'High School (9-12)' },
-    { value: 'college', label: 'College/University' },
-    { value: 'competitive-exam', label: 'Competitive Exams (JEE/NEET/UPSC)' },
-    { value: 'professional', label: 'Professional (MBA/CA/Law)' }
-  ];
+  
+  const academicLevels = profile.education_level === 'school' 
+    ? [
+        { value: 'grade-1', label: 'Grade 1' },
+        { value: 'grade-2', label: 'Grade 2' },
+        { value: 'grade-3', label: 'Grade 3' },
+        { value: 'grade-4', label: 'Grade 4' },
+        { value: 'grade-5', label: 'Grade 5' },
+        { value: 'grade-6', label: 'Grade 6' },
+        { value: 'grade-7', label: 'Grade 7' },
+        { value: 'grade-8', label: 'Grade 8' },
+        { value: 'grade-9', label: 'Grade 9' },
+        { value: 'grade-10', label: 'Grade 10' },
+        { value: 'grade-11', label: 'Grade 11' },
+        { value: 'grade-12', label: 'Grade 12' },
+      ]
+    : [
+        { value: 'college', label: 'College/University' },
+        { value: 'competitive-exam', label: 'Competitive Exams (JEE/NEET/UPSC)' },
+        { value: 'professional', label: 'Professional (MBA/CA/Law)' }
+      ];
 
   useEffect(() => {
     loadSubscription();
@@ -577,7 +588,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
                     <div className="space-y-2">
                       <Label>Choose Your Tutor</Label>
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 max-h-[600px] overflow-y-auto">
+                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
                         {subjects.map(s => (
                           <TutorCard
                             key={s}

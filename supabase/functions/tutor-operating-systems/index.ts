@@ -98,6 +98,14 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
+    const getTeachingComplexity = (educationLevel: string, year: number | null) => {
+      if (educationLevel === 'school') return 'High School - Basic OS concepts, simplified explanations';
+      if (year && year === 1) return 'First Year - Introduction to OS, fundamental concepts, basic algorithms';
+      if (year && year === 2) return 'Second Year - Intermediate OS, process management, memory systems';
+      if (year && year === 3) return 'Third Year - Advanced OS, distributed systems, real-world implementations';
+      return 'Advanced - Graduate level, research topics, system programming depth';
+    };
+
     // Build context
     let contextInfo = '';
     if (textbook) {
@@ -123,6 +131,7 @@ ${contextInfo}
 # TEACHING ADAPTATION
 ${textbook ? `- Reference "${textbook.book_title}" chapters when relevant.` : `- Use ${profile?.degree_program || 'standard'} curriculum.`}
 ${profile?.education_level !== 'school' ? `- Teach at ${profile?.degree_program} Year ${profile?.year_of_study} level with appropriate depth` : `- Adapt for Class ${profile?.grade || 10} level`}
+- Teaching Complexity: ${getTeachingComplexity(profile?.education_level || 'college', profile?.year_of_study)}
 - Explain in ${profile?.medium || 'English'}
 - Use ${profile?.country || 'Indian'} context and examples
 

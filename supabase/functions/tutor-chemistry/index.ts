@@ -88,6 +88,16 @@ serve(async (req) => {
 
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null) => {
+      if (!grade) return 'High School Level - Advanced reasoning, exam focus';
+      if (grade <= 3) return 'Very Basic - Use simple words, visual examples, real-world objects';
+      if (grade <= 5) return 'Elementary - Clear explanations, colorful analogies, step-by-step';
+      if (grade <= 8) return 'Middle School - Introduce abstract concepts gradually, build foundations';
+      if (grade <= 10) return 'High School - Advanced reasoning, problem-solving strategies, exam techniques';
+      if (grade <= 12) return 'Senior Secondary - Complex problem-solving, competitive exam prep, speed & accuracy';
+      return 'Advanced - Professional/College level, rigorous proofs, applications';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language

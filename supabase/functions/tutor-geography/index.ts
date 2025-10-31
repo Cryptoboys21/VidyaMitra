@@ -80,6 +80,14 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null) => {
+      if (!grade) return 'High School Level - Physical and human geography, map skills';
+      if (grade <= 5) return 'Elementary - Basic landforms, countries, simple map reading';
+      if (grade <= 8) return 'Middle School - Climate zones, resources, world geography basics';
+      if (grade <= 10) return 'High School Foundation - India geography, resources, climate detailed study';
+      return 'Advanced Secondary - Advanced physical/human geography, map analysis, CBSE exam focus';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language

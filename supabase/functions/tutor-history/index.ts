@@ -80,6 +80,14 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null) => {
+      if (!grade) return 'High School Level - Ancient, medieval, modern history analysis';
+      if (grade <= 5) return 'Elementary - Story-based history, famous leaders, simple timelines';
+      if (grade <= 8) return 'Middle School - Medieval India, colonial history introduction';
+      if (grade <= 10) return 'High School Foundation - Freedom struggle, world wars, CBSE focus';
+      return 'Advanced Secondary - Detailed analysis, historiography, source-based questions';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language

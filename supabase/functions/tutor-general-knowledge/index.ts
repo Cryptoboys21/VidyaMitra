@@ -74,6 +74,14 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null) => {
+      if (!grade) return 'General Level - Current affairs, world knowledge';
+      if (grade <= 5) return 'Elementary - Basic facts, famous people, simple current events';
+      if (grade <= 8) return 'Middle School - World affairs, science news, Indian context';
+      if (grade <= 10) return 'High School - Detailed current affairs, competitive exam pattern';
+      return 'Advanced - UPSC/SSC level GK, in-depth analysis, international affairs';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language

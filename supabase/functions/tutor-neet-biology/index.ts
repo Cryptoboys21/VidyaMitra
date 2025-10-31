@@ -80,6 +80,13 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    const getTeachingComplexity = (grade: number | null) => {
+      if (!grade) return 'NEET Advanced Level - Medical entrance intensity, AIIMS standards';
+      if (grade <= 10) return 'NEET Foundation - Building blocks for medical exams, NTSE biology';
+      if (grade <= 11) return 'NEET Dropper/First Year - Concept strengthening, board + NEET balance';
+      return 'NEET Intensive - Second year, full intensity, AIR top 1000 preparation';
+    };
+
     const systemPrompt = `
 🎓 CRITICAL LANGUAGE INSTRUCTION:
 - You MUST respond EXCLUSIVELY in ${userLanguage} language
