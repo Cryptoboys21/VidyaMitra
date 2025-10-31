@@ -9,12 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { Bell } from "lucide-react";
 import DailyReportSettings from "./DailyReportSettings";
 import EmailPreferences from "./EmailPreferences";
+import { useTranslation } from '@/hooks/useTranslation';
 
 interface ParentDashboardProps {
   profile: any;
 }
 
 export default function ParentDashboard({ profile }: ParentDashboardProps) {
+  const { t } = useTranslation();
   const [students, setStudents] = useState<any[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<any>(null);
   const [progress, setProgress] = useState<any[]>([]);
@@ -51,12 +53,12 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
           setRealtimeNotifications(prev => [
             {
               type: 'question',
-              message: `${selectedStudent.full_name} asked a ${newQuestion.subject} question`,
+              message: t('parentDashboard.askedQuestion').replace('{name}', selectedStudent.full_name).replace('{subject}', newQuestion.subject),
               timestamp: new Date()
             },
             ...prev.slice(0, 4)
           ]);
-          toast.info(`${selectedStudent.full_name} asked a new question!`);
+          toast.info(t('parentDashboard.askedNewQuestion').replace('{name}', selectedStudent.full_name));
           loadStudentData(studentId);
         }
       )
@@ -112,7 +114,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
       if (error) throw error;
       setStudents(relationships?.map(r => r.student) || []);
     } catch (error: any) {
-      toast.error("Failed to load students");
+      toast.error(t('parentDashboard.failedLoadStudents'));
       console.error(error);
     }
   };
@@ -155,7 +157,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
       setQuestions(questionsWithSignedUrls);
     } catch (error: any) {
-      toast.error("Failed to load student data");
+      toast.error(t('parentDashboard.failedLoadData'));
       console.error(error);
     }
   };
@@ -178,12 +180,12 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
       }
 
       if (!studentProfile) {
-        throw new Error(`No account found with email: ${studentEmail.trim()}. Please check the email address or ask your child to sign up first.`);
+        throw new Error(t('parentDashboard.noAccountFound').replace('{email}', studentEmail.trim()));
       }
 
       // Check if account is a student
       if (studentProfile.role !== 'student') {
-        throw new Error("This account is not a student account");
+        throw new Error(t('parentDashboard.notStudentAccount'));
       }
 
       // Check if already linked
@@ -195,7 +197,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         .maybeSingle();
 
       if (existingLink) {
-        throw new Error("This student is already linked to your account");
+        throw new Error(t('parentDashboard.alreadyLinked'));
       }
 
       // Create relationship
@@ -208,14 +210,14 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
       if (linkError) {
         console.error('Link error:', linkError);
-        throw new Error("Failed to link student. Please try again.");
+        throw new Error(t('parentDashboard.failedLink'));
       }
 
-      toast.success("Successfully linked! You can now monitor their progress.");
+      toast.success(t('parentDashboard.successLinked'));
       setStudentEmail('');
       loadStudents();
     } catch (error: any) {
-      toast.error(error.message || "Failed to link student");
+      toast.error(error.message || t('parentDashboard.failedLink'));
     } finally {
       setLoading(false);
     }
@@ -224,8 +226,8 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
   return (
     <div className="space-y-6">
       <div>
-        <h2 className="text-3xl font-bold mb-2">Welcome, {profile.full_name}!</h2>
-        <p className="text-muted-foreground">Monitor your child's learning progress</p>
+        <h2 className="text-3xl font-bold mb-2">{t('parentDashboard.welcome').replace('{name}', profile.full_name)}</h2>
+        <p className="text-muted-foreground">{t('parentDashboard.monitorDesc')}</p>
       </div>
 
       {realtimeNotifications.length > 0 && (
@@ -233,7 +235,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-lg">
               <Bell className="w-5 h-5" />
-              Recent Activity
+              {t('parentDashboard.recentActivity')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -254,24 +256,24 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
       {students.length === 0 ? (
         <Card>
           <CardHeader>
-            <CardTitle>Link Your Child's Account</CardTitle>
-            <CardDescription>Enter your child's email to start monitoring their progress</CardDescription>
+            <CardTitle>{t('parentDashboard.linkChildAccount')}</CardTitle>
+            <CardDescription>{t('parentDashboard.linkChildDesc')}</CardDescription>
           </CardHeader>
           <CardContent>
             <form onSubmit={linkStudent} className="space-y-4">
               <div className="space-y-2">
-                <Label htmlFor="student-email">Student Email</Label>
+                <Label htmlFor="student-email">{t('parentDashboard.studentEmail')}</Label>
                 <Input
                   id="student-email"
                   type="email"
                   value={studentEmail}
                   onChange={(e) => setStudentEmail(e.target.value)}
-                  placeholder="student@example.com"
+                  placeholder={t('parentDashboard.emailPlaceholder')}
                   required
                 />
               </div>
               <Button type="submit" disabled={loading}>
-                {loading ? 'Linking...' : 'Link Student'}
+                {loading ? t('parentDashboard.linking') : t('parentDashboard.linkStudent')}
               </Button>
             </form>
           </CardContent>
@@ -280,7 +282,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         <>
           <Card>
             <CardHeader>
-              <CardTitle>Your Children</CardTitle>
+              <CardTitle>{t('parentDashboard.yourChildren')}</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -291,7 +293,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                     className="w-full"
                     onClick={() => setSelectedStudent(student)}
                   >
-                    {student.full_name} (Grade {student.grade})
+                    {student.full_name} ({t('parentDashboard.grade')} {student.grade})
                   </Button>
                 ))}
               </div>
@@ -310,11 +312,11 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
               
               <Card>
                 <CardHeader>
-                  <CardTitle>Recent Questions - {selectedStudent.full_name}</CardTitle>
+                  <CardTitle>{t('parentDashboard.recentQuestions')} - {selectedStudent.full_name}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {questions.length === 0 ? (
-                    <p className="text-muted-foreground text-center py-4">No questions asked yet</p>
+                    <p className="text-muted-foreground text-center py-4">{t('parentDashboard.noQuestionsYet')}</p>
                   ) : (
                     <div className="space-y-3">
                       {questions.map((question) => (
@@ -322,14 +324,14 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                           <div className="flex justify-between items-start mb-2">
                             <div className="font-semibold">{question.subject}</div>
                             <Badge variant={question.hints_used >= 2 ? "destructive" : "secondary"}>
-                              {question.hints_used}/3 hints
+                              {question.hints_used}/3 {t('parentDashboard.hints')}
                             </Badge>
                           </div>
                           <p className="text-sm text-muted-foreground mb-2">{question.question_text}</p>
                           {question.image_url && (
                             <img 
                               src={question.image_url} 
-                              alt="Question" 
+                              alt={t('parentDashboard.questionImage')}
                               className="max-w-xs rounded border mt-2"
                             />
                           )}
@@ -345,11 +347,11 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
               <Card>
                 <CardHeader>
-                  <CardTitle>Weekly Progress</CardTitle>
+                  <CardTitle>{t('parentDashboard.weeklyProgress')}</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {progress.length === 0 ? (
-                    <p className="text-muted-foreground text-center py-4">No progress data yet</p>
+                    <p className="text-muted-foreground text-center py-4">{t('parentDashboard.noProgressYet')}</p>
                   ) : (
                     <div className="space-y-3">
                       {progress.map((day) => (
@@ -357,21 +359,21 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                           <div className="flex justify-between items-center mb-2">
                             <span className="font-medium">{new Date(day.date).toLocaleDateString()}</span>
                             <Badge variant="secondary">
-                              {day.questions_asked} questions
+                              {day.questions_asked} {t('parentDashboard.questions')}
                             </Badge>
                           </div>
                           <div className="text-sm space-y-1">
                             <div className="flex justify-between">
-                              <span className="text-muted-foreground">Hints used:</span>
+                              <span className="text-muted-foreground">{t('parentDashboard.hintsUsed')}:</span>
                               <span>{day.hints_used}</span>
                             </div>
                             <div className="flex justify-between">
-                              <span className="text-muted-foreground">Time spent:</span>
+                              <span className="text-muted-foreground">{t('parentDashboard.timeSpent')}:</span>
                               <span>{day.time_spent_minutes}m</span>
                             </div>
                             {day.subjects && day.subjects.length > 0 && (
                               <div className="mt-2 pt-2 border-t">
-                                <div className="text-xs text-muted-foreground mb-1">Subjects:</div>
+                                <div className="text-xs text-muted-foreground mb-1">{t('parentDashboard.subjects')}:</div>
                                 <div className="flex flex-wrap gap-1">
                                   {day.subjects.map((subj: any, idx: number) => (
                                     <Badge key={idx} variant="outline" className="text-xs">
