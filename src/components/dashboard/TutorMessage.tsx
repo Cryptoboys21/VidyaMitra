@@ -302,7 +302,7 @@ const MessageContent = memo(function MessageContent({
                     }}
                     data-mermaid-code={code}
                     data-mermaid-id={diagramId}
-                    className="flex justify-center bg-background/50 p-4 rounded-lg overflow-x-auto min-h-[100px]"
+                    className="flex justify-center bg-muted/50 p-4 rounded-lg overflow-x-auto min-h-[100px] text-foreground"
                   />
                 )}
               </div>
@@ -310,12 +310,12 @@ const MessageContent = memo(function MessageContent({
           }
           
           return inline ? (
-            <code className="bg-muted px-1.5 py-0.5 rounded text-xs font-mono" {...props}>
+            <code className="bg-muted text-muted-foreground px-1.5 py-0.5 rounded text-xs font-mono" {...props}>
               {children}
             </code>
           ) : (
             <pre className="bg-muted p-3 rounded-lg my-3 overflow-x-auto">
-              <code className="text-xs font-mono" {...props}>{children}</code>
+              <code className="text-muted-foreground text-xs font-mono" {...props}>{children}</code>
             </pre>
           );
         },
@@ -323,7 +323,7 @@ const MessageContent = memo(function MessageContent({
         h4: ({ children }) => <h4 className="text-sm font-semibold mt-3 mb-1">{children}</h4>,
         strong: ({ children }) => <strong className="font-bold text-foreground">{children}</strong>,
         blockquote: ({ children }) => (
-          <blockquote className="border-l-4 border-primary pl-3 my-3 italic bg-muted/30 py-2 rounded-r">
+          <blockquote className="border-l-4 border-primary pl-3 my-3 italic bg-muted/30 text-foreground py-2 rounded-r">
             {children}
           </blockquote>
         ),
@@ -333,10 +333,10 @@ const MessageContent = memo(function MessageContent({
           </div>
         ),
         th: ({ children }) => (
-          <th className="px-3 py-2 text-left text-xs font-semibold bg-muted">{children}</th>
+          <th className="px-3 py-2 text-left text-xs font-semibold bg-muted text-muted-foreground">{children}</th>
         ),
         td: ({ children }) => (
-          <td className="px-3 py-2 text-sm border-t border-border">{children}</td>
+          <td className="px-3 py-2 text-sm border-t border-border text-foreground">{children}</td>
         ),
       }}
     >
