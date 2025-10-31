@@ -83,8 +83,8 @@ export const translations = {
           title: "Global, Multi-Language, Affordable",
           problem: "\"Private tutors cost ₹20,000/month. We can't afford it.\"",
           solution: "AI teaches in 10+ languages. Priced for your country.",
-          benefit: "₹99 in India. $2 in US. One AI teaches millions.",
-          visual: "India ₹99 | US $2 | Nigeria ₦800"
+          benefit: "₹49 in India. $2 in US. One AI teaches millions.",
+          visual: "India ₹49 | US $2 | Nigeria ₦800"
         }
       ],
       comparisonTable: {
@@ -909,8 +909,8 @@ export const translations = {
           title: "वैश्विक, बहुभाषी, किफायती",
           problem: "\"निजी ट्यूटर ₹20,000/माह खर्च होते हैं। हम इसे वहन नहीं कर सकते।\"",
           solution: "एआई 10+ भाषाओं में पढ़ाता है। आपके देश के लिए मूल्य निर्धारित।",
-          benefit: "भारत में ₹99। अमेरिका में $2। एक एआई लाखों को सिखाता है।",
-          visual: "भारत ₹99 | अमेरिका $2 | नाइजीरिया ₦800"
+          benefit: "भारत में ₹49। अमेरिका में $2। एक एआई लाखों को सिखाता है।",
+          visual: "भारत ₹49 | अमेरिका $2 | नाइजीरिया ₦800"
         }
       ],
       comparisonTable: {
@@ -1384,8 +1384,8 @@ export const translations = {
           title: "जागतिक, बहु-भाषा, परवडणारे",
           problem: "\"खाजगी शिक्षकांसाठी ₹20,000/महिना खर्च होतो. आम्ही परवडू शकत नाही.\"",
           solution: "एआय 10+ भाषांमध्ये शिकवतो. तुमच्या देशासाठी किंमत ठरवलेली.",
-          benefit: "भारतात ₹99. यूएसमध्ये $2. एक एआय लाखो शिकवतो.",
-          visual: "भारत ₹99 | यूएस $2 | नायजेरिया ₦800"
+          benefit: "भारतात ₹49. यूएसमध्ये $2. एक एआय लाखो शिकवतो.",
+          visual: "भारत ₹49 | यूएस $2 | नायजेरिया ₦800"
         }
       ],
       comparisonTable: {
@@ -1856,8 +1856,8 @@ export const translations = {
           title: "உலகளாவிய, பல-மொழி, மலிவு விலை",
           problem: '"தனியார் ஆசிரியர்களுக்கு ₹20,000/மாதம் செலவாகிறது. நாங்கள் அதை வாங்க முடியாது."',
           solution: "AI 10+ மொழிகளில் கற்பிக்கிறது. உங்கள் நாட்டிற்கான விலை.",
-          benefit: "இந்தியாவில் ₹99. அமெரிக்காவில் $2. ஒரு AI மில்லியன் கணக்கானவர்களுக்கு கற்பிக்கிறது.",
-          visual: "இந்தியா ₹99 | US $2 | நைஜீரியா ₦800"
+          benefit: "இந்தியாவில் ₹49. அமெரிக்காவில் $2. ஒரு AI மில்லியன் கணக்கானவர்களுக்கு கற்பிக்கிறது.",
+          visual: "இந்தியா ₹49 | US $2 | நைஜீரியா ₦800"
         }
       ],
       comparisonTable: {
