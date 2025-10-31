@@ -49,12 +49,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<any>(null);
   const [uploading, setUploading] = useState(false);
-  const [academicLevel, setAcademicLevel] = useState(() => {
-    if (profile.education_level === 'professional') return 'professional';
-    if (profile.education_level === 'college') return 'college';
-    if (profile.education_level === 'competitive-exam') return 'competitive-exam';
-    return `grade-${profile.grade}`; // grade-3, grade-4, grade-5, etc.
-  });
   const [classificationWarning, setClassificationWarning] = useState<string | null>(null);
   const [currentTutor, setCurrentTutor] = useState<string>('');
   const [showChat, setShowChat] = useState(false);
@@ -134,26 +128,13 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
   const subjects = getSubjectsByEducationLevel(profile);
   
-  const academicLevels = profile.education_level === 'school' 
-    ? [
-        { value: 'grade-1', label: 'Grade 1' },
-        { value: 'grade-2', label: 'Grade 2' },
-        { value: 'grade-3', label: 'Grade 3' },
-        { value: 'grade-4', label: 'Grade 4' },
-        { value: 'grade-5', label: 'Grade 5' },
-        { value: 'grade-6', label: 'Grade 6' },
-        { value: 'grade-7', label: 'Grade 7' },
-        { value: 'grade-8', label: 'Grade 8' },
-        { value: 'grade-9', label: 'Grade 9' },
-        { value: 'grade-10', label: 'Grade 10' },
-        { value: 'grade-11', label: 'Grade 11' },
-        { value: 'grade-12', label: 'Grade 12' },
-      ]
-    : [
-        { value: 'college', label: 'College/University' },
-        { value: 'competitive-exam', label: 'Competitive Exams (JEE/NEET/UPSC)' },
-        { value: 'professional', label: 'Professional (MBA/CA/Law)' }
-      ];
+  // Derive academic level directly from profile (no state needed)
+  const academicLevel = (() => {
+    if (profile.education_level === 'professional') return 'professional';
+    if (profile.education_level === 'college') return 'college';
+    if (profile.education_level === 'competitive-exam') return 'competitive-exam';
+    return `grade-${profile.grade}`; // grade-1, grade-2, etc.
+  })();
 
   useEffect(() => {
     loadSubscription();
@@ -588,22 +569,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                           </SelectContent>
                         </Select>
                       </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="academic-level">{t('dashboard.academicLevel')}</Label>
-                        <Select value={academicLevel} onValueChange={setAcademicLevel}>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {academicLevels.map(level => (
-                              <SelectItem key={level.value} value={level.value}>
-                                {level.label}
-                              </SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
                     </div>
 
                     <div className="space-y-2">
@@ -623,7 +588,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                     <div className="space-y-3">
                       <Button 
                         onClick={() => setCurrentTutor(subject)} 
-                        disabled={!subject || !academicLevel}
+                        disabled={!subject}
                         className="w-full"
                         size="lg"
                       >
