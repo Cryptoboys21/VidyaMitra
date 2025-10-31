@@ -3139,7 +3139,67 @@ export const translations = {
   pa: {
     nav: { features: "ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ", howItWorks: "ਕਿਵੇਂ ਕੰਮ ਕਰਦਾ ਹੈ", pricing: "ਕੀਮਤ", faq: "FAQ", home: "ਘਰ", dashboard: "ਡੈਸ਼ਬੋਰਡ", signIn: "ਸਾਈਨ ਇਨ", signUp: "ਸਾਈਨ ਅੱਪ", signOut: "ਸਾਈਨ ਆਉਟ" },
     hero: { title: "ਆਪਣੇ ਨਿੱਜੀ AI ਟਿਊਟਰ ਨਾਲ ਪ੍ਰੀਖਿਆ ਸਕੋਰ ਵਧਾਓ", subtitle: "ਨੰਬਰ ਗੁਆਉਣਾ ਬੰਦ ਕਰੋ. ਆਪਣੀ ਰਫ਼ਤਾਰ ਨਾਲ ਸਿੱਖੋ.", cta: "ਮੁਫਤ ਟ੍ਰਾਇਲ ਸ਼ੁਰੂ ਕਰੋ", secondaryCta: "ਡੈਮੋ ਦੇਖੋ", trustBadge: "5000+ ਵਿਦਿਆਰਥੀ" },
-    features: { title: "ਪ੍ਰੀਖਿਆ ਸਫਲਤਾ ਵਿਸ਼ੇਸ਼ਤਾਵਾਂ", subtitle: "ਬੋਰਡ ਜਾਂ ਪ੍ਰਤੀਯੋਗੀ ਪ੍ਰੀਖਿਆਵਾਂ", instantHelp: "ਤੁਰੰਤ AI ਮਦਦ", instantHelpDesc: "ਕਿਸੇ ਵੀ ਵਿਸ਼ੇ ਮਦਦ", progressTracking: "ਪ੍ਰਗਤੀ ਟ੍ਰੈਕਿੰਗ", progressTrackingDesc: "ਨਿੱਜੀ ਸੂਝ", practiceTests: "ਅਭਿਆਸ ਟੈਸਟ", practiceTestsDesc: "AI ਸਵਾਲ", visualLearning: "ਵਿਜ਼ੂਅਲ ਸਿੱਖਣਾ", visualLearningDesc: "ਸਾਫ ਵਿਜ਼ੂਅਲ", examMode: "ਪ੍ਰੀਖਿਆ ਮੋਡ", examModeDesc: "ਅਸਲ ਪ੍ਰੀਖਿਆ", multiLanguage: "ਬਹੁ-ਭਾਸ਼ਾ", multiLanguageDesc: "15+ ਭਾਸ਼ਾਵਾਂ" },
+    features: { 
+      badge: "ਅਸੀਂ ਕਿਵੇਂ ਵੱਖਰੇ ਹਾਂ",
+      title: "ਅਸਲ ਸਮੱਸਿਆਵਾਂ.",
+      titleHighlight: "ਅਸਲ ਹੱਲ.",
+      subtitle: "ਹਰ ਮਾਤਾ-ਪਿਤਾ ਕਹਿੰਦੇ ਹਨ \"AI ਟਿਊਟਰ.\" ਇਹ ਹੈ ਕਿ ਅਸੀਂ ਅਸਲ ਵਿੱਚ ਕਿਵੇਂ ਵੱਖਰੇ ਹਾਂ.",
+      comparisonTitle: "LearnAI vs ਹੋਰ",
+      cards: [
+        {
+          title: "ਪ੍ਰੋਗਰੈਸਿਵ ਟੌਪਿਕ ਅਨਲੌਕਿੰਗ",
+          problem: "\"ਮੇਰਾ ਬੇਟਾ ਯੂਟਿਊਬ ਵੀਡੀਓਜ਼ ਵਿੱਚ ਛਾਲ ਮਾਰਦਾ ਹੈ, ਕੁਝ ਵੀ ਪੂਰਾ ਨਹੀਂ ਕਰਦਾ.\"",
+          solution: "ਪਿਛਲੀ ਪ੍ਰੀਖਿਆ (70%+) ਪਾਸ ਕਰਨ ਤੋਂ ਬਾਅਦ ਹੀ ਵਿਸ਼ੇ ਅਨਲੌਕ ਹੁੰਦੇ ਹਨ",
+          benefit: "ਪੂਰਾ ਕਰਨ ਲਈ ਮਜਬੂਰ ਕਰਦਾ ਹੈ. ਕੋਈ ਛੱਡਣਾ ਨਹੀਂ. ਅਸਲ ਸਮਝ.",
+          visual: "ਲਾਕ → ਟੈਸਟ → ਅਨਲਾਕ"
+        },
+        {
+          title: "ਹਿੰਟ ਸਿਸਟਮ (ਜਵਾਬ ਸਿਸਟਮ ਨਹੀਂ)",
+          problem: "\"ਉਹ ਗੂਗਲ ਤੋਂ ਹੱਲ ਕਾਪੀ ਕਰਦੀ ਹੈ. ਕੁਝ ਨਹੀਂ ਸਿੱਖਦੀ.\"",
+          solution: "ਹੋਮਵਰਕ ਫੋਟੋ ਅਪਲੋਡ ਕਰੋ → 3 ਹਿੰਟ ਪੱਧਰ ਪ੍ਰਾਪਤ ਕਰੋ → ਵਿਦਿਆਰਥੀ ਹੱਲ ਕਰਦਾ ਹੈ",
+          benefit: "ਹਰ ਹਿੰਟ ਸਕੋਰ ਨੂੰ ਪ੍ਰਭਾਵਤ ਕਰਦਾ ਹੈ. ਸੋਚਣ ਲਈ ਮਜਬੂਰ ਕਰਦਾ ਹੈ, ਕਾਪੀ ਕਰਨਾ ਨਹੀਂ.",
+          visual: "ਸਵਾਲ → ਹਿੰਟ 1 → ਹਿੰਟ 2 → ਤੁਸੀਂ ਹੱਲ ਕਰੋ"
+        },
+        {
+          title: "ਵਿਸ਼ਾ-ਵਿਸ਼ੇਸ਼ AI ਟਿਊਟਰ",
+          problem: "\"ਜਨਰਲ AI ਗਲਤ ਮੈਥ ਫਾਰਮੂਲੇ ਦਿੰਦਾ ਹੈ.\"",
+          solution: "ਮੈਥ, ਫਿਜ਼ਿਕਸ, ਕੈਮਿਸਟਰੀ, ਬਾਇਓਲੋਜੀ ਆਦਿ ਲਈ ਵੱਖਰੇ AI",
+          benefit: "ਹਰ ਵਿਸ਼ੇ ਲਈ ਵਿਸ਼ੇਸ਼ ਸਿਖਾਉਣ ਦੇ ਤਰੀਕੇ ਅਤੇ ਵਿਜ਼ੂਅਲ ਏਡਜ਼ ਹਨ.",
+          visual: "ਮੈਥ AI ≠ ਫਿਜ਼ਿਕਸ AI ≠ ਅਕਾਉਂਟਿੰਗ AI"
+        },
+        {
+          title: "ਰੋਜ਼ਾਨਾ ਮਾਤਾ-ਪਿਤਾ ਡੈਸ਼ਬੋਰਡ",
+          problem: "\"ਮੈਨੂੰ ਨਹੀਂ ਪਤਾ ਕਿ ਉਹ ਅਸਲ ਵਿੱਚ ਪੜ੍ਹਦਾ ਹੈ ਜਾਂ ਸਿਰਫ ਗੇਮਾਂ ਖੇਡਦਾ ਹੈ.\"",
+          solution: "ਰੋਜ਼ਾਨਾ ਅੱਪਡੇਟ: ਸਮਾਂ ਬਿਤਾਇਆ, ਪੂਰੇ ਵਿਸ਼ੇ, ਟੈਸਟ ਸਕੋਰ, ਕਮਜ਼ੋਰ ਖੇਤਰ",
+          benefit: "ਜਾਣੋ ਕਿ ਤੁਹਾਡੇ ਬੱਚੇ ਨੇ ਅੱਜ ਕੀ ਕੀਤਾ. ਕੋਈ ਹੈਰਾਨੀ ਨਹੀਂ.",
+          visual: "ਅੱਜ: 45 ਮਿੰਟ, ਸਕੋਰ: 85%, ਵਿਸ਼ਾ: ਬੀਜਗਣਿਤ"
+        },
+        {
+          title: "ਗਲੋਬਲ, ਮਲਟੀ-ਲੈਂਗਵੇਜ, ਸਸਤਾ",
+          problem: "\"ਪ੍ਰਾਈਵੇਟ ਟਿਊਟਰ ਨੂੰ ਮਹੀਨੇ ਦਾ ₹20,000 ਖਰਚ ਹੁੰਦਾ ਹੈ. ਅਸੀਂ ਬਰਦਾਸ਼ਤ ਨਹੀਂ ਕਰ ਸਕਦੇ.\"",
+          solution: "AI 10+ ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ ਸਿਖਾਉਂਦਾ ਹੈ. ਤੁਹਾਡੇ ਦੇਸ਼ ਲਈ ਕੀਮਤ ਨਿਰਧਾਰਤ.",
+          benefit: "ਭਾਰਤ ਵਿੱਚ ₹49. USਵਿੱਚ $2. ਇੱਕ AI ਲੱਖਾਂ ਨੂੰ ਸਿਖਾਉਂਦਾ ਹੈ.",
+          visual: "ਭਾਰਤ ₹49 | US $2"
+        }
+      ],
+      comparisonTable: {
+        feature: "ਵਿਸ਼ੇਸ਼ਤਾ",
+        learnai: "LearnAI",
+        chatgpt: "ChatGPT/Perplexity",
+        byjus: "Byju's/Khan Academy",
+        textbook: "ਤੁਹਾਡੀ ਪਾਠ-ਪੁਸਤਕ ਤੋਂ ਸਿਖਾਉਂਦਾ ਹੈ",
+        noAnswers: "ਕਦੇ ਸਿੱਧੇ ਜਵਾਬ ਨਹੀਂ ਦਿੰਦਾ",
+        unlocking: "ਪ੍ਰੋਗਰੈਸਿਵ ਅਨਲੌਕਿੰਗ (ਛੱਡ ਨਹੀਂ ਸਕਦੇ)",
+        parentUpdates: "ਰੋਜ਼ਾਨਾ ਮਾਤਾ-ਪਿਤਾ ਅੱਪਡੇਟ",
+        questionLimits: "ਦਿਨ ਪ੍ਰਤੀ ਸਵਾਲ ਸੀਮਾਵਾਂ",
+        questionLimitsLearnai: "20-100+",
+        questionLimitsOthers: "ਅਸੀਮਤ (ਮਾੜਾ)",
+        pricing: "ਕੀਮਤ",
+        pricingLearnai: "₹49-₹199",
+        pricingOthers1: "ਮੁਫਤ",
+        pricingOthers2: "₹5,000+"
+      }
+    },
     pricing: { title: "ਸਧਾਰਨ ਕੀਮਤ", subtitle: "7 ਦਿਨਾਂ ਮੁਫਤ", monthly: "ਮਹੀਨਾਵਾਰ", annual: "ਸਾਲਾਨਾ", save20: "20% ਬਚਾਓ", perMonth: "/ਮਹੀਨਾ", selectPlan: "ਚੁਣੋ", currentPlan: "ਮੌਜੂਦਾ", feature1: "ਸਾਰੇ AI ਟਿਊਟਰ", feature2: "ਅਸੀਮਤ ਸਵਾਲ", feature3: "ਪ੍ਰੀਖਿਆ ਮੋਡ", feature4: "ਪ੍ਰਗਤੀ", feature5: "ਅਭਿਆਸ", feature6: "ਤਰਜੀਹੀ ਸਹਾਇਤਾ" },
     faq: { title: "FAQ", subtitle: "ਸਾਡਾ ਪਲੇਟਫਾਰਮ", q1: "ਮੁਫਤ ਟ੍ਰਾਇਲ ਕਿਵੇਂ?", a1: "7 ਦਿਨਾਂ ਪੂਰੀ ਪਹੁੰਚ", q2: "ਕਿਹੜੀਆਂ ਪ੍ਰੀਖਿਆਵਾਂ?", a2: "ਬੋਰਡ, JEE, NEET", q3: "ਭਾਸ਼ਾ ਸਹਾਇਤਾ?", a3: "ਹਾਂ, 15+ ਭਾਸ਼ਾਵਾਂ", q4: "ਰੱਦ ਕਰ ਸਕਦਾ?", a4: "ਹਾਂ" },
     cta: { title: "ਸਿੱਖਿਆ ਬਦਲੋ", subtitle: "ਹਜ਼ਾਰਾਂ ਵਿਦਿਆਰਥੀ", button: "ਸ਼ੁਰੂ ਕਰੋ" },
@@ -3239,7 +3299,67 @@ export const translations = {
         { title: "10+ Idiomas", description: "Plataforma Global" }
       ]
     },
-    features: { title: "Características para el éxito", subtitle: "Exámenes de bachillerato o competitivos", instantHelp: "Ayuda instantánea con IA", instantHelpDesc: "Ayuda en tiempo real", progressTracking: "Seguimiento del progreso", progressTrackingDesc: "Información personalizada", practiceTests: "Pruebas de práctica", practiceTestsDesc: "Preguntas generadas por IA", visualLearning: "Aprendizaje visual", visualLearningDesc: "Visualizaciones claras", examMode: "Modo de examen", examModeDesc: "Condiciones de examen reales", multiLanguage: "Multiidioma", multiLanguageDesc: "15+ idiomas" },
+    features: { 
+      badge: "Cómo somos diferentes",
+      title: "Problemas reales.",
+      titleHighlight: "Soluciones reales.",
+      subtitle: "Cada padre dice \"tutor de IA.\" Aquí está lo que nos hace realmente diferentes.",
+      comparisonTitle: "LearnAI vs Otros",
+      cards: [
+        {
+          title: "Desbloqueo progresivo de temas",
+          problem: "\"Mi hijo salta entre videos de YouTube, nunca termina nada.\"",
+          solution: "Los temas se desbloquean SOLO después de aprobar el examen anterior (70%+)",
+          benefit: "Fuerza la finalización. Sin saltos. Comprensión real.",
+          visual: "Bloqueado → Examen → Desbloqueado"
+        },
+        {
+          title: "Sistema de pistas (no de respuestas)",
+          problem: "\"Ella copia soluciones de Google. No aprende nada.\"",
+          solution: "Sube foto de tarea → Obtén 3 niveles de pistas → El estudiante resuelve",
+          benefit: "Cada pista impacta la puntuación. Fuerza a pensar, no a copiar.",
+          visual: "Pregunta → Pista 1 → Pista 2 → Tú resuelves"
+        },
+        {
+          title: "Tutores de IA específicos por materia",
+          problem: "\"La IA genérica da fórmulas matemáticas incorrectas.\"",
+          solution: "IA separada para Matemáticas, Física, Química, Biología, etc.",
+          benefit: "Cada materia tiene métodos de enseñanza especializados y ayudas visuales.",
+          visual: "IA Matemáticas ≠ IA Física ≠ IA Contabilidad"
+        },
+        {
+          title: "Panel diario para padres",
+          problem: "\"No tengo idea si realmente estudia o solo juega.\"",
+          solution: "Actualización diaria: Tiempo dedicado, temas completados, puntuaciones, áreas débiles",
+          benefit: "Sepa exactamente qué hizo su hijo hoy. Sin sorpresas.",
+          visual: "Hoy: 45 mins, Puntuación: 85%, Tema: Álgebra"
+        },
+        {
+          title: "Global, multiidioma, asequible",
+          problem: "\"Los tutores privados cuestan ₹20,000/mes. No podemos pagarlo.\"",
+          solution: "La IA enseña en 10+ idiomas. Precio para tu país.",
+          benefit: "₹49 en India. $2 en EE.UU. Una IA enseña a millones.",
+          visual: "India ₹49 | EE.UU. $2"
+        }
+      ],
+      comparisonTable: {
+        feature: "Característica",
+        learnai: "LearnAI",
+        chatgpt: "ChatGPT/Perplexity",
+        byjus: "Byju's/Khan Academy",
+        textbook: "Enseña desde TU libro de texto",
+        noAnswers: "Nunca da respuestas directas",
+        unlocking: "Desbloqueo progresivo (no se puede saltar)",
+        parentUpdates: "Actualizaciones diarias para padres",
+        questionLimits: "Límites de preguntas por día",
+        questionLimitsLearnai: "20-100+",
+        questionLimitsOthers: "Ilimitado (malo)",
+        pricing: "Precio",
+        pricingLearnai: "₹49-₹199",
+        pricingOthers1: "Gratis",
+        pricingOthers2: "₹5,000+"
+      }
+    },
     pricing: { title: "Precios simples", subtitle: "7 días de prueba gratuita", monthly: "Mensual", annual: "Anual", save20: "Ahorra 20%", perMonth: "/mes", selectPlan: "Seleccionar", currentPlan: "Actual", feature1: "Todos los tutores IA", feature2: "Preguntas ilimitadas", feature3: "Modo de examen", feature4: "Seguimiento", feature5: "Práctica", feature6: "Soporte prioritario" },
     faq: { title: "FAQ", subtitle: "Nuestra plataforma", q1: "¿Cómo funciona la prueba?", a1: "7 días de acceso completo", q2: "¿Qué exámenes?", a2: "Bachillerato, JEE, NEET", q3: "¿Soporte de idiomas?", a3: "Sí, 15+ idiomas", q4: "¿Puedo cancelar?", a4: "Sí" },
     cta: { title: "Transforma tu aprendizaje", subtitle: "Miles de estudiantes", button: "Comenzar", badge: "El futuro de tu hijo depende de esta decisión", titleHighlight: "Resultados mediocres", payLabel: "TÚ PAGAS", othersLabel: "OTROS COBRAN", saveLabel: "TÚ AHORRAS", buttonText: "Sube tu plan de estudios - Comienza prueba gratuita", trust: ["Prueba gratuita de 7 días", "No se requiere tarjeta de crédito", "Garantía de devolución de 60 días"], urgency: "Los primeros 1,000 estudiantes obtienen 50% de descuento de por vida. ¡Solo quedan 127 lugares!", perMonth: "por mes", privateTutors: "tutores privados", yearSavings: "₹1,78,800/año", freeTrialText: "Prueba gratuita de 7 días", noCreditCard: "No se requiere tarjeta de crédito", moneyBackGuarantee: "Garantía de devolución de 60 días" },
@@ -3339,7 +3459,67 @@ export const translations = {
         { title: "10+ Langues", description: "Plateforme Mondiale" }
       ]
     },
-    features: { title: "Fonctionnalités pour la réussite", subtitle: "Examens scolaires ou compétitifs", instantHelp: "Aide instantanée par IA", instantHelpDesc: "Aide en temps réel", progressTracking: "Suivi des progrès", progressTrackingDesc: "Informations personnalisées", practiceTests: "Tests de pratique", practiceTestsDesc: "Questions générées par IA", visualLearning: "Apprentissage visuel", visualLearningDesc: "Visuels clairs", examMode: "Mode examen", examModeDesc: "Conditions d'examen réelles", multiLanguage: "Multilingue", multiLanguageDesc: "15+ langues" },
+    features: { 
+      badge: "Comment nous sommes différents",
+      title: "Vrais problèmes.",
+      titleHighlight: "Vraies solutions.",
+      subtitle: "Chaque parent dit \"tuteur IA.\" Voici ce qui nous rend vraiment différents.",
+      comparisonTitle: "LearnAI vs Autres",
+      cards: [
+        {
+          title: "Déverrouillage progressif des sujets",
+          problem: "\"Mon fils saute entre les vidéos YouTube, ne termine jamais rien.\"",
+          solution: "Les sujets se déverrouillent UNIQUEMENT après avoir réussi le test précédent (70%+)",
+          benefit: "Force l'achèvement. Pas de saut. Vraie compréhension.",
+          visual: "Verrouillé → Test → Déverrouillé"
+        },
+        {
+          title: "Système d'indices (pas de système de réponses)",
+          problem: "\"Elle copie les solutions de Google. N'apprend rien.\"",
+          solution: "Téléchargez une photo des devoirs → Obtenez 3 niveaux d'indices → L'étudiant résout",
+          benefit: "Chaque indice impacte le score. Force à réfléchir, pas à copier.",
+          visual: "Question → Indice 1 → Indice 2 → Vous résolvez"
+        },
+        {
+          title: "Tuteurs IA spécifiques par matière",
+          problem: "\"L'IA générique donne de mauvaises formules mathématiques.\"",
+          solution: "IA séparée pour Maths, Physique, Chimie, Biologie, etc.",
+          benefit: "Chaque matière a des méthodes d'enseignement spécialisées et des aides visuelles.",
+          visual: "IA Maths ≠ IA Physique ≠ IA Comptabilité"
+        },
+        {
+          title: "Tableau de bord parental quotidien",
+          problem: "\"Je ne sais pas s'il étudie vraiment ou joue juste à des jeux.\"",
+          solution: "Mise à jour quotidienne : Temps passé, sujets complétés, scores des tests, zones faibles",
+          benefit: "Sachez exactement ce que votre enfant a fait aujourd'hui. Pas de surprises.",
+          visual: "Aujourd'hui : 45 min, Score : 85%, Sujet : Algèbre"
+        },
+        {
+          title: "Global, multilingue, abordable",
+          problem: "\"Les tuteurs privés coûtent ₹20,000/mois. Nous ne pouvons pas nous le permettre.\"",
+          solution: "L'IA enseigne en 10+ langues. Prix pour votre pays.",
+          benefit: "₹49 en Inde. $2 aux États-Unis. Une IA enseigne à des millions.",
+          visual: "Inde ₹49 | États-Unis $2"
+        }
+      ],
+      comparisonTable: {
+        feature: "Fonctionnalité",
+        learnai: "LearnAI",
+        chatgpt: "ChatGPT/Perplexity",
+        byjus: "Byju's/Khan Academy",
+        textbook: "Enseigne depuis VOTRE manuel",
+        noAnswers: "Ne donne jamais de réponses directes",
+        unlocking: "Déverrouillage progressif (impossible de sauter)",
+        parentUpdates: "Mises à jour parentales quotidiennes",
+        questionLimits: "Limites de questions par jour",
+        questionLimitsLearnai: "20-100+",
+        questionLimitsOthers: "Illimité (mauvais)",
+        pricing: "Prix",
+        pricingLearnai: "₹49-₹199",
+        pricingOthers1: "Gratuit",
+        pricingOthers2: "₹5,000+"
+      }
+    },
     pricing: { title: "Tarification simple", subtitle: "7 jours d'essai gratuit", monthly: "Mensuel", annual: "Annuel", save20: "Économisez 20%", perMonth: "/mois", selectPlan: "Sélectionner", currentPlan: "Actuel", feature1: "Tous les tuteurs IA", feature2: "Questions illimitées", feature3: "Mode examen", feature4: "Suivi", feature5: "Pratique", feature6: "Support prioritaire" },
     faq: { title: "FAQ", subtitle: "Notre plateforme", q1: "Comment fonctionne l'essai?", a1: "7 jours d'accès complet", q2: "Quels examens?", a2: "Scolaires, JEE, NEET", q3: "Support linguistique?", a3: "Oui, 15+ langues", q4: "Puis-je annuler?", a4: "Oui" },
     cta: { title: "Transformez votre apprentissage", subtitle: "Des milliers d'étudiants", button: "Commencer", badge: "L'avenir de votre enfant dépend de cette décision", titleHighlight: "Résultats médiocres", payLabel: "VOUS PAYEZ", othersLabel: "LES AUTRES FACTURENT", saveLabel: "VOUS ÉCONOMISEZ", buttonText: "Téléchargez votre programme - Commencez l'essai gratuit", trust: ["Essai gratuit de 7 jours", "Aucune carte de crédit requise", "Garantie de remboursement de 60 jours"], urgency: "Les 1 000 premiers étudiants bénéficient de 50 % de réduction à vie. Il ne reste que 127 places!", perMonth: "par mois", privateTutors: "tuteurs privés", yearSavings: "₹1,78,800/an", freeTrialText: "Essai gratuit de 7 jours", noCreditCard: "Aucune carte de crédit requise", moneyBackGuarantee: "Garantie de remboursement de 60 jours" },
@@ -3439,7 +3619,67 @@ export const translations = {
         { title: "10+ Sprachen", description: "Globale Plattform" }
       ]
     },
-    features: { title: "Funktionen für den Erfolg", subtitle: "Schul- oder Wettbewerbsprüfungen", instantHelp: "Sofortige KI-Hilfe", instantHelpDesc: "Echtzeithilfe", progressTracking: "Fortschrittsverfolgung", progressTrackingDesc: "Personalisierte Einblicke", practiceTests: "Übungstests", practiceTestsDesc: "KI-generierte Fragen", visualLearning: "Visuelles Lernen", visualLearningDesc: "Klare Visualisierungen", examMode: "Prüfungsmodus", examModeDesc: "Echte Prüfungsbedingungen", multiLanguage: "Mehrsprachig", multiLanguageDesc: "15+ Sprachen" },
+    features: { 
+      badge: "Wie wir anders sind",
+      title: "Echte Probleme.",
+      titleHighlight: "Echte Lösungen.",
+      subtitle: "Jedes Elternteil sagt \"KI-Tutor.\" Hier ist, was uns wirklich anders macht.",
+      comparisonTitle: "LearnAI vs Andere",
+      cards: [
+        {
+          title: "Progressives Themen-Freischalten",
+          problem: "\"Mein Sohn springt zwischen YouTube-Videos, beendet nie etwas.\"",
+          solution: "Themen werden NUR nach Bestehen des vorherigen Tests freigeschaltet (70%+)",
+          benefit: "Erzwingt Abschluss. Kein Überspringen. Echtes Verständnis.",
+          visual: "Gesperrt → Test → Freigeschaltet"
+        },
+        {
+          title: "Hinweis-System (kein Antwort-System)",
+          problem: "\"Sie kopiert Lösungen von Google. Lernt nichts.\"",
+          solution: "Hausaufgabenfoto hochladen → 3 Hinweisstufen erhalten → Schüler löst",
+          benefit: "Jeder Hinweis beeinflusst die Punktzahl. Zwingt zum Denken, nicht zum Kopieren.",
+          visual: "Frage → Hinweis 1 → Hinweis 2 → Sie lösen"
+        },
+        {
+          title: "Fachspezifische KI-Tutoren",
+          problem: "\"Generische KI gibt falsche Matheformeln.\"",
+          solution: "Separate KI für Mathe, Physik, Chemie, Biologie usw.",
+          benefit: "Jedes Fach hat spezialisierte Lehrmethoden und visuelle Hilfsmittel.",
+          visual: "Mathe-KI ≠ Physik-KI ≠ Buchhaltungs-KI"
+        },
+        {
+          title: "Tägliches Eltern-Dashboard",
+          problem: "\"Ich habe keine Ahnung, ob er wirklich lernt oder nur spielt.\"",
+          solution: "Tägliches Update: Verbrachte Zeit, abgeschlossene Themen, Testergebnisse, schwache Bereiche",
+          benefit: "Wissen Sie genau, was Ihr Kind heute gemacht hat. Keine Überraschungen.",
+          visual: "Heute: 45 Min, Punktzahl: 85%, Thema: Algebra"
+        },
+        {
+          title: "Global, mehrsprachig, erschwinglich",
+          problem: "\"Privatlehrer kosten ₹20.000/Monat. Wir können es uns nicht leisten.\"",
+          solution: "KI lehrt in 10+ Sprachen. Preis für Ihr Land.",
+          benefit: "₹49 in Indien. $2 in den USA. Eine KI lehrt Millionen.",
+          visual: "Indien ₹49 | USA $2"
+        }
+      ],
+      comparisonTable: {
+        feature: "Funktion",
+        learnai: "LearnAI",
+        chatgpt: "ChatGPT/Perplexity",
+        byjus: "Byju's/Khan Academy",
+        textbook: "Lehrt aus IHREM Lehrbuch",
+        noAnswers: "Gibt niemals direkte Antworten",
+        unlocking: "Progressives Freischalten (kann nicht übersprungen werden)",
+        parentUpdates: "Tägliche Eltern-Updates",
+        questionLimits: "Fragenlimits pro Tag",
+        questionLimitsLearnai: "20-100+",
+        questionLimitsOthers: "Unbegrenzt (schlecht)",
+        pricing: "Preis",
+        pricingLearnai: "₹49-₹199",
+        pricingOthers1: "Kostenlos",
+        pricingOthers2: "₹5.000+"
+      }
+    },
     pricing: { title: "Einfache Preise", subtitle: "7 Tage kostenlose Testversion", monthly: "Monatlich", annual: "Jährlich", save20: "Sparen Sie 20%", perMonth: "/Monat", selectPlan: "Wählen", currentPlan: "Aktuell", feature1: "Alle KI-Tutoren", feature2: "Unbegrenzte Fragen", feature3: "Prüfungsmodus", feature4: "Verfolgung", feature5: "Übung", feature6: "Prioritätssupport" },
     faq: { title: "FAQ", subtitle: "Unsere Plattform", q1: "Wie funktioniert die Testversion?", a1: "7 Tage voller Zugang", q2: "Welche Prüfungen?", a2: "Schule, JEE, NEET", q3: "Sprachunterstützung?", a3: "Ja, 15+ Sprachen", q4: "Kann ich kündigen?", a4: "Ja" },
     cta: { title: "Transformiere dein Lernen", subtitle: "Tausende von Schülern", button: "Starten", badge: "Die Zukunft Ihres Kindes hängt von dieser Entscheidung ab", titleHighlight: "Mittelmäßige Ergebnisse", payLabel: "SIE ZAHLEN", othersLabel: "ANDERE BERECHNEN", saveLabel: "SIE SPAREN", buttonText: "Laden Sie Ihren Lehrplan hoch - Kostenlose Testversion starten", trust: ["7 Tage kostenlose Testversion", "Keine Kreditkarte erforderlich", "60 Tage Geld-zurück-Garantie"], urgency: "Die ersten 1.000 Schüler erhalten lebenslang 50% Rabatt. Nur noch 127 Plätze verfügbar!", perMonth: "pro Monat", privateTutors: "Privatlehrer", yearSavings: "₹1,78,800/Jahr", freeTrialText: "7 Tage kostenlose Testversion", noCreditCard: "Keine Kreditkarte erforderlich", moneyBackGuarantee: "60 Tage Geld-zurück-Garantie" },
@@ -3539,7 +3779,67 @@ export const translations = {
         { title: "10+语言", description: "全球平台" }
       ]
     },
-    features: { title: "为成功而设计的功能", subtitle: "学校考试或竞争性考试", instantHelp: "即时AI帮助", instantHelpDesc: "实时帮助", progressTracking: "进度跟踪", progressTrackingDesc: "个性化见解", practiceTests: "练习测试", practiceTestsDesc: "AI生成问题", visualLearning: "视觉学习", visualLearningDesc: "清晰的可视化", examMode: "考试模式", examModeDesc: "真实考试条件", multiLanguage: "多语言", multiLanguageDesc: "15+种语言" },
+    features: { 
+      badge: "我们如何不同",
+      title: "真实问题。",
+      titleHighlight: "真实解决方案。",
+      subtitle: "每个家长都说\"AI导师\"。这就是我们真正不同的地方。",
+      comparisonTitle: "LearnAI vs 其他",
+      cards: [
+        {
+          title: "渐进式主题解锁",
+          problem: "\"我儿子在YouTube视频之间跳来跳去，从不完成任何东西。\"",
+          solution: "只有在通过前一次测试（70%+）后才解锁主题",
+          benefit: "强制完成。不能跳过。真正理解。",
+          visual: "锁定 → 测试 → 解锁"
+        },
+        {
+          title: "提示系统（非答案系统）",
+          problem: "\"她从谷歌复制解决方案。什么都没学到。\"",
+          solution: "上传作业照片 → 获得3个提示级别 → 学生解决",
+          benefit: "每个提示都影响分数。强制思考，而不是复制。",
+          visual: "问题 → 提示1 → 提示2 → 您解决"
+        },
+        {
+          title: "特定学科的AI导师",
+          problem: "\"通用AI给出错误的数学公式。\"",
+          solution: "数学、物理、化学、生物等分别有独立的AI",
+          benefit: "每个学科都有专门的教学方法和视觉辅助。",
+          visual: "数学AI ≠ 物理AI ≠ 会计AI"
+        },
+        {
+          title: "每日家长仪表板",
+          problem: "\"我不知道他是真的在学习还是只是在玩游戏。\"",
+          solution: "每日更新：花费时间、完成主题、测试分数、薄弱领域",
+          benefit: "确切知道您的孩子今天做了什么。没有惊喜。",
+          visual: "今天：45分钟，分数：85%，主题：代数"
+        },
+        {
+          title: "全球、多语言、负担得起",
+          problem: "\"私人导师每月花费₹20,000。我们负担不起。\"",
+          solution: "AI以10多种语言教学。为您的国家定价。",
+          benefit: "印度₹49。美国$2。一个AI教数百万人。",
+          visual: "印度 ₹49 | 美国 $2"
+        }
+      ],
+      comparisonTable: {
+        feature: "功能",
+        learnai: "LearnAI",
+        chatgpt: "ChatGPT/Perplexity",
+        byjus: "Byju's/Khan Academy",
+        textbook: "从您的教科书教",
+        noAnswers: "从不给出直接答案",
+        unlocking: "渐进解锁（不能跳过）",
+        parentUpdates: "每日家长更新",
+        questionLimits: "每天问题限制",
+        questionLimitsLearnai: "20-100+",
+        questionLimitsOthers: "无限（坏）",
+        pricing: "价格",
+        pricingLearnai: "₹49-₹199",
+        pricingOthers1: "免费",
+        pricingOthers2: "₹5,000+"
+      }
+    },
     pricing: { title: "简单定价", subtitle: "7天免费试用", monthly: "月度", annual: "年度", save20: "节省20%", perMonth: "/月", selectPlan: "选择", currentPlan: "当前", feature1: "所有AI导师", feature2: "无限问题", feature3: "考试模式", feature4: "跟踪", feature5: "练习", feature6: "优先支持" },
     faq: { title: "FAQ", subtitle: "我们的平台", q1: "试用如何运作？", a1: "7天完全访问", q2: "什么考试？", a2: "学校、JEE、NEET", q3: "语言支持？", a3: "是的，15+种语言", q4: "可以取消吗？", a4: "是的" },
     cta: { title: "改变您的学习", subtitle: "数千名学生", button: "开始", badge: "您孩子的未来取决于这个决定", titleHighlight: "平庸的结果", payLabel: "您支付", othersLabel: "其他人收费", saveLabel: "您节省", buttonText: "上传您的教学大纲 - 开始免费试用", trust: ["7天免费试用", "无需信用卡", "60天退款保证"], urgency: "前1,000名学生终身享受50%折扣。仅剩127个名额！", perMonth: "每月", privateTutors: "私人导师", yearSavings: "₹1,78,800/年", freeTrialText: "7天免费试用", noCreditCard: "无需信用卡", moneyBackGuarantee: "60天退款保证" },
@@ -3639,7 +3939,67 @@ export const translations = {
         { title: "أكثر من 10 لغات", description: "منصة عالمية" }
       ]
     },
-    features: { title: "ميزات للنجاح", subtitle: "امتحانات المدرسة أو التنافسية", instantHelp: "مساعدة فورية بالذكاء الاصطناعي", instantHelpDesc: "مساعدة فورية", progressTracking: "تتبع التقدم", progressTrackingDesc: "رؤى شخصية", practiceTests: "اختبارات تدريبية", practiceTestsDesc: "أسئلة مولدة بالذكاء الاصطناعي", visualLearning: "التعلم البصري", visualLearningDesc: "مرئيات واضحة", examMode: "وضع الامتحان", examModeDesc: "ظروف الامتحان الحقيقية", multiLanguage: "متعدد اللغات", multiLanguageDesc: "15+ لغة" },
+    features: { 
+      badge: "كيف نحن مختلفون",
+      title: "مشاكل حقيقية.",
+      titleHighlight: "حلول حقيقية.",
+      subtitle: "كل والد يقول \"مدرس ذكاء اصطناعي\". هذا ما يجعلنا مختلفين حقًا.",
+      comparisonTitle: "LearnAI مقابل الآخرين",
+      cards: [
+        {
+          title: "فتح الموضوعات التدريجي",
+          problem: "\"ابني يقفز بين مقاطع فيديو يوتيوب، لا ينهي أي شيء.\"",
+          solution: "يتم فتح الموضوعات فقط بعد اجتياز الاختبار السابق (70%+)",
+          benefit: "يجبر على الإكمال. لا تخطي. فهم حقيقي.",
+          visual: "مقفل → اختبار → مفتوح"
+        },
+        {
+          title: "نظام تلميحات (وليس نظام إجابات)",
+          problem: "\"إنها تنسخ الحلول من جوجل. لا تتعلم شيئًا.\"",
+          solution: "حمّل صورة الواجب → احصل على 3 مستويات تلميحات → الطالب يحل",
+          benefit: "كل تلميح يؤثر على النتيجة. يجبر على التفكير، وليس النسخ.",
+          visual: "سؤال → تلميح 1 → تلميح 2 → أنت تحل"
+        },
+        {
+          title: "مدرسو ذكاء اصطناعي خاصون بالمادة",
+          problem: "\"الذكاء الاصطناعي العام يعطي صيغ رياضيات خاطئة.\"",
+          solution: "ذكاء اصطناعي منفصل للرياضيات والفيزياء والكيمياء والأحياء إلخ.",
+          benefit: "لكل مادة طرق تدريس متخصصة ومساعدات بصرية.",
+          visual: "ذكاء رياضيات ≠ ذكاء فيزياء ≠ ذكاء محاسبة"
+        },
+        {
+          title: "لوحة تحكم يومية للآباء",
+          problem: "\"ليس لدي أدنى فكرة إذا كان يدرس فعلاً أم يلعب فقط.\"",
+          solution: "تحديث يومي: الوقت المستغرق، المواضيع المكتملة، درجات الاختبار، المجالات الضعيفة",
+          benefit: "اعرف بالضبط ما فعله طفلك اليوم. لا مفاجآت.",
+          visual: "اليوم: 45 دقيقة، النتيجة: 85%، الموضوع: الجبر"
+        },
+        {
+          title: "عالمي، متعدد اللغات، ميسور التكلفة",
+          problem: "\"المعلمون الخاصون يكلفون ₹20,000/شهر. لا يمكننا تحمل التكلفة.\"",
+          solution: "الذكاء الاصطناعي يدرّس بـ10+ لغات. السعر لبلدك.",
+          benefit: "₹49 في الهند. $2 في الولايات المتحدة. ذكاء اصطناعي واحد يدرّس الملايين.",
+          visual: "الهند ₹49 | الولايات المتحدة $2"
+        }
+      ],
+      comparisonTable: {
+        feature: "الميزة",
+        learnai: "LearnAI",
+        chatgpt: "ChatGPT/Perplexity",
+        byjus: "Byju's/Khan Academy",
+        textbook: "يدرّس من كتابك المدرسي",
+        noAnswers: "لا يعطي أبدًا إجابات مباشرة",
+        unlocking: "فتح تدريجي (لا يمكن التخطي)",
+        parentUpdates: "تحديثات يومية للآباء",
+        questionLimits: "حدود الأسئلة في اليوم",
+        questionLimitsLearnai: "20-100+",
+        questionLimitsOthers: "غير محدود (سيئ)",
+        pricing: "السعر",
+        pricingLearnai: "₹49-₹199",
+        pricingOthers1: "مجاني",
+        pricingOthers2: "₹5,000+"
+      }
+    },
     pricing: { title: "تسعير بسيط", subtitle: "7 أيام تجربة مجانية", monthly: "شهري", annual: "سنوي", save20: "وفر 20%", perMonth: "/شهر", selectPlan: "اختر", currentPlan: "الحالية", feature1: "جميع المدرسين", feature2: "أسئلة غير محدودة", feature3: "وضع الامتحان", feature4: "تتبع", feature5: "تدريب", feature6: "دعم ذو أولوية" },
     faq: { title: "FAQ", subtitle: "منصتنا", q1: "كيف تعمل التجربة؟", a1: "7 أيام وصول كامل", q2: "أي امتحانات؟", a2: "المدرسة، JEE، NEET", q3: "دعم اللغات؟", a3: "نعم، 15+ لغة", q4: "هل يمكنني الإلغاء؟", a4: "نعم" },
     cta: { title: "حول تعلمك", subtitle: "آلاف الطلاب", button: "ابدأ", badge: "مستقبل طفلك يعتمد على هذا القرار", titleHighlight: "نتائج متوسطة", payLabel: "أنت تدفع", othersLabel: "الآخرون يتقاضون", saveLabel: "أنت توفر", buttonText: "ارفع منهجك - ابدأ التجربة المجانية", trust: ["تجربة مجانية لمدة 7 أيام", "لا حاجة لبطاقة ائتمان", "ضمان استرداد الأموال لمدة 60 يومًا"], urgency: "أول 1000 طالب يحصلون على خصم 50٪ مدى الحياة. بقي 127 مكانًا فقط!", perMonth: "في الشهر", privateTutors: "معلمون خاصون", yearSavings: "₹1,78,800/سنة", freeTrialText: "تجربة مجانية لمدة 7 أيام", noCreditCard: "لا حاجة لبطاقة ائتمان", moneyBackGuarantee: "ضمان استرداد الأموال لمدة 60 يومًا" },
