@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 import { processImageForVision, createImageAwareUserContent } from '../_shared/imageProcessing.ts';
 import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
+import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -32,6 +33,33 @@ serve(async (req) => {
     if (authError || !user) {
       throw new Error('Unauthorized');
     }
+
+    // RATE LIMITING: Check if user has exceeded request limits
+    const rateLimitResult = await checkRateLimit(supabase, user.id, 'tutor-math');
+    
+    if (!rateLimitResult.allowed) {
+      const retryAfter = Math.ceil((rateLimitResult.resetAt.getTime() - Date.now()) / 1000);
+      console.log(`Rate limit exceeded for user ${user.id}. Retry after ${retryAfter}s`);
+      
+      return new Response(
+        JSON.stringify({ 
+          error: `Rate limit exceeded. You can make ${rateLimitResult.remaining} more requests. Please wait ${retryAfter} seconds before trying again.`,
+          retryAfter,
+          planType: rateLimitResult.planType
+        }),
+        {
+          status: 429,
+          headers: { 
+            ...corsHeaders, 
+            'Content-Type': 'application/json',
+            'Retry-After': retryAfter.toString()
+          }
+        }
+      );
+    }
+    
+    console.log(`Rate limit check passed. Remaining: ${rateLimitResult.remaining} requests`);
+
 
     // Fetch student context (profile, textbook, syllabus)
     const { data: profile } = await supabase
@@ -470,10 +498,23 @@ Remember: You are a TEACHER, not a hint machine. Your job is to ensure they LEAR
       }),
     });
 
+    // Handle Lovable AI specific errors (429, 402)
+    const aiError = handleLovableAIErrors(aiResponse);
+    if (aiError) {
+      console.error('Lovable AI error:', aiError);
+      return new Response(
+        JSON.stringify({ error: aiError.error }),
+        {
+          status: aiError.status,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        }
+      );
+    }
+
     if (!aiResponse.ok) {
       const errorText = await aiResponse.text();
       console.error('Lovable AI API error:', aiResponse.status, errorText);
-      throw new Error(`AI service error: ${aiResponse.status}`);
+      throw new Error(`AI service error: ${aiResponse.status} - ${errorText}`);
     }
 
     const aiData = await aiResponse.json();
