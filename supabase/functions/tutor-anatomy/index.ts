@@ -384,32 +384,14 @@ Remember: Your goal is to make anatomy understandable, memorable, and clinically
     ];
 
     const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'Authorization': `Bearer ${lovableApiKey}`,
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages,
-        temperature: 0.7,
-        max_tokens: 1000,
-      }),
+    const data = await callAIWithRetry({
+      url: 'https://ai.gateway.lovable.dev/v1/chat/completions',
+      apiKey: lovableApiKey,
+      model: 'google/gemini-2.5-flash',
+      messages,
+      temperature: 0.7,
+      maxTokens: 1000
     });
-
-    if (!response.ok) {
-      const aiError = handleLovableAIErrors(response);
-      if (aiError) {
-        return new Response(
-          JSON.stringify({ error: aiError.error }),
-          { status: aiError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      throw new Error(`AI service error: ${response.status}`);
-    }
-
-    const data = await response.json();
     const tutorResponse = data.choices[0].message.content;
 
     const updatedMessages = [

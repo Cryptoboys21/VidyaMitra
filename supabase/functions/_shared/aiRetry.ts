@@ -15,7 +15,7 @@ interface RetryOptions {
 
 interface AICallParams {
   url: string;
-  apiKey: string;
+  apiKey: string | undefined;
   model?: string;
   messages: any[];
   temperature?: number;
@@ -47,6 +47,10 @@ export async function callAIWithRetry(
     temperature = 0.7,
     maxTokens = 1000
   } = params;
+
+  if (!apiKey) {
+    throw new Error('API key is required for AI calls');
+  }
 
   let lastError: Error | null = null;
   let attempt = 0;

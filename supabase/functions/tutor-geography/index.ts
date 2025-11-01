@@ -381,25 +381,14 @@ Remember: Help them see the world not just as it is, but understand WHY it is th
       { role: "user", content: userPrompt }
     ];
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: messages,
-        temperature: 0.7,
-        max_tokens: 1000
-      }),
+    const aiData = await callAIWithRetry({
+      url: 'https://ai.gateway.lovable.dev/v1/chat/completions',
+      apiKey: lovableApiKey,
+      model: 'google/gemini-2.5-flash',
+      messages: messages,
+      temperature: 0.7,
+      maxTokens: 1000
     });
-
-    if (!aiResponse.ok) {
-      throw new Error(`AI service error: ${aiResponse.status}`);
-    }
-
-    const aiData = await aiResponse.json();
     const tutorResponse = aiData.choices[0].message.content;
 
     const updatedMessages = [

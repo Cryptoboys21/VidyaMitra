@@ -333,32 +333,14 @@ Remember: You're preparing future citizens who will shape India's democracy!
       { role: "user", content: userPrompt }
     ];
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: messages,
-        temperature: 0.7,
-        max_tokens: 1000
-      }),
+    const aiData = await callAIWithRetry({
+      url: 'https://ai.gateway.lovable.dev/v1/chat/completions',
+      apiKey: lovableApiKey,
+      model: 'google/gemini-2.5-flash',
+      messages: messages,
+      temperature: 0.7,
+      maxTokens: 1000
     });
-
-    if (!aiResponse.ok) {
-      const aiError = handleLovableAIErrors(aiResponse);
-      if (aiError) {
-        return new Response(
-          JSON.stringify({ error: aiError.error }),
-          { status: aiError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
-      throw new Error(`AI service error: ${aiResponse.status}`);
-    }
-
-    const aiData = await aiResponse.json();
     const tutorResponse = aiData.choices[0].message.content;
 
     const updatedMessages = [
