@@ -31,6 +31,19 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
+    // Check rate limit
+    const rateLimitResult = await checkRateLimit(supabase, user.id, 'generate-mastery-test');
+    if (!rateLimitResult.allowed) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Rate limit exceeded. Please try again later.',
+          planType: rateLimitResult.planType,
+          resetAt: rateLimitResult.resetAt
+        }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { subject, topic } = await req.json();
 
     if (!subject || !topic) {
@@ -135,6 +148,13 @@ Return questions in this exact JSON format:
     });
 
     if (!aiResponse.ok) {
+      const aiError = handleLovableAIErrors(aiResponse);
+      if (aiError) {
+        return new Response(
+          JSON.stringify({ error: aiError.error }),
+          { status: aiError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       const errorText = await aiResponse.text();
       console.error('AI API error:', errorText);
       throw new Error(`AI API error: ${aiResponse.status}`);

@@ -32,6 +32,19 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
+    // Check rate limit
+    const rateLimitResult = await checkRateLimit(supabase, user.id, 'tutor-neet-biology');
+    if (!rateLimitResult.allowed) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Rate limit exceeded. Please try again later.',
+          planType: rateLimitResult.planType,
+          resetAt: rateLimitResult.resetAt
+        }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     let sessionData;
     if (conversationId) {
       const { data, error } = await supabase
@@ -349,6 +362,13 @@ Ready for the mastery test? 📝"
     });
 
     if (!aiResponse.ok) {
+      const aiError = handleLovableAIErrors(aiResponse);
+      if (aiError) {
+        return new Response(
+          JSON.stringify({ error: aiError.error }),
+          { status: aiError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       throw new Error(`AI service error: ${aiResponse.status}`);
     }
 

@@ -30,6 +30,19 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
+    // Check rate limit
+    const rateLimitResult = await checkRateLimit(supabase, user.id, 'tutor-cma');
+    if (!rateLimitResult.allowed) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Rate limit exceeded. Please try again later.',
+          planType: rateLimitResult.planType,
+          resetAt: rateLimitResult.resetAt
+        }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     const { data: profile } = await supabase
       .from('profiles')
       .select('education_level, medium, country')
@@ -418,6 +431,17 @@ Remember: CMA is about using cost information for business decisions. Master the
         max_tokens: 1000,
       }),
     });
+
+    if (!response.ok) {
+      const aiError = handleLovableAIErrors(response);
+      if (aiError) {
+        return new Response(
+          JSON.stringify({ error: aiError.error }),
+          { status: aiError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      throw new Error(`AI service error: ${response.status}`);
+    }
 
     const data = await response.json();
     const tutorResponse = data.choices[0].message.content;

@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -26,6 +27,19 @@ serve(async (req) => {
 
     if (authError || !user) {
       throw new Error('Unauthorized');
+    }
+
+    // Check rate limit
+    const rateLimitResult = await checkRateLimit(supabase, user.id, 'generate-practice-questions-v2');
+    if (!rateLimitResult.allowed) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Rate limit exceeded. Please try again later.',
+          planType: rateLimitResult.planType,
+          resetAt: rateLimitResult.resetAt
+        }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     console.log('Generating practice questions:', { subject, topic, difficulty, count, language });
@@ -95,6 +109,13 @@ Return JSON:
     });
 
     if (!response.ok) {
+      const aiError = handleLovableAIErrors(response);
+      if (aiError) {
+        return new Response(
+          JSON.stringify({ error: aiError.error }),
+          { status: aiError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       const errorText = await response.text();
       console.error('AI API error:', response.status, errorText);
       throw new Error(`AI service error: ${response.status}`);
