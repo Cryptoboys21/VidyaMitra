@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { Footer } from "@/components/shared/Footer";
 import { useTranslation } from "@/hooks/useTranslation";
+import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { z } from "zod";
 
@@ -37,8 +38,22 @@ export default function Contact() {
     try {
       const validatedData = contactSchema.parse(formData);
       
-      // TODO: Integrate with actual backend/email service
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      // Submit to backend
+      const { data, error } = await supabase.functions.invoke('submit-contact-form', {
+        body: validatedData
+      });
+
+      if (error) {
+        console.error('Contact form submission error:', error);
+        
+        if (error.message?.includes('429')) {
+          throw new Error('Too many submissions. Please wait a moment and try again.');
+        } else if (error.message?.includes('network')) {
+          throw new Error('Network error. Please check your connection and try again.');
+        } else {
+          throw new Error('Failed to submit form. Please try again or email us directly at support@learnai.com');
+        }
+      }
       
       toast({
         title: t('contact.form.success.title') || "Message sent successfully!",
@@ -56,7 +71,7 @@ export default function Contact() {
       } else {
         toast({
           title: t('contact.form.error.title') || "Failed to send message",
-          description: t('contact.form.error.description') || "Please try again or email us directly.",
+          description: error instanceof Error ? error.message : (t('contact.form.error.description') || "Please try again or email us directly."),
           variant: "destructive",
         });
       }
