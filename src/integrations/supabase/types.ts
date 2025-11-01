@@ -1426,9 +1426,11 @@ export type Database = {
       teaching_sessions: {
         Row: {
           academic_level: string
+          archived_messages: Json | null
           audio_input_duration_seconds: number | null
           completed_at: string | null
           concepts_covered: string[] | null
+          conversation_part: number | null
           created_at: string
           detected_language: string | null
           id: string
@@ -1437,6 +1439,7 @@ export type Database = {
           language_retry_count: number | null
           last_interaction_at: string
           messages: Json
+          parent_conversation_id: string | null
           problem_solving_state: Json | null
           question_id: string | null
           response_language: string | null
@@ -1454,9 +1457,11 @@ export type Database = {
         }
         Insert: {
           academic_level: string
+          archived_messages?: Json | null
           audio_input_duration_seconds?: number | null
           completed_at?: string | null
           concepts_covered?: string[] | null
+          conversation_part?: number | null
           created_at?: string
           detected_language?: string | null
           id?: string
@@ -1465,6 +1470,7 @@ export type Database = {
           language_retry_count?: number | null
           last_interaction_at?: string
           messages?: Json
+          parent_conversation_id?: string | null
           problem_solving_state?: Json | null
           question_id?: string | null
           response_language?: string | null
@@ -1482,9 +1488,11 @@ export type Database = {
         }
         Update: {
           academic_level?: string
+          archived_messages?: Json | null
           audio_input_duration_seconds?: number | null
           completed_at?: string | null
           concepts_covered?: string[] | null
+          conversation_part?: number | null
           created_at?: string
           detected_language?: string | null
           id?: string
@@ -1493,6 +1501,7 @@ export type Database = {
           language_retry_count?: number | null
           last_interaction_at?: string
           messages?: Json
+          parent_conversation_id?: string | null
           problem_solving_state?: Json | null
           question_id?: string | null
           response_language?: string | null
@@ -1509,6 +1518,13 @@ export type Database = {
           voice_mode_enabled?: boolean | null
         }
         Relationships: [
+          {
+            foreignKeyName: "teaching_sessions_parent_conversation_id_fkey"
+            columns: ["parent_conversation_id"]
+            isOneToOne: false
+            referencedRelation: "teaching_sessions"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "teaching_sessions_question_id_fkey"
             columns: ["question_id"]

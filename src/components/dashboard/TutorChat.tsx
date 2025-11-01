@@ -277,20 +277,84 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       setUserInput('');
     }
     
-    // CONVERSATION SIZE PROTECTION: Check message count to prevent JSONB bloat
-    if (messages.length >= 200) {
-      toast.error(
-        "This conversation has reached the maximum length (200 messages). " +
-        "Please start a new conversation to continue learning.",
-        { duration: 10000 }
-      );
-      return;
+    let activeConversationId = conversationId; // Track the active conversation ID
+    
+    // CONVERSATION AUTO-CONTINUATION: Archive old messages and start new conversation when approaching limit
+    if (messages.length >= 180 && !loading) {
+      try {
+        setLoading(true);
+        
+        // Archive first 100 messages in current conversation
+        const messagesToArchive = messages.slice(0, 100);
+        const remainingMessages = messages.slice(100);
+        
+        // Update current conversation with archived messages
+        await supabase
+          .from('teaching_sessions')
+          .update({ 
+            archived_messages: messagesToArchive as any,
+            is_active: false 
+          })
+          .eq('id', conversationId);
+        
+        // Get current conversation part number
+        const { data: currentSession } = await supabase
+          .from('teaching_sessions')
+          .select('conversation_part')
+          .eq('id', conversationId)
+          .single();
+        
+        const nextPart = (currentSession?.conversation_part || 1) + 1;
+        
+        // Create new linked conversation
+        const { data: newSession, error: newSessionError } = await supabase
+          .from('teaching_sessions')
+          .insert({
+            student_id: studentId,
+            subject: tutorType,
+            topic: topic || 'Continued Discussion',
+            tutor_type: tutorType,
+            academic_level: academicLevel,
+            session_type: 'continuation',
+            messages: [],
+            parent_conversation_id: conversationId,
+            conversation_part: nextPart,
+            is_active: true,
+            started_at: new Date().toISOString()
+          })
+          .select()
+          .single();
+        
+        if (newSessionError) throw newSessionError;
+        
+        // Create transition message
+        const transitionMsg: Message = {
+          role: 'assistant',
+          content: `📚 **Conversation Continued (Part ${nextPart})**\n\nWe've had a great discussion so far! I've saved our earlier conversation and we're starting a fresh thread to keep things running smoothly.\n\nI remember everything we discussed, so let's continue where we left off! What would you like to explore next?`,
+          timestamp: new Date().toISOString()
+        };
+        
+        // Update state with new conversation
+        setConversationId(newSession.id);
+        activeConversationId = newSession.id; // Use new ID for this message
+        setMessages([transitionMsg]);
+        
+        toast.success(`Conversation continued! (Part ${nextPart})`, { duration: 3000 });
+        setLoading(false);
+        
+      } catch (error) {
+        console.error('Error creating continuation conversation:', error);
+        toast.error('Failed to continue conversation. Please start a new session.');
+        setLoading(false);
+        return;
+      }
     }
     
-    if (messages.length >= 150) {
-      toast.warning(
-        "This conversation is getting very long. Consider starting a new topic soon.",
-        { duration: 5000 }
+    // Soft warning at 150 messages
+    if (messages.length >= 150 && messages.length < 180) {
+      toast.info(
+        "This conversation will automatically continue soon to maintain optimal performance.",
+        { duration: 4000 }
       );
     }
     
@@ -382,7 +446,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       const { data, error } = await supabase.functions.invoke(tutorFunctionName, {
         body: {
           questionId,
-          conversationId,
+          conversationId: activeConversationId,
           userMessage: messageToSend,
           questionText: messageToSend, // For backward compatibility
           topic,
@@ -396,7 +460,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         console.error('Edge function error:', {
           error: error.message,
           tutorFunction: tutorFunctionName,
-          conversationId,
+          conversationId: activeConversationId,
           questionId
         });
         
@@ -437,7 +501,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       };
       setMessages(prev => [...prev, tutorMsg]);
 
-      if (!conversationId) {
+      if (!activeConversationId) {
         setConversationId(data.conversationId);
       }
 
@@ -448,7 +512,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       console.error('Error sending message:', {
         error: error.message,
         tutorFunction: tutorFunctionName,
-        conversationId,
+        conversationId: activeConversationId,
         questionId
       });
       
