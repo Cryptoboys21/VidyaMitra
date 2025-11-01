@@ -4,6 +4,7 @@ import { processImageForVision, createImageAwareUserContent } from '../_shared/i
 import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
+import { callAIWithRetry } from '../_shared/aiRetry.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -442,25 +443,14 @@ Remember: Make them understand the PHYSICS behind every problem!`;
       { role: "user", content: userContent }
     ];
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: messages,
-        temperature: 0.7,
-        max_tokens: 1000
-      }),
+    const aiData = await callAIWithRetry({
+      url: 'https://ai.gateway.lovable.dev/v1/chat/completions',
+      apiKey: lovableApiKey,
+      model: 'google/gemini-2.5-flash',
+      messages: messages,
+      temperature: 0.7,
+      maxTokens: 1000
     });
-
-    if (!aiResponse.ok) {
-      throw new Error(`AI service error: ${aiResponse.status}`);
-    }
-
-    const aiData = await aiResponse.json();
     let tutorResponse = aiData.choices[0].message.content;
 
     // Language enforcement

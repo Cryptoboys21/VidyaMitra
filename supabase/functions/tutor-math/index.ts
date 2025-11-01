@@ -4,6 +4,7 @@ import { processImageForVision, createImageAwareUserContent } from '../_shared/i
 import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
+import { callAIWithRetry } from '../_shared/aiRetry.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -482,42 +483,17 @@ Remember: You are a TEACHER, not a hint machine. Your job is to ensure they LEAR
       { role: "user", content: userContent }
     ];
 
-    console.log('Calling Lovable AI for math teaching...');
+    console.log('Calling Lovable AI for math teaching with retry logic...');
 
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: messages,
-        temperature: 0.7,
-        max_tokens: 1000
-      }),
+    // Call AI with automatic retry for transient failures
+    const aiData = await callAIWithRetry({
+      url: 'https://ai.gateway.lovable.dev/v1/chat/completions',
+      apiKey: lovableApiKey,
+      model: 'google/gemini-2.5-flash',
+      messages: messages,
+      temperature: 0.7,
+      maxTokens: 1000
     });
-
-    // Handle Lovable AI specific errors (429, 402)
-    const aiError = handleLovableAIErrors(aiResponse);
-    if (aiError) {
-      console.error('Lovable AI error:', aiError);
-      return new Response(
-        JSON.stringify({ error: aiError.error }),
-        {
-          status: aiError.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        }
-      );
-    }
-
-    if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      console.error('Lovable AI API error:', aiResponse.status, errorText);
-      throw new Error(`AI service error: ${aiResponse.status} - ${errorText}`);
-    }
-
-    const aiData = await aiResponse.json();
     let tutorResponse = aiData.choices[0].message.content;
     
     // Validate language enforcement

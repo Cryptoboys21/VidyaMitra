@@ -4,6 +4,7 @@ import { processImageForVision, createImageAwareUserContent } from '../_shared/i
 import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
+import { callAIWithRetry } from '../_shared/aiRetry.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
