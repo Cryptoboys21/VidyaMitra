@@ -264,72 +264,70 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     if (!imageFile) return null;
 
     setUploading(true);
-    const MAX_RETRIES = 3;
-    let retryCount = 0;
     
     try {
-      const fileExt = imageFile.name.split('.').pop();
-      const fileName = `${profile.id}/${Date.now()}.${fileExt}`;
+      // Create form data for server-side validated upload
+      const formData = new FormData();
+      formData.append('file', imageFile);
 
-      // Attempt upload with retry logic
-      while (retryCount < MAX_RETRIES) {
-        try {
-          const { error: uploadError, data: uploadData } = await supabase.storage
-            .from('question-images')
-            .upload(fileName, imageFile, {
-              cacheControl: '3600',
-              upsert: false
-            });
-
-          if (uploadError) {
-            // Check for specific error types
-            if (uploadError.message?.includes('storage quota') || uploadError.message?.includes('limit exceeded')) {
-              toast.error("Storage limit reached. Please contact support or delete old images to free up space.");
-              return null;
-            }
-            
-            if (uploadError.message?.includes('duplicate') || uploadError.message?.includes('already exists')) {
-              // File already exists, try with new timestamp
-              const newFileName = `${profile.id}/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
-              const { error: retryError } = await supabase.storage
-                .from('question-images')
-                .upload(newFileName, imageFile);
-              
-              if (!retryError) {
-                return newFileName;
-              }
-            }
-            
-            throw uploadError;
-          }
-
-          // Upload successful
-          console.log('Image uploaded successfully:', fileName);
-          return fileName;
-          
-        } catch (error: any) {
-          retryCount++;
-          console.error(`Upload attempt ${retryCount}/${MAX_RETRIES} failed:`, error);
-          
-          if (retryCount >= MAX_RETRIES) {
-            throw error;
-          }
-          
-          // Exponential backoff
-          await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
-        }
-      }
+      // Get current session for auth
+      const { data: { session } } = await supabase.auth.getSession();
       
-      return null;
+      if (!session) {
+        toast.error("Please log in to upload images");
+        return null;
+      }
+
+      // Call validated upload edge function
+      const { data, error } = await supabase.functions.invoke('upload-image-validated', {
+        body: formData,
+        headers: {
+          Authorization: `Bearer ${session.access_token}`
+        }
+      });
+
+      if (error) {
+        console.error('Upload error:', error);
+        throw error;
+      }
+
+      if (!data.success) {
+        const errorMsg = data.error || 'Upload failed';
+        
+        // Handle specific error cases
+        if (errorMsg.includes('quota exceeded') || errorMsg.includes('limit reached')) {
+          const quota = data.quota;
+          if (quota) {
+            toast.error(
+              `Storage limit reached: ${Math.round(quota.used / 1024 / 1024)}MB / ${Math.round(quota.limit / 1024 / 1024)}MB used. ` +
+              `Please delete old images or contact support to increase your limit.`
+            );
+          } else {
+            toast.error("Storage quota exceeded. Please delete old images.");
+          }
+        } else if (errorMsg.includes('File too large')) {
+          toast.error("Image size must be less than 5MB");
+        } else if (errorMsg.includes('Invalid file type')) {
+          toast.error("Only image files (JPEG, PNG, WEBP, GIF) are allowed");
+        } else {
+          toast.error(errorMsg);
+        }
+        return null;
+      }
+
+      // Upload successful
+      console.log('Image uploaded successfully:', data.path);
+      console.log('Storage quota:', `${Math.round(data.quota.used / 1024 / 1024)}MB / ${Math.round(data.quota.limit / 1024 / 1024)}MB`);
+      
+      return data.path;
+      
     } catch (error: any) {
       console.error('Error uploading image:', error);
       
-      if (error.message?.includes('size') || error.message?.includes('quota')) {
-        toast.error("Storage limit reached. Please contact support or delete old images.");
-      } else if (error.message?.includes('network')) {
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
         toast.error("Network error while uploading image. Please check your connection.");
       } else {
-        toast.error("Failed to upload image. Please try a smaller file or different format.");
+        toast.error("Failed to upload image. Please try again.");
       }
       return null;
     } finally {

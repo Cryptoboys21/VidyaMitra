@@ -1725,6 +1725,39 @@ export type Database = {
         }
         Relationships: []
       }
+      user_storage_quotas: {
+        Row: {
+          bytes_limit: number
+          bytes_used: number
+          created_at: string
+          file_count: number
+          file_count_limit: number
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bytes_limit?: number
+          bytes_used?: number
+          created_at?: string
+          file_count?: number
+          file_count_limit?: number
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bytes_limit?: number
+          bytes_used?: number
+          created_at?: string
+          file_count?: number
+          file_count_limit?: number
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       voice_usage_logs: {
         Row: {
           audio_duration_seconds: number | null
@@ -1783,6 +1816,22 @@ export type Database = {
           plan_type: string
           questions_limit: number
           questions_used: number
+        }[]
+      }
+      release_storage_space: {
+        Args: { p_file_size: number; p_user_id: string }
+        Returns: boolean
+      }
+      reserve_storage_space: {
+        Args: { p_file_name: string; p_file_size: number; p_user_id: string }
+        Returns: {
+          allowed: boolean
+          bytes_limit: number
+          bytes_remaining: number
+          bytes_used: number
+          error_message: string
+          file_count: number
+          file_count_limit: number
         }[]
       }
       submit_mastery_answer_atomic: {
