@@ -172,87 +172,37 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
     const isCorrect = verificationResult.is_correct || false;
     const feedback = verificationResult.feedback || 'Answer reviewed.';
 
-    // Store question response with retry logic
-    let responseInserted = false;
-    let retryCount = 0;
-    const MAX_RETRIES = 3;
+    // Use atomic database function to handle all operations in a single transaction
+    // This prevents data corruption if any operation fails partway through
+    const { data: result, error: atomicError } = await supabase
+      .rpc('submit_mastery_answer_atomic', {
+        p_test_session_id: testSessionId,
+        p_student_id: user.id,
+        p_question_id: questionId,
+        p_question_text: questionText,
+        p_student_answer: studentAnswer,
+        p_is_correct: isCorrect,
+        p_ai_feedback: feedback,
+        p_difficulty: difficulty || 'medium'
+      });
+
+    if (atomicError) {
+      console.error('Error in atomic submission:', atomicError);
+      throw new Error('Failed to save your answer. Please try again.');
+    }
+
+    if (!result || result.length === 0) {
+      throw new Error('No result returned from database operation.');
+    }
+
+    const dbResult = result[0];
     
-    while (!responseInserted && retryCount < MAX_RETRIES) {
-      const { error: responseError } = await supabase
-        .from('mastery_question_responses')
-        .insert({
-          test_session_id: testSessionId,
-          student_id: user.id,
-          question_id: questionId,
-          question_text: questionText,
-          student_answer: studentAnswer,
-          is_correct: isCorrect,
-          ai_feedback: feedback,
-          difficulty: difficulty || 'medium',
-        });
-
-      if (!responseError) {
-        responseInserted = true;
-      } else if (responseError.code === '23505') {
-        // Duplicate key - question already answered
-        console.log(`Duplicate answer detected for question ${questionId}`);
-        throw new Error('This question has already been answered.');
-      } else if (retryCount < MAX_RETRIES - 1) {
-        console.log(`Error storing response (attempt ${retryCount + 1}/${MAX_RETRIES}):`, responseError);
-        retryCount++;
-        await new Promise(resolve => setTimeout(resolve, 500 * retryCount)); // Exponential backoff
-      } else {
-        console.error('Error storing response after retries:', responseError);
-        throw new Error('Failed to save your answer after multiple attempts. Please try again.');
-      }
+    if (!dbResult.success) {
+      console.error('Database operation failed:', dbResult.error_message);
+      throw new Error(dbResult.error_message || 'Failed to save your answer.');
     }
 
-    // Update test session
-    const newQuestionsAnswered = (testSession.questions_answered || 0) + 1;
-    const newCorrectAnswers = (testSession.correct_answers || 0) + (isCorrect ? 1 : 0);
-    const isLastQuestion = newQuestionsAnswered >= testSession.total_questions;
-
-    const sessionUpdate: any = {
-      questions_answered: newQuestionsAnswered,
-      correct_answers: newCorrectAnswers,
-    };
-
-    if (isLastQuestion) {
-      const finalScore = (newCorrectAnswers / testSession.total_questions) * 100;
-      sessionUpdate.status = 'completed';
-      sessionUpdate.completed_at = new Date().toISOString();
-      sessionUpdate.score = finalScore;
-
-      // Update topic_mastery
-      const passed = finalScore >= 70;
-      const masteryUpdate: any = {
-        questions_answered: testSession.total_questions,
-        questions_correct: newCorrectAnswers,
-        mastery_score: finalScore,
-        mastery_status: passed ? 'mastered' : 'failed',
-      };
-
-      if (passed) {
-        masteryUpdate.mastered_at = new Date().toISOString();
-      }
-
-      await supabase
-        .from('topic_mastery')
-        .update(masteryUpdate)
-        .eq('id', testSession.topic_mastery_id);
-    }
-
-    const { error: updateError } = await supabase
-      .from('mastery_test_sessions')
-      .update(sessionUpdate)
-      .eq('id', testSessionId);
-
-    if (updateError) {
-      console.error('Error updating test session:', updateError);
-      throw updateError;
-    }
-
-    console.log(`Answer verified: ${isCorrect}, Progress: ${newQuestionsAnswered}/${testSession.total_questions}`);
+    console.log(`Answer verified: ${isCorrect}, Progress: ${dbResult.answered}/${dbResult.total}`);
 
     return new Response(
       JSON.stringify({
@@ -260,13 +210,13 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         is_correct: isCorrect,
         feedback,
         progress: {
-          answered: newQuestionsAnswered,
-          total: testSession.total_questions,
-          correct: newCorrectAnswers,
+          answered: dbResult.answered,
+          total: dbResult.total,
+          correct: dbResult.correct,
         },
-        completed: isLastQuestion,
-        finalScore: isLastQuestion ? ((newCorrectAnswers / testSession.total_questions) * 100) : null,
-        passed: isLastQuestion ? ((newCorrectAnswers / testSession.total_questions) * 100) >= 70 : null,
+        completed: dbResult.completed,
+        finalScore: dbResult.completed ? dbResult.final_score : null,
+        passed: dbResult.completed ? dbResult.passed : null,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
