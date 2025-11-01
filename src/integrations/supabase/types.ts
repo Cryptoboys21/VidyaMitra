@@ -1776,6 +1776,15 @@ export type Database = {
         }
         Returns: boolean
       }
+      increment_question_count: {
+        Args: { p_subscription_id: string }
+        Returns: {
+          allowed: boolean
+          plan_type: string
+          questions_limit: number
+          questions_used: number
+        }[]
+      }
     }
     Enums: {
       app_role: "student" | "parent"

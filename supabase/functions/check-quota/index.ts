@@ -88,33 +88,31 @@ serve(async (req) => {
       subscription = resetSub;
     }
 
-    // Check quota
-    const hasQuota = subscription.questions_used < subscription.questions_limit;
-    
-    if (hasQuota) {
-      // Increment usage
-      const { error: incrementError } = await supabase
-        .from('subscriptions')
-        .update({
-          questions_used: subscription.questions_used + 1
-        })
-        .eq('id', subscription.id);
+    // Use atomic increment function to prevent race conditions
+    // This locks the row and atomically checks + increments in one operation
+    const { data: quotaResult, error: quotaError } = await supabase
+      .rpc('increment_question_count', {
+        p_subscription_id: subscription.id
+      });
 
-      if (incrementError) {
-        throw incrementError;
-      }
+    if (quotaError) {
+      throw quotaError;
     }
+
+    if (!quotaResult || quotaResult.length === 0) {
+      throw new Error('Failed to check quota');
+    }
+
+    const result = quotaResult[0];
 
     return new Response(
       JSON.stringify({
-        allowed: hasQuota,
+        allowed: result.allowed,
         subscription: {
-          plan_type: subscription.plan_type,
-          questions_used: hasQuota ? subscription.questions_used + 1 : subscription.questions_used,
-          questions_limit: subscription.questions_limit,
-          questions_remaining: hasQuota 
-            ? subscription.questions_limit - subscription.questions_used - 1 
-            : 0
+          plan_type: result.plan_type,
+          questions_used: result.questions_used,
+          questions_limit: result.questions_limit,
+          questions_remaining: result.questions_limit - result.questions_used
         }
       }),
       {
