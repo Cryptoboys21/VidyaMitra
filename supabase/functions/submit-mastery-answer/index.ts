@@ -152,7 +152,21 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
       }
     } catch (e) {
       console.error('Failed to parse verification response:', content);
-      throw new Error('Failed to parse verification result');
+      console.error('Parse error:', e);
+      
+      // FALLBACK: Try alternative parsing
+      try {
+        const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '');
+        verificationResult = JSON.parse(cleanContent);
+      } catch (e2) {
+        console.error('Fallback parsing failed, using default verification');
+        // CRITICAL FALLBACK: Don't fail the student - use conservative scoring
+        verificationResult = {
+          is_correct: false,
+          feedback: 'Unable to verify answer automatically. Please contact your tutor for manual review.',
+          score: 0
+        };
+      }
     }
 
     const isCorrect = verificationResult.is_correct || false;

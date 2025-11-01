@@ -181,11 +181,19 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
     setLoading(true);
 
     try {
+      // Validate email format
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      const trimmedEmail = studentEmail.trim().toLowerCase();
+      
+      if (!emailRegex.test(trimmedEmail)) {
+        throw new Error('Please enter a valid email address.');
+      }
+
       // Find student by email (case-insensitive)
       const { data: studentProfile, error: findError } = await supabase
         .from('profiles')
         .select('*')
-        .ilike('email', studentEmail.trim())
+        .ilike('email', trimmedEmail)
         .maybeSingle();
 
       if (findError) {
@@ -201,7 +209,12 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
       }
 
       if (!studentProfile) {
-        throw new Error(t('parentDashboard.noAccountFound').replace('{email}', studentEmail.trim()));
+        throw new Error(t('parentDashboard.noAccountFound').replace('{email}', trimmedEmail));
+      }
+
+      // PREVENT SELF-LINKING: Check if parent is trying to link themselves
+      if (studentProfile.id === profile.id) {
+        throw new Error('You cannot link your own account as a student. Please enter your child\'s email address.');
       }
 
       // Check if account is a student

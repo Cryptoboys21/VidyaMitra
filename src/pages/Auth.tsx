@@ -161,22 +161,45 @@ export default function Auth() {
       // Handle referral code if present
       if (referralCode && data.user) {
         try {
-          const { data: referralData } = await supabase
+          // Validate referral code exists and is not user's own code
+          const { data: referralData, error: referralError } = await supabase
             .from('referral_codes')
             .select('user_id, code')
-            .eq('code', referralCode)
-            .single();
+            .eq('code', referralCode.toUpperCase().trim())
+            .maybeSingle();
 
-          if (referralData && referralData.user_id !== data.user.id) {
-            await supabase.from('referrals').insert({
+          if (referralError) {
+            console.error('Error fetching referral code:', referralError);
+            toast.warning('Referral code could not be validated. Proceeding without referral bonus.');
+          } else if (!referralData) {
+            toast.warning('Invalid referral code. Proceeding without referral bonus.');
+          } else if (referralData.user_id === data.user.id) {
+            // PREVENT SELF-REFERRAL EXPLOIT
+            console.warn(`User ${data.user.id} attempted self-referral with code ${referralCode}`);
+            toast.error('You cannot use your own referral code.');
+          } else {
+            // Valid referral - create relationship
+            const { error: insertError } = await supabase.from('referrals').insert({
               referrer_id: referralData.user_id,
               referred_user_id: data.user.id,
-              referral_code: referralCode,
+              referral_code: referralCode.toUpperCase().trim(),
             });
-            toast.success(t('auth.success.referralApplied'));
+            
+            if (insertError) {
+              if (insertError.code === '23505') {
+                // Duplicate - already used this code
+                toast.warning('This referral code has already been applied to your account.');
+              } else {
+                console.error('Error creating referral:', insertError);
+                toast.warning('Referral bonus could not be applied. Contact support if needed.');
+              }
+            } else {
+              toast.success(t('auth.success.referralApplied'));
+            }
           }
         } catch (refError) {
           console.error('Referral processing error:', refError);
+          toast.warning('Referral processing failed. Your account was created successfully.');
         }
       }
 

@@ -196,7 +196,17 @@ Return questions in this exact JSON format:
       }
     } catch (e) {
       console.error('Failed to parse AI response:', content);
-      throw new Error('Failed to parse questions from AI response');
+      console.error('Parse error:', e);
+      
+      // FALLBACK: Try alternative parsing methods
+      try {
+        // Remove markdown code blocks
+        const cleanContent = content.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim();
+        questionsData = JSON.parse(cleanContent);
+      } catch (e2) {
+        console.error('Fallback parsing also failed');
+        throw new Error('AI returned invalid format. Please try generating the test again.');
+      }
     }
 
     // Validate question count (must be exactly 10)

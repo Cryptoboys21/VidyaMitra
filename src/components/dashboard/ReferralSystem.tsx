@@ -49,8 +49,13 @@ export default function ReferralSystem({ userId }: ReferralSystemProps) {
           }
         }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error("Error loading referral data:", error);
+      
+      // Non-critical error - just log and use defaults
+      if (error.message?.includes('network')) {
+        toast.error('Network error loading referral data. Please refresh the page.');
+      }
     } finally {
       setLoading(false);
     }
