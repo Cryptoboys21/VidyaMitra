@@ -204,37 +204,26 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       if (error) throw error;
       setHints(data || []);
 
-      // Handle image URL with signed URL generation and expiry check
+      // Handle image URL with public URL (bucket is now public, no expiration)
       if (currentQuestion.image_url) {
-        // Check if URL is already a signed URL and potentially expired
-        const isSignedUrl = currentQuestion.image_url.includes('token=');
-        const needsNewSignedUrl = !isSignedUrl || 
-          (isSignedUrl && currentQuestion.image_url_expires && 
-           new Date(currentQuestion.image_url_expires) < new Date());
+        // Extract storage path if this is already a URL
+        let storagePath = currentQuestion.image_url;
+        if (currentQuestion.image_url.includes('storage/v1/object')) {
+          const urlObj = new URL(currentQuestion.image_url);
+          storagePath = urlObj.pathname.split('/object/public/question-images/')[1] || 
+                       urlObj.pathname.split('/question-images/')[1];
+        }
 
-        if (needsNewSignedUrl) {
-          // Extract storage path from signed URL or use as-is if not signed
-          let storagePath = currentQuestion.image_url;
-          if (isSignedUrl) {
-            const urlObj = new URL(currentQuestion.image_url);
-            storagePath = urlObj.pathname.split('/object/public/question-images/')[1] || 
-                         urlObj.pathname.split('/question-images/')[1];
-          }
+        // Get public URL (never expires)
+        const { data: publicUrlData } = supabase.storage
+          .from('question-images')
+          .getPublicUrl(storagePath);
 
-          const { data: signedUrlData, error: signedUrlError } = await supabase.storage
-            .from('question-images')
-            .createSignedUrl(storagePath, 3600); // 1 hour expiry
-
-          if (signedUrlError) {
-            console.error('Error creating signed URL:', signedUrlError);
-            // Continue with existing URL as fallback
-          } else if (signedUrlData?.signedUrl) {
-            setCurrentQuestion({ 
-              ...currentQuestion, 
-              image_url: signedUrlData.signedUrl,
-              image_url_expires: new Date(Date.now() + 3600 * 1000).toISOString()
-            });
-          }
+        if (publicUrlData?.publicUrl) {
+          setCurrentQuestion({ 
+            ...currentQuestion, 
+            image_url: publicUrlData.publicUrl
+          });
         }
       }
     } catch (error: any) {

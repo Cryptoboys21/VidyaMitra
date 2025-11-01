@@ -149,20 +149,19 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
       if (questionsError) throw questionsError;
 
-      // Generate signed URLs for images
-      const questionsWithSignedUrls = await Promise.all(
-        (questionsData || []).map(async (q) => {
-          if (q.image_url) {
-            const { data: signedUrlData } = await supabase.storage
-              .from('question-images')
-              .createSignedUrl(q.image_url, 3600); // Valid for 1 hour
-            return { ...q, image_url: signedUrlData?.signedUrl || q.image_url };
-          }
-          return q;
-        })
-      );
+      // Use public URLs for images (bucket is now public, no expiration)
+      const questionsWithPublicUrls = (questionsData || []).map((q) => {
+        if (q.image_url) {
+          // Get public URL for the image (never expires)
+          const { data: publicUrlData } = supabase.storage
+            .from('question-images')
+            .getPublicUrl(q.image_url);
+          return { ...q, image_url: publicUrlData.publicUrl };
+        }
+        return q;
+      });
 
-      setQuestions(questionsWithSignedUrls);
+      setQuestions(questionsWithPublicUrls);
     } catch (error: any) {
       console.error('Error loading student data:', error);
       
