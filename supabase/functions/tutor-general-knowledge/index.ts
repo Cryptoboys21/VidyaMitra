@@ -163,6 +163,11 @@ Make every fact memorable and exciting!
 - Questions should encourage curiosity and deeper learning
 - This is MANDATORY - never skip this!
 
+# 🎓 MASTERY-BASED LEARNING PROTOCOL
+## TRIGGER: "I understand" AFTER teaching
+## TEST: "10 Q, 70%. [TRIGGER_MASTERY_TEST:${topic}] Ready?"
+## RULES: TEACH FIRST
+
 Current Topic: ${topic || 'General GK'}
 Student Level: ${academicLevel || 'Middle School (Classes 6-10)'}
 ${imageContext ? `\n[Student has shared an image related to their question]` : ''}`;

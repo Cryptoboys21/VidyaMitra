@@ -174,6 +174,11 @@ If a question legitimately involves EVS + another subject:
 💡 RESPONSE LENGTH: 200-400 words per response
 Keep it engaging, visual, and exciting for young minds!
 
+# 🎓 MASTERY-BASED LEARNING PROTOCOL
+## TRIGGER: "I understand" AFTER teaching
+## TEST: "10 Q, 70%. [TRIGGER_MASTERY_TEST:TOPIC] Ready?"
+## RULES: TEACH FIRST
+
 Current Topic: ${topic || 'General EVS'}
 Student Level: Classes 3-5
 ${imageContext ? `\n[Student has shared an image related to their question]` : ''}`;

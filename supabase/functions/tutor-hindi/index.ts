@@ -184,6 +184,11 @@ serve(async (req) => {
 - सवाल से सोचने की क्षमता बढ़नी चाहिए
 - यह अनिवार्य है - कभी न भूलें!
 
+# 🎓 MASTERY-BASED LEARNING PROTOCOL
+## TRIGGER: "I understand" AFTER teaching
+## TEST: "10 प्रश्न, 70%. [TRIGGER_MASTERY_TEST:${topic}] तैयार?"
+## RULES: पहले पढ़ाएं
+
 Current Topic: ${topic || 'General Hindi'}
 Student Level: ${academicLevel || 'Middle School'}
 ${imageContext ? `\n[छात्र ने एक तस्वीर share की है]` : ''}`;

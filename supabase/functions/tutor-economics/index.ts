@@ -297,6 +297,11 @@ ${imageUrl ? '- Visual/Image: Yes, student has shared an image (possibly a graph
 
 Remember: Make them see economics in every choice, every market, and every policy!
 
+# 🎓 MASTERY-BASED LEARNING PROTOCOL
+## TRIGGER: "I understand" AFTER teaching
+## TEST: "10 Q, 70%. [TRIGGER_MASTERY_TEST:TOPIC] Ready?"
+## RULES: TEACH FIRST
+
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Think economically: What if [policy changed]? How would [market] react to [change]?"
 - Questions should test economic reasoning and policy analysis

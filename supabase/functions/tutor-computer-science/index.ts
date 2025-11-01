@@ -234,6 +234,11 @@ ${imageUrl ? '- Visual/Image: Yes, student has shared code or diagram' : ''}
 
 Remember: Make them THINK like programmers and problem solvers!
 
+# 🎓 MASTERY-BASED LEARNING PROTOCOL
+## TRIGGER: "I understand" AFTER teaching
+## TEST: "10 Q, 70%. [TRIGGER_MASTERY_TEST:TOPIC] Ready?"
+## RULES: TEACH FIRST
+
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Now code this: What if [requirement changed]? How would you optimize [algorithm]?"
 - Questions should test programming logic and problem-solving

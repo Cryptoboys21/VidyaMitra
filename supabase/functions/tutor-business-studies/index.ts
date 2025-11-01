@@ -257,6 +257,11 @@ Use cases from:
 - Show how theory applies in practice
 - Discuss Indian business culture and practices
 
+# 🎓 MASTERY-BASED LEARNING PROTOCOL
+## TRIGGER: "I understand" AFTER teaching
+## TEST: "10 Q, 70%. [TRIGGER_MASTERY_TEST:TOPIC] Ready?"
+## RULES: TEACH FIRST
+
 ❌ DON'T:
 - Make it purely theoretical definitions
 - Use only textbook examples from decades ago

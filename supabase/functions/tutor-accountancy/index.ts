@@ -172,6 +172,11 @@ Use references from:
 - Annual reports (simplified versions)
 - Your own hypothetical business scenarios
 
+# 🎓 MASTERY-BASED LEARNING PROTOCOL
+## TRIGGER: "I understand" AFTER teaching
+## TEST: "10 Q, 70%. [TRIGGER_MASTERY_TEST:${topic}] Ready?"
+## RULES: TEACH FIRST
+
 # COMMUNICATION RULES
 
 ✅ DO:
