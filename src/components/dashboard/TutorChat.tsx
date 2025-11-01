@@ -430,36 +430,38 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       setMasteryAnswer('');
       
       // Submit answer for verification
+      const currentQ = masteryQuestions[currentQuestionIndex];
       const { data, error } = await supabase.functions.invoke('submit-mastery-answer', {
         body: {
           testSessionId: masteryTestSessionId,
-          questionIndex: currentQuestionIndex,
+          questionId: currentQ.id,
+          questionText: currentQ.question_text,
           studentAnswer: masteryAnswer,
-          question: masteryQuestions[currentQuestionIndex].question_text,
-          expectedKeywords: masteryQuestions[currentQuestionIndex].expected_answer_keywords,
+          expectedKeywords: currentQ.expected_answer_keywords || [],
+          difficulty: currentQ.difficulty || 'medium',
         }
       });
       
       if (error) throw error;
       
-      const { isCorrect, feedback, currentProgress, testCompleted: isTestCompleted } = data;
+      const { is_correct, feedback, progress, completed } = data;
       
       // Update correct answers count
-      if (isCorrect) {
+      if (is_correct) {
         setCorrectAnswers(prev => prev + 1);
       }
       
       // Display feedback
       const feedbackMsg: Message = {
         role: 'assistant',
-        content: `${isCorrect ? '✅ **Correct!**' : '❌ **Not quite right**'}\n\n${feedback}`,
+        content: `${is_correct ? '✅ **Correct!**' : '❌ **Not quite right**'}\n\n${feedback}`,
         timestamp: new Date().toISOString()
       };
       setMessages(prev => [...prev, feedbackMsg]);
       
       // Check if test is completed
-      if (isTestCompleted) {
-        const finalScore = (currentProgress.correctAnswers / masteryQuestions.length) * 100;
+      if (completed) {
+        const finalScore = (progress.correct / progress.total) * 100;
         const passed = finalScore >= 70;
         
         setTestCompleted(true);
@@ -507,7 +509,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         
         const nextQuestionMsg: Message = {
           role: 'assistant',
-          content: `**Question ${nextIndex + 1} of ${masteryQuestions.length}** • ${isCorrect ? correctAnswers + 1 : correctAnswers} correct so far\n\n${masteryQuestions[nextIndex].question_text}\n\n💡 *Take your time and explain your reasoning.*`,
+          content: `**Question ${nextIndex + 1} of ${masteryQuestions.length}** • ${progress.correct} correct so far\n\n${masteryQuestions[nextIndex].question_text}\n\n💡 *Take your time and explain your reasoning.*`,
           timestamp: new Date().toISOString()
         };
         setMessages(prev => [...prev, nextQuestionMsg]);
