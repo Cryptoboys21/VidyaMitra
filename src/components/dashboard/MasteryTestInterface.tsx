@@ -1,0 +1,293 @@
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Textarea } from "@/components/ui/textarea";
+import { Progress } from "@/components/ui/progress";
+import { Badge } from "@/components/ui/badge";
+import { CheckCircle2, XCircle, Loader2, Trophy, RefreshCw } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { toast } from "sonner";
+
+interface Question {
+  id: string;
+  question_text: string;
+  difficulty: string;
+  key_concepts?: string[];
+  expected_answer_keywords?: string[];
+}
+
+interface MasteryTestInterfaceProps {
+  testSessionId: string;
+  questions: Question[];
+  subject: string;
+  topic: string;
+  onComplete: (score: number, passed: boolean) => void;
+  onClose: () => void;
+}
+
+export default function MasteryTestInterface({
+  testSessionId,
+  questions,
+  subject,
+  topic,
+  onComplete,
+  onClose,
+}: MasteryTestInterfaceProps) {
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [answer, setAnswer] = useState("");
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [results, setResults] = useState<Array<{
+    question: string;
+    answer: string;
+    isCorrect: boolean;
+    feedback: string;
+  }>>([]);
+  const [showFeedback, setShowFeedback] = useState(false);
+  const [currentFeedback, setCurrentFeedback] = useState<{
+    isCorrect: boolean;
+    feedback: string;
+  } | null>(null);
+  const [testCompleted, setTestCompleted] = useState(false);
+  const [finalScore, setFinalScore] = useState(0);
+  const [passed, setPassed] = useState(false);
+
+  const currentQuestion = questions[currentQuestionIndex];
+  const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
+  const correctAnswers = results.filter(r => r.isCorrect).length;
+
+  const handleSubmitAnswer = async () => {
+    if (!answer.trim()) {
+      toast.error("Please provide an answer");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('submit-mastery-answer', {
+        body: {
+          testSessionId,
+          questionId: currentQuestion.id,
+          questionText: currentQuestion.question_text,
+          studentAnswer: answer,
+          expectedKeywords: currentQuestion.expected_answer_keywords,
+          difficulty: currentQuestion.difficulty,
+        }
+      });
+
+      if (error) throw error;
+
+      const newResult = {
+        question: currentQuestion.question_text,
+        answer,
+        isCorrect: data.is_correct,
+        feedback: data.feedback,
+      };
+
+      setResults([...results, newResult]);
+      setCurrentFeedback({
+        isCorrect: data.is_correct,
+        feedback: data.feedback,
+      });
+      setShowFeedback(true);
+
+      // Check if test is completed
+      if (data.completed) {
+        setTestCompleted(true);
+        setFinalScore(data.finalScore);
+        setPassed(data.passed);
+        setTimeout(() => {
+          onComplete(data.finalScore, data.passed);
+        }, 3000);
+      }
+
+    } catch (error: any) {
+      console.error('Error submitting answer:', error);
+      toast.error(error.message || "Failed to submit answer");
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleNextQuestion = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      setAnswer("");
+      setShowFeedback(false);
+      setCurrentFeedback(null);
+    }
+  };
+
+  if (testCompleted) {
+    return (
+      <Card className="w-full max-w-3xl mx-auto">
+        <CardHeader className="text-center">
+          <div className="flex justify-center mb-4">
+            {passed ? (
+              <Trophy className="w-16 h-16 text-yellow-500" />
+            ) : (
+              <RefreshCw className="w-16 h-16 text-orange-500" />
+            )}
+          </div>
+          <CardTitle className="text-3xl">
+            {passed ? "🎉 Congratulations!" : "Keep Learning!"}
+          </CardTitle>
+          <CardDescription className="text-lg mt-2">
+            You scored <span className="font-bold text-2xl">{finalScore.toFixed(0)}%</span>
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="bg-secondary/20 p-4 rounded-lg">
+            <div className="flex justify-between items-center mb-2">
+              <span className="font-semibold">Correct Answers:</span>
+              <Badge variant={passed ? "default" : "secondary"}>
+                {correctAnswers + 1}/{questions.length}
+              </Badge>
+            </div>
+            <Progress value={finalScore} className="h-3" />
+          </div>
+
+          {passed ? (
+            <div className="text-center space-y-4">
+              <p className="text-lg">
+                You've mastered <span className="font-bold">{topic}</span>! 🎓
+              </p>
+              <p className="text-muted-foreground">
+                Great job! You're ready to move on to more advanced topics.
+              </p>
+            </div>
+          ) : (
+            <div className="text-center space-y-4">
+              <p className="text-lg">
+                You need 70% to pass. Don't worry - review the feedback and try again!
+              </p>
+              <p className="text-muted-foreground">
+                Take some time to review the concepts and retry when you're ready.
+              </p>
+            </div>
+          )}
+
+          <div className="flex gap-3 justify-center">
+            {!passed && (
+              <Button onClick={onClose} variant="outline">
+                Review Feedback
+              </Button>
+            )}
+            <Button onClick={onClose}>
+              {passed ? "Continue Learning" : "Close"}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  return (
+    <Card className="w-full max-w-3xl mx-auto">
+      <CardHeader>
+        <div className="flex justify-between items-start mb-2">
+          <div>
+            <CardTitle>Mastery Test: {topic}</CardTitle>
+            <CardDescription>{subject}</CardDescription>
+          </div>
+          <Badge variant="secondary">
+            {currentQuestionIndex + 1} / {questions.length}
+          </Badge>
+        </div>
+        <Progress value={progress} className="h-2" />
+        <div className="flex justify-between items-center mt-2 text-sm">
+          <span className="text-muted-foreground">
+            Score so far: {correctAnswers}/{currentQuestionIndex} correct
+          </span>
+          <Badge variant={currentQuestion.difficulty === 'hard' ? 'destructive' : currentQuestion.difficulty === 'medium' ? 'default' : 'secondary'}>
+            {currentQuestion.difficulty}
+          </Badge>
+        </div>
+      </CardHeader>
+
+      <CardContent className="space-y-6">
+        <div>
+          <h3 className="font-semibold text-lg mb-3">
+            Question {currentQuestionIndex + 1}:
+          </h3>
+          <p className="text-base leading-relaxed">
+            {currentQuestion.question_text}
+          </p>
+        </div>
+
+        {!showFeedback ? (
+          <>
+            <div>
+              <label className="text-sm font-medium mb-2 block">
+                Your Answer:
+              </label>
+              <Textarea
+                value={answer}
+                onChange={(e) => setAnswer(e.target.value)}
+                placeholder="Type your detailed answer here..."
+                className="min-h-[150px]"
+                disabled={isSubmitting}
+              />
+            </div>
+
+            <Button
+              onClick={handleSubmitAnswer}
+              disabled={isSubmitting || !answer.trim()}
+              className="w-full"
+              size="lg"
+            >
+              {isSubmitting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Verifying Answer...
+                </>
+              ) : (
+                "Submit Answer"
+              )}
+            </Button>
+          </>
+        ) : (
+          <>
+            <div className={`p-4 rounded-lg border-2 ${
+              currentFeedback?.isCorrect 
+                ? 'bg-green-50 border-green-500 dark:bg-green-950/20' 
+                : 'bg-orange-50 border-orange-500 dark:bg-orange-950/20'
+            }`}>
+              <div className="flex items-start gap-3 mb-3">
+                {currentFeedback?.isCorrect ? (
+                  <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0 mt-1" />
+                ) : (
+                  <XCircle className="w-6 h-6 text-orange-600 flex-shrink-0 mt-1" />
+                )}
+                <div>
+                  <h4 className="font-semibold text-lg mb-2">
+                    {currentFeedback?.isCorrect ? "Correct! ✓" : "Not Quite"}
+                  </h4>
+                  <p className="text-sm leading-relaxed">
+                    {currentFeedback?.feedback}
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-secondary/10 p-3 rounded-lg">
+              <p className="text-sm"><span className="font-semibold">Your answer:</span> {answer}</p>
+            </div>
+
+            <Button
+              onClick={handleNextQuestion}
+              className="w-full"
+              size="lg"
+            >
+              {currentQuestionIndex < questions.length - 1 ? (
+                "Next Question →"
+              ) : (
+                "View Results"
+              )}
+            </Button>
+          </>
+        )}
+      </CardContent>
+    </Card>
+  );
+}

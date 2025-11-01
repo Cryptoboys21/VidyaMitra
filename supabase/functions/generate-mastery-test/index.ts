@@ -1,0 +1,213 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+
+    // Authenticate user
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader) {
+      throw new Error('No authorization header');
+    }
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser(
+      authHeader.replace('Bearer ', '')
+    );
+
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    const { subject, topic } = await req.json();
+
+    if (!subject || !topic) {
+      throw new Error('Subject and topic are required');
+    }
+
+    console.log(`Generating mastery test for ${subject} - ${topic} for user ${user.id}`);
+
+    // Check if topic_mastery record exists, create or update
+    const { data: existingMastery } = await supabase
+      .from('topic_mastery')
+      .select('*')
+      .eq('student_id', user.id)
+      .eq('subject', subject)
+      .eq('topic', topic)
+      .single();
+
+    let topicMasteryId: string;
+
+    if (existingMastery) {
+      // Update existing record - set to testing status
+      const { data: updatedMastery, error: updateError } = await supabase
+        .from('topic_mastery')
+        .update({
+          mastery_status: 'testing',
+          attempts: (existingMastery.attempts || 0) + 1,
+          last_test_at: new Date().toISOString(),
+        })
+        .eq('id', existingMastery.id)
+        .select()
+        .single();
+
+      if (updateError) throw updateError;
+      topicMasteryId = updatedMastery.id;
+    } else {
+      // Create new mastery record
+      const { data: newMastery, error: insertError } = await supabase
+        .from('topic_mastery')
+        .insert({
+          student_id: user.id,
+          subject,
+          topic,
+          mastery_status: 'testing',
+          attempts: 1,
+          last_test_at: new Date().toISOString(),
+        })
+        .select()
+        .single();
+
+      if (insertError) throw insertError;
+      topicMasteryId = newMastery.id;
+    }
+
+    // Call Lovable AI to generate questions
+    const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
+    if (!LOVABLE_API_KEY) {
+      throw new Error('LOVABLE_API_KEY not configured');
+    }
+
+    const systemPrompt = `You are a question generator for ${subject} - ${topic}.
+
+Generate EXACTLY 10 questions that test deep understanding of this topic.
+
+Requirements:
+- Mix difficulty: 4 easy, 4 medium, 2 hard
+- Focus on conceptual understanding, not just memorization
+- Include application-based questions
+- Questions should cover all key aspects of the topic
+- Each question should have a clear, verifiable answer
+- Questions should be suitable for thorough essay-style answers (not multiple choice)
+
+Return questions in this exact JSON format:
+{
+  "questions": [
+    {
+      "id": "q1",
+      "question_text": "Explain the process of...",
+      "difficulty": "medium",
+      "key_concepts": ["concept1", "concept2"],
+      "expected_answer_keywords": ["keyword1", "keyword2", "keyword3"]
+    }
+  ]
+}`;
+
+    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'google/gemini-2.5-flash',
+        messages: [
+          { role: 'system', content: systemPrompt },
+          { role: 'user', content: `Generate 10 mastery test questions for the topic: ${topic}` }
+        ],
+        temperature: 0.7,
+      }),
+    });
+
+    if (!aiResponse.ok) {
+      const errorText = await aiResponse.text();
+      console.error('AI API error:', errorText);
+      throw new Error(`AI API error: ${aiResponse.status}`);
+    }
+
+    const aiData = await aiResponse.json();
+    const content = aiData.choices[0].message.content;
+    
+    // Parse JSON from response (handle markdown code blocks)
+    let questionsData;
+    try {
+      const jsonMatch = content.match(/\{[\s\S]*\}/);
+      if (jsonMatch) {
+        questionsData = JSON.parse(jsonMatch[0]);
+      } else {
+        questionsData = JSON.parse(content);
+      }
+    } catch (e) {
+      console.error('Failed to parse AI response:', content);
+      throw new Error('Failed to parse questions from AI response');
+    }
+
+    if (!questionsData.questions || questionsData.questions.length !== 10) {
+      throw new Error('AI did not generate exactly 10 questions');
+    }
+
+    // Create test session
+    const { data: testSession, error: sessionError } = await supabase
+      .from('mastery_test_sessions')
+      .insert({
+        topic_mastery_id: topicMasteryId,
+        student_id: user.id,
+        subject,
+        topic,
+        questions_data: questionsData.questions,
+        total_questions: 10,
+        status: 'in_progress',
+      })
+      .select()
+      .single();
+
+    if (sessionError) {
+      console.error('Error creating test session:', sessionError);
+      throw sessionError;
+    }
+
+    // Update topic_mastery with generated questions
+    await supabase
+      .from('topic_mastery')
+      .update({
+        questions_generated: questionsData.questions,
+      })
+      .eq('id', topicMasteryId);
+
+    console.log(`Successfully created mastery test session ${testSession.id}`);
+
+    return new Response(
+      JSON.stringify({
+        success: true,
+        testSessionId: testSession.id,
+        topicMasteryId,
+        questions: questionsData.questions,
+        totalQuestions: 10,
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Error in generate-mastery-test:', error);
+    return new Response(
+      JSON.stringify({
+        error: error instanceof Error ? error.message : 'An error occurred',
+      }),
+      { 
+        status: 500, 
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' } 
+      }
+    );
+  }
+});

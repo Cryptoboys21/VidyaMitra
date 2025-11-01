@@ -14,12 +14,14 @@ import RealWorldExamples from "./RealWorldExamples";
 import AnswerVerification from "./AnswerVerification";
 import TutorMessage from "./TutorMessage";
 import LiveProgressIndicator from "./LiveProgressIndicator";
+import MasteryTestInterface from "./MasteryTestInterface";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { useLiveProgress } from "@/hooks/useLiveProgress";
 import { useSessionAutoSave } from "@/hooks/useSessionAutoSave";
 import { useAchievements } from "./AchievementToast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 import 'katex/dist/katex.min.css';
 
 interface TutorChatProps {
@@ -56,6 +58,14 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [transcribingAudioBlob, setTranscribingAudioBlob] = useState<Blob | null>(null);
   const [showAnswerVerification, setShowAnswerVerification] = useState(false);
   const [questionText, setQuestionText] = useState('');
+  const [showMasteryTestButton, setShowMasteryTestButton] = useState(false);
+  const [masteryTestTopic, setMasteryTestTopic] = useState('');
+  const [showMasteryTest, setShowMasteryTest] = useState(false);
+  const [masteryTestData, setMasteryTestData] = useState<{
+    testSessionId: string;
+    questions: any[];
+  } | null>(null);
+  const [startingMasteryTest, setStartingMasteryTest] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
 
@@ -306,6 +316,17 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         throw new Error(errorMessage);
       }
 
+      // Check if response contains mastery test trigger
+      const masteryTriggerMatch = data.tutorResponse.match(/\[TRIGGER_MASTERY_TEST:([^\]]+)\]/);
+      if (masteryTriggerMatch) {
+        const testTopic = masteryTriggerMatch[1];
+        setMasteryTestTopic(testTopic);
+        setShowMasteryTestButton(true);
+        
+        // Remove the trigger marker from the display
+        data.tutorResponse = data.tutorResponse.replace(/\[TRIGGER_MASTERY_TEST:[^\]]+\]/, '').trim();
+      }
+
       // Add tutor response to messages
       const tutorMsg: Message = {
         role: 'assistant',
@@ -355,6 +376,51 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       e.preventDefault();
       sendMessage();
     }
+  };
+
+  const handleStartMasteryTest = async () => {
+    setStartingMasteryTest(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-mastery-test', {
+        body: {
+          subject: tutorType,
+          topic: masteryTestTopic || topic,
+        }
+      });
+
+      if (error) throw error;
+
+      setMasteryTestData({
+        testSessionId: data.testSessionId,
+        questions: data.questions,
+      });
+      setShowMasteryTest(true);
+      setShowMasteryTestButton(false);
+    } catch (error: any) {
+      console.error('Error starting mastery test:', error);
+      toast.error(error.message || 'Failed to generate mastery test');
+    } finally {
+      setStartingMasteryTest(false);
+    }
+  };
+
+  const handleMasteryTestComplete = (score: number, passed: boolean) => {
+    if (passed) {
+      toast.success(`🎉 Congratulations! You scored ${score.toFixed(0)}% and mastered ${masteryTestTopic || topic}!`);
+      
+      // Add achievement message
+      const achievementMsg: Message = {
+        role: 'assistant',
+        content: `🎉 Excellent work! You've mastered **${masteryTestTopic || topic}** with a score of ${score.toFixed(0)}%! You're now ready to explore more advanced topics. What would you like to learn next?`,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, achievementMsg]);
+    } else {
+      toast.info(`You scored ${score.toFixed(0)}%. Review the feedback and try again when ready!`);
+    }
+    
+    setShowMasteryTest(false);
+    setMasteryTestData(null);
   };
 
   return (
@@ -456,6 +522,33 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           topic={topic}
           academicLevel={academicLevel}
         />
+
+        {/* Mastery Test Button */}
+        {showMasteryTestButton && (
+          <div className="border-t pt-3">
+            <Button
+              onClick={handleStartMasteryTest}
+              disabled={startingMasteryTest}
+              className="w-full gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
+              size="lg"
+            >
+              {startingMasteryTest ? (
+                <>
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                  Generating Test...
+                </>
+              ) : (
+                <>
+                  <CheckSquare className="w-5 h-5" />
+                  Start Mastery Test for {masteryTestTopic || topic}
+                </>
+              )}
+            </Button>
+            <p className="text-xs text-center text-muted-foreground mt-2">
+              Score 70% or higher to demonstrate mastery and progress to new topics
+            </p>
+          </div>
+        )}
 
         {/* Answer Verification Section */}
         {questionText && (
@@ -560,6 +653,22 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           onError={handleTranscriptError}
         />
       )}
+
+      {/* Mastery Test Dialog */}
+      <Dialog open={showMasteryTest} onOpenChange={setShowMasteryTest}>
+        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+          {masteryTestData && (
+            <MasteryTestInterface
+              testSessionId={masteryTestData.testSessionId}
+              questions={masteryTestData.questions}
+              subject={tutorType}
+              topic={masteryTestTopic || topic}
+              onComplete={handleMasteryTestComplete}
+              onClose={() => setShowMasteryTest(false)}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

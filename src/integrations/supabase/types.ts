@@ -558,6 +558,115 @@ export type Database = {
           },
         ]
       }
+      mastery_question_responses: {
+        Row: {
+          ai_feedback: string | null
+          answered_at: string | null
+          created_at: string | null
+          difficulty: string | null
+          id: string
+          is_correct: boolean
+          question_id: string
+          question_text: string
+          student_answer: string
+          student_id: string
+          test_session_id: string
+        }
+        Insert: {
+          ai_feedback?: string | null
+          answered_at?: string | null
+          created_at?: string | null
+          difficulty?: string | null
+          id?: string
+          is_correct: boolean
+          question_id: string
+          question_text: string
+          student_answer: string
+          student_id: string
+          test_session_id: string
+        }
+        Update: {
+          ai_feedback?: string | null
+          answered_at?: string | null
+          created_at?: string | null
+          difficulty?: string | null
+          id?: string
+          is_correct?: boolean
+          question_id?: string
+          question_text?: string
+          student_answer?: string
+          student_id?: string
+          test_session_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mastery_question_responses_test_session_id_fkey"
+            columns: ["test_session_id"]
+            isOneToOne: false
+            referencedRelation: "mastery_test_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mastery_test_sessions: {
+        Row: {
+          completed_at: string | null
+          correct_answers: number | null
+          created_at: string | null
+          id: string
+          questions_answered: number | null
+          questions_data: Json
+          score: number | null
+          started_at: string | null
+          status: string | null
+          student_id: string
+          subject: string
+          topic: string
+          topic_mastery_id: string | null
+          total_questions: number
+        }
+        Insert: {
+          completed_at?: string | null
+          correct_answers?: number | null
+          created_at?: string | null
+          id?: string
+          questions_answered?: number | null
+          questions_data?: Json
+          score?: number | null
+          started_at?: string | null
+          status?: string | null
+          student_id: string
+          subject: string
+          topic: string
+          topic_mastery_id?: string | null
+          total_questions?: number
+        }
+        Update: {
+          completed_at?: string | null
+          correct_answers?: number | null
+          created_at?: string | null
+          id?: string
+          questions_answered?: number | null
+          questions_data?: Json
+          score?: number | null
+          started_at?: string | null
+          status?: string | null
+          student_id?: string
+          subject?: string
+          topic?: string
+          topic_mastery_id?: string | null
+          total_questions?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mastery_test_sessions_topic_mastery_id_fkey"
+            columns: ["topic_mastery_id"]
+            isOneToOne: false
+            referencedRelation: "topic_mastery"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       parent_students: {
         Row: {
           created_at: string
@@ -1425,6 +1534,60 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      topic_mastery: {
+        Row: {
+          attempts: number | null
+          created_at: string | null
+          id: string
+          last_test_at: string | null
+          mastered_at: string | null
+          mastery_score: number | null
+          mastery_status: string
+          mastery_threshold: number | null
+          questions_answered: number | null
+          questions_correct: number | null
+          questions_generated: Json | null
+          student_id: string
+          subject: string
+          topic: string
+          updated_at: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          created_at?: string | null
+          id?: string
+          last_test_at?: string | null
+          mastered_at?: string | null
+          mastery_score?: number | null
+          mastery_status?: string
+          mastery_threshold?: number | null
+          questions_answered?: number | null
+          questions_correct?: number | null
+          questions_generated?: Json | null
+          student_id: string
+          subject: string
+          topic: string
+          updated_at?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          created_at?: string | null
+          id?: string
+          last_test_at?: string | null
+          mastered_at?: string | null
+          mastery_score?: number | null
+          mastery_status?: string
+          mastery_threshold?: number | null
+          questions_answered?: number | null
+          questions_correct?: number | null
+          questions_generated?: Json | null
+          student_id?: string
+          subject?: string
+          topic?: string
+          updated_at?: string | null
+        }
+        Relationships: []
       }
       tutor_conversations: {
         Row: {
