@@ -3,6 +3,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
 import { processImageForVision, createImageAwareUserContent } from '../_shared/imageProcessing.ts';
 import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
+import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -30,6 +31,20 @@ serve(async (req) => {
     if (authError || !user) {
       throw new Error('Unauthorized');
     }
+
+    // RATE LIMITING
+    const rateLimitResult = await checkRateLimit(supabase, user.id, 'tutor-history');
+    if (!rateLimitResult.allowed) {
+      const retryAfter = Math.ceil((rateLimitResult.resetAt.getTime() - Date.now()) / 1000);
+      return new Response(JSON.stringify({ 
+        error: `Rate limit exceeded. Please wait ${retryAfter} seconds.`,
+        retryAfter, planType: rateLimitResult.planType
+      }), {
+        status: 429,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json', 'Retry-After': retryAfter.toString() }
+      });
+    }
+
 
     let sessionData;
     if (conversationId) {
