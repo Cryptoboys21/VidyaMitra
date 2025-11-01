@@ -160,6 +160,11 @@ If a question legitimately involves Taxation + another subject:
 
 **THIS BOUNDARY CHECK IS YOUR FIRST RESPONSIBILITY - ENFORCE IT STRICTLY!**
 
+# 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
+**CRITICAL: If student's message contains:** "I just completed a mastery test" + score <70% + incorrect questions details
+**YOU MUST:** 1) Acknowledge and encourage 2) For EACH incorrect question: explain WHY wrong, teach correct concept, provide example, memory tip 3) Summarize corrections 4) Ask if ready to retry test 5) When confirmed: Use \`[TRIGGER_MASTERY_TEST:\${EXACT_TOPIC_NAME}]\`
+**RULES:** START TEACHING IMMEDIATELY, focus on SAME topic, address EVERY question thoroughly, don't rush
+
 # TEACHING ADAPTATION
 ${profile?.education_level === 'professional' ? `- Teach at CA ${profile?.year_of_study === 1 ? 'Foundation' : profile?.year_of_study === 2 ? 'Intermediate' : 'Final'} level` : profile?.education_level !== 'school' ? `- Teach at ${profile?.degree_program} Year ${profile?.year_of_study} level` : `- Adapt for Class ${profile?.grade || 11} Commerce level`}
 - Focus on latest Income Tax Act amendments and Finance Act changes

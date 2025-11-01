@@ -68,6 +68,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [testCompleted, setTestCompleted] = useState(false);
   const [correctAnswers, setCorrectAnswers] = useState(0);
   const [suggestedTopics, setSuggestedTopics] = useState<string[]>([]);
+  const [incorrectQuestions, setIncorrectQuestions] = useState<any[]>([]);
+  const [isReteaching, setIsReteaching] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
 
@@ -446,6 +448,18 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       
       const { is_correct, feedback, progress, completed } = data;
       
+      // Track incorrect answers for re-teaching
+      if (!is_correct) {
+        const incorrectQ = {
+          questionText: currentQ.question_text,
+          studentAnswer: masteryAnswer,
+          aiFeedback: feedback,
+          difficulty: currentQ.difficulty || 'medium',
+          expectedKeywords: currentQ.expected_answer_keywords || []
+        };
+        setIncorrectQuestions(prev => [...prev, incorrectQ]);
+      }
+      
       // Update correct answers count
       if (is_correct) {
         setCorrectAnswers(prev => prev + 1);
@@ -464,10 +478,11 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         const finalScore = (progress.correct / progress.total) * 100;
         const passed = finalScore >= 70;
         
-        setTestCompleted(true);
         setInMasteryTest(false);
         
+        // Only mark as completed if PASSED
         if (passed) {
+          setTestCompleted(true);
           // Get suggested topics from tutor
           const topics = [
             `Advanced ${masteryTestTopic || topic}`,
@@ -494,13 +509,22 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
             
           toast.success(`🎉 Congratulations! You've mastered ${masteryTestTopic || topic}!`);
         } else {
-          const retryMsg: Message = {
+          // Student scored <70% - DO NOT CLOSE CONVERSATION
+          // DON'T set testCompleted = true! Keep chat active
+          
+          const failedMsg: Message = {
             role: 'assistant',
-            content: `📚 **Keep Learning!**\n\nYou scored **${finalScore.toFixed(0)}%**. You need 70% to master this topic.\n\nDon't worry! Review the feedback above and let me know if you'd like to:\n• Go over concepts you missed\n• Try the test again\n• Explore this topic more`,
+            content: `📚 **Let's Review Together!**\n\nYou scored **${finalScore.toFixed(0)}%** (${progress.correct} out of ${progress.total} correct). You need 70% to master this topic.\n\n**I noticed you had difficulty with ${incorrectQuestions.length} question${incorrectQuestions.length > 1 ? 's' : ''}.**\n\n💡 Don't worry! I'll re-teach these concepts step-by-step. Let's strengthen your understanding...`,
             timestamp: new Date().toISOString()
           };
-          setMessages(prev => [...prev, retryMsg]);
-          toast.info('Review the feedback and try again when ready!');
+          setMessages(prev => [...prev, failedMsg]);
+          
+          // Automatically trigger re-teaching after 2 seconds
+          setTimeout(() => {
+            startReteaching();
+          }, 2000);
+          
+          toast.info('Let\'s review the concepts you missed together!');
         }
       } else {
         // Display next question
@@ -521,6 +545,91 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       setMasteryAnswer(masteryAnswer); // Restore answer on error
     } finally {
       setSubmittingAnswer(false);
+    }
+  };
+
+  const startReteaching = async () => {
+    if (incorrectQuestions.length === 0) {
+      toast.error('No incorrect questions found for review');
+      return;
+    }
+    
+    setIsReteaching(true);
+    setLoading(true);
+    
+    try {
+      // Build detailed re-teaching request
+      const reteachingContext = incorrectQuestions.map((q, index) => 
+        `**Question ${index + 1}:**\n${q.questionText}\n\n**My Answer:** ${q.studentAnswer}\n\n**Feedback:** ${q.aiFeedback}\n\n---`
+      ).join('\n\n');
+      
+      const reteachPrompt = `I just completed a mastery test on "${masteryTestTopic || topic}" and scored ${Math.round((correctAnswers / masteryQuestions.length) * 100)}%. I got ${incorrectQuestions.length} question${incorrectQuestions.length > 1 ? 's' : ''} wrong.
+
+Here are the questions I answered incorrectly:
+
+${reteachingContext}
+
+Please help me understand these concepts better. For each incorrect answer:
+1. Explain why my answer was wrong
+2. Teach me the correct concept clearly
+3. Show me an example
+4. Give me tips to remember this
+
+After you finish re-teaching, I want to try the mastery test again on this same topic: "${masteryTestTopic || topic}"`;
+
+      // Add system message about re-teaching
+      const reteachingStartMsg: Message = {
+        role: 'user',
+        content: '🔄 *Starting focused review on areas that need improvement...*',
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, reteachingStartMsg]);
+      
+      // Call tutor with re-teaching context
+      const { data, error } = await supabase.functions.invoke(tutorType, {
+        body: {
+          questionId,
+          conversationId,
+          userMessage: reteachPrompt,
+          questionText: reteachPrompt,
+          topic: masteryTestTopic || topic,
+          academicLevel,
+          language: currentLanguage,
+          isReteaching: true,
+          previousTestScore: Math.round((correctAnswers / masteryQuestions.length) * 100),
+          incorrectCount: incorrectQuestions.length
+        }
+      });
+      
+      if (error) throw error;
+      
+      // Display tutor's re-teaching response
+      const tutorResponse: Message = {
+        role: 'assistant',
+        content: data.response || 'Let me help you understand these concepts better...',
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, tutorResponse]);
+      
+      // Clear incorrect questions (they've been processed)
+      setIncorrectQuestions([]);
+      
+      // Check if response contains mastery test trigger
+      if (data.response && data.response.includes('[TRIGGER_MASTERY_TEST:')) {
+        const match = data.response.match(/\[TRIGGER_MASTERY_TEST:([^\]]+)\]/);
+        if (match) {
+          const testTopic = match[1];
+          setShowMasteryTestButton(true);
+          setMasteryTestTopic(testTopic);
+        }
+      }
+      
+    } catch (error: any) {
+      console.error('Error during re-teaching:', error);
+      toast.error('Failed to start review. Please ask me to explain the concepts you missed.');
+    } finally {
+      setLoading(false);
+      setIsReteaching(false);
     }
   };
 
