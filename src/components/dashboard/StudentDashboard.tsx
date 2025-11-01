@@ -173,6 +173,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       }
     } catch (error: any) {
       console.error('Error checking textbook status:', error);
+      // Silent failure - non-critical feature
     }
   };
 
@@ -186,8 +187,9 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
       if (error) throw error;
       setSubscription(data);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error loading subscription:', error);
+      toast.error("Failed to load subscription details. Some features may be limited.");
     }
   };
 
@@ -211,8 +213,9 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           setCurrentQuestion({ ...currentQuestion, image_url: signedUrlData.signedUrl });
         }
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error loading hints:', error);
+      toast.error("Failed to load hints. Please refresh the page.");
     }
   };
 
@@ -248,9 +251,16 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       if (uploadError) throw uploadError;
 
       return fileName;
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error uploading image:', error);
-      toast.error("Failed to upload image");
+      
+      if (error.message?.includes('size') || error.message?.includes('quota')) {
+        toast.error("Storage limit reached. Please contact support or delete old images.");
+      } else if (error.message?.includes('network')) {
+        toast.error("Network error while uploading image. Please check your connection.");
+      } else {
+        toast.error("Failed to upload image. Please try a smaller file or different format.");
+      }
       return null;
     } finally {
       setUploading(false);
@@ -361,7 +371,21 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
     } catch (error: any) {
       console.error('Error submitting question:', error);
-      toast.error(error.message || "Failed to submit question");
+      
+      // Provide specific error messages based on error type
+      if (error.message?.includes('429')) {
+        toast.error("Too many requests. Please wait a moment and try again.");
+      } else if (error.message?.includes('402')) {
+        toast.error("AI service quota exceeded. Please contact support to add credits.");
+      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error("Network error. Please check your connection and try again.");
+      } else if (error.message?.includes('quota')) {
+        toast.error("Daily question limit reached. Upgrade your plan for unlimited questions.");
+      } else if (error.message?.includes('storage')) {
+        toast.error("Failed to upload image. Please try a smaller file or contact support.");
+      } else {
+        toast.error(error.message || "Failed to submit question. Please try again or contact support if the issue persists.");
+      }
     } finally {
       setLoading(false);
     }

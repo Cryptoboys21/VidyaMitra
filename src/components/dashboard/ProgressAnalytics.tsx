@@ -63,6 +63,7 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
 
       if (progressError) {
         console.error('Error loading progress data:', progressError);
+        // Continue with partial data - not critical
       }
 
       // Load test scores
@@ -76,6 +77,7 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
 
       if (practiceError) {
         console.error('Error loading practice data:', practiceError);
+        // Continue with partial data - not critical
       }
 
       // Load questions data
@@ -89,6 +91,7 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
 
       if (questionsError) {
         console.error('Error loading questions data:', questionsError);
+        // Continue with partial data - not critical
       }
 
       // Process data
@@ -146,7 +149,16 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
       setWeeklyActivity(progressData || []);
     } catch (error: any) {
       console.error("Error loading analytics:", error);
-      toast.error("Failed to load analytics");
+      
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error("Network error loading analytics. Please check your connection and refresh.");
+      } else if (error.message?.includes('authenticated')) {
+        toast.error("Session expired. Please log in again to view your analytics.");
+      } else if (error.message?.includes('permission')) {
+        toast.error("You don't have permission to view these analytics. Please contact support.");
+      } else {
+        toast.error("Failed to load analytics. Please refresh the page or contact support.");
+      }
     } finally {
       setLoading(false);
     }

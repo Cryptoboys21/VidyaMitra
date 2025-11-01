@@ -34,8 +34,9 @@ export default function DemoDashboard({ profile, onUpgrade }: DemoDashboardProps
       if (data) {
         setQuestionsUsed(data.questions_asked || 0);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error loading demo progress:', error);
+      // Silent failure - non-critical feature, use default value of 0
     }
   };
 

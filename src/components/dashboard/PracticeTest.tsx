@@ -101,7 +101,18 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
       toast.success("Test started! Good luck!");
     } catch (error: any) {
       console.error("Error starting test:", error);
-      toast.error("Failed to start test");
+      
+      if (error.message?.includes('429')) {
+        toast.error("Too many test generation requests. Please wait a moment and try again.");
+      } else if (error.message?.includes('402')) {
+        toast.error("AI service quota exceeded. Please contact support to add credits.");
+      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error("Network error. Please check your connection and try again.");
+      } else if (error.message?.includes('quota')) {
+        toast.error("Daily test limit reached. Please try again tomorrow or upgrade your plan.");
+      } else {
+        toast.error(error.message || "Failed to start test. Please try again or contact support.");
+      }
     } finally {
       setLoading(false);
     }
@@ -165,7 +176,16 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
       onComplete(sessionId, correctCount, questions.length);
     } catch (error: any) {
       console.error("Error submitting test:", error);
-      toast.error("Failed to submit test");
+      
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error("Network error. Your answers may not have been saved. Please try submitting again.");
+      } else if (error.message?.includes('authenticated')) {
+        toast.error("Session expired. Please log in again to save your results.");
+      } else if (error.message?.includes('duplicate')) {
+        toast.error("Test already submitted. Refresh the page to see your results.");
+      } else {
+        toast.error(error.message || "Failed to submit test. Please try again or contact support.");
+      }
     } finally {
       setLoading(false);
     }

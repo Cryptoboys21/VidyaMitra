@@ -86,7 +86,17 @@ export default function OnboardingFlow({ profile, onComplete }: OnboardingFlowPr
       onComplete();
     } catch (error: any) {
       console.error('Error completing onboarding:', error);
-      onComplete(); // Continue anyway
+      
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error('Network error saving onboarding progress. Please check your connection.');
+      } else if (error.message?.includes('authenticated')) {
+        toast.error('Session expired. Please log in again to continue.');
+      } else {
+        toast.error('Failed to save onboarding progress. You can still continue using the app.');
+      }
+      
+      // Continue anyway - onboarding progress is not critical
+      onComplete();
     }
   };
 

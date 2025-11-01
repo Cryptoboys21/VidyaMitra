@@ -114,8 +114,15 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
       if (error) throw error;
       setStudents(relationships?.map(r => r.student) || []);
     } catch (error: any) {
-      toast.error(t('parentDashboard.failedLoadStudents'));
-      console.error(error);
+      console.error('Error loading students:', error);
+      
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error('Network error loading linked students. Please check your connection.');
+      } else if (error.message?.includes('authenticated')) {
+        toast.error('Session expired. Please log in again to view your children.');
+      } else {
+        toast.error(t('parentDashboard.failedLoadStudents'));
+      }
     }
   };
 
@@ -157,8 +164,15 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
       setQuestions(questionsWithSignedUrls);
     } catch (error: any) {
-      toast.error(t('parentDashboard.failedLoadData'));
-      console.error(error);
+      console.error('Error loading student data:', error);
+      
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error('Network error loading student progress. Please refresh the page.');
+      } else if (error.message?.includes('permission')) {
+        toast.error('You do not have permission to view this student\'s data.');
+      } else {
+        toast.error(t('parentDashboard.failedLoadData'));
+      }
     }
   };
 
@@ -176,7 +190,14 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
       if (findError) {
         console.error('Error finding student:', findError);
-        throw new Error("Failed to search for student account");
+        
+        if (findError.message?.includes('network')) {
+          throw new Error("Network error searching for student. Please check your connection and try again.");
+        } else if (findError.message?.includes('timeout')) {
+          throw new Error("Search timed out. Please try again.");
+        } else {
+          throw new Error("Failed to search for student account. Please try again.");
+        }
       }
 
       if (!studentProfile) {
@@ -210,7 +231,14 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
       if (linkError) {
         console.error('Link error:', linkError);
-        throw new Error(t('parentDashboard.failedLink'));
+        
+        if (linkError.message?.includes('duplicate') || linkError.code === '23505') {
+          throw new Error(t('parentDashboard.alreadyLinked'));
+        } else if (linkError.message?.includes('network')) {
+          throw new Error("Network error creating link. Please try again.");
+        } else {
+          throw new Error(t('parentDashboard.failedLink'));
+        }
       }
 
       toast.success(t('parentDashboard.successLinked'));

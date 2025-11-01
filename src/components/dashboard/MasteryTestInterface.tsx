@@ -103,7 +103,19 @@ export default function MasteryTestInterface({
 
     } catch (error: any) {
       console.error('Error submitting answer:', error);
-      toast.error(error.message || "Failed to submit answer");
+      
+      // Provide specific error messages
+      if (error.message?.includes('429')) {
+        toast.error("Too many requests. Please wait a moment before submitting.");
+      } else if (error.message?.includes('402')) {
+        toast.error("AI service quota exceeded. Please contact support.");
+      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error("Network error. Your answer was not saved. Please try again.");
+      } else if (error.message?.includes('concurrent')) {
+        toast.error("Another submission is in progress. Please wait.");
+      } else {
+        toast.error(error.message || "Failed to submit answer. Please try again or contact support.");
+      }
     } finally {
       setIsSubmitting(false);
     }

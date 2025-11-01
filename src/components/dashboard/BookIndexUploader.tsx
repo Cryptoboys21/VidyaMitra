@@ -93,8 +93,20 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
 
       if (extractError) {
         console.error('Extraction error:', extractError);
-        setExtractionError(extractError.message || "Failed to extract chapters. Please try again with a clearer image.");
-        toast.error("Extraction failed. Please try again.");
+        
+        let errorMessage = "Failed to extract chapters. Please try again with a clearer image.";
+        if (extractError.message?.includes('429')) {
+          errorMessage = "Too many extraction requests. Please wait a moment and try again.";
+        } else if (extractError.message?.includes('402')) {
+          errorMessage = "AI service quota exceeded. Please contact support to add credits.";
+        } else if (extractError.message?.includes('timeout')) {
+          errorMessage = "Extraction timed out. Please try with a smaller or clearer image.";
+        } else if (extractError.message?.includes('format')) {
+          errorMessage = "Image format not supported. Please use JPG, PNG, or PDF.";
+        }
+        
+        setExtractionError(errorMessage);
+        toast.error(errorMessage);
         setExtracting(false);
         return;
       }
@@ -110,7 +122,18 @@ export default function BookIndexUploader({ onUploadComplete }: BookIndexUploade
 
     } catch (error: any) {
       console.error('Upload error:', error);
-      const errorMessage = error.message || "Failed to upload textbook";
+      
+      let errorMessage = "Failed to upload textbook";
+      if (error.message?.includes('size') || error.message?.includes('quota')) {
+        errorMessage = "Storage limit reached. Please contact support or delete old files.";
+      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        errorMessage = "Network error during upload. Please check your connection and try again.";
+      } else if (error.message?.includes('authenticated')) {
+        errorMessage = "Session expired. Please log in again.";
+      } else if (error.message) {
+        errorMessage = error.message;
+      }
+      
       setExtractionError(errorMessage);
       toast.error(errorMessage);
       setUploading(false);

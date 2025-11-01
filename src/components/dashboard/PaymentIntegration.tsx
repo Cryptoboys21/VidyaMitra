@@ -109,7 +109,16 @@ export default function PaymentIntegration({
             onSuccess();
           } catch (error: any) {
             console.error("Payment verification error:", error);
-            toast.error("Payment verification failed. Please contact support.");
+            
+            if (error.message?.includes('signature')) {
+              toast.error("Payment verification failed: Invalid signature. Please contact support with your payment ID.");
+            } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+              toast.error("Network error verifying payment. Your payment may have succeeded - please check your email or contact support.");
+            } else if (error.message?.includes('timeout')) {
+              toast.error("Payment verification timed out. Please check your email to confirm or contact support.");
+            } else {
+              toast.error("Payment verification failed. If amount was deducted, contact support with payment ID.");
+            }
           }
         },
         prefill: {
@@ -132,7 +141,18 @@ export default function PaymentIntegration({
       razorpay.open();
     } catch (error: any) {
       console.error("Payment error:", error);
-      toast.error(error.message || "Failed to initiate payment");
+      
+      if (error.message?.includes('429')) {
+        toast.error('Too many payment attempts. Please wait a moment and try again.');
+      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error('Network error initiating payment. Please check your connection and try again.');
+      } else if (error.message?.includes('order')) {
+        toast.error('Failed to create payment order. Please try again or contact support.');
+      } else if (error.message?.includes('razorpay') || error.message?.includes('gateway')) {
+        toast.error('Payment gateway error. Please try again in a few minutes.');
+      } else {
+        toast.error(error.message || "Failed to initiate payment. Please try again or contact support.");
+      }
     } finally {
       setLoading(null);
     }

@@ -156,8 +156,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         }]);
       }
 
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error loading conversation:', error);
+      
+      if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error("Network error loading conversation. Please check your connection.");
+      } else if (error.message?.includes('authenticated')) {
+        toast.error("Session expired. Please log in again.");
+      } else {
+        toast.error("Failed to load conversation history. Starting fresh session.");
+      }
     }
   }, [questionId]);
 
@@ -238,7 +246,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
     } catch (error: any) {
       console.error('Error sending transcribed message:', error);
-      toast.error('Failed to send message. Please try again.');
+      
+      if (error.message?.includes('429')) {
+        toast.error('Too many requests. Please wait before sending another message.');
+      } else if (error.message?.includes('402')) {
+        toast.error('AI service quota exceeded. Please contact support.');
+      } else if (error.message?.includes('network')) {
+        toast.error('Network error. Your voice message was not sent. Please try again.');
+      } else {
+        toast.error('Failed to send voice message. Please try text input instead.');
+      }
     } finally {
       setIsProcessingVoice(false);
     }
@@ -484,7 +501,18 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       
     } catch (error: any) {
       console.error('Error starting mastery test:', error);
-      toast.error(error.message || 'Failed to generate mastery test');
+      
+      if (error.message?.includes('429')) {
+        toast.error('Too many test generation requests. Please wait a moment and try again.');
+      } else if (error.message?.includes('402')) {
+        toast.error('AI service quota exceeded. Please contact support to add credits.');
+      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error('Network error generating test. Please check your connection and try again.');
+      } else if (error.message?.includes('questions')) {
+        toast.error('Failed to generate enough questions. Please try a different topic or contact support.');
+      } else {
+        toast.error(error.message || 'Failed to generate mastery test. Please try again or contact support.');
+      }
     } finally {
       setStartingMasteryTest(false);
     }
@@ -615,7 +643,23 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       
     } catch (error: any) {
       console.error('Error submitting mastery answer:', error);
-      toast.error('Failed to submit answer. Please try again.');
+      
+      if (error.message?.includes('429')) {
+        toast.error('Too many submissions. Please wait a moment before submitting again.');
+      } else if (error.message?.includes('402')) {
+        toast.error('AI service quota exceeded. Please contact support.');
+      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error('Network error. Your answer was not saved. Please try submitting again.');
+      } else if (error.message?.includes('concurrent') || error.message?.includes('already submitted')) {
+        toast.error('This question was already submitted. Moving to next question...');
+        // Don't restore answer - proceed to next question
+        return;
+      } else if (error.message?.includes('session')) {
+        toast.error('Test session expired. Please start a new mastery test.');
+      } else {
+        toast.error('Failed to submit answer. Your response has been saved - please try again.');
+      }
+      
       setMasteryAnswer(masteryAnswer); // Restore answer on error
     } finally {
       setSubmittingAnswer(false);
@@ -706,8 +750,21 @@ After you finish re-teaching, I want to try the mastery test again on this same 
       
     } catch (error: any) {
       console.error('Error during re-teaching:', error);
-      toast.error('Failed to start review. Please ask me to explain the concepts you missed.');
+      
+      if (error.message?.includes('429')) {
+        toast.error('Too many requests. Please wait a moment before requesting review.');
+      } else if (error.message?.includes('402')) {
+        toast.error('AI service quota exceeded. Please contact support to continue learning.');
+      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+        toast.error('Network error during review. Please check your connection and try again.');
+      } else if (error.message?.includes('session')) {
+        toast.error('Session expired. Please start a new conversation to continue learning.');
+      } else {
+        toast.error('Failed to start review. You can ask me questions about the concepts you missed instead.');
+      }
+      
       setWaitingForComprehension(false);
+      setIsReteaching(false);
     } finally {
       setLoading(false);
       // Don't set isReteaching to false here - keep it true until comprehension confirmed
