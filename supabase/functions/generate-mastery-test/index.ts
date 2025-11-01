@@ -52,6 +52,28 @@ serve(async (req) => {
 
     console.log(`Generating mastery test for ${subject} - ${topic} for user ${user.id}`);
 
+    // Check for stuck in-progress sessions (abandoned tests) and auto-cleanup
+    const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+    const { data: stuckSessions } = await supabase
+      .from('mastery_test_sessions')
+      .select('id')
+      .eq('student_id', user.id)
+      .eq('subject', subject)
+      .eq('topic', topic)
+      .eq('status', 'in_progress')
+      .lt('created_at', oneHourAgo);
+    
+    if (stuckSessions && stuckSessions.length > 0) {
+      console.log(`Found ${stuckSessions.length} stuck in-progress sessions, marking as abandoned`);
+      await supabase
+        .from('mastery_test_sessions')
+        .update({ 
+          status: 'abandoned',
+          completed_at: new Date().toISOString()
+        })
+        .in('id', stuckSessions.map(s => s.id));
+    }
+
     // Check if topic_mastery record exists, create or update
     const { data: existingMastery } = await supabase
       .from('topic_mastery')
@@ -177,8 +199,29 @@ Return questions in this exact JSON format:
       throw new Error('Failed to parse questions from AI response');
     }
 
-    if (!questionsData.questions || questionsData.questions.length !== 10) {
-      throw new Error('AI did not generate exactly 10 questions');
+    // Validate question count (must be exactly 10)
+    if (!questionsData.questions || !Array.isArray(questionsData.questions)) {
+      console.error('Invalid questions data structure:', questionsData);
+      throw new Error('AI response does not contain valid questions array');
+    }
+    
+    if (questionsData.questions.length < 10) {
+      console.error(`AI generated only ${questionsData.questions.length} questions, expected 10`);
+      throw new Error(`Insufficient questions generated. Got ${questionsData.questions.length}, need 10. Please try again.`);
+    }
+    
+    if (questionsData.questions.length > 10) {
+      console.warn(`AI generated ${questionsData.questions.length} questions, trimming to 10`);
+      questionsData.questions = questionsData.questions.slice(0, 10);
+    }
+    
+    // Validate question structure
+    for (let i = 0; i < questionsData.questions.length; i++) {
+      const q = questionsData.questions[i];
+      if (!q.question_text || !q.difficulty) {
+        console.error(`Invalid question at index ${i}:`, q);
+        throw new Error(`Question ${i + 1} is missing required fields. Please try again.`);
+      }
     }
 
     // Create test session

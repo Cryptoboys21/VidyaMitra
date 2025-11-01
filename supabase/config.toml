@@ -164,3 +164,6 @@ verify_jwt = true
 
 [functions.get-mastery-status]
 verify_jwt = true
+
+[functions.cleanup-stuck-sessions]
+verify_jwt = false

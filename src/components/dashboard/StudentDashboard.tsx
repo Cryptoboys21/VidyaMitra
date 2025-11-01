@@ -204,13 +204,37 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       if (error) throw error;
       setHints(data || []);
 
+      // Handle image URL with signed URL generation and expiry check
       if (currentQuestion.image_url) {
-        const { data: signedUrlData } = await supabase.storage
-          .from('question-images')
-          .createSignedUrl(currentQuestion.image_url, 3600);
+        // Check if URL is already a signed URL and potentially expired
+        const isSignedUrl = currentQuestion.image_url.includes('token=');
+        const needsNewSignedUrl = !isSignedUrl || 
+          (isSignedUrl && currentQuestion.image_url_expires && 
+           new Date(currentQuestion.image_url_expires) < new Date());
 
-        if (signedUrlData?.signedUrl) {
-          setCurrentQuestion({ ...currentQuestion, image_url: signedUrlData.signedUrl });
+        if (needsNewSignedUrl) {
+          // Extract storage path from signed URL or use as-is if not signed
+          let storagePath = currentQuestion.image_url;
+          if (isSignedUrl) {
+            const urlObj = new URL(currentQuestion.image_url);
+            storagePath = urlObj.pathname.split('/object/public/question-images/')[1] || 
+                         urlObj.pathname.split('/question-images/')[1];
+          }
+
+          const { data: signedUrlData, error: signedUrlError } = await supabase.storage
+            .from('question-images')
+            .createSignedUrl(storagePath, 3600); // 1 hour expiry
+
+          if (signedUrlError) {
+            console.error('Error creating signed URL:', signedUrlError);
+            // Continue with existing URL as fallback
+          } else if (signedUrlData?.signedUrl) {
+            setCurrentQuestion({ 
+              ...currentQuestion, 
+              image_url: signedUrlData.signedUrl,
+              image_url_expires: new Date(Date.now() + 3600 * 1000).toISOString()
+            });
+          }
         }
       }
     } catch (error: any) {
@@ -240,17 +264,63 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     if (!imageFile) return null;
 
     setUploading(true);
+    const MAX_RETRIES = 3;
+    let retryCount = 0;
+    
     try {
       const fileExt = imageFile.name.split('.').pop();
       const fileName = `${profile.id}/${Date.now()}.${fileExt}`;
 
-      const { error: uploadError } = await supabase.storage
-        .from('question-images')
-        .upload(fileName, imageFile);
+      // Attempt upload with retry logic
+      while (retryCount < MAX_RETRIES) {
+        try {
+          const { error: uploadError, data: uploadData } = await supabase.storage
+            .from('question-images')
+            .upload(fileName, imageFile, {
+              cacheControl: '3600',
+              upsert: false
+            });
 
-      if (uploadError) throw uploadError;
+          if (uploadError) {
+            // Check for specific error types
+            if (uploadError.message?.includes('storage quota') || uploadError.message?.includes('limit exceeded')) {
+              toast.error("Storage limit reached. Please contact support or delete old images to free up space.");
+              return null;
+            }
+            
+            if (uploadError.message?.includes('duplicate') || uploadError.message?.includes('already exists')) {
+              // File already exists, try with new timestamp
+              const newFileName = `${profile.id}/${Date.now()}_${Math.random().toString(36).substring(7)}.${fileExt}`;
+              const { error: retryError } = await supabase.storage
+                .from('question-images')
+                .upload(newFileName, imageFile);
+              
+              if (!retryError) {
+                return newFileName;
+              }
+            }
+            
+            throw uploadError;
+          }
 
-      return fileName;
+          // Upload successful
+          console.log('Image uploaded successfully:', fileName);
+          return fileName;
+          
+        } catch (error: any) {
+          retryCount++;
+          console.error(`Upload attempt ${retryCount}/${MAX_RETRIES} failed:`, error);
+          
+          if (retryCount >= MAX_RETRIES) {
+            throw error;
+          }
+          
+          // Exponential backoff
+          await new Promise(resolve => setTimeout(resolve, 1000 * retryCount));
+        }
+      }
+      
+      return null;
     } catch (error: any) {
       console.error('Error uploading image:', error);
       

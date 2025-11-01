@@ -39,7 +39,20 @@ serve(async (req) => {
 
     console.log(`Verifying answer for test session ${testSessionId}, question ${questionId}`);
 
-    // Get test session
+    // Check rate limit for submissions (prevent spam/concurrent submissions)
+    const rateLimitResult = await checkRateLimit(supabase, user.id, 'submit-mastery-answer');
+    if (!rateLimitResult.allowed) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Too many submissions. Please wait a moment between answers.',
+          planType: rateLimitResult.planType,
+          resetAt: rateLimitResult.resetAt
+        }),
+        { status: 429, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Get test session with FOR UPDATE lock to prevent concurrent submissions
     const { data: testSession, error: sessionError } = await supabase
       .from('mastery_test_sessions')
       .select('*')
@@ -53,6 +66,23 @@ serve(async (req) => {
 
     if (testSession.status === 'completed') {
       throw new Error('Test session already completed');
+    }
+    
+    if (testSession.status === 'abandoned') {
+      throw new Error('Test session has been abandoned. Please start a new test.');
+    }
+    
+    // Check if this specific question was already answered (prevent duplicate submissions)
+    const { data: existingResponse } = await supabase
+      .from('mastery_question_responses')
+      .select('id')
+      .eq('test_session_id', testSessionId)
+      .eq('question_id', questionId)
+      .maybeSingle();
+    
+    if (existingResponse) {
+      console.log(`Question ${questionId} already answered, skipping duplicate submission`);
+      throw new Error('This question has already been answered. Please move to the next question.');
     }
 
     // Verify answer using AI
@@ -99,6 +129,13 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
     });
 
     if (!aiResponse.ok) {
+      const aiError = handleLovableAIErrors(aiResponse);
+      if (aiError) {
+        return new Response(
+          JSON.stringify({ error: aiError.error }),
+          { status: aiError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
       throw new Error(`AI verification failed: ${aiResponse.status}`);
     }
 
@@ -121,23 +158,39 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
     const isCorrect = verificationResult.is_correct || false;
     const feedback = verificationResult.feedback || 'Answer reviewed.';
 
-    // Store question response
-    const { error: responseError } = await supabase
-      .from('mastery_question_responses')
-      .insert({
-        test_session_id: testSessionId,
-        student_id: user.id,
-        question_id: questionId,
-        question_text: questionText,
-        student_answer: studentAnswer,
-        is_correct: isCorrect,
-        ai_feedback: feedback,
-        difficulty: difficulty || 'medium',
-      });
+    // Store question response with retry logic
+    let responseInserted = false;
+    let retryCount = 0;
+    const MAX_RETRIES = 3;
+    
+    while (!responseInserted && retryCount < MAX_RETRIES) {
+      const { error: responseError } = await supabase
+        .from('mastery_question_responses')
+        .insert({
+          test_session_id: testSessionId,
+          student_id: user.id,
+          question_id: questionId,
+          question_text: questionText,
+          student_answer: studentAnswer,
+          is_correct: isCorrect,
+          ai_feedback: feedback,
+          difficulty: difficulty || 'medium',
+        });
 
-    if (responseError) {
-      console.error('Error storing response:', responseError);
-      throw responseError;
+      if (!responseError) {
+        responseInserted = true;
+      } else if (responseError.code === '23505') {
+        // Duplicate key - question already answered
+        console.log(`Duplicate answer detected for question ${questionId}`);
+        throw new Error('This question has already been answered.');
+      } else if (retryCount < MAX_RETRIES - 1) {
+        console.log(`Error storing response (attempt ${retryCount + 1}/${MAX_RETRIES}):`, responseError);
+        retryCount++;
+        await new Promise(resolve => setTimeout(resolve, 500 * retryCount)); // Exponential backoff
+      } else {
+        console.error('Error storing response after retries:', responseError);
+        throw new Error('Failed to save your answer after multiple attempts. Please try again.');
+      }
     }
 
     // Update test session

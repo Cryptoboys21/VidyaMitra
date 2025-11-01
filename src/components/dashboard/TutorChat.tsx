@@ -277,6 +277,23 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       setUserInput('');
     }
     
+    // CONVERSATION SIZE PROTECTION: Check message count to prevent JSONB bloat
+    if (messages.length >= 200) {
+      toast.error(
+        "This conversation has reached the maximum length (200 messages). " +
+        "Please start a new conversation to continue learning.",
+        { duration: 10000 }
+      );
+      return;
+    }
+    
+    if (messages.length >= 150) {
+      toast.warning(
+        "This conversation is getting very long. Consider starting a new topic soon.",
+        { duration: 5000 }
+      );
+    }
+    
     // COMPREHENSION CHECK: If we're waiting for student understanding confirmation
     if (waitingForComprehension) {
       const lowerMsg = messageToSend.toLowerCase();
