@@ -2,26 +2,24 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe, Mic, MicOff, CheckSquare } from "lucide-react";
+import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe, Mic, MicOff, CheckSquare, Award, ArrowRight } from "lucide-react";
 import { VoiceRecorder } from "./VoiceRecorder";
 import { AudioPlayer } from "./AudioPlayer";
 import { WhisperTranscription } from "./WhisperTranscription";
 import { Badge } from "@/components/ui/badge";
 import RealWorldExamples from "./RealWorldExamples";
-import AnswerVerification from "./AnswerVerification";
 import TutorMessage from "./TutorMessage";
 import LiveProgressIndicator from "./LiveProgressIndicator";
-import MasteryTestInterface from "./MasteryTestInterface";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { useLiveProgress } from "@/hooks/useLiveProgress";
 import { useSessionAutoSave } from "@/hooks/useSessionAutoSave";
 import { useAchievements } from "./AchievementToast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/hooks/useTranslation";
-import { Dialog, DialogContent } from "@/components/ui/dialog";
 import 'katex/dist/katex.min.css';
 
 interface TutorChatProps {
@@ -56,16 +54,20 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [voiceMode, setVoiceMode] = useState(false);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
   const [transcribingAudioBlob, setTranscribingAudioBlob] = useState<Blob | null>(null);
-  const [showAnswerVerification, setShowAnswerVerification] = useState(false);
-  const [questionText, setQuestionText] = useState('');
   const [showMasteryTestButton, setShowMasteryTestButton] = useState(false);
   const [masteryTestTopic, setMasteryTestTopic] = useState('');
-  const [showMasteryTest, setShowMasteryTest] = useState(false);
-  const [masteryTestData, setMasteryTestData] = useState<{
-    testSessionId: string;
-    questions: any[];
-  } | null>(null);
   const [startingMasteryTest, setStartingMasteryTest] = useState(false);
+  
+  // Inline mastery test states
+  const [inMasteryTest, setInMasteryTest] = useState(false);
+  const [masteryTestSessionId, setMasteryTestSessionId] = useState<string | null>(null);
+  const [masteryQuestions, setMasteryQuestions] = useState<any[]>([]);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [masteryAnswer, setMasteryAnswer] = useState('');
+  const [submittingAnswer, setSubmittingAnswer] = useState(false);
+  const [testCompleted, setTestCompleted] = useState(false);
+  const [correctAnswers, setCorrectAnswers] = useState(0);
+  const [suggestedTopics, setSuggestedTopics] = useState<string[]>([]);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
 
@@ -150,16 +152,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         }]);
       }
 
-      // Load original question text
-      const { data: questionData } = await supabase
-        .from('questions')
-        .select('question_text')
-        .eq('id', questionId)
-        .maybeSingle();
-      
-      if (questionData?.question_text) {
-        setQuestionText(questionData.question_text);
-      }
     } catch (error) {
       console.error('Error loading conversation:', error);
     }
@@ -390,12 +382,30 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
       if (error) throw error;
 
-      setMasteryTestData({
-        testSessionId: data.testSessionId,
-        questions: data.questions,
-      });
-      setShowMasteryTest(true);
+      // Initialize inline mastery test
+      setMasteryTestSessionId(data.testSessionId);
+      setMasteryQuestions(data.questions);
+      setInMasteryTest(true);
+      setCurrentQuestionIndex(0);
+      setCorrectAnswers(0);
       setShowMasteryTestButton(false);
+      
+      // Add test start message
+      const testStartMsg: Message = {
+        role: 'assistant',
+        content: `🎯 **Mastery Test Started!**\n\nLet's test your understanding of **${masteryTestTopic || topic}**. You'll answer 10 questions. Score 70% or higher to master this topic!\n\nReady? Here's your first question:`,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, testStartMsg]);
+      
+      // Display first question
+      const firstQuestionMsg: Message = {
+        role: 'assistant',
+        content: `**Question 1 of ${data.questions.length}** • ${correctAnswers} correct so far\n\n${data.questions[0].question}\n\n💡 *Take your time and explain your reasoning.*`,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, firstQuestionMsg]);
+      
     } catch (error: any) {
       console.error('Error starting mastery test:', error);
       toast.error(error.message || 'Failed to generate mastery test');
@@ -404,23 +414,112 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
   };
 
-  const handleMasteryTestComplete = (score: number, passed: boolean) => {
-    if (passed) {
-      toast.success(`🎉 Congratulations! You scored ${score.toFixed(0)}% and mastered ${masteryTestTopic || topic}!`);
-      
-      // Add achievement message
-      const achievementMsg: Message = {
-        role: 'assistant',
-        content: `🎉 Excellent work! You've mastered **${masteryTestTopic || topic}** with a score of ${score.toFixed(0)}%! You're now ready to explore more advanced topics. What would you like to learn next?`,
+  const handleMasteryAnswerSubmit = async () => {
+    if (!masteryAnswer.trim() || submittingAnswer) return;
+    
+    setSubmittingAnswer(true);
+    
+    try {
+      // Add user's answer to chat
+      const userAnswerMsg: Message = {
+        role: 'user',
+        content: masteryAnswer,
         timestamp: new Date().toISOString()
       };
-      setMessages(prev => [...prev, achievementMsg]);
-    } else {
-      toast.info(`You scored ${score.toFixed(0)}%. Review the feedback and try again when ready!`);
+      setMessages(prev => [...prev, userAnswerMsg]);
+      setMasteryAnswer('');
+      
+      // Submit answer for verification
+      const { data, error } = await supabase.functions.invoke('submit-mastery-answer', {
+        body: {
+          testSessionId: masteryTestSessionId,
+          questionIndex: currentQuestionIndex,
+          studentAnswer: masteryAnswer,
+          question: masteryQuestions[currentQuestionIndex].question,
+          expectedKeywords: masteryQuestions[currentQuestionIndex].expected_keywords,
+        }
+      });
+      
+      if (error) throw error;
+      
+      const { isCorrect, feedback, currentProgress, testCompleted: isTestCompleted } = data;
+      
+      // Update correct answers count
+      if (isCorrect) {
+        setCorrectAnswers(prev => prev + 1);
+      }
+      
+      // Display feedback
+      const feedbackMsg: Message = {
+        role: 'assistant',
+        content: `${isCorrect ? '✅ **Correct!**' : '❌ **Not quite right**'}\n\n${feedback}`,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, feedbackMsg]);
+      
+      // Check if test is completed
+      if (isTestCompleted) {
+        const finalScore = (currentProgress.correctAnswers / masteryQuestions.length) * 100;
+        const passed = finalScore >= 70;
+        
+        setTestCompleted(true);
+        setInMasteryTest(false);
+        
+        if (passed) {
+          // Get suggested topics from tutor
+          const topics = [
+            `Advanced ${masteryTestTopic || topic}`,
+            `Applications of ${masteryTestTopic || topic}`,
+            `Problem Solving in ${masteryTestTopic || topic}`
+          ];
+          setSuggestedTopics(topics);
+          
+          const completionMsg: Message = {
+            role: 'assistant',
+            content: `🎉 **Excellent Work!**\n\nYou've mastered **${masteryTestTopic || topic}** with a score of **${finalScore.toFixed(0)}%**!\n\n**You're now ready for:**\n${topics.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\n✨ This conversation is now complete. Click a topic above to start a new learning session!`,
+            timestamp: new Date().toISOString()
+          };
+          setMessages(prev => [...prev, completionMsg]);
+          
+          // Update database
+          await supabase
+            .from('teaching_sessions')
+            .update({ 
+              completed_at: new Date().toISOString(),
+              is_active: false 
+            })
+            .eq('id', conversationId);
+            
+          toast.success(`🎉 Congratulations! You've mastered ${masteryTestTopic || topic}!`);
+        } else {
+          const retryMsg: Message = {
+            role: 'assistant',
+            content: `📚 **Keep Learning!**\n\nYou scored **${finalScore.toFixed(0)}%**. You need 70% to master this topic.\n\nDon't worry! Review the feedback above and let me know if you'd like to:\n• Go over concepts you missed\n• Try the test again\n• Explore this topic more`,
+            timestamp: new Date().toISOString()
+          };
+          setMessages(prev => [...prev, retryMsg]);
+          toast.info('Review the feedback and try again when ready!');
+        }
+      } else {
+        // Display next question
+        const nextIndex = currentQuestionIndex + 1;
+        setCurrentQuestionIndex(nextIndex);
+        
+        const nextQuestionMsg: Message = {
+          role: 'assistant',
+          content: `**Question ${nextIndex + 1} of ${masteryQuestions.length}** • ${isCorrect ? correctAnswers + 1 : correctAnswers} correct so far\n\n${masteryQuestions[nextIndex].question}\n\n💡 *Take your time and explain your reasoning.*`,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, nextQuestionMsg]);
+      }
+      
+    } catch (error: any) {
+      console.error('Error submitting mastery answer:', error);
+      toast.error('Failed to submit answer. Please try again.');
+      setMasteryAnswer(masteryAnswer); // Restore answer on error
+    } finally {
+      setSubmittingAnswer(false);
     }
-    
-    setShowMasteryTest(false);
-    setMasteryTestData(null);
   };
 
   return (
@@ -494,25 +593,48 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           </div>
         </ScrollArea>
 
-        {/* Quick Reply Buttons */}
-        {messages.length > 0 && messages[messages.length - 1]?.role === 'assistant' && !loading && (
-          <div className="flex gap-2 flex-wrap pb-3 border-b">
-            {QUICK_REPLIES.map((reply, idx) => (
-              <Button
-                key={idx}
-                variant="outline"
-                size="sm"
-                onClick={(e) => {
-                  e.preventDefault();
-                  sendMessage(reply.message);
-                }}
-                disabled={loading}
-                className="text-xs h-8 gap-1.5"
-              >
-                <reply.icon className="w-3 h-3" />
-                {reply.text}
-              </Button>
-            ))}
+        {/* Quick Reply Buttons - Hide during mastery test or after completion */}
+        {!loading && messages.length > 1 && !inMasteryTest && !testCompleted && (
+          <div className="flex flex-wrap gap-2">
+            {QUICK_REPLIES.map((reply, idx) => {
+              const Icon = reply.icon;
+              return (
+                <Button
+                  key={idx}
+                  variant="outline"
+                  size="sm"
+                  onClick={() => sendMessage(reply.message)}
+                  className="flex items-center gap-1.5"
+                >
+                  <Icon className="w-3.5 h-3.5" />
+                  {reply.text}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+        
+        {/* Suggested Topics After Mastery */}
+        {testCompleted && suggestedTopics.length > 0 && (
+          <div className="space-y-2">
+            <p className="text-sm font-medium text-muted-foreground">Start a new topic:</p>
+            <div className="flex flex-wrap gap-2">
+              {suggestedTopics.map((topic, idx) => (
+                <Button
+                  key={idx}
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => {
+                    toast.info('Opening new chat session...');
+                    onClose();
+                  }}
+                  className="flex items-center gap-1.5"
+                >
+                  <ArrowRight className="w-3.5 h-3.5" />
+                  {topic}
+                </Button>
+              ))}
+            </div>
           </div>
         )}
 
@@ -550,98 +672,92 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           </div>
         )}
 
-        {/* Answer Verification Section */}
-        {questionText && (
-          <div className="border-t pt-3">
-            {!showAnswerVerification ? (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setShowAnswerVerification(true)}
-                className="w-full gap-2"
-              >
-                <CheckSquare className="w-4 h-4" />
-                Submit Your Answer for Verification
-              </Button>
-            ) : (
-              <div className="space-y-2">
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowAnswerVerification(false)}
-                  className="text-xs"
-                >
-                  Hide Answer Verification
-                </Button>
-                <AnswerVerification
-                  questionId={questionId}
-                  questionText={questionText}
-                  subject={tutorType}
-                  topic={topic}
-                  onVerified={(isCorrect) => {
-                    if (isCorrect) {
-                      toast.success('Great work! Keep learning!');
-                    }
-                    liveProgress.incrementQuestions();
-                  }}
+        {/* Chat Input Area */}
+        {testCompleted ? (
+          <div className="p-4 border rounded-lg bg-muted/30 text-center">
+            <Award className="w-8 h-8 mx-auto mb-2 text-primary" />
+            <p className="text-sm font-medium">This conversation is complete!</p>
+            <p className="text-xs text-muted-foreground mt-1">Start a new topic above to continue learning</p>
+          </div>
+        ) : (
+          <div className="space-y-2">
+            <div className="flex gap-2">
+              {inMasteryTest ? (
+                <>
+                  <Textarea
+                    value={masteryAnswer}
+                    onChange={(e) => setMasteryAnswer(e.target.value)}
+                    placeholder="Type your detailed answer here..."
+                    disabled={submittingAnswer}
+                    className="flex-1 min-h-[80px]"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && e.ctrlKey) {
+                        e.preventDefault();
+                        handleMasteryAnswerSubmit();
+                      }
+                    }}
+                  />
+                  <Button
+                    onClick={handleMasteryAnswerSubmit}
+                    disabled={submittingAnswer || !masteryAnswer.trim()}
+                    size="icon"
+                    className="self-end"
+                  >
+                    {submittingAnswer ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                  </Button>
+                </>
+              ) : voiceMode ? (
+                <VoiceRecorder
+                  onRecordingComplete={handleVoiceRecording}
+                  isProcessing={isProcessingVoice}
+                  language={currentLangData.name}
                 />
+              ) : (
+                <>
+                  <Input
+                    value={userInput}
+                    onChange={(e) => setUserInput(e.target.value)}
+                    onKeyDown={handleKeyPress}
+                    placeholder="Ask your question or share your thoughts..."
+                    disabled={loading || isProcessingVoice}
+                    className="flex-1"
+                  />
+                  <Button
+                    onClick={() => sendMessage()}
+                    disabled={loading || !userInput.trim() || isProcessingVoice}
+                    size="icon"
+                  >
+                    {loading ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Send className="w-4 h-4" />
+                    )}
+                  </Button>
+                  <Button
+                    variant={voiceMode ? "default" : "outline"}
+                    size="icon"
+                    onClick={() => setVoiceMode(!voiceMode)}
+                    disabled={loading || isProcessingVoice}
+                  >
+                    {voiceMode ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
+                  </Button>
+                </>
+              )}
+            </div>
+
+            <div className="text-xs text-muted-foreground flex items-center justify-between">
+              <span>{inMasteryTest ? 'Ctrl+Enter to submit' : 'Press Enter to send'}</span>
+              <div className="flex items-center gap-2">
+                <Globe className="w-3 h-3" />
+                <span>{currentLangData.flag} {currentLangData.name}</span>
               </div>
-            )}
+            </div>
           </div>
         )}
-
-        <div className="space-y-3 pt-3">
-          <div className="flex items-center justify-between">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setVoiceMode(!voiceMode)}
-              className="gap-2"
-            >
-              {voiceMode ? <MicOff className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-              {voiceMode ? 'Switch to Text' : 'Voice Mode'}
-            </Button>
-            <Badge variant="outline" className="gap-1.5">
-              <Globe className="w-3 h-3" />
-              {currentLangData.flag} {currentLangData.name}
-            </Badge>
-          </div>
-
-          {voiceMode ? (
-            <VoiceRecorder
-              onRecordingComplete={handleVoiceRecording}
-              isProcessing={isProcessingVoice}
-              language={currentLangData.name}
-            />
-          ) : (
-            <div className="flex gap-2 items-end">
-              <Input
-                placeholder="Ask a question or share your thoughts..."
-                value={userInput}
-                onChange={(e) => setUserInput(e.target.value)}
-                onKeyPress={handleKeyPress}
-                disabled={loading}
-                className="flex-1 text-base md:text-sm"
-              />
-              <Button
-                onClick={() => sendMessage()}
-                disabled={!userInput.trim() || loading}
-                size="icon"
-                className="shrink-0"
-              >
-                {loading ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
-              </Button>
-            </div>
-          )}
-        </div>
-
-        <p className="text-xs text-muted-foreground text-center">
-          💡 Tip: Your tutor will ask guiding questions to help you think through the problem
-        </p>
       </CardContent>
 
       {/* Whisper Transcription Component */}
@@ -653,22 +769,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           onError={handleTranscriptError}
         />
       )}
-
-      {/* Mastery Test Dialog */}
-      <Dialog open={showMasteryTest} onOpenChange={setShowMasteryTest}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          {masteryTestData && (
-            <MasteryTestInterface
-              testSessionId={masteryTestData.testSessionId}
-              questions={masteryTestData.questions}
-              subject={tutorType}
-              topic={masteryTestTopic || topic}
-              onComplete={handleMasteryTestComplete}
-              onClose={() => setShowMasteryTest(false)}
-            />
-          )}
-        </DialogContent>
-      </Dialog>
     </Card>
   );
 }
