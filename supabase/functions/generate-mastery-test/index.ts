@@ -225,14 +225,82 @@ Return questions in this exact JSON format:
       questionsData.questions = questionsData.questions.slice(0, 10);
     }
     
-    // Validate question structure
+    // Validate question structure and quality
+    const difficultyCount = { easy: 0, medium: 0, hard: 0 };
+    const topicLowerCase = topic.toLowerCase();
+    const topicWords = topicLowerCase.split(/\s+/);
+    
     for (let i = 0; i < questionsData.questions.length; i++) {
       const q = questionsData.questions[i];
+      
+      // Basic structure validation
       if (!q.question_text || !q.difficulty) {
         console.error(`Invalid question at index ${i}:`, q);
-        throw new Error(`Question ${i + 1} is missing required fields. Please try again.`);
+        throw new Error(`Question ${i + 1} is missing required fields (question_text or difficulty). Please try again.`);
+      }
+      
+      // Validate expected_answer_keywords exists and is meaningful
+      if (!q.expected_answer_keywords || !Array.isArray(q.expected_answer_keywords) || q.expected_answer_keywords.length === 0) {
+        console.error(`Question ${i + 1} has invalid or empty expected_answer_keywords:`, q);
+        throw new Error(`Question ${i + 1} lacks expected answer keywords. Please regenerate the test.`);
+      }
+      
+      // Check keywords are not just empty strings or whitespace
+      const validKeywords = q.expected_answer_keywords.filter(
+        (kw: string) => kw && typeof kw === 'string' && kw.trim().length > 0
+      );
+      if (validKeywords.length === 0) {
+        console.error(`Question ${i + 1} has only empty/whitespace keywords:`, q);
+        throw new Error(`Question ${i + 1} has invalid answer keywords. Please regenerate the test.`);
+      }
+      
+      // Validate key_concepts exists and is meaningful
+      if (!q.key_concepts || !Array.isArray(q.key_concepts) || q.key_concepts.length === 0) {
+        console.error(`Question ${i + 1} has invalid or empty key_concepts:`, q);
+        throw new Error(`Question ${i + 1} lacks key concepts. Please regenerate the test.`);
+      }
+      
+      // Check key concepts are not just empty strings
+      const validConcepts = q.key_concepts.filter(
+        (kc: string) => kc && typeof kc === 'string' && kc.trim().length > 0
+      );
+      if (validConcepts.length === 0) {
+        console.error(`Question ${i + 1} has only empty/whitespace key concepts:`, q);
+        throw new Error(`Question ${i + 1} has invalid key concepts. Please regenerate the test.`);
+      }
+      
+      // Validate difficulty is one of the allowed values
+      const normalizedDifficulty = q.difficulty.toLowerCase();
+      if (!['easy', 'medium', 'hard'].includes(normalizedDifficulty)) {
+        console.error(`Question ${i + 1} has invalid difficulty: ${q.difficulty}`);
+        throw new Error(`Question ${i + 1} has invalid difficulty level. Please regenerate the test.`);
+      }
+      
+      // Count difficulty distribution
+      difficultyCount[normalizedDifficulty as 'easy' | 'medium' | 'hard']++;
+      
+      // Validate topic relevance - check if question mentions the topic or its key words
+      const questionLowerCase = q.question_text.toLowerCase();
+      const conceptsLowerCase = q.key_concepts.map((kc: string) => kc.toLowerCase()).join(' ');
+      
+      // Check if at least one topic word appears in question or key concepts
+      const hasTopicRelevance = topicWords.some((word: string) => 
+        word.length > 3 && (questionLowerCase.includes(word) || conceptsLowerCase.includes(word))
+      ) || questionLowerCase.includes(topicLowerCase) || conceptsLowerCase.includes(topicLowerCase);
+      
+      if (!hasTopicRelevance) {
+        console.error(`Question ${i + 1} appears off-topic. Topic: "${topic}", Question: "${q.question_text}"`);
+        throw new Error(`Question ${i + 1} does not appear to be about "${topic}". Please regenerate the test.`);
       }
     }
+    
+    // Validate difficulty distribution (4 easy, 4 medium, 2 hard)
+    if (difficultyCount.easy !== 4 || difficultyCount.medium !== 4 || difficultyCount.hard !== 2) {
+      console.error(`Invalid difficulty distribution:`, difficultyCount, `Expected: 4 easy, 4 medium, 2 hard`);
+      throw new Error(`Test has incorrect difficulty distribution (${difficultyCount.easy} easy, ${difficultyCount.medium} medium, ${difficultyCount.hard} hard). Expected: 4 easy, 4 medium, 2 hard. Please regenerate.`);
+    }
+    
+    console.log(`✓ All 10 questions validated: difficulty distribution correct, keywords present, topic-relevant`);
 
     // Create test session
     const { data: testSession, error: sessionError } = await supabase
