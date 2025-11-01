@@ -70,6 +70,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [suggestedTopics, setSuggestedTopics] = useState<string[]>([]);
   const [incorrectQuestions, setIncorrectQuestions] = useState<any[]>([]);
   const [isReteaching, setIsReteaching] = useState(false);
+  const [waitingForComprehension, setWaitingForComprehension] = useState(false);
+  const [reteachingMessageCount, setReteachingMessageCount] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
 
@@ -257,19 +259,91 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     if (!messageOverride) {
       setUserInput('');
     }
+    
+    // COMPREHENSION CHECK: If we're waiting for student understanding confirmation
+    if (waitingForComprehension) {
+      const lowerMsg = messageToSend.toLowerCase();
+      
+      // Check for affirmative responses (understanding confirmed)
+      const affirmativeKeywords = ['yes', 'understand', 'got it', 'clear', 'ready', 'makes sense', 
+                                   'i get it', "let's test", 'test me', 'ready to test', 'try again',
+                                   'समझ गया', 'समझ गयी', 'ठीक है', 'हाँ', 'तयार हूँ'];
+      const isAffirmative = affirmativeKeywords.some(keyword => lowerMsg.includes(keyword));
+      
+      // Check for negative responses (still confused)
+      const negativeKeywords = ['no', 'confused', "don't understand", "didn't get", 'not clear', 
+                                'explain again', 'still confused', 'need help', 'not ready',
+                                'नहीं समझा', 'समझ नहीं आया', 'फिर से समझाओ'];
+      const isNegative = negativeKeywords.some(keyword => lowerMsg.includes(keyword));
+      
+      // Require at least 1 exchange during re-teaching before allowing test
+      if (isAffirmative && reteachingMessageCount >= 1) {
+        // Student confirmed understanding after engaging with content
+        setWaitingForComprehension(false);
+        setIsReteaching(false);
+        setReteachingMessageCount(0);
+        
+        // Add confirmation message
+        const confirmMsg: Message = {
+          role: 'user',
+          content: messageToSend,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, confirmMsg]);
+        
+        // Show success message and test button
+        const readyMsg: Message = {
+          role: 'assistant',
+          content: `✅ **Great! I can see you're ready.**\n\nYou've worked hard to understand these concepts. Click the "Start Mastery Test" button below when you're ready to prove your mastery of **${masteryTestTopic || topic}**!\n\n💪 You've got this!`,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, readyMsg]);
+        setShowMasteryTestButton(true);
+        
+        toast.success('Ready to test! Click the button below when you\'re prepared.');
+        return;
+        
+      } else if (isNegative || reteachingMessageCount < 1) {
+        // Student still confused OR hasn't engaged enough - continue teaching
+        setReteachingMessageCount(prev => prev + 1);
+        // Fall through to normal message handling to continue conversation
+      } else {
+        // Ambiguous response - ask for clarity
+        const clarifyMsg: Message = {
+          role: 'user',
+          content: messageToSend,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, clarifyMsg]);
+        
+        const askAgainMsg: Message = {
+          role: 'assistant',
+          content: `I want to make sure you're truly ready! 🤔\n\n**Do you feel confident you understand the concepts we just reviewed?**\n\nRespond with:\n- "Yes, I'm ready to test" if you understand\n- "No, please explain more" if you need help\n\nTake your time - mastery is more important than speed! 📚`,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, askAgainMsg]);
+        return;
+      }
+    }
+    
     setLoading(true);
 
     // Call the subject-specific tutor function directly
     const tutorFunctionName = tutorType; // Already has correct format like "tutor-chemistry"
 
     try {
-      // Optimistically add user message to UI
-      const newUserMsg: Message = {
-        role: 'user',
-        content: messageToSend,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, newUserMsg]);
+      // Optimistically add user message to UI (if not already added by comprehension check)
+      if (!waitingForComprehension) {
+        const newUserMsg: Message = {
+          role: 'user',
+          content: messageToSend,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, newUserMsg]);
+      } else {
+        // We're in re-teaching mode, increment counter
+        setReteachingMessageCount(prev => prev + 1);
+      }
       
       const { data, error } = await supabase.functions.invoke(tutorFunctionName, {
         body: {
@@ -556,6 +630,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     
     setIsReteaching(true);
     setLoading(true);
+    setReteachingMessageCount(0); // Reset counter
     
     try {
       // Build detailed re-teaching request
@@ -614,22 +689,28 @@ After you finish re-teaching, I want to try the mastery test again on this same 
       // Clear incorrect questions (they've been processed)
       setIncorrectQuestions([]);
       
-      // Check if response contains mastery test trigger
-      if (data.response && data.response.includes('[TRIGGER_MASTERY_TEST:')) {
-        const match = data.response.match(/\[TRIGGER_MASTERY_TEST:([^\]]+)\]/);
-        if (match) {
-          const testTopic = match[1];
-          setShowMasteryTestButton(true);
-          setMasteryTestTopic(testTopic);
-        }
-      }
+      // CRITICAL: Instead of showing test button immediately, ask for comprehension
+      setWaitingForComprehension(true);
+      
+      // Add comprehension check message
+      setTimeout(() => {
+        const comprehensionMsg: Message = {
+          role: 'assistant',
+          content: `\n\n---\n\n🤔 **Comprehension Check**\n\nBefore you retry the test, I want to make sure you truly understand these concepts.\n\n**Please tell me:**\n- Do these explanations make sense now?\n- Can you explain back to me what you learned?\n- Do you feel ready to test again, or do you need me to clarify anything?\n\n💡 *Take your time - understanding is more important than rushing!*`,
+          timestamp: new Date().toISOString()
+        };
+        setMessages(prev => [...prev, comprehensionMsg]);
+      }, 1500);
+      
+      toast.info('Review complete! Let me know if you understand or need more help.');
       
     } catch (error: any) {
       console.error('Error during re-teaching:', error);
       toast.error('Failed to start review. Please ask me to explain the concepts you missed.');
+      setWaitingForComprehension(false);
     } finally {
       setLoading(false);
-      setIsReteaching(false);
+      // Don't set isReteaching to false here - keep it true until comprehension confirmed
     }
   };
 
@@ -705,7 +786,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         </ScrollArea>
 
         {/* Quick Reply Buttons - Hide during mastery test or after completion */}
-        {!loading && messages.length > 1 && !inMasteryTest && !testCompleted && (
+        {!loading && messages.length > 1 && !inMasteryTest && !testCompleted && !waitingForComprehension && (
           <div className="flex flex-wrap gap-2">
             {QUICK_REPLIES.map((reply, idx) => {
               const Icon = reply.icon;
@@ -722,6 +803,41 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                 </Button>
               );
             })}
+          </div>
+        )}
+        
+        {/* Comprehension Check Buttons - Show during re-teaching */}
+        {waitingForComprehension && !loading && (
+          <div className="border-2 border-primary/20 rounded-lg p-4 bg-primary/5 space-y-3">
+            <div className="flex items-start gap-2">
+              <HelpCircle className="w-5 h-5 text-primary mt-0.5" />
+              <div className="flex-1">
+                <p className="text-sm font-semibold text-foreground">Ready for the test?</p>
+                <p className="text-xs text-muted-foreground mt-1">Choose an option or type your response below</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                onClick={() => sendMessage("Yes, I understand the concepts now and I'm ready to test again!")}
+                className="gap-2 bg-green-600 hover:bg-green-700"
+                size="sm"
+              >
+                <CheckSquare className="w-4 h-4" />
+                Ready to Test
+              </Button>
+              <Button
+                onClick={() => sendMessage("No, I'm still confused. Can you explain more?")}
+                variant="outline"
+                className="gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
+                size="sm"
+              >
+                <HelpCircle className="w-4 h-4" />
+                Need More Help
+              </Button>
+            </div>
+            <p className="text-xs text-center text-muted-foreground italic">
+              💡 Or type a specific question to continue learning
+            </p>
           </div>
         )}
         
