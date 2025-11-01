@@ -89,17 +89,20 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    const systemPrompt = `You are a question generator for ${subject} - ${topic}.
+    const systemPrompt = `You are a question generator for ${subject}.
 
-Generate EXACTLY 10 questions that test deep understanding of this topic.
+Generate EXACTLY 10 questions that test deep understanding of the SPECIFIC TOPIC: "${topic}"
 
-Requirements:
+CRITICAL REQUIREMENTS:
+- Questions MUST be ONLY about the specific topic "${topic}", NOT the general subject "${subject}"
+- DO NOT ask about other topics within ${subject}
+- DO NOT ask general overview questions about ${subject}
+- Focus exclusively on "${topic}" concepts, principles, and applications
 - Mix difficulty: 4 easy, 4 medium, 2 hard
-- Focus on conceptual understanding, not just memorization
-- Include application-based questions
-- Questions should cover all key aspects of the topic
-- Each question should have a clear, verifiable answer
+- Focus on conceptual understanding and application of "${topic}" specifically
+- Each question should test mastery of "${topic}" only
 - Questions should be suitable for thorough essay-style answers (not multiple choice)
+- Each question should have clear, verifiable answer related to "${topic}"
 
 Return questions in this exact JSON format:
 {
@@ -124,7 +127,7 @@ Return questions in this exact JSON format:
         model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Generate 10 mastery test questions for the topic: ${topic}` }
+          { role: 'user', content: `Generate 10 mastery test questions ONLY for the specific topic: "${topic}". Do NOT include questions about other topics in ${subject}. Focus strictly on "${topic}".` }
         ],
         temperature: 0.7,
       }),

@@ -401,7 +401,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       // Display first question
       const firstQuestionMsg: Message = {
         role: 'assistant',
-        content: `**Question 1 of ${data.questions.length}** • ${correctAnswers} correct so far\n\n${data.questions[0].question}\n\n💡 *Take your time and explain your reasoning.*`,
+        content: `**Question 1 of ${data.questions.length}** • ${correctAnswers} correct so far\n\n${data.questions[0].question_text}\n\n💡 *Take your time and explain your reasoning.*`,
         timestamp: new Date().toISOString()
       };
       setMessages(prev => [...prev, firstQuestionMsg]);
@@ -435,8 +435,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           testSessionId: masteryTestSessionId,
           questionIndex: currentQuestionIndex,
           studentAnswer: masteryAnswer,
-          question: masteryQuestions[currentQuestionIndex].question,
-          expectedKeywords: masteryQuestions[currentQuestionIndex].expected_keywords,
+          question: masteryQuestions[currentQuestionIndex].question_text,
+          expectedKeywords: masteryQuestions[currentQuestionIndex].expected_answer_keywords,
         }
       });
       
@@ -507,7 +507,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         
         const nextQuestionMsg: Message = {
           role: 'assistant',
-          content: `**Question ${nextIndex + 1} of ${masteryQuestions.length}** • ${isCorrect ? correctAnswers + 1 : correctAnswers} correct so far\n\n${masteryQuestions[nextIndex].question}\n\n💡 *Take your time and explain your reasoning.*`,
+          content: `**Question ${nextIndex + 1} of ${masteryQuestions.length}** • ${isCorrect ? correctAnswers + 1 : correctAnswers} correct so far\n\n${masteryQuestions[nextIndex].question_text}\n\n💡 *Take your time and explain your reasoning.*`,
           timestamp: new Date().toISOString()
         };
         setMessages(prev => [...prev, nextQuestionMsg]);
