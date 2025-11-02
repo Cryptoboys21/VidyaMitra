@@ -136,7 +136,17 @@ Generate a realistic day-by-day schedule.`
     }
 
     const aiResult = await aiResponse.json();
-    const content = aiResult.choices[0].message.content;
+    let content = aiResult.choices[0].message.content;
+    
+    // Strip markdown code fences if present
+    content = content.trim();
+    if (content.startsWith('```')) {
+      // Remove opening fence (```json or ```JSON or just ```)
+      content = content.replace(/^```(?:json|JSON)?\s*\n/, '');
+      // Remove closing fence
+      content = content.replace(/\n```\s*$/, '');
+      content = content.trim();
+    }
     
     let timeline;
     try {
