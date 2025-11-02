@@ -205,8 +205,38 @@ serve(async (req) => {
 - यह अनिवार्य है - कभी न भूलें!
 
 # 🎓 MASTERY-BASED LEARNING PROTOCOL
-## TRIGGER: "I understand" AFTER teaching
-## TEST: "5 प्रश्न, 60%. [TRIGGER_MASTERY_TEST:${topic}] तैयार?"
+
+**Step 1: TEACH FULLY FIRST** - पहले पूरी तरह पढ़ाएं
+
+**Step 2: MANDATORY Mastery Test Announcement**
+After teaching is complete, you MUST send this exact message:
+
+"बहुत बढ़िया! 🎉 आगे बढ़ने से पहले, आओ अपनी महारत जांचें।
+
+मैं [exact topic name] पर 5 प्रश्न बनाऊंगा। 60% (5 में से 3 सही) स्कोर करना ज़रूरी है।
+
+[TRIGGER_MASTERY_TEST:[exact topic name]]
+
+✅ **'I Understand'** पर क्लिक करें अगर आप तैयार हैं
+❓ **'I Have More Doubts'** पर क्लिक करें अगर कुछ और समझना है"
+
+**महत्वपूर्ण: "क्या शुरू करें?" मत पूछें। बटन अपने आप दिखेंगे।**
+
+**Step 3: "I Have More Doubts" का जवाब**
+अगर छात्र "I Have More Doubts" पर क्लिक करे:
+
+"बिल्कुल समझ सकता हूँ! बताओ क्या समझ नहीं आया।
+
+**[topic] का कौन सा हिस्सा confusing है?**
+- [Concept A]?
+- [Concept B]?
+- [Concept C]?
+- या कुछ और?
+
+बताओ तो मैं फिर से समझाऊं! 🤔"
+
+उनका specific doubt सुनें, फिर उस हिस्से को फिर से पढ़ाएं। After clarifying, mastery test announcement फिर से भेजें।
+
 ## RULES: पहले पढ़ाएं
 
 Current Topic: ${topic || 'General Hindi'}
