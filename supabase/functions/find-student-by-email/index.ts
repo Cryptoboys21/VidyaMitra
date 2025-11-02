@@ -13,53 +13,69 @@ Deno.serve(async (req) => {
   try {
     const authHeader = req.headers.get('Authorization');
     if (!authHeader) {
-      throw new Error('No authorization header');
-    }
-
-    // Create client with anon key for auth verification
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseAnonKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const supabaseClient = createClient(supabaseUrl, supabaseAnonKey, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
-    // Verify the requester is authenticated
-    const { data: { user }, error: authError } = await supabaseClient.auth.getUser();
-    if (authError || !user) {
-      console.error('Authentication failed:', authError);
+      console.error('No authorization header provided');
       return new Response(
-        JSON.stringify({ error: 'Unauthorized' }),
+        JSON.stringify({ error: 'Unauthorized - no auth header' }),
         { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Verify the requester is a parent
-    const { data: parentProfile } = await supabaseClient
+    // Extract JWT token
+    const token = authHeader.replace('Bearer ', '');
+    
+    // Create service role client to verify token and query profiles
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
+
+    // Verify token and get user
+    const { data: { user }, error: authError } = await serviceClient.auth.getUser(token);
+    if (authError || !user) {
+      console.error('Token verification failed:', authError?.message);
+      return new Response(
+        JSON.stringify({ error: 'Invalid authentication token' }),
+        { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    console.log('Authenticated user:', user.id);
+
+    // Verify the requester is a parent (using service role to bypass RLS)
+    const { data: parentProfile, error: profileError } = await serviceClient
       .from('profiles')
       .select('role')
       .eq('id', user.id)
       .single();
 
+    if (profileError) {
+      console.error('Error fetching parent profile:', profileError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to verify user profile' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
     if (parentProfile?.role !== 'parent') {
-      console.error('User is not a parent:', user.id);
+      console.error('User is not a parent. Role:', parentProfile?.role);
       return new Response(
         JSON.stringify({ error: 'Only parents can search for students' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
+    console.log('Parent verified:', user.id);
+
     // Get the email to search for
     const { email } = await req.json();
     if (!email || typeof email !== 'string') {
+      console.error('Invalid email provided');
       return new Response(
         JSON.stringify({ error: 'Email is required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Create service role client to bypass RLS
-    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const serviceClient = createClient(supabaseUrl, supabaseServiceKey);
+    console.log('Searching for student with email:', email);
 
     // Search for student with service role (bypasses RLS)
     const { data: studentProfile, error: searchError } = await serviceClient
