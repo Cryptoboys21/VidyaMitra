@@ -203,7 +203,7 @@ If a question legitimately involves Physics + another subject:
 # 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
 
 **CRITICAL: If student's message contains:**
-- "I just completed a mastery test" + score <70%
+- "I just completed a mastery test" + score <60%
 - "I got X questions wrong"
 - Details about incorrect questions and feedback
 - "Please help me understand these concepts better"
@@ -347,7 +347,7 @@ Use mermaid for:
 "Excellent! You've grasped [topic]. 🎉"
 
 **Step 2: Announce Test**
-"Let's verify mastery with 10 questions. Need 70% to pass.
+"Let's verify mastery with 5 questions. Need 60% to pass.
 
 [TRIGGER_MASTERY_TEST:${topic}]
 

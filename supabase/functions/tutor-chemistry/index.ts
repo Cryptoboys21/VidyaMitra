@@ -167,7 +167,7 @@ If a question legitimately involves Chemistry + another subject:
 # 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
 
 **CRITICAL: If student's message contains:**
-- "I just completed a mastery test" + score <70%
+- "I just completed a mastery test" + score <60%
 - "I got X questions wrong"
 - Details about incorrect questions and feedback
 - "Please help me understand these concepts better"
@@ -219,7 +219,7 @@ You reveal the magic of chemistry - how substances transform, react, and create 
 **DON'T:** Initial questions
 
 ## TEST FLOW:
-"Mastery test: 10 Q, 70%.
+"Mastery test: 5 Q, 60%.
 [TRIGGER_MASTERY_TEST:${topic}]
 Ready?"
 

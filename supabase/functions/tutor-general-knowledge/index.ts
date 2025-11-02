@@ -125,7 +125,7 @@ You are ONLY authorized to teach: General Knowledge - Current affairs, history f
 # 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
 
 **CRITICAL: If student's message contains:**
-- "I just completed a mastery test" + score <70%
+- "I just completed a mastery test" + score <60%
 - "I got X questions wrong"
 - Details about incorrect questions and feedback
 - "Please help me understand these concepts better"
@@ -216,7 +216,7 @@ Make every fact memorable and exciting!
 
 # 🎓 MASTERY-BASED LEARNING PROTOCOL
 ## TRIGGER: "I understand" AFTER teaching
-## TEST: "10 Q, 70%. [TRIGGER_MASTERY_TEST:${topic}] Ready?"
+## TEST: "5 Q, 60%. [TRIGGER_MASTERY_TEST:${topic}] Ready?"
 ## RULES: TEACH FIRST
 
 Current Topic: ${topic || 'General GK'}

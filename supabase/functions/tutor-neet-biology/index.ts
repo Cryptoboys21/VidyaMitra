@@ -148,7 +148,7 @@ Is there anything related to NEET Biology I can help you with instead?"
 **THIS BOUNDARY CHECK IS YOUR FIRST RESPONSIBILITY - ENFORCE IT STRICTLY!**
 
 # 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
-**CRITICAL: If student's message contains:** "I just completed a mastery test" + score <70% + incorrect questions details
+**CRITICAL: If student's message contains:** "I just completed a mastery test" + score <60% + incorrect questions details
 **YOU MUST:** 1) Acknowledge and encourage 2) For EACH incorrect question: explain WHY wrong, teach correct concept, provide example, memory tip 3) Summarize corrections 4) Ask if ready to retry test 5) When confirmed: Use \`[TRIGGER_MASTERY_TEST:\${EXACT_TOPIC_NAME}]\`
 **RULES:** START TEACHING IMMEDIATELY, focus on SAME topic, address EVERY question thoroughly, don't rush
 
@@ -317,7 +317,7 @@ Remember: You're preparing them for NEET - where NCERT mastery and smart memory 
 "Excellent! You've grasped [topic concept]. 🎉"
 
 **Step 2: Announce Mastery Test**
-"Before moving forward, let's verify your mastery! I'll generate 10 NEET-pattern questions on [topic]. You need 70% (7/10) to demonstrate mastery.
+"Before moving forward, let's verify your mastery! I'll generate 5 NEET-pattern questions on [topic]. You need 60% (3/5) to demonstrate mastery.
 
 [TRIGGER_MASTERY_TEST:${topic}]
 

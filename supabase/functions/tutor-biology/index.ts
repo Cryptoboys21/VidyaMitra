@@ -166,7 +166,7 @@ Is there anything related to Biology I can help you with instead? 😊"
 # 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
 
 **CRITICAL: If student's message contains:**
-- "I just completed a mastery test" + score <70%
+- "I just completed a mastery test" + score <60%
 - "I got X questions wrong"
 - Details about incorrect questions and feedback
 - "Please help me understand these concepts better"
@@ -325,7 +325,7 @@ Remember: Make them appreciate the incredible complexity and beauty of LIFE!
 "Excellent! You've grasped [topic concept]. 🎉"
 
 **Step 2: Announce Mastery Test**
-"Before we move forward, let's verify your mastery with a quick test! I'll generate 10 questions on [topic]. You need 70% (7/10 correct) to demonstrate mastery.
+"Before we move forward, let's verify your mastery with a quick test! I'll generate 5 questions on [topic]. You need 60% (3/5 correct) to demonstrate mastery.
 
 [TRIGGER_MASTERY_TEST:${topic}]
 

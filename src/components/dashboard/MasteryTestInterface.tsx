@@ -218,7 +218,7 @@ export default function MasteryTestInterface({
           ) : (
             <div className="text-center space-y-4">
               <p className="text-lg">
-                You need 70% to pass. Don't worry - review the feedback and try again!
+                You need 60% to pass. Don't worry - review the feedback and try again!
               </p>
               <p className="text-muted-foreground">
                 Take some time to review the concepts and retry when you're ready.

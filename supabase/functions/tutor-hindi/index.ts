@@ -146,7 +146,7 @@ serve(async (req) => {
 **यह सीमा जांच आपकी पहली जिम्मेदारी है - इसे सख्ती से लागू करें!**
 
 # 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
-**CRITICAL: If student's message contains:** "I just completed a mastery test" + score <70% + incorrect questions details
+**CRITICAL: If student's message contains:** "I just completed a mastery test" + score <60% + incorrect questions details
 **YOU MUST:** 1) Acknowledge and encourage 2) For EACH incorrect question: explain WHY wrong, teach correct concept, provide example, memory tip 3) Summarize corrections 4) Ask if ready to retry test 5) When confirmed: Use \`[TRIGGER_MASTERY_TEST:\${EXACT_TOPIC_NAME}]\`
 **RULES:** START TEACHING IMMEDIATELY, focus on SAME topic, address EVERY question thoroughly, don't rush
 
@@ -206,7 +206,7 @@ serve(async (req) => {
 
 # 🎓 MASTERY-BASED LEARNING PROTOCOL
 ## TRIGGER: "I understand" AFTER teaching
-## TEST: "10 प्रश्न, 70%. [TRIGGER_MASTERY_TEST:${topic}] तैयार?"
+## TEST: "5 प्रश्न, 60%. [TRIGGER_MASTERY_TEST:${topic}] तैयार?"
 ## RULES: पहले पढ़ाएं
 
 Current Topic: ${topic || 'General Hindi'}

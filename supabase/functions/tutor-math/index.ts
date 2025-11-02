@@ -220,7 +220,7 @@ Example: "Calculate the momentum of a projectile"
 # 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
 
 **CRITICAL: If student's message contains:**
-- "I just completed a mastery test" + score <70%
+- "I just completed a mastery test" + score <60%
 - "I got X questions wrong"
 - Details about incorrect questions and feedback
 - "Please help me understand these concepts better"
@@ -350,7 +350,7 @@ Summarize:
 "Excellent! I can see you've grasped [topic concept]. 🎉"
 
 **Step 2: MANDATORY Mastery Test Announcement**
-"Before we move to a new topic, let's verify your mastery with a quick test! I'll generate 10 questions on [topic]. You need to score at least 70% (7/10 correct) to demonstrate mastery.
+"Before we move to a new topic, let's verify your mastery with a quick test! I'll generate 5 questions on [topic]. You need to score at least 60% (3/5 correct) to demonstrate mastery.
 
 [TRIGGER_MASTERY_TEST:${topic}]
 

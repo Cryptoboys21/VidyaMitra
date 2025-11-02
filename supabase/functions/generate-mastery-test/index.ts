@@ -148,14 +148,14 @@ serve(async (req) => {
 
     const systemPrompt = `You are a question generator for ${subject}.
 
-Generate EXACTLY 10 questions that test deep understanding of the SPECIFIC TOPIC: "${topic}"
+Generate EXACTLY 5 questions that test deep understanding of the SPECIFIC TOPIC: "${topic}"
 
 CRITICAL REQUIREMENTS:
 - Questions MUST be ONLY about the specific topic "${topic}", NOT the general subject "${subject}"
 - DO NOT ask about other topics within ${subject}
 - DO NOT ask general overview questions about ${subject}
 - Focus exclusively on "${topic}" concepts, principles, and applications
-- Mix difficulty: 4 easy, 4 medium, 2 hard
+- Mix difficulty: 2 easy, 2 medium, 1 hard
 - Focus on conceptual understanding and application of "${topic}" specifically
 - Each question should test mastery of "${topic}" only
 - Questions should be suitable for thorough essay-style answers (not multiple choice)
@@ -184,7 +184,7 @@ Return questions in this exact JSON format:
         model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Generate 10 mastery test questions ONLY for the specific topic: "${topic}". Do NOT include questions about other topics in ${subject}. Focus strictly on "${topic}".` }
+          { role: 'user', content: `Generate 5 mastery test questions ONLY for the specific topic: "${topic}". Do NOT include questions about other topics in ${subject}. Focus strictly on "${topic}".` }
         ],
         temperature: 0.7,
       }),
@@ -230,20 +230,20 @@ Return questions in this exact JSON format:
       }
     }
 
-    // Validate question count (must be exactly 10)
+    // Validate question count (must be exactly 5)
     if (!questionsData.questions || !Array.isArray(questionsData.questions)) {
       console.error('Invalid questions data structure:', questionsData);
       throw new Error('AI response does not contain valid questions array');
     }
     
-    if (questionsData.questions.length < 10) {
-      console.error(`AI generated only ${questionsData.questions.length} questions, expected 10`);
-      throw new Error(`Insufficient questions generated. Got ${questionsData.questions.length}, need 10. Please try again.`);
+    if (questionsData.questions.length < 5) {
+      console.error(`AI generated only ${questionsData.questions.length} questions, expected 5`);
+      throw new Error(`Insufficient questions generated. Got ${questionsData.questions.length}, need 5. Please try again.`);
     }
     
-    if (questionsData.questions.length > 10) {
-      console.warn(`AI generated ${questionsData.questions.length} questions, trimming to 10`);
-      questionsData.questions = questionsData.questions.slice(0, 10);
+    if (questionsData.questions.length > 5) {
+      console.warn(`AI generated ${questionsData.questions.length} questions, trimming to 5`);
+      questionsData.questions = questionsData.questions.slice(0, 5);
     }
     
     // Validate question structure and quality
@@ -315,13 +315,13 @@ Return questions in this exact JSON format:
       }
     }
     
-    // Validate difficulty distribution (4 easy, 4 medium, 2 hard)
-    if (difficultyCount.easy !== 4 || difficultyCount.medium !== 4 || difficultyCount.hard !== 2) {
-      console.error(`Invalid difficulty distribution:`, difficultyCount, `Expected: 4 easy, 4 medium, 2 hard`);
-      throw new Error(`Test has incorrect difficulty distribution (${difficultyCount.easy} easy, ${difficultyCount.medium} medium, ${difficultyCount.hard} hard). Expected: 4 easy, 4 medium, 2 hard. Please regenerate.`);
+    // Validate difficulty distribution (2 easy, 2 medium, 1 hard)
+    if (difficultyCount.easy !== 2 || difficultyCount.medium !== 2 || difficultyCount.hard !== 1) {
+      console.error(`Invalid difficulty distribution:`, difficultyCount, `Expected: 2 easy, 2 medium, 1 hard`);
+      throw new Error(`Test has incorrect difficulty distribution (${difficultyCount.easy} easy, ${difficultyCount.medium} medium, ${difficultyCount.hard} hard). Expected: 2 easy, 2 medium, 1 hard. Please regenerate.`);
     }
     
-    console.log(`✓ All 10 questions validated: difficulty distribution correct, keywords present, topic-relevant`);
+    console.log(`✓ All 5 questions validated: difficulty distribution correct, keywords present, topic-relevant`);
 
     // Create test session
     const { data: testSession, error: sessionError } = await supabase
@@ -332,7 +332,7 @@ Return questions in this exact JSON format:
         subject,
         topic,
         questions_data: questionsData.questions,
-        total_questions: 10,
+        total_questions: 5,
         status: 'in_progress',
       })
       .select()
@@ -362,7 +362,7 @@ Return questions in this exact JSON format:
         testSessionId: testSession.id,
         topicMasteryId,
         questions: questionsData.questions,
-        totalQuestions: 10,
+        totalQuestions: 5,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

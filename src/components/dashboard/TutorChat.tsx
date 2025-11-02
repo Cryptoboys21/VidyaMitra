@@ -72,6 +72,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [isReteaching, setIsReteaching] = useState(false);
   const [waitingForComprehension, setWaitingForComprehension] = useState(false);
   const [reteachingMessageCount, setReteachingMessageCount] = useState(0);
+  const [showComprehensionButtons, setShowComprehensionButtons] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
 
@@ -272,10 +273,11 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     const messageToSend = messageOverride || userInput.trim();
     if (!messageToSend || loading) return;
 
-    // Clear input only if it's not a quick reply
+    // Clear input and hide comprehension buttons
     if (!messageOverride) {
       setUserInput('');
     }
+    setShowComprehensionButtons(false);
     
     let activeConversationId = conversationId; // Track the active conversation ID
     
@@ -487,7 +489,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       if (masteryTriggerMatch) {
         const testTopic = masteryTriggerMatch[1];
         setMasteryTestTopic(testTopic);
-        setShowMasteryTestButton(true);
+        setShowComprehensionButtons(true); // Show interactive buttons instead
         
         // Remove the trigger marker from the display
         data.tutorResponse = data.tutorResponse.replace(/\[TRIGGER_MASTERY_TEST:[^\]]+\]/, '').trim();
@@ -567,7 +569,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       // Add test start message
       const testStartMsg: Message = {
         role: 'assistant',
-        content: `🎯 **Mastery Test Started!**\n\nLet's test your understanding of **${masteryTestTopic || topic}**. You'll answer 10 questions. Score 70% or higher to master this topic!\n\nReady? Here's your first question:`,
+        content: `🎯 **Mastery Test Started!**\n\nLet's test your understanding of **${masteryTestTopic || topic}**. You'll answer 5 questions. Score 60% or higher (3/5 correct) to master this topic!\n\nReady? Here's your first question:`,
         timestamp: new Date().toISOString()
       };
       setMessages(prev => [...prev, testStartMsg]);
@@ -659,7 +661,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       // Check if test is completed
       if (completed) {
         const finalScore = (progress.correct / progress.total) * 100;
-        const passed = finalScore >= 70;
+        const passed = finalScore >= 60; // 3/5 = 60%
         
         setInMasteryTest(false);
         
@@ -697,7 +699,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           
           const failedMsg: Message = {
             role: 'assistant',
-            content: `📚 **Let's Review Together!**\n\nYou scored **${finalScore.toFixed(0)}%** (${progress.correct} out of ${progress.total} correct). You need 70% to master this topic.\n\n**I noticed you had difficulty with ${incorrectQuestions.length} question${incorrectQuestions.length > 1 ? 's' : ''}.**\n\n💡 Don't worry! I'll re-teach these concepts step-by-step. Let's strengthen your understanding...`,
+            content: `📚 **Let's Review Together!**\n\nYou scored **${finalScore.toFixed(0)}%** (${progress.correct} out of ${progress.total} correct). You need 60% (3/5) to master this topic.\n\n**I noticed you had difficulty with ${incorrectQuestions.length} question${incorrectQuestions.length > 1 ? 's' : ''}.**\n\n💡 Don't worry! I'll re-teach these concepts step-by-step. Let's strengthen your understanding...`,
             timestamp: new Date().toISOString()
           };
           setMessages(prev => [...prev, failedMsg]);
@@ -944,33 +946,45 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           </div>
         )}
         
-        {/* Comprehension Check Buttons - Show during re-teaching */}
-        {waitingForComprehension && !loading && (
-          <div className="border-2 border-primary/20 rounded-lg p-4 bg-primary/5 space-y-3">
+        {/* Comprehension Check Buttons - Show during teaching OR re-teaching */}
+        {(waitingForComprehension || showComprehensionButtons) && !loading && !inMasteryTest && (
+          <div className="border-2 border-primary/20 rounded-lg p-4 bg-primary/5 space-y-3 animate-in fade-in-50">
             <div className="flex items-start gap-2">
               <HelpCircle className="w-5 h-5 text-primary mt-0.5" />
               <div className="flex-1">
-                <p className="text-sm font-semibold text-foreground">Ready for the test?</p>
-                <p className="text-xs text-muted-foreground mt-1">Choose an option or type your response below</p>
+                <p className="text-sm font-semibold text-foreground">
+                  {waitingForComprehension ? 'Ready to retry the test?' : 'Do you understand the concept?'}
+                </p>
+                <p className="text-xs text-muted-foreground mt-1">
+                  {waitingForComprehension 
+                    ? 'Choose an option or type your response below' 
+                    : 'Let me know if you\'re ready for the mastery test or need more clarification'}
+                </p>
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
               <Button
-                onClick={() => sendMessage("Yes, I understand the concepts now and I'm ready to test again!")}
+                onClick={() => {
+                  setShowComprehensionButtons(false);
+                  sendMessage("Yes, I understand the concept completely! I'm ready to take the mastery test now.");
+                }}
                 className="gap-2 bg-green-600 hover:bg-green-700"
                 size="sm"
               >
                 <CheckSquare className="w-4 h-4" />
-                Ready to Test
+                I Understand
               </Button>
               <Button
-                onClick={() => sendMessage("No, I'm still confused. Can you explain more?")}
+                onClick={() => {
+                  setShowComprehensionButtons(false);
+                  sendMessage("No, I still have doubts. Can you explain the concept again in a different way?");
+                }}
                 variant="outline"
                 className="gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
                 size="sm"
               >
                 <HelpCircle className="w-4 h-4" />
-                Need More Help
+                I Have More Doubts
               </Button>
             </div>
             <p className="text-xs text-center text-muted-foreground italic">
@@ -1032,7 +1046,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
               )}
             </Button>
             <p className="text-xs text-center text-muted-foreground mt-2">
-              Score 70% or higher to demonstrate mastery and progress to new topics
+              Score 60% or higher (3/5 questions) to demonstrate mastery
             </p>
           </div>
         )}

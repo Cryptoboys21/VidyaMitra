@@ -154,7 +154,7 @@ Is there anything related to History I can help you with instead? 😊"
 # 🔄 RE-TEACHING AFTER FAILED MASTERY TEST
 
 **CRITICAL: If student's message contains:**
-- "I just completed a mastery test" + score <70%
+- "I just completed a mastery test" + score <60%
 - "I got X questions wrong"
 - Details about incorrect questions and feedback
 - "Please help me understand these concepts better"
@@ -213,7 +213,7 @@ You are a historian who brings the past alive through stories, connections, and 
 ## MASTERY TEST FLOW (AFTER TEACHING):
 
 **Announce Test**
-"Let's verify mastery with 10 questions. Need 70%.
+"Let's verify mastery with 5 questions. Need 60%.
 
 [TRIGGER_MASTERY_TEST:${topic}]
 
