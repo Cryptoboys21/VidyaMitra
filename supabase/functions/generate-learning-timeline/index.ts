@@ -62,6 +62,17 @@ serve(async (req) => {
       throw new Error('Textbook not found');
     }
 
+    console.log('Textbook data:', { 
+      id: textbook.id, 
+      subject: textbook.subject, 
+      hasSubject: !!textbook.subject 
+    });
+
+    // Ensure subject exists
+    if (!textbook.subject) {
+      throw new Error('Textbook subject is missing. Please re-upload the textbook index.');
+    }
+
     const chapters = textbook.extracted_chapters as any[];
     const today = new Date();
     const targetDate = new Date(examDate);
