@@ -926,7 +926,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         </ScrollArea>
 
         {/* Quick Reply Buttons - Hide during mastery test or after completion */}
-        {!loading && messages.length > 1 && !inMasteryTest && !testCompleted && !waitingForComprehension && (
+        {!loading && messages.length > 1 && !inMasteryTest && !testCompleted && !waitingForComprehension && !showComprehensionButtons && (
           <div className="flex flex-wrap gap-2">
             {QUICK_REPLIES.map((reply, idx) => {
               const Icon = reply.icon;
@@ -963,29 +963,30 @@ After you finish re-teaching, I want to try the mastery test again on this same 
               </div>
             </div>
             <div className="grid grid-cols-2 gap-2">
-              <Button
-                onClick={() => {
-                  setShowComprehensionButtons(false);
-                  sendMessage("Yes, I understand the concept completely! I'm ready to take the mastery test now.");
-                }}
-                className="gap-2 bg-green-600 hover:bg-green-700"
-                size="sm"
-              >
-                <CheckSquare className="w-4 h-4" />
-                I Understand
-              </Button>
-              <Button
-                onClick={() => {
-                  setShowComprehensionButtons(false);
-                  sendMessage("No, I still have doubts. Can you explain the concept again in a different way?");
-                }}
-                variant="outline"
-                className="gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
-                size="sm"
-              >
-                <HelpCircle className="w-4 h-4" />
-                I Have More Doubts
-              </Button>
+            <Button
+              onClick={() => {
+                setShowComprehensionButtons(false);
+                setWaitingForComprehension(false);
+                handleStartMasteryTest(); // DIRECTLY start test - no AI round-trip
+              }}
+              className="gap-2 bg-green-600 hover:bg-green-700"
+              size="sm"
+            >
+              <CheckSquare className="w-4 h-4" />
+              I Understand
+            </Button>
+            <Button
+              onClick={() => {
+                setShowComprehensionButtons(false);
+                sendMessage("I have doubts about this topic. Can you ask me what specific part I'm confused about so you can help me better?");
+              }}
+              variant="outline"
+              className="gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
+              size="sm"
+            >
+              <HelpCircle className="w-4 h-4" />
+              I Have More Doubts
+            </Button>
             </div>
             <p className="text-xs text-center text-muted-foreground italic">
               💡 Or type a specific question to continue learning
