@@ -164,6 +164,7 @@ Generate a realistic day-by-day schedule.`
       .upsert({
         student_id: user.id,
         textbook_index_id: textbookIndexId,
+        subject: textbook.subject,
         exam_date: examDate,
         chapters: timeline.chapters,
         current_chapter_index: 0
