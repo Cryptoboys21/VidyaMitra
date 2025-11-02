@@ -4,9 +4,19 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Loader2, Trophy, RefreshCw } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, Trophy, RefreshCw, AlertCircle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Question {
   id: string;
@@ -50,6 +60,9 @@ export default function MasteryTestInterface({
   const [testCompleted, setTestCompleted] = useState(false);
   const [finalScore, setFinalScore] = useState(0);
   const [passed, setPassed] = useState(false);
+  const [showReportDialog, setShowReportDialog] = useState(false);
+  const [reportReason, setReportReason] = useState("");
+  const [isReporting, setIsReporting] = useState(false);
 
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
@@ -130,6 +143,40 @@ export default function MasteryTestInterface({
     }
   };
 
+  const handleReportIssue = async () => {
+    if (!reportReason.trim()) {
+      toast.error("Please provide a reason for reporting");
+      return;
+    }
+
+    setIsReporting(true);
+
+    try {
+      const { data, error } = await supabase.functions.invoke('flag-mastery-test', {
+        body: {
+          testSessionId,
+          reason: `Question ${currentQuestionIndex + 1}: ${reportReason}`
+        }
+      });
+
+      if (error) throw error;
+
+      toast.success("Test flagged successfully. You can regenerate it now.");
+      setShowReportDialog(false);
+      
+      // Close the test interface after a short delay
+      setTimeout(() => {
+        onClose();
+      }, 1500);
+
+    } catch (error: any) {
+      console.error('Error reporting issue:', error);
+      toast.error(error.message || "Failed to report issue");
+    } finally {
+      setIsReporting(false);
+    }
+  };
+
   if (testCompleted) {
     return (
       <Card className="w-full max-w-3xl mx-auto">
@@ -202,9 +249,20 @@ export default function MasteryTestInterface({
             <CardTitle>Mastery Test: {topic}</CardTitle>
             <CardDescription>{subject}</CardDescription>
           </div>
-          <Badge variant="secondary">
-            {currentQuestionIndex + 1} / {questions.length}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary">
+              {currentQuestionIndex + 1} / {questions.length}
+            </Badge>
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setShowReportDialog(true)}
+              className="text-muted-foreground hover:text-destructive"
+            >
+              <AlertCircle className="w-4 h-4 mr-1" />
+              Report Issue
+            </Button>
+          </div>
         </div>
         <Progress value={progress} className="h-2" />
         <div className="flex justify-between items-center mt-2 text-sm">
@@ -300,6 +358,41 @@ export default function MasteryTestInterface({
           </>
         )}
       </CardContent>
+
+      <AlertDialog open={showReportDialog} onOpenChange={setShowReportDialog}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Report Test Issue</AlertDialogTitle>
+            <AlertDialogDescription>
+              If you believe this question is incorrect, unclear, or has issues, please describe the problem below.
+              This will flag the test and allow you to regenerate it.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <Textarea
+            value={reportReason}
+            onChange={(e) => setReportReason(e.target.value)}
+            placeholder="Describe the issue (e.g., 'Question is ambiguous', 'Incorrect topic', 'Typo in question')..."
+            className="min-h-[100px]"
+          />
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isReporting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleReportIssue}
+              disabled={isReporting || !reportReason.trim()}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+            >
+              {isReporting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Reporting...
+                </>
+              ) : (
+                "Report & Flag Test"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }

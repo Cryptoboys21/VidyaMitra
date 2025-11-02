@@ -52,6 +52,27 @@ serve(async (req) => {
 
     console.log(`Generating mastery test for ${subject} - ${topic} for user ${user.id}`);
 
+    // Check regeneration limit (max 3 attempts per topic)
+    const { data: masteryCheck } = await supabase
+      .from('topic_mastery')
+      .select('regeneration_count')
+      .eq('student_id', user.id)
+      .eq('subject', subject)
+      .eq('topic', topic)
+      .single();
+
+    if (masteryCheck && masteryCheck.regeneration_count >= 3) {
+      return new Response(
+        JSON.stringify({ 
+          error: 'Maximum regeneration attempts (3) reached for this topic. Please contact support if you continue to experience issues with test quality.'
+        }),
+        {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        }
+      );
+    }
+
     // Check for stuck in-progress sessions (abandoned tests) and auto-cleanup
     const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
     const { data: stuckSessions } = await supabase
@@ -322,11 +343,14 @@ Return questions in this exact JSON format:
       throw sessionError;
     }
 
-    // Update topic_mastery with generated questions
+    // Update topic_mastery with generated questions and increment regeneration count
+    const currentRegenCount = masteryCheck?.regeneration_count || 0;
     await supabase
       .from('topic_mastery')
       .update({
         questions_generated: questionsData.questions,
+        regeneration_count: currentRegenCount + 1,
+        last_regeneration_at: new Date().toISOString(),
       })
       .eq('id', topicMasteryId);
 

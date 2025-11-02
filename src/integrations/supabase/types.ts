@@ -649,7 +649,10 @@ export type Database = {
           completed_at: string | null
           correct_answers: number | null
           created_at: string | null
+          flag_reason: string | null
+          flagged_at: string | null
           id: string
+          is_flagged: boolean | null
           questions_answered: number | null
           questions_data: Json
           score: number | null
@@ -665,7 +668,10 @@ export type Database = {
           completed_at?: string | null
           correct_answers?: number | null
           created_at?: string | null
+          flag_reason?: string | null
+          flagged_at?: string | null
           id?: string
+          is_flagged?: boolean | null
           questions_answered?: number | null
           questions_data?: Json
           score?: number | null
@@ -681,7 +687,10 @@ export type Database = {
           completed_at?: string | null
           correct_answers?: number | null
           created_at?: string | null
+          flag_reason?: string | null
+          flagged_at?: string | null
           id?: string
+          is_flagged?: boolean | null
           questions_answered?: number | null
           questions_data?: Json
           score?: number | null
@@ -1592,6 +1601,7 @@ export type Database = {
           attempts: number | null
           created_at: string | null
           id: string
+          last_regeneration_at: string | null
           last_test_at: string | null
           mastered_at: string | null
           mastery_score: number | null
@@ -1600,6 +1610,7 @@ export type Database = {
           questions_answered: number | null
           questions_correct: number | null
           questions_generated: Json | null
+          regeneration_count: number | null
           student_id: string
           subject: string
           topic: string
@@ -1609,6 +1620,7 @@ export type Database = {
           attempts?: number | null
           created_at?: string | null
           id?: string
+          last_regeneration_at?: string | null
           last_test_at?: string | null
           mastered_at?: string | null
           mastery_score?: number | null
@@ -1617,6 +1629,7 @@ export type Database = {
           questions_answered?: number | null
           questions_correct?: number | null
           questions_generated?: Json | null
+          regeneration_count?: number | null
           student_id: string
           subject: string
           topic: string
@@ -1626,6 +1639,7 @@ export type Database = {
           attempts?: number | null
           created_at?: string | null
           id?: string
+          last_regeneration_at?: string | null
           last_test_at?: string | null
           mastered_at?: string | null
           mastery_score?: number | null
@@ -1634,6 +1648,7 @@ export type Database = {
           questions_answered?: number | null
           questions_correct?: number | null
           questions_generated?: Json | null
+          regeneration_count?: number | null
           student_id?: string
           subject?: string
           topic?: string
