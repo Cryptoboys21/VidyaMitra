@@ -38,6 +38,13 @@ serve(async (req) => {
 
     const { textbook_index_id, new_chapter_number, subject } = await req.json();
 
+    console.log('Update chapter progress request:', {
+      textbook_index_id,
+      new_chapter_number,
+      subject,
+      user_id: user.id
+    });
+
     if (!textbook_index_id || !new_chapter_number || !subject) {
       return new Response(JSON.stringify({ 
         error: 'Missing required fields: textbook_index_id, new_chapter_number, subject' 
@@ -56,7 +63,14 @@ serve(async (req) => {
       .eq('subject', subject)
       .maybeSingle();
 
+    console.log('Timeline query result:', {
+      found: !!timeline,
+      error: timelineError,
+      timelineId: timeline?.id
+    });
+
     if (timelineError || !timeline) {
+      console.error('Timeline not found:', { timelineError, userId: user.id, textbookIndexId: textbook_index_id, subject });
       return new Response(JSON.stringify({ 
         error: 'Learning timeline not found' 
       }), {
