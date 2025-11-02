@@ -188,12 +188,13 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         throw new Error('Please enter a valid email address.');
       }
 
-      // Find student by email (case-insensitive)
-      const { data: studentProfile, error: findError } = await supabase
-        .from('profiles')
-        .select('*')
-        .ilike('email', trimmedEmail)
-        .maybeSingle();
+      // Call edge function to find student (bypasses RLS securely)
+      const { data: response, error: findError } = await supabase.functions.invoke(
+        'find-student-by-email',
+        {
+          body: { email: trimmedEmail }
+        }
+      );
 
       if (findError) {
         console.error('Error finding student:', findError);
@@ -207,9 +208,11 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         }
       }
 
-      if (!studentProfile) {
-        throw new Error(t('parentDashboard.noAccountFound').replace('{email}', trimmedEmail));
+      if (!response?.student) {
+        throw new Error(response?.error || t('parentDashboard.noAccountFound').replace('{email}', trimmedEmail));
       }
+
+      const studentProfile = response.student;
 
       // PREVENT SELF-LINKING: Check if parent is trying to link themselves
       if (studentProfile.id === profile.id) {
