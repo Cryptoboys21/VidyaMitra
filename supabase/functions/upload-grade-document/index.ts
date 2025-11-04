@@ -1,0 +1,121 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+};
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+
+    const authorization = req.headers.get('Authorization');
+    if (!authorization) {
+      throw new Error('No authorization header');
+    }
+
+    const { data: { user }, error: authError } = await supabase.auth.getUser(
+      authorization.replace('Bearer ', '')
+    );
+
+    if (authError || !user) {
+      throw new Error('Unauthorized');
+    }
+
+    const { subject, gradeType, marksObtained, maxMarks, examDate, documentUrl, notes, manualEntry } = await req.json();
+
+    console.log('Uploading grade document for user:', user.id);
+
+    // Insert grade record
+    const { data: gradeData, error: gradeError } = await supabase
+      .from('student_grades')
+      .insert({
+        student_id: user.id,
+        subject,
+        grade_type: gradeType,
+        marks_obtained: parseFloat(marksObtained),
+        max_marks: parseFloat(maxMarks),
+        exam_date: examDate,
+        document_url: documentUrl,
+        notes,
+        verified_status: manualEntry ? 'pending' : 'verified'
+      })
+      .select()
+      .single();
+
+    if (gradeError) {
+      console.error('Error inserting grade:', gradeError);
+      throw gradeError;
+    }
+
+    // Update or create impact analytics
+    const percentage = (parseFloat(marksObtained) / parseFloat(maxMarks)) * 100;
+    
+    if (gradeType === 'baseline') {
+      // Create or update baseline in impact_analytics
+      await supabase
+        .from('impact_analytics')
+        .upsert({
+          student_id: user.id,
+          subject,
+          baseline_grade: percentage,
+          last_updated: new Date().toISOString()
+        }, {
+          onConflict: 'student_id,subject'
+        });
+    } else {
+      // Calculate improvement
+      const { data: baseline } = await supabase
+        .from('student_grades')
+        .select('percentage')
+        .eq('student_id', user.id)
+        .eq('subject', subject)
+        .eq('grade_type', 'baseline')
+        .order('upload_date', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (baseline) {
+        const improvement = percentage - baseline.percentage;
+        await supabase
+          .from('impact_analytics')
+          .upsert({
+            student_id: user.id,
+            subject,
+            actual_grade_improvement: improvement,
+            last_updated: new Date().toISOString()
+          }, {
+            onConflict: 'student_id,subject'
+          });
+      }
+    }
+
+    // Trigger prediction calculation
+    await supabase.functions.invoke('calculate-grade-prediction', {
+      body: { studentId: user.id, subject }
+    });
+
+    return new Response(
+      JSON.stringify({ 
+        success: true, 
+        grade: gradeData,
+        message: 'Grade uploaded successfully' 
+      }),
+      { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+
+  } catch (error) {
+    console.error('Error in upload-grade-document:', error);
+    return new Response(
+      JSON.stringify({ error: error.message }),
+      { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+    );
+  }
+});

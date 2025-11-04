@@ -31,6 +31,9 @@ import CollaborativeFeatures from "./CollaborativeFeatures";
 import LearningHistory from "./LearningHistory";
 import SessionDetails from "./SessionDetails";
 import ConceptMastery from "./ConceptMastery";
+import { GradeUploader } from "./GradeUploader";
+import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
+import { LearningVelocityReport } from "./LearningVelocityReport";
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface StudentDashboardProps {
@@ -604,6 +607,28 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           <TabsTrigger value="settings">{t('dashboard.tabSettings')}</TabsTrigger>
           <TabsTrigger value="upgrade">{t('dashboard.tabUpgrade')}</TabsTrigger>
         </TabsList>
+
+        <TabsContent value="grades" className="space-y-6">
+          <BaselineGradeDisplay 
+            studentId={profile.id}
+            onUpdateClick={() => {
+              const gradeSection = document.getElementById('grade-uploader');
+              gradeSection?.scrollIntoView({ behavior: 'smooth' });
+            }}
+          />
+          <div id="grade-uploader">
+            <GradeUploader 
+              onSuccess={() => {
+                toast.success('Grade uploaded successfully! Refreshing data...');
+                setTimeout(() => window.location.reload(), 1000);
+              }}
+            />
+          </div>
+        </TabsContent>
+
+        <TabsContent value="velocity" className="space-y-6">
+          <LearningVelocityReport studentId={profile.id} />
+        </TabsContent>
 
         <TabsContent value="unlock" className="space-y-6">
           <TopicUnlocking profile={profile} />

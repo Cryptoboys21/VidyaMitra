@@ -376,6 +376,45 @@ export type Database = {
         }
         Relationships: []
       }
+      grade_predictions: {
+        Row: {
+          based_on_metrics: Json | null
+          baseline_grade: number | null
+          confidence_score: number | null
+          created_at: string | null
+          id: string
+          predicted_grade: number
+          predicted_improvement: number | null
+          prediction_date: string | null
+          student_id: string
+          subject: string
+        }
+        Insert: {
+          based_on_metrics?: Json | null
+          baseline_grade?: number | null
+          confidence_score?: number | null
+          created_at?: string | null
+          id?: string
+          predicted_grade: number
+          predicted_improvement?: number | null
+          prediction_date?: string | null
+          student_id: string
+          subject: string
+        }
+        Update: {
+          based_on_metrics?: Json | null
+          baseline_grade?: number | null
+          confidence_score?: number | null
+          created_at?: string | null
+          id?: string
+          predicted_grade?: number
+          predicted_improvement?: number | null
+          prediction_date?: string | null
+          student_id?: string
+          subject?: string
+        }
+        Relationships: []
+      }
       hint_generations: {
         Row: {
           created_at: string | null
@@ -443,6 +482,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      impact_analytics: {
+        Row: {
+          actual_grade_improvement: number | null
+          baseline_grade: number | null
+          created_at: string | null
+          current_predicted_grade: number | null
+          engagement_consistency: number | null
+          id: string
+          last_updated: string | null
+          platform_hours: number | null
+          student_id: string
+          subject: string
+          test_pass_rate: number | null
+          topics_mastered: number | null
+          weak_areas_cleared: number | null
+        }
+        Insert: {
+          actual_grade_improvement?: number | null
+          baseline_grade?: number | null
+          created_at?: string | null
+          current_predicted_grade?: number | null
+          engagement_consistency?: number | null
+          id?: string
+          last_updated?: string | null
+          platform_hours?: number | null
+          student_id: string
+          subject: string
+          test_pass_rate?: number | null
+          topics_mastered?: number | null
+          weak_areas_cleared?: number | null
+        }
+        Update: {
+          actual_grade_improvement?: number | null
+          baseline_grade?: number | null
+          created_at?: string | null
+          current_predicted_grade?: number | null
+          engagement_consistency?: number | null
+          id?: string
+          last_updated?: string | null
+          platform_hours?: number | null
+          student_id?: string
+          subject?: string
+          test_pass_rate?: number | null
+          topics_mastered?: number | null
+          weak_areas_cleared?: number | null
+        }
+        Relationships: []
       }
       international_curricula: {
         Row: {
@@ -593,6 +680,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      learning_velocity_reports: {
+        Row: {
+          actual_improvement: number | null
+          avg_mastery_time_minutes: number | null
+          created_at: string | null
+          engagement_metrics: Json | null
+          id: string
+          predicted_improvement: number | null
+          questions_asked: number | null
+          report_month: string
+          student_id: string
+          subjects_data: Json | null
+          topics_mastered: number | null
+          weak_areas_cleared: number | null
+        }
+        Insert: {
+          actual_improvement?: number | null
+          avg_mastery_time_minutes?: number | null
+          created_at?: string | null
+          engagement_metrics?: Json | null
+          id?: string
+          predicted_improvement?: number | null
+          questions_asked?: number | null
+          report_month: string
+          student_id: string
+          subjects_data?: Json | null
+          topics_mastered?: number | null
+          weak_areas_cleared?: number | null
+        }
+        Update: {
+          actual_improvement?: number | null
+          avg_mastery_time_minutes?: number | null
+          created_at?: string | null
+          engagement_metrics?: Json | null
+          id?: string
+          predicted_improvement?: number | null
+          questions_asked?: number | null
+          report_month?: string
+          student_id?: string
+          subjects_data?: Json | null
+          topics_mastered?: number | null
+          weak_areas_cleared?: number | null
+        }
+        Relationships: []
       }
       mastery_question_responses: {
         Row: {
@@ -1301,6 +1433,57 @@ export type Database = {
         }
         Relationships: []
       }
+      student_grades: {
+        Row: {
+          created_at: string | null
+          document_url: string | null
+          exam_date: string | null
+          grade_type: string
+          id: string
+          marks_obtained: number
+          max_marks: number
+          notes: string | null
+          percentage: number | null
+          student_id: string
+          subject: string
+          updated_at: string | null
+          upload_date: string | null
+          verified_status: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          document_url?: string | null
+          exam_date?: string | null
+          grade_type: string
+          id?: string
+          marks_obtained: number
+          max_marks: number
+          notes?: string | null
+          percentage?: number | null
+          student_id: string
+          subject: string
+          updated_at?: string | null
+          upload_date?: string | null
+          verified_status?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          document_url?: string | null
+          exam_date?: string | null
+          grade_type?: string
+          id?: string
+          marks_obtained?: number
+          max_marks?: number
+          notes?: string | null
+          percentage?: number | null
+          student_id?: string
+          subject?: string
+          updated_at?: string | null
+          upload_date?: string | null
+          verified_status?: string | null
+        }
+        Relationships: []
+      }
       student_progress: {
         Row: {
           created_at: string
@@ -1832,6 +2015,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      calculate_grade_improvement: {
+        Args: { p_student_id: string; p_subject: string }
+        Returns: number
+      }
       generate_referral_code: { Args: never; Returns: string }
       has_role: {
         Args: {
