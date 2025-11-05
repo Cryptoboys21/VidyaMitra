@@ -34,6 +34,7 @@ import ConceptMastery from "./ConceptMastery";
 import { GradeUploader } from "./GradeUploader";
 import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
 import { LearningVelocityReport } from "./LearningVelocityReport";
+import { GradeTrendChart } from "./GradeTrendChart";
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface StudentDashboardProps {
@@ -1071,7 +1072,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
         <TabsContent value="progress">
           <ErrorBoundary>
-            <LearningVelocityReport studentId={profile.id} />
+            <div className="space-y-6">
+              <GradeTrendChart studentId={profile.id} />
+              <LearningVelocityReport studentId={profile.id} />
+            </div>
           </ErrorBoundary>
         </TabsContent>
 

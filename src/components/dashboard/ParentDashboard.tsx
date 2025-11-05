@@ -11,6 +11,7 @@ import DailyReportSettings from "./DailyReportSettings";
 import EmailPreferences from "./EmailPreferences";
 import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
 import { LearningVelocityReport } from "./LearningVelocityReport";
+import { GradeTrendChart } from "./GradeTrendChart";
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface ParentDashboardProps {
@@ -368,6 +369,21 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                     onUpdateClick={() => {
                       toast.info(t('parentDashboard.askChildUpload'));
                     }}
+                  />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>Grade Trend Analysis</CardTitle>
+                  <CardDescription>
+                    Visual tracking of your child's grade improvement over time
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <GradeTrendChart 
+                    studentId={selectedStudent.id}
+                    showControls={true}
                   />
                 </CardContent>
               </Card>

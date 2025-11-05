@@ -137,6 +137,8 @@ export const tamilDashboardTranslations = {
     completePreviousChapter: "🔒 இதைத் திறக்க முந்தைய அத்தியாயத்தை முடிக்கவும்",
     loadingRoadmap: "உங்கள் சாலை வரைபடம் ஏற்றப்படுகிறது...",
     noRoadmapFound: "சாலை வரைபடம் எதுவும் கிடைக்கவில்லை",
+    gradeTrendChart: "மதிப்பெண் முன்னேற்ற கண்காணிப்பு",
+    gradeTrendDesc: "அடிப்படை முதல் கணிக்கப்பட்ட மற்றும் உண்மையான மதிப்பெண்கள் வரை உங்கள் முன்னேற்றத்தை கண்காணிக்கவும்",
     chapter: "அத்தியாயம்",
     
     // Settings & Language

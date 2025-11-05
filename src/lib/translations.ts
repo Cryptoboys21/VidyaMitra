@@ -904,8 +904,10 @@ export const translations = {
       gradesImprovement: "Grades & Improvement",
       gradesImprovementDesc: "Track your child's baseline grades and predicted improvements",
       askChildUpload: "Please ask your child to upload their grades from the student dashboard",
-      monthlyProgress: "Monthly Progress Reports",
-      monthlyProgressDesc: "Detailed breakdown of learning progress and predicted grade improvements",
+    monthlyProgress: "Monthly Progress Reports",
+    monthlyProgressDesc: "Detailed breakdown of learning progress and predicted grade improvements",
+    gradeTrendChart: "Grade Improvement Tracker",
+    gradeTrendDesc: "Track your progress from baseline to predicted and actual grades",
     },
     chat: {
       placeholder: "Ask a question...",
