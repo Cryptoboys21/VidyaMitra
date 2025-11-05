@@ -644,24 +644,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           <TabsTrigger value="upgrade" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabUpgrade')}</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="grades" className="space-y-6">
-          <BaselineGradeDisplay 
-            studentId={profile.id}
-            onUpdateClick={() => {
-              const gradeSection = document.getElementById('grade-uploader');
-              gradeSection?.scrollIntoView({ behavior: 'smooth' });
-            }}
-          />
-          <div id="grade-uploader">
-            <GradeUploader 
-              onSuccess={() => {
-                toast.success('Grade uploaded successfully! Refreshing data...');
-                setTimeout(() => window.location.reload(), 1000);
-              }}
-            />
-          </div>
-        </TabsContent>
-
         <TabsContent value="velocity" className="space-y-6">
           <LearningVelocityReport studentId={profile.id} />
         </TabsContent>
