@@ -716,10 +716,19 @@ export const translations = {
       tabHistory: "📖 History",
       tabConcepts: "🧠 Concepts",
       tabRoadmap: "🗺️ Roadmap",
-      tabAnalytics: "📊 Analytics",
-      tabCommunity: "👥 Community",
-      tabSettings: "⚙️ Settings",
-      tabUpgrade: "⚡ Upgrade",
+    tabAnalytics: "📊 Analytics",
+    tabGrades: "📝 Grades",
+    tabProgressReports: "📈 Progress",
+    tabCommunity: "👥 Community",
+    tabSettings: "⚙️ Settings",
+    tabUpgrade: "⚡ Upgrade",
+    
+    // Grade Upload
+    trackImprovement: "Track Your Improvement!",
+    uploadGradesPrompt: "Upload your latest report card to see predicted grade improvements based on your platform learning.",
+    uploadGradesNow: "Upload Grades Now",
+    scrollToUpload: "Scroll down to upload your grades",
+    gradeUploadSuccess: "Grade uploaded successfully! Your baseline has been updated.",
       
       // Questions Tab
       askYourQuestion: "Ask Your Question",
@@ -892,6 +901,11 @@ export const translations = {
       hintsUsed: "Hints used",
       timeSpent: "Time spent",
       subjects: "Subjects",
+      gradesImprovement: "Grades & Improvement",
+      gradesImprovementDesc: "Track your child's baseline grades and predicted improvements",
+      askChildUpload: "Please ask your child to upload their grades from the student dashboard",
+      monthlyProgress: "Monthly Progress Reports",
+      monthlyProgressDesc: "Detailed breakdown of learning progress and predicted grade improvements",
     },
     chat: {
       placeholder: "Ask a question...",

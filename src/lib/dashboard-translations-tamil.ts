@@ -29,9 +29,18 @@ export const tamilDashboardTranslations = {
     tabConcepts: "🧠 கருத்துகள்",
     tabRoadmap: "🗺️ சாலை வரைபடம்",
     tabAnalytics: "📊 பகுப்பாய்வு",
+    tabGrades: "📝 மதிப்பெண்கள்",
+    tabProgressReports: "📈 முன்னேற்றம்",
     tabCommunity: "👥 சமூகம்",
     tabSettings: "⚙️ அமைப்புகள்",
     tabUpgrade: "⚡ மேம்படுத்தல்",
+    
+    // Grade Upload
+    trackImprovement: "உங்கள் முன்னேற்றத்தைக் கண்காணிக்கவும்!",
+    uploadGradesPrompt: "உங்கள் தளக் கற்றலின் அடிப்படையில் கணிக்கப்பட்ட தர முன்னேற்றங்களைக் காண உங்கள் சமீபத்திய அறிக்கை அட்டையைப் பதிவேற்றவும்.",
+    uploadGradesNow: "இப்போது மதிப்பெண்களைப் பதிவேற்றவும்",
+    scrollToUpload: "உங்கள் மதிப்பெண்களைப் பதிவேற்ற கீழே உருட்டவும்",
+    gradeUploadSuccess: "மதிப்பெண் வெற்றிகரமாகப் பதிவேற்றப்பட்டது! உங்கள் அடிப்படை புதுப்பிக்கப்பட்டது.",
     
     // Questions Tab
     askYourQuestion: "உங்கள் கேள்வியைக் கேளுங்கள்",
@@ -205,5 +214,10 @@ export const tamilDashboardTranslations = {
     hintsUsed: "பயன்படுத்திய குறிப்புகள்",
     timeSpent: "செலவழித்த நேரம்",
     subjects: "பாடங்கள்",
+    gradesImprovement: "மதிப்பெண்கள் & முன்னேற்றம்",
+    gradesImprovementDesc: "உங்கள் குழந்தையின் அடிப்படை மதிப்பெண்கள் மற்றும் கணிக்கப்பட்ட முன்னேற்றங்களைக் கண்காணிக்கவும்",
+    askChildUpload: "தயவுசெய்து உங்கள் குழந்தையிடம் மாணவர் டாஷ்போர்டிலிருந்து அவர்களின் மதிப்பெண்களைப் பதிவேற்றச் சொல்லுங்கள்",
+    monthlyProgress: "மாதாந்திர முன்னேற்ற அறிக்கைகள்",
+    monthlyProgressDesc: "கற்றல் முன்னேற்றம் மற்றும் கணிக்கப்பட்ட தர முன்னேற்றங்களின் விரிவான பகுப்பாய்வு",
   },
 };

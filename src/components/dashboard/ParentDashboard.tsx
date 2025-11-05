@@ -9,6 +9,8 @@ import { Badge } from "@/components/ui/badge";
 import { Bell } from "lucide-react";
 import DailyReportSettings from "./DailyReportSettings";
 import EmailPreferences from "./EmailPreferences";
+import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
+import { LearningVelocityReport } from "./LearningVelocityReport";
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface ParentDashboardProps {
@@ -352,6 +354,35 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
               />
               
               <EmailPreferences userId={profile.id} />
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>{selectedStudent.full_name}'s {t('parentDashboard.gradesImprovement')}</CardTitle>
+                  <CardDescription>
+                    {t('parentDashboard.gradesImprovementDesc')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <BaselineGradeDisplay 
+                    studentId={selectedStudent.id}
+                    onUpdateClick={() => {
+                      toast.info(t('parentDashboard.askChildUpload'));
+                    }}
+                  />
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle>{t('parentDashboard.monthlyProgress')}</CardTitle>
+                  <CardDescription>
+                    {t('parentDashboard.monthlyProgressDesc')}
+                  </CardDescription>
+                </CardHeader>
+                <CardContent>
+                  <LearningVelocityReport studentId={selectedStudent.id} />
+                </CardContent>
+              </Card>
               
               <Card>
                 <CardHeader>

@@ -64,6 +64,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [learningMode, setLearningMode] = useState<'learning' | 'test'>('learning');
   const [hintsRequested, setHintsRequested] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
+  const [hasBaselineGrade, setHasBaselineGrade] = useState(false);
 
   // Dynamic subjects based on education level and grade - ALL 28 TUTORS
   const getSubjectsByEducationLevel = (profile: any) => {
@@ -142,7 +143,22 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   useEffect(() => {
     loadSubscription();
     checkTextbookStatus();
+    checkBaselineGrade();
   }, []);
+
+  const checkBaselineGrade = async () => {
+    try {
+      const { data } = await supabase
+        .from('student_grades')
+        .select('id')
+        .eq('student_id', profile.id)
+        .eq('grade_type', 'baseline')
+        .maybeSingle();
+      setHasBaselineGrade(!!data);
+    } catch (error) {
+      console.error('Error checking baseline grade:', error);
+    }
+  };
 
   useEffect(() => {
     if (currentQuestion) {
@@ -493,6 +509,23 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       {/* Board & Grade Display */}
       <BoardGradeDisplay profile={profile} />
 
+      {/* Grade Upload Prompt */}
+      {!hasBaselineGrade && (
+        <Alert className="border-primary bg-primary/5">
+          <AlertCircle className="w-4 h-4" />
+          <AlertDescription>
+            <strong>📊 {t('dashboard.trackImprovement')}</strong> {t('dashboard.uploadGradesPrompt')}
+            <Button 
+              variant="link" 
+              className="h-auto p-0 ml-2"
+              onClick={() => setActiveTab('grades')}
+            >
+              {t('dashboard.uploadGradesNow')} →
+            </Button>
+          </AlertDescription>
+        </Alert>
+      )}
+
       {/* Learning Mode vs Test Mode Toggle */}
       <Card>
         <CardContent className="p-4">
@@ -595,17 +628,19 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-9 lg:grid-cols-11">
-          <TabsTrigger value="unlock">{t('dashboard.tabUnlock')}</TabsTrigger>
-          <TabsTrigger value="textbook">{t('dashboard.tabTextbook')}</TabsTrigger>
-          <TabsTrigger value="questions">{t('dashboard.tabQuestions')}</TabsTrigger>
-          <TabsTrigger value="history">{t('dashboard.tabHistory')}</TabsTrigger>
-          <TabsTrigger value="concepts">{t('dashboard.tabConcepts')}</TabsTrigger>
-          <TabsTrigger value="roadmap">{t('dashboard.tabRoadmap')}</TabsTrigger>
-          <TabsTrigger value="analytics">{t('dashboard.tabAnalytics')}</TabsTrigger>
-          <TabsTrigger value="community">{t('dashboard.tabCommunity')}</TabsTrigger>
-          <TabsTrigger value="settings">{t('dashboard.tabSettings')}</TabsTrigger>
-          <TabsTrigger value="upgrade">{t('dashboard.tabUpgrade')}</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-11 lg:grid-cols-13 gap-1 h-auto">
+          <TabsTrigger value="unlock" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabUnlock')}</TabsTrigger>
+          <TabsTrigger value="textbook" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabTextbook')}</TabsTrigger>
+          <TabsTrigger value="questions" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabQuestions')}</TabsTrigger>
+          <TabsTrigger value="history" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabHistory')}</TabsTrigger>
+          <TabsTrigger value="concepts" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabConcepts')}</TabsTrigger>
+          <TabsTrigger value="roadmap" className="text-xs sm:text-sm px-2 py-1.5 hidden lg:block">{t('dashboard.tabRoadmap')}</TabsTrigger>
+          <TabsTrigger value="analytics" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabAnalytics')}</TabsTrigger>
+          <TabsTrigger value="grades" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabGrades')}</TabsTrigger>
+          <TabsTrigger value="progress" className="text-xs sm:text-sm px-2 py-1.5 hidden lg:block">{t('dashboard.tabProgressReports')}</TabsTrigger>
+          <TabsTrigger value="community" className="text-xs sm:text-sm px-2 py-1.5 hidden lg:block">{t('dashboard.tabCommunity')}</TabsTrigger>
+          <TabsTrigger value="settings" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabSettings')}</TabsTrigger>
+          <TabsTrigger value="upgrade" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabUpgrade')}</TabsTrigger>
         </TabsList>
 
         <TabsContent value="grades" className="space-y-6">
@@ -1015,6 +1050,29 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
         <TabsContent value="settings" className="space-y-6">
           <LanguageSelector profile={profile} />
+        </TabsContent>
+
+        <TabsContent value="grades">
+          <ErrorBoundary>
+            <div className="space-y-6">
+              <BaselineGradeDisplay 
+                studentId={profile.id}
+                onUpdateClick={() => toast.info(t('dashboard.scrollToUpload'))}
+              />
+              <GradeUploader 
+                onSuccess={() => {
+                  toast.success(t('dashboard.gradeUploadSuccess'));
+                  checkBaselineGrade();
+                }}
+              />
+            </div>
+          </ErrorBoundary>
+        </TabsContent>
+
+        <TabsContent value="progress">
+          <ErrorBoundary>
+            <LearningVelocityReport studentId={profile.id} />
+          </ErrorBoundary>
         </TabsContent>
 
         <TabsContent value="upgrade" className="space-y-6">
