@@ -6,13 +6,62 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Levenshtein distance algorithm for string similarity
+function levenshteinDistance(str1: string, str2: string): number {
+  const s1 = str1.toLowerCase().trim();
+  const s2 = str2.toLowerCase().trim();
+  
+  const matrix: number[][] = [];
+  
+  for (let i = 0; i <= s2.length; i++) {
+    matrix[i] = [i];
+  }
+  
+  for (let j = 0; j <= s1.length; j++) {
+    matrix[0][j] = j;
+  }
+  
+  for (let i = 1; i <= s2.length; i++) {
+    for (let j = 1; j <= s1.length; j++) {
+      if (s2.charAt(i - 1) === s1.charAt(j - 1)) {
+        matrix[i][j] = matrix[i - 1][j - 1];
+      } else {
+        matrix[i][j] = Math.min(
+          matrix[i - 1][j - 1] + 1, // substitution
+          matrix[i][j - 1] + 1,     // insertion
+          matrix[i - 1][j] + 1      // deletion
+        );
+      }
+    }
+  }
+  
+  return matrix[s2.length][s1.length];
+}
+
+// Calculate similarity percentage (0-100)
+function calculateSimilarity(str1: string, str2: string): number {
+  const distance = levenshteinDistance(str1, str2);
+  const maxLength = Math.max(str1.length, str2.length);
+  if (maxLength === 0) return 100;
+  return ((maxLength - distance) / maxLength) * 100;
+}
+
+// Normalize answer for comparison (remove extra spaces, punctuation, case)
+function normalizeAnswer(answer: string): string {
+  return answer
+    .toLowerCase()
+    .replace(/[^\w\s]/g, '') // Remove punctuation
+    .replace(/\s+/g, ' ')     // Normalize spaces
+    .trim();
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { questionId, studentAnswer, questionText, subject, topic } = await req.json();
+    const { questionId, studentAnswer, questionText, subject, topic, academicLevel } = await req.json();
     
     // Input validation
     if (!studentAnswer || studentAnswer.trim().length === 0) {
@@ -58,125 +107,304 @@ serve(async (req) => {
       });
     }
 
-    // AI verification system prompt
-    const systemPrompt = `You are an expert ${subject} tutor verifying a student's answer.
+    console.log('Starting multi-stage verification for user:', user.id);
+
+    // STAGE 1: Pattern Match - Check ground truth database
+    const { data: groundTruth } = await supabase
+      .from('verified_answers')
+      .select('*')
+      .eq('question_id', questionId)
+      .maybeSingle();
+
+    let verificationMethod = 'ai_only';
+    let isCorrect = false;
+    let confidence = 0;
+    let feedback = '';
+    let strengths: string[] = [];
+    let improvements: string[] = [];
+    let levDistance = null;
+
+    // STAGE 2: If ground truth exists, use pattern matching
+    if (groundTruth) {
+      console.log('Ground truth found, performing pattern match');
+      
+      const normalizedStudentAnswer = normalizeAnswer(studentAnswer);
+      const normalizedCorrectAnswer = normalizeAnswer(groundTruth.correct_answer);
+      
+      // Calculate similarity
+      const similarity = calculateSimilarity(normalizedStudentAnswer, normalizedCorrectAnswer);
+      levDistance = levenshteinDistance(normalizedStudentAnswer, normalizedCorrectAnswer);
+      
+      console.log('Similarity score:', similarity, 'Distance:', levDistance);
+      
+      // Check exact match first
+      if (similarity >= 95) {
+        verificationMethod = 'pattern_match_exact';
+        isCorrect = true;
+        confidence = 0.99;
+        feedback = groundTruth.explanation || 'Correct! Your answer matches the expected solution.';
+        strengths = ['Accurate answer', 'Good understanding of the concept'];
+      }
+      // Check acceptable variations
+      else if (groundTruth.acceptable_variations && Array.isArray(groundTruth.acceptable_variations)) {
+        const matchesVariation = groundTruth.acceptable_variations.some((variation: string) => {
+          const varSimilarity = calculateSimilarity(normalizedStudentAnswer, normalizeAnswer(variation));
+          return varSimilarity >= 90;
+        });
+        
+        if (matchesVariation) {
+          verificationMethod = 'pattern_match_variation';
+          isCorrect = true;
+          confidence = 0.95;
+          feedback = 'Correct! Your answer is an acceptable variation of the solution.';
+          strengths = ['Valid alternative approach', 'Good conceptual understanding'];
+        }
+      }
+      // Check for partial credit
+      else if (similarity >= 60 && similarity < 95) {
+        verificationMethod = 'pattern_match_partial';
+        isCorrect = false;
+        confidence = 0.70;
+        feedback = 'Partially correct. You have the right idea but some details need refinement.';
+        improvements = ['Review the specific details', 'Check your approach carefully'];
+        
+        // Use AI to provide more detailed feedback for partial matches
+        if (LOVABLE_API_KEY) {
+          console.log('Requesting AI feedback for partial match');
+          verificationMethod = 'hybrid_partial';
+        }
+      }
+      // Low similarity - likely incorrect but use AI to confirm and provide feedback
+      else {
+        verificationMethod = 'hybrid_low_similarity';
+        isCorrect = false;
+        confidence = 0.50;
+      }
+    }
+
+    // STAGE 3: AI Verification (when no ground truth or hybrid needed)
+    if (!groundTruth || verificationMethod.startsWith('hybrid_')) {
+      console.log('Using AI verification, method:', verificationMethod);
+      
+      // Get student's past performance for context
+      const { data: studentProfile } = await supabase
+        .from('profiles')
+        .select('grade')
+        .eq('id', user.id)
+        .maybeSingle();
+
+      const studentGrade = studentProfile?.grade || academicLevel || 'high school';
+
+      const systemPrompt = `You are an expert ${subject} tutor verifying a student's answer for a ${studentGrade} student.
 
 Your task:
 1. Analyze if the student's answer demonstrates understanding of the concept
 2. Check for correct methodology and reasoning (not just final answer)
 3. Provide constructive feedback WITHOUT revealing the complete solution
 4. If answer is partially correct, acknowledge what's right and guide toward improvement
-5. Be encouraging but honest
+5. Be encouraging but honest and adjust tone for ${studentGrade} level
 
 Grading criteria:
-- Correct: Student shows proper understanding and correct approach
-- Partially Correct: Right concept but minor errors or incomplete
-- Incorrect: Fundamental misunderstanding or wrong approach
+- Correct: Student shows proper understanding and correct approach (80%+ accuracy)
+- Partially Correct: Right concept but minor errors or incomplete (50-79% accuracy)
+- Incorrect: Fundamental misunderstanding or wrong approach (<50% accuracy)
 
 Never reveal the complete solution - only guide!`;
 
-    const userPrompt = `Question: ${questionText}
+      const userPrompt = `Question: ${questionText}
 Topic: ${topic}
 
 Student's Answer: ${studentAnswer}
 
-Verify this answer and provide feedback. Is it correct, partially correct, or incorrect?`;
+${groundTruth ? `Reference Answer: ${groundTruth.correct_answer}\n` : ''}
 
-    const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${LOVABLE_API_KEY}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash',
-        messages: [
-          { role: 'system', content: systemPrompt },
-          { role: 'user', content: userPrompt }
-        ],
-        tools: [
-          {
-            type: 'function',
-            function: {
-              name: 'verify_answer',
-              description: 'Verify student answer and provide feedback',
-              parameters: {
-                type: 'object',
-                properties: {
-                  is_correct: {
-                    type: 'boolean',
-                    description: 'True if answer is correct or mostly correct'
+Verify this answer and provide detailed feedback. Rate your confidence (0-1) in the verification.`;
+
+      const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${LOVABLE_API_KEY}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash',
+          messages: [
+            { role: 'system', content: systemPrompt },
+            { role: 'user', content: userPrompt }
+          ],
+          tools: [
+            {
+              type: 'function',
+              function: {
+                name: 'verify_answer',
+                description: 'Verify student answer and provide feedback',
+                parameters: {
+                  type: 'object',
+                  properties: {
+                    is_correct: {
+                      type: 'boolean',
+                      description: 'True if answer is correct or mostly correct (80%+)'
+                    },
+                    confidence: {
+                      type: 'number',
+                      description: 'Confidence in verification from 0 to 1 (e.g., 0.85 = 85% confident)',
+                      minimum: 0,
+                      maximum: 1
+                    },
+                    feedback: {
+                      type: 'string',
+                      description: 'Constructive feedback without revealing full solution (max 200 words)'
+                    },
+                    strengths: {
+                      type: 'array',
+                      items: { type: 'string' },
+                      description: 'What the student did well (2-3 items)'
+                    },
+                    improvements: {
+                      type: 'array',
+                      items: { type: 'string' },
+                      description: 'Areas to improve without giving away answer (2-3 items)'
+                    }
                   },
-                  confidence_level: {
-                    type: 'string',
-                    enum: ['high', 'medium', 'low'],
-                    description: 'Confidence in the verification'
-                  },
-                  feedback: {
-                    type: 'string',
-                    description: 'Constructive feedback without revealing full solution (max 200 words)'
-                  },
-                  strengths: {
-                    type: 'array',
-                    items: { type: 'string' },
-                    description: 'What the student did well'
-                  },
-                  improvements: {
-                    type: 'array',
-                    items: { type: 'string' },
-                    description: 'Areas to improve (without giving away answer)'
-                  }
-                },
-                required: ['is_correct', 'confidence_level', 'feedback']
+                  required: ['is_correct', 'confidence', 'feedback']
+                }
               }
             }
-          }
-        ],
-        tool_choice: { type: 'function', function: { name: 'verify_answer' } }
-      }),
-    });
+          ],
+          tool_choice: { type: 'function', function: { name: 'verify_answer' } }
+        }),
+      });
 
-    if (!response.ok) {
-      if (response.status === 429 || response.status === 402) {
-        return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
-          status: response.status,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+      if (!response.ok) {
+        if (response.status === 429 || response.status === 402) {
+          return new Response(JSON.stringify({ error: 'Service temporarily unavailable' }), {
+            status: response.status,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          });
+        }
+        throw new Error('AI verification failed');
       }
-      throw new Error('Answer verification failed');
+
+      const aiData = await response.json();
+      const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+      
+      if (!toolCall) {
+        throw new Error('No verification result from AI');
+      }
+
+      const aiVerification = JSON.parse(toolCall.function.arguments);
+
+      // Override with AI results if this was AI-only or merge with pattern match
+      if (!groundTruth || verificationMethod.startsWith('hybrid_')) {
+        isCorrect = aiVerification.is_correct;
+        confidence = aiVerification.confidence;
+        feedback = aiVerification.feedback;
+        strengths = aiVerification.strengths || [];
+        improvements = aiVerification.improvements || [];
+        
+        if (!groundTruth) {
+          verificationMethod = 'ai_only';
+        }
+      }
     }
 
-    const aiData = await response.json();
-    const toolCall = aiData.choices[0]?.message?.tool_calls?.[0];
+    // STAGE 4: Confidence Check - Flag for human review if confidence < 70%
+    const needsReview = confidence < 0.70;
     
-    if (!toolCall) {
-      throw new Error('No verification result');
+    if (needsReview) {
+      console.log('Low confidence, flagging for human review');
     }
-
-    const verification = JSON.parse(toolCall.function.arguments);
 
     // Store verification in database
-    const { error: insertError } = await supabase
+    const { data: verificationRecord, error: insertError } = await supabase
       .from('answer_verifications')
       .insert({
         question_id: questionId,
         student_id: user.id,
         student_answer: studentAnswer.trim(),
-        is_correct: verification.is_correct,
-        tutor_feedback: verification.feedback,
-        verification_method: 'ai-check'
-      });
+        is_correct: isCorrect,
+        tutor_feedback: feedback,
+        verification_method: verificationMethod
+      })
+      .select()
+      .single();
 
     if (insertError) {
       console.error('Error storing verification:', insertError);
-      // Continue even if storage fails
     }
 
+    // Store accuracy tracking
+    if (verificationRecord && groundTruth) {
+      await supabase
+        .from('verification_accuracy')
+        .insert({
+          verification_id: verificationRecord.id,
+          student_id: user.id,
+          subject: subject,
+          ai_decision: isCorrect,
+          ai_confidence: confidence,
+          expert_decision: null, // To be filled by expert review
+          was_ai_correct: null,  // To be determined after expert review
+          verification_method: verificationMethod,
+          levenshtein_distance: levDistance
+        });
+    }
+
+    // Add to review queue if needed
+    if (needsReview && verificationRecord) {
+      await supabase
+        .from('verification_review_queue')
+        .insert({
+          verification_id: verificationRecord.id,
+          student_id: user.id,
+          subject: subject,
+          question_text: questionText,
+          student_answer: studentAnswer.trim(),
+          ai_verdict: isCorrect,
+          ai_confidence: confidence,
+          ai_feedback: feedback,
+          priority: confidence < 0.50 ? 'high' : 'medium',
+          status: 'pending'
+        });
+    }
+
+    // Calculate historical AI accuracy for transparency
+    const { data: accuracyStats } = await supabase
+      .from('verification_accuracy')
+      .select('was_ai_correct')
+      .eq('subject', subject)
+      .not('was_ai_correct', 'is', null)
+      .limit(100);
+
+    let aiAccuracy = null;
+    if (accuracyStats && accuracyStats.length >= 10) {
+      const correct = accuracyStats.filter(s => s.was_ai_correct).length;
+      aiAccuracy = (correct / accuracyStats.length) * 100;
+    }
+
+    const confidenceLevel = confidence >= 0.85 ? 'high' : confidence >= 0.70 ? 'medium' : 'low';
+
     return new Response(JSON.stringify({
-      ...verification,
-      message: verification.is_correct 
+      is_correct: isCorrect,
+      confidence: confidence,
+      confidence_level: confidenceLevel,
+      feedback: feedback,
+      strengths: strengths,
+      improvements: improvements,
+      verification_method: verificationMethod,
+      needs_review: needsReview,
+      transparency: {
+        method: verificationMethod,
+        confidence_score: `${(confidence * 100).toFixed(0)}%`,
+        has_ground_truth: !!groundTruth,
+        similarity_score: levDistance !== null ? `${calculateSimilarity(studentAnswer, groundTruth?.correct_answer || '').toFixed(0)}%` : null,
+        ai_accuracy: aiAccuracy && accuracyStats ? `${aiAccuracy.toFixed(0)}% accurate (based on ${accuracyStats.length} reviews)` : 'Building accuracy baseline'
+      },
+      message: isCorrect 
         ? '🎉 Great work! Your answer shows good understanding.'
-        : '💡 Not quite there yet, but you\'re learning! Check the feedback.'
+        : needsReview 
+          ? '🤔 Your answer has been flagged for expert review. You\'ll get detailed feedback soon.'
+          : '💡 Not quite there yet, but you\'re learning! Check the feedback.'
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

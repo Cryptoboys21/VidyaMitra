@@ -183,11 +183,39 @@ export default function AnswerVerification({
               </div>
             )}
 
-            <div className="flex items-center gap-2">
-              <Badge variant={verification.confidence_level === 'high' ? 'default' : 'secondary'}>
-                Confidence: {verification.confidence_level}
-              </Badge>
-            </div>
+            {verification.confidence_level && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 flex-wrap">
+                  <Badge variant={verification.confidence_level === 'high' ? 'default' : verification.confidence_level === 'medium' ? 'secondary' : 'outline'}>
+                    Confidence: {verification.confidence_level}
+                  </Badge>
+                  
+                  {verification.verification_method && (
+                    <Badge variant="outline" className="text-xs">
+                      {verification.verification_method.replace(/_/g, ' ')}
+                    </Badge>
+                  )}
+                  
+                  {verification.needs_review && (
+                    <Badge variant="destructive" className="text-xs">
+                      Flagged for expert review
+                    </Badge>
+                  )}
+                </div>
+                
+                {verification.transparency && (
+                  <div className="text-xs text-muted-foreground space-y-1 p-2 bg-muted/30 rounded">
+                    <div>Method: {verification.transparency.method}</div>
+                    {verification.transparency.similarity_score && (
+                      <div>Similarity: {verification.transparency.similarity_score}</div>
+                    )}
+                    {verification.transparency.ai_accuracy && (
+                      <div>AI Accuracy: {verification.transparency.ai_accuracy}</div>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
 
             {!verification.is_correct && (
               <Button onClick={handleTryAgain} variant="outline" className="w-full">

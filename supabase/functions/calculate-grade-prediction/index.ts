@@ -314,7 +314,7 @@ serve(async (req) => {
             upper: Math.round(adjustedUpper * 100) / 100,
             standardError: Math.round(predictionCI.standardError * 100) / 100
           },
-          historicalAccuracy: avgPredictionError ? {
+          historicalAccuracy: avgPredictionError && historicalAccuracy ? {
             avgError: Math.round(avgPredictionError * 100) / 100,
             sampleSize: historicalAccuracy.length
           } : null
@@ -394,9 +394,10 @@ serve(async (req) => {
             days: `${daysActive}/${MIN_DAYS_ACTIVE}`
           }
         },
-        transparency: avgPredictionError ? {
+        transparency: avgPredictionError && historicalAccuracy ? {
           message: `Based on ${allPerformanceScores.length} data points over ${daysActive} days`,
           historicalAccuracy: `Our predictions are typically ±${Math.round(avgPredictionError)}% accurate`,
+          sampleSize: historicalAccuracy.length,
           lastActivity: `${daysSinceLastActivity} days ago`
         } : {
           message: `Based on ${allPerformanceScores.length} data points over ${daysActive} days`,
@@ -410,7 +411,7 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in calculate-grade-prediction:', error);
     return new Response(
-      JSON.stringify({ error: error.message }),
+      JSON.stringify({ error: error instanceof Error ? error.message : 'Unknown error' }),
       { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
   }
