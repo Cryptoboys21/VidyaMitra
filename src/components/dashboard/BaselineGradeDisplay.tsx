@@ -15,7 +15,19 @@ interface GradePrediction {
   subject: string;
   predicted_grade: number;
   predicted_improvement: number;
-  confidence_score: number;
+  confidence_score: number | null;
+  based_on_metrics?: {
+    dataQualityScore?: number;
+    confidenceInterval?: {
+      lower: number;
+      upper: number;
+      standardError: number;
+    };
+    historicalAccuracy?: {
+      avgError: number;
+      sampleSize: number;
+    };
+  };
 }
 
 interface BaselineGradeDisplayProps {
@@ -57,10 +69,10 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
         setBaselines(Array.from(uniqueSubjects.values()));
       }
 
-      // Load latest predictions
+      // Load latest predictions with confidence intervals
       const { data: predictionData } = await supabase
         .from('grade_predictions')
-        .select('subject, predicted_grade, predicted_improvement, confidence_score, prediction_date')
+        .select('subject, predicted_grade, predicted_improvement, confidence_score, based_on_metrics, prediction_date')
         .eq('student_id', studentId)
         .order('prediction_date', { ascending: false });
 
@@ -156,6 +168,13 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
                         <span className="text-muted-foreground">Predicted:</span>
                         <span className="font-semibold">{prediction.predicted_grade.toFixed(1)}%</span>
                       </div>
+                      
+                      {prediction.based_on_metrics?.confidenceInterval && (
+                        <div className="text-[10px] text-muted-foreground bg-muted/30 rounded px-2 py-1">
+                          95% CI: {prediction.based_on_metrics.confidenceInterval.lower.toFixed(1)}% - {prediction.based_on_metrics.confidenceInterval.upper.toFixed(1)}%
+                        </div>
+                      )}
+                      
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Improvement:</span>
                         <span className={`flex items-center gap-1 font-semibold ${improvement > 0 ? 'text-green-600' : improvement < 0 ? 'text-red-600' : ''}`}>
@@ -169,9 +188,18 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
                           {improvement > 0 ? '+' : ''}{improvement.toFixed(1)}%
                         </span>
                       </div>
-                      <div className="text-xs text-muted-foreground">
-                        Confidence: {prediction.confidence_score.toFixed(0)}%
-                      </div>
+                      
+                      {prediction.based_on_metrics?.historicalAccuracy && (
+                        <div className="text-[10px] text-blue-600 bg-blue-50 dark:bg-blue-950/20 rounded px-2 py-1">
+                          Typically ±{prediction.based_on_metrics.historicalAccuracy.avgError}% accurate
+                        </div>
+                      )}
+                      
+                      {prediction.based_on_metrics?.dataQualityScore && (
+                        <div className="text-[10px] text-muted-foreground">
+                          Data quality: {prediction.based_on_metrics.dataQualityScore.toFixed(0)}%
+                        </div>
+                      )}
                     </div>
                   )}
 

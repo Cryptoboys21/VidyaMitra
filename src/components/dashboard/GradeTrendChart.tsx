@@ -80,10 +80,10 @@ export function GradeTrendChart({
         .eq('student_id', studentId)
         .eq('grade_type', 'baseline');
 
-      // Fetch predictions (time series)
+      // Fetch predictions with confidence intervals (time series)
       const { data: predictions } = await supabase
         .from('grade_predictions')
-        .select('subject, predicted_grade, prediction_date, confidence_score, baseline_grade')
+        .select('subject, predicted_grade, prediction_date, confidence_score, baseline_grade, based_on_metrics')
         .eq('student_id', studentId)
         .order('prediction_date', { ascending: true });
 
@@ -172,17 +172,20 @@ export function GradeTrendChart({
       });
     }
 
-    // Add predictions
+    // Add predictions with real confidence intervals
     filteredPredictions.forEach(pred => {
       const baselineVal = pred.baseline_grade || timeline[0]?.baseline || null;
+      const ci = pred.based_on_metrics?.confidenceInterval;
+      
       timeline.push({
         date: pred.prediction_date,
         baseline: baselineVal,
         predicted: pred.predicted_grade,
         actual: null,
         confidence: pred.confidence_score,
-        confidenceUpper: pred.predicted_grade + (5 * (pred.confidence_score / 100)),
-        confidenceLower: Math.max(0, pred.predicted_grade - (5 * (pred.confidence_score / 100)))
+        // Use real statistical confidence intervals if available, otherwise null
+        confidenceUpper: ci ? ci.upper : null,
+        confidenceLower: ci ? ci.lower : null
       });
     });
 

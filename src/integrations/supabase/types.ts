@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      algorithm_metrics: {
+        Row: {
+          calculated_at: string
+          confidence_level: number | null
+          id: string
+          metadata: Json | null
+          metric_type: string
+          sample_size: number
+          subject: string | null
+          value: number
+        }
+        Insert: {
+          calculated_at?: string
+          confidence_level?: number | null
+          id?: string
+          metadata?: Json | null
+          metric_type: string
+          sample_size: number
+          subject?: string | null
+          value: number
+        }
+        Update: {
+          calculated_at?: string
+          confidence_level?: number | null
+          id?: string
+          metadata?: Json | null
+          metric_type?: string
+          sample_size?: number
+          subject?: string | null
+          value?: number
+        }
+        Relationships: []
+      }
       answer_verifications: {
         Row: {
           created_at: string | null
@@ -1085,6 +1118,59 @@ export type Database = {
           total_questions?: number | null
         }
         Relationships: []
+      }
+      prediction_accuracy: {
+        Row: {
+          actual_grade: number | null
+          created_at: string
+          data_points_count: number | null
+          data_quality_score: number | null
+          days_of_data: number | null
+          id: string
+          predicted_grade: number
+          prediction_error: number | null
+          prediction_id: string | null
+          student_id: string
+          subject: string
+          validated_at: string | null
+        }
+        Insert: {
+          actual_grade?: number | null
+          created_at?: string
+          data_points_count?: number | null
+          data_quality_score?: number | null
+          days_of_data?: number | null
+          id?: string
+          predicted_grade: number
+          prediction_error?: number | null
+          prediction_id?: string | null
+          student_id: string
+          subject: string
+          validated_at?: string | null
+        }
+        Update: {
+          actual_grade?: number | null
+          created_at?: string
+          data_points_count?: number | null
+          data_quality_score?: number | null
+          days_of_data?: number | null
+          id?: string
+          predicted_grade?: number
+          prediction_error?: number | null
+          prediction_id?: string | null
+          student_id?: string
+          subject?: string
+          validated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "prediction_accuracy_prediction_id_fkey"
+            columns: ["prediction_id"]
+            isOneToOne: false
+            referencedRelation: "grade_predictions"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       profiles: {
         Row: {
