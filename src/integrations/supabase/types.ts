@@ -14,6 +14,36 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_confidence_calibration: {
+        Row: {
+          actual_accuracy: number
+          created_at: string | null
+          id: string
+          last_updated: string | null
+          reported_confidence_range: unknown
+          sample_size: number
+          subject: string
+        }
+        Insert: {
+          actual_accuracy: number
+          created_at?: string | null
+          id?: string
+          last_updated?: string | null
+          reported_confidence_range: unknown
+          sample_size?: number
+          subject: string
+        }
+        Update: {
+          actual_accuracy?: number
+          created_at?: string | null
+          id?: string
+          last_updated?: string | null
+          reported_confidence_range?: unknown
+          sample_size?: number
+          subject?: string
+        }
+        Relationships: []
+      }
       algorithm_metrics: {
         Row: {
           calculated_at: string
@@ -1341,6 +1371,51 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      prediction_model_weights: {
+        Row: {
+          created_at: string | null
+          education_level: string
+          engagement_weight: number
+          id: string
+          last_trained: string | null
+          mae: number | null
+          mastery_weight: number
+          r_squared: number | null
+          rmse: number | null
+          sample_size: number
+          subject: string
+          test_weight: number
+        }
+        Insert: {
+          created_at?: string | null
+          education_level: string
+          engagement_weight: number
+          id?: string
+          last_trained?: string | null
+          mae?: number | null
+          mastery_weight: number
+          r_squared?: number | null
+          rmse?: number | null
+          sample_size?: number
+          subject: string
+          test_weight: number
+        }
+        Update: {
+          created_at?: string | null
+          education_level?: string
+          engagement_weight?: number
+          id?: string
+          last_trained?: string | null
+          mae?: number | null
+          mastery_weight?: number
+          r_squared?: number | null
+          rmse?: number | null
+          sample_size?: number
+          subject?: string
+          test_weight?: number
+        }
+        Relationships: []
       }
       profiles: {
         Row: {
