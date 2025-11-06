@@ -409,6 +409,71 @@ export type Database = {
         }
         Relationships: []
       }
+      grade_anomalies: {
+        Row: {
+          anomaly_type: string
+          flagged_at: string
+          grade_change: number
+          grade_id: string | null
+          id: string
+          new_grade: number | null
+          previous_grade: number | null
+          requires_verification: boolean | null
+          resolved_at: string | null
+          severity: string
+          status: string | null
+          student_id: string
+          subject: string
+          verification_notes: string | null
+          verified_by: string | null
+          z_score: number
+        }
+        Insert: {
+          anomaly_type: string
+          flagged_at?: string
+          grade_change: number
+          grade_id?: string | null
+          id?: string
+          new_grade?: number | null
+          previous_grade?: number | null
+          requires_verification?: boolean | null
+          resolved_at?: string | null
+          severity: string
+          status?: string | null
+          student_id: string
+          subject: string
+          verification_notes?: string | null
+          verified_by?: string | null
+          z_score: number
+        }
+        Update: {
+          anomaly_type?: string
+          flagged_at?: string
+          grade_change?: number
+          grade_id?: string | null
+          id?: string
+          new_grade?: number | null
+          previous_grade?: number | null
+          requires_verification?: boolean | null
+          resolved_at?: string | null
+          severity?: string
+          status?: string | null
+          student_id?: string
+          subject?: string
+          verification_notes?: string | null
+          verified_by?: string | null
+          z_score?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "grade_anomalies_grade_id_fkey"
+            columns: ["grade_id"]
+            isOneToOne: false
+            referencedRelation: "student_grades"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       grade_predictions: {
         Row: {
           based_on_metrics: Json | null
@@ -714,6 +779,63 @@ export type Database = {
           },
         ]
       }
+      learning_velocity: {
+        Row: {
+          avg_mastery_score: number | null
+          consistency_score: number | null
+          created_at: string
+          id: string
+          improvement_rate: number | null
+          mastery_tests_passed: number | null
+          mastery_tests_taken: number | null
+          questions_attempted: number | null
+          questions_correct: number | null
+          student_id: string
+          subject: string
+          time_spent_minutes: number | null
+          topics_completed: number | null
+          topics_started: number | null
+          velocity_score: number | null
+          week_start_date: string
+        }
+        Insert: {
+          avg_mastery_score?: number | null
+          consistency_score?: number | null
+          created_at?: string
+          id?: string
+          improvement_rate?: number | null
+          mastery_tests_passed?: number | null
+          mastery_tests_taken?: number | null
+          questions_attempted?: number | null
+          questions_correct?: number | null
+          student_id: string
+          subject: string
+          time_spent_minutes?: number | null
+          topics_completed?: number | null
+          topics_started?: number | null
+          velocity_score?: number | null
+          week_start_date: string
+        }
+        Update: {
+          avg_mastery_score?: number | null
+          consistency_score?: number | null
+          created_at?: string
+          id?: string
+          improvement_rate?: number | null
+          mastery_tests_passed?: number | null
+          mastery_tests_taken?: number | null
+          questions_attempted?: number | null
+          questions_correct?: number | null
+          student_id?: string
+          subject?: string
+          time_spent_minutes?: number | null
+          topics_completed?: number | null
+          topics_started?: number | null
+          velocity_score?: number | null
+          week_start_date?: string
+        }
+        Relationships: []
+      }
       learning_velocity_reports: {
         Row: {
           actual_improvement: number | null
@@ -962,6 +1084,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      performance_consistency: {
+        Row: {
+          consistency_rating: string | null
+          created_at: string
+          id: string
+          mean_score: number
+          performance_trend: string | null
+          period_end: string
+          period_start: string
+          scores_data: Json
+          standard_deviation: number
+          student_id: string
+          subject: string
+          time_period: string
+          variance: number
+        }
+        Insert: {
+          consistency_rating?: string | null
+          created_at?: string
+          id?: string
+          mean_score: number
+          performance_trend?: string | null
+          period_end: string
+          period_start: string
+          scores_data: Json
+          standard_deviation: number
+          student_id: string
+          subject: string
+          time_period: string
+          variance: number
+        }
+        Update: {
+          consistency_rating?: string | null
+          created_at?: string
+          id?: string
+          mean_score?: number
+          performance_trend?: string | null
+          period_end?: string
+          period_start?: string
+          scores_data?: Json
+          standard_deviation?: number
+          student_id?: string
+          subject?: string
+          time_period?: string
+          variance?: number
+        }
+        Relationships: []
       }
       practice_question_sets: {
         Row: {
