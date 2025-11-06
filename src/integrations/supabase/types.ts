@@ -2058,6 +2058,181 @@ export type Database = {
         }
         Relationships: []
       }
+      verification_accuracy: {
+        Row: {
+          ai_confidence: number | null
+          ai_decision: boolean
+          created_at: string
+          expert_decision: boolean | null
+          id: string
+          levenshtein_distance: number | null
+          metadata: Json | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          student_id: string
+          subject: string
+          verification_id: string | null
+          verification_method: string
+          was_ai_correct: boolean | null
+        }
+        Insert: {
+          ai_confidence?: number | null
+          ai_decision: boolean
+          created_at?: string
+          expert_decision?: boolean | null
+          id?: string
+          levenshtein_distance?: number | null
+          metadata?: Json | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          student_id: string
+          subject: string
+          verification_id?: string | null
+          verification_method: string
+          was_ai_correct?: boolean | null
+        }
+        Update: {
+          ai_confidence?: number | null
+          ai_decision?: boolean
+          created_at?: string
+          expert_decision?: boolean | null
+          id?: string
+          levenshtein_distance?: number | null
+          metadata?: Json | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          student_id?: string
+          subject?: string
+          verification_id?: string | null
+          verification_method?: string
+          was_ai_correct?: boolean | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_accuracy_verification_id_fkey"
+            columns: ["verification_id"]
+            isOneToOne: false
+            referencedRelation: "answer_verifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verification_review_queue: {
+        Row: {
+          ai_confidence: number | null
+          ai_feedback: string | null
+          ai_verdict: boolean | null
+          created_at: string
+          expert_feedback: string | null
+          expert_verdict: boolean | null
+          id: string
+          priority: string | null
+          question_text: string
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string | null
+          student_answer: string
+          student_id: string
+          subject: string
+          verification_id: string | null
+        }
+        Insert: {
+          ai_confidence?: number | null
+          ai_feedback?: string | null
+          ai_verdict?: boolean | null
+          created_at?: string
+          expert_feedback?: string | null
+          expert_verdict?: boolean | null
+          id?: string
+          priority?: string | null
+          question_text: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          student_answer: string
+          student_id: string
+          subject: string
+          verification_id?: string | null
+        }
+        Update: {
+          ai_confidence?: number | null
+          ai_feedback?: string | null
+          ai_verdict?: boolean | null
+          created_at?: string
+          expert_feedback?: string | null
+          expert_verdict?: boolean | null
+          id?: string
+          priority?: string | null
+          question_text?: string
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string | null
+          student_answer?: string
+          student_id?: string
+          subject?: string
+          verification_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "verification_review_queue_verification_id_fkey"
+            columns: ["verification_id"]
+            isOneToOne: false
+            referencedRelation: "answer_verifications"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      verified_answers: {
+        Row: {
+          acceptable_variations: Json | null
+          correct_answer: string
+          created_at: string
+          created_by: string | null
+          difficulty_level: string
+          expert_reviewed: boolean | null
+          explanation: string | null
+          id: string
+          partial_credit_criteria: Json | null
+          question_id: string
+          question_text: string
+          subject: string
+          topic: string | null
+          updated_at: string
+        }
+        Insert: {
+          acceptable_variations?: Json | null
+          correct_answer: string
+          created_at?: string
+          created_by?: string | null
+          difficulty_level: string
+          expert_reviewed?: boolean | null
+          explanation?: string | null
+          id?: string
+          partial_credit_criteria?: Json | null
+          question_id: string
+          question_text: string
+          subject: string
+          topic?: string | null
+          updated_at?: string
+        }
+        Update: {
+          acceptable_variations?: Json | null
+          correct_answer?: string
+          created_at?: string
+          created_by?: string | null
+          difficulty_level?: string
+          expert_reviewed?: boolean | null
+          explanation?: string | null
+          id?: string
+          partial_credit_criteria?: Json | null
+          question_id?: string
+          question_text?: string
+          subject?: string
+          topic?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       voice_usage_logs: {
         Row: {
           audio_duration_seconds: number | null
