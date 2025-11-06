@@ -302,6 +302,22 @@ Verify this answer and provide detailed feedback. Rate your confidence (0-1) in 
         strengths = aiVerification.strengths || [];
         improvements = aiVerification.improvements || [];
         
+        // Apply confidence calibration if available
+        const { data: calibrationData } = await supabase
+          .from('ai_confidence_calibration')
+          .select('actual_accuracy, sample_size')
+          .eq('subject', subject)
+          .gte('reported_confidence_range', `[${Math.floor(confidence * 10) / 10}`)
+          .lt('reported_confidence_range', `[${Math.ceil((confidence + 0.1) * 10) / 10}`)
+          .order('sample_size', { ascending: false })
+          .limit(1);
+
+        if (calibrationData && calibrationData.length > 0 && calibrationData[0].sample_size >= 5) {
+          const calibratedConfidence = calibrationData[0].actual_accuracy / 100;
+          console.log(`Calibrating confidence from ${confidence.toFixed(2)} to ${calibratedConfidence.toFixed(2)} based on ${calibrationData[0].sample_size} samples`);
+          confidence = calibratedConfidence;
+        }
+        
         if (!groundTruth) {
           verificationMethod = 'ai_only';
         }

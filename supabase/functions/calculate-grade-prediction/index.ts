@@ -245,11 +245,42 @@ serve(async (req) => {
       ? historicalAccuracy.reduce((sum, p) => sum + Math.abs(p.prediction_error), 0) / historicalAccuracy.length
       : null;
 
-    // Subject-specific weighting (can be refined based on validation data)
-    const isSTEM = ['Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science'].includes(subject);
-    const testWeight = isSTEM ? 0.50 : 0.35;
-    const masteryWeight = isSTEM ? 0.35 : 0.40;
-    const engagementWeight = isSTEM ? 0.15 : 0.25;
+    // Fetch student's education level for weight lookup
+    const { data: studentProfile } = await supabase
+      .from('profiles')
+      .select('education_level')
+      .eq('id', userId)
+      .single();
+
+    const educationLevel = studentProfile?.education_level || 'school';
+
+    // Try to get optimized weights from database
+    const { data: optimizedWeights } = await supabase
+      .from('prediction_model_weights')
+      .select('mastery_weight, test_weight, engagement_weight, mae, sample_size')
+      .eq('subject', subject)
+      .eq('education_level', educationLevel)
+      .order('last_trained', { ascending: false })
+      .limit(1);
+
+    let testWeight, masteryWeight, engagementWeight;
+    let usingOptimizedWeights = false;
+
+    if (optimizedWeights && optimizedWeights.length > 0 && optimizedWeights[0].sample_size >= 10) {
+      // Use optimized weights from regression analysis
+      testWeight = optimizedWeights[0].test_weight;
+      masteryWeight = optimizedWeights[0].mastery_weight;
+      engagementWeight = optimizedWeights[0].engagement_weight;
+      usingOptimizedWeights = true;
+      console.log(`Using optimized weights for ${subject}/${educationLevel}: mastery=${masteryWeight.toFixed(2)}, test=${testWeight.toFixed(2)}, engagement=${engagementWeight.toFixed(2)}, MAE=${optimizedWeights[0].mae.toFixed(2)}`);
+    } else {
+      // Fall back to subject-specific default weights
+      const isSTEM = ['Math', 'Physics', 'Chemistry', 'Biology', 'Computer Science'].includes(subject);
+      testWeight = isSTEM ? 0.50 : 0.35;
+      masteryWeight = isSTEM ? 0.35 : 0.40;
+      engagementWeight = isSTEM ? 0.15 : 0.25;
+      console.log(`Using default weights for ${subject} (${usingOptimizedWeights ? 'optimized not available' : 'insufficient data'})`);
+    }
 
     // Calculate predicted improvement using weighted factors
     const masteryContribution = (avgMasteryScore / 100) * masteryWeight * 100;
@@ -288,7 +319,9 @@ serve(async (req) => {
       weights: {
         mastery: masteryWeight,
         test: testWeight,
-        engagement: engagementWeight
+        engagement: engagementWeight,
+        source: usingOptimizedWeights ? 'optimized_regression' : 'default_heuristic',
+        mae: usingOptimizedWeights && optimizedWeights?.[0]?.mae ? Math.round(optimizedWeights[0].mae * 100) / 100 : null
       },
       contributions: {
         mastery: Math.round(masteryContribution * 100) / 100,

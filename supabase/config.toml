@@ -173,3 +173,30 @@ verify_jwt = false
 
 [functions.submit-contact-form]
 verify_jwt = false
+
+[functions.calibrate-ai-confidence]
+verify_jwt = true
+
+[functions.optimize-prediction-weights]
+verify_jwt = true
+
+[functions.calculate-grade-prediction]
+verify_jwt = true
+
+[functions.calculate-learning-velocity]
+verify_jwt = true
+
+[functions.detect-grade-anomaly]
+verify_jwt = true
+
+[functions.upload-grade-document]
+verify_jwt = true
+
+[functions.flag-mastery-test]
+verify_jwt = true
+
+[functions.generate-monthly-report]
+verify_jwt = true
+
+[functions.find-student-by-email]
+verify_jwt = true
