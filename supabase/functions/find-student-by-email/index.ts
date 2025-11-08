@@ -40,23 +40,23 @@ Deno.serve(async (req) => {
 
     console.log('Authenticated user:', user.id);
 
-    // Verify the requester is a parent (using service role to bypass RLS)
-    const { data: parentProfile, error: profileError } = await serviceClient
-      .from('profiles')
-      .select('role')
-      .eq('id', user.id)
-      .single();
+    // Verify the requester is a parent using secure has_role function
+    const { data: isParent, error: roleError } = await serviceClient
+      .rpc('has_role', { 
+        _user_id: user.id, 
+        _role: 'parent' 
+      });
 
-    if (profileError) {
-      console.error('Error fetching parent profile:', profileError);
+    if (roleError) {
+      console.error('Error checking parent role:', roleError);
       return new Response(
-        JSON.stringify({ error: 'Failed to verify user profile' }),
+        JSON.stringify({ error: 'Failed to verify user role' }),
         { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    if (parentProfile?.role !== 'parent') {
-      console.error('User is not a parent. Role:', parentProfile?.role);
+    if (!isParent) {
+      console.error('User is not a parent. User ID:', user.id);
       return new Response(
         JSON.stringify({ error: 'Only parents can search for students' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -77,10 +77,10 @@ Deno.serve(async (req) => {
 
     console.log('Searching for student with email:', email);
 
-    // Search for student with service role (bypasses RLS)
+    // Search for student profile (bypasses RLS with service role)
     const { data: studentProfile, error: searchError } = await serviceClient
       .from('profiles')
-      .select('id, email, role, full_name')
+      .select('id, email, full_name')
       .ilike('email', email)
       .single();
 
@@ -92,9 +92,23 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Validate the found account is a student
-    if (studentProfile.role !== 'student') {
-      console.error('Found account is not a student:', studentProfile.role);
+    // Validate the found account is a student using secure has_role function
+    const { data: isStudent, error: studentRoleError } = await serviceClient
+      .rpc('has_role', { 
+        _user_id: studentProfile.id, 
+        _role: 'student' 
+      });
+
+    if (studentRoleError) {
+      console.error('Error checking student role:', studentRoleError);
+      return new Response(
+        JSON.stringify({ error: 'Failed to verify account type' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!isStudent) {
+      console.error('Found account is not a student. User ID:', studentProfile.id);
       return new Response(
         JSON.stringify({ error: 'This account is not a student account' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
@@ -115,7 +129,7 @@ Deno.serve(async (req) => {
         student: {
           id: studentProfile.id,
           email: studentProfile.email,
-          role: studentProfile.role,
+          role: 'student', // Already validated above
           full_name: studentProfile.full_name,
         },
       }),

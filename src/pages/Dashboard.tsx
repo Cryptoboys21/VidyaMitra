@@ -52,7 +52,21 @@ export default function Dashboard() {
         .single();
 
       if (error) throw error;
-      setProfile(data);
+      
+      // Fetch user role from user_roles table (secure, prevents privilege escalation)
+      const { data: roleData } = await supabase
+        .from('user_roles')
+        .select('role')
+        .eq('user_id', userId)
+        .single();
+      
+      // Merge role into profile data
+      const profileWithRole = {
+        ...data,
+        role: roleData?.role || 'student' // Default to student if no role found
+      };
+      
+      setProfile(profileWithRole);
       
       // Check if this is first login (show onboarding for new users)
       const accountAge = new Date().getTime() - new Date(data.created_at).getTime();
