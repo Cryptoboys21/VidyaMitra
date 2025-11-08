@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen } from "lucide-react";
+import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, Unlock, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -36,6 +36,7 @@ import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
 import { LearningVelocityReport } from "./LearningVelocityReport";
 import { GradeTrendChart } from "./GradeTrendChart";
 import { useTranslation } from '@/hooks/useTranslation';
+import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 
 interface StudentDashboardProps {
   profile: any;
@@ -629,20 +630,146 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       )}
 
       <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
-        <TabsList className="grid w-full grid-cols-11 lg:grid-cols-13 gap-1 h-auto">
-          <TabsTrigger value="unlock" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabUnlock')}</TabsTrigger>
-          <TabsTrigger value="textbook" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabTextbook')}</TabsTrigger>
-          <TabsTrigger value="questions" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabQuestions')}</TabsTrigger>
-          <TabsTrigger value="history" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabHistory')}</TabsTrigger>
-          <TabsTrigger value="concepts" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabConcepts')}</TabsTrigger>
-          <TabsTrigger value="roadmap" className="text-xs sm:text-sm px-2 py-1.5 hidden lg:block">{t('dashboard.tabRoadmap')}</TabsTrigger>
-          <TabsTrigger value="analytics" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabAnalytics')}</TabsTrigger>
-          <TabsTrigger value="grades" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabGrades')}</TabsTrigger>
-          <TabsTrigger value="progress" className="text-xs sm:text-sm px-2 py-1.5 hidden lg:block">{t('dashboard.tabProgressReports')}</TabsTrigger>
-          <TabsTrigger value="community" className="text-xs sm:text-sm px-2 py-1.5 hidden lg:block">{t('dashboard.tabCommunity')}</TabsTrigger>
-          <TabsTrigger value="settings" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabSettings')}</TabsTrigger>
-          <TabsTrigger value="upgrade" className="text-xs sm:text-sm px-2 py-1.5">{t('dashboard.tabUpgrade')}</TabsTrigger>
-        </TabsList>
+        {/* Mobile: Dropdown selector */}
+        <div className="md:hidden mb-4">
+          <Select value={activeTab} onValueChange={setActiveTab}>
+            <SelectTrigger className="w-full">
+              <SelectValue>
+                <div className="flex items-center gap-2">
+                  {activeTab === 'unlock' && <><Unlock className="h-4 w-4" /> {t('dashboard.tabUnlock')}</>}
+                  {activeTab === 'textbook' && <><BookText className="h-4 w-4" /> {t('dashboard.tabTextbook')}</>}
+                  {activeTab === 'questions' && <><HelpCircle className="h-4 w-4" /> {t('dashboard.tabQuestions')}</>}
+                  {activeTab === 'history' && <><History className="h-4 w-4" /> {t('dashboard.tabHistory')}</>}
+                  {activeTab === 'concepts' && <><Lightbulb className="h-4 w-4" /> {t('dashboard.tabConcepts')}</>}
+                  {activeTab === 'roadmap' && <><MapIcon className="h-4 w-4" /> {t('dashboard.tabRoadmap')}</>}
+                  {activeTab === 'analytics' && <><BarChart3 className="h-4 w-4" /> {t('dashboard.tabAnalytics')}</>}
+                  {activeTab === 'grades' && <><GraduationCap className="h-4 w-4" /> {t('dashboard.tabGrades')}</>}
+                  {activeTab === 'progress' && <><TrendingUp className="h-4 w-4" /> {t('dashboard.tabProgressReports')}</>}
+                  {activeTab === 'community' && <><Users className="h-4 w-4" /> {t('dashboard.tabCommunity')}</>}
+                  {activeTab === 'settings' && <><Settings className="h-4 w-4" /> {t('dashboard.tabSettings')}</>}
+                  {activeTab === 'upgrade' && <><Zap className="h-4 w-4" /> {t('dashboard.tabUpgrade')}</>}
+                </div>
+              </SelectValue>
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="unlock">
+                <div className="flex items-center gap-2">
+                  <Unlock className="h-4 w-4" /> {t('dashboard.tabUnlock')}
+                </div>
+              </SelectItem>
+              <SelectItem value="textbook">
+                <div className="flex items-center gap-2">
+                  <BookText className="h-4 w-4" /> {t('dashboard.tabTextbook')}
+                </div>
+              </SelectItem>
+              <SelectItem value="questions">
+                <div className="flex items-center gap-2">
+                  <HelpCircle className="h-4 w-4" /> {t('dashboard.tabQuestions')}
+                </div>
+              </SelectItem>
+              <SelectItem value="history">
+                <div className="flex items-center gap-2">
+                  <History className="h-4 w-4" /> {t('dashboard.tabHistory')}
+                </div>
+              </SelectItem>
+              <SelectItem value="concepts">
+                <div className="flex items-center gap-2">
+                  <Lightbulb className="h-4 w-4" /> {t('dashboard.tabConcepts')}
+                </div>
+              </SelectItem>
+              <SelectItem value="roadmap">
+                <div className="flex items-center gap-2">
+                  <MapIcon className="h-4 w-4" /> {t('dashboard.tabRoadmap')}
+                </div>
+              </SelectItem>
+              <SelectItem value="analytics">
+                <div className="flex items-center gap-2">
+                  <BarChart3 className="h-4 w-4" /> {t('dashboard.tabAnalytics')}
+                </div>
+              </SelectItem>
+              <SelectItem value="grades">
+                <div className="flex items-center gap-2">
+                  <GraduationCap className="h-4 w-4" /> {t('dashboard.tabGrades')}
+                </div>
+              </SelectItem>
+              <SelectItem value="progress">
+                <div className="flex items-center gap-2">
+                  <TrendingUp className="h-4 w-4" /> {t('dashboard.tabProgressReports')}
+                </div>
+              </SelectItem>
+              <SelectItem value="community">
+                <div className="flex items-center gap-2">
+                  <Users className="h-4 w-4" /> {t('dashboard.tabCommunity')}
+                </div>
+              </SelectItem>
+              <SelectItem value="settings">
+                <div className="flex items-center gap-2">
+                  <Settings className="h-4 w-4" /> {t('dashboard.tabSettings')}
+                </div>
+              </SelectItem>
+              <SelectItem value="upgrade">
+                <div className="flex items-center gap-2">
+                  <Zap className="h-4 w-4" /> {t('dashboard.tabUpgrade')}
+                </div>
+              </SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        {/* Desktop: Scrollable tabs */}
+        <ScrollArea className="hidden md:block w-full whitespace-nowrap">
+          <TabsList className="inline-flex w-max h-auto p-1">
+            <TabsTrigger value="unlock" className="flex items-center gap-2 px-4 py-2">
+              <Unlock className="h-4 w-4" />
+              <span>{t('dashboard.tabUnlock')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="textbook" className="flex items-center gap-2 px-4 py-2">
+              <BookText className="h-4 w-4" />
+              <span>{t('dashboard.tabTextbook')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="questions" className="flex items-center gap-2 px-4 py-2">
+              <HelpCircle className="h-4 w-4" />
+              <span>{t('dashboard.tabQuestions')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="history" className="flex items-center gap-2 px-4 py-2">
+              <History className="h-4 w-4" />
+              <span>{t('dashboard.tabHistory')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="concepts" className="flex items-center gap-2 px-4 py-2">
+              <Lightbulb className="h-4 w-4" />
+              <span>{t('dashboard.tabConcepts')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="roadmap" className="flex items-center gap-2 px-4 py-2">
+              <MapIcon className="h-4 w-4" />
+              <span>{t('dashboard.tabRoadmap')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="analytics" className="flex items-center gap-2 px-4 py-2">
+              <BarChart3 className="h-4 w-4" />
+              <span>{t('dashboard.tabAnalytics')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="grades" className="flex items-center gap-2 px-4 py-2">
+              <GraduationCap className="h-4 w-4" />
+              <span>{t('dashboard.tabGrades')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="progress" className="flex items-center gap-2 px-4 py-2">
+              <TrendingUp className="h-4 w-4" />
+              <span>{t('dashboard.tabProgressReports')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="community" className="flex items-center gap-2 px-4 py-2">
+              <Users className="h-4 w-4" />
+              <span>{t('dashboard.tabCommunity')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="settings" className="flex items-center gap-2 px-4 py-2">
+              <Settings className="h-4 w-4" />
+              <span>{t('dashboard.tabSettings')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="upgrade" className="flex items-center gap-2 px-4 py-2">
+              <Zap className="h-4 w-4" />
+              <span>{t('dashboard.tabUpgrade')}</span>
+            </TabsTrigger>
+          </TabsList>
+          <ScrollBar orientation="horizontal" />
+        </ScrollArea>
 
         <TabsContent value="velocity" className="space-y-6">
           <LearningVelocityReport studentId={profile.id} />
