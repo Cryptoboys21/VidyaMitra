@@ -122,10 +122,20 @@ export function GradeUploader({ onSuccess }: GradeUploaderProps) {
 
       if (error) {
         console.error('Error uploading grade:', error);
-        toast.error('Failed to upload grade');
+        toast.error(`Failed to upload grade: ${error.message || 'Unknown error'}`);
+        setUploading(false);
         return;
       }
 
+      // Check if response contains an error (even with 200 status)
+      if (data?.error) {
+        console.error('Server error:', data.error, data.message);
+        toast.error(data.message || 'Failed to upload grade');
+        setUploading(false);
+        return;
+      }
+
+      // Success message based on grade type
       toast.success(
         formData.gradeType === 'baseline' 
           ? 'Baseline grade set successfully! We\'ll track your improvement from here.'

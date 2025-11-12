@@ -6,10 +6,10 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// Minimum data requirements for valid predictions
-const MIN_TOPICS_ATTEMPTED = 5;
-const MIN_TEST_SESSIONS = 3;
-const MIN_DAYS_ACTIVE = 14;
+// Minimum data requirements for valid predictions (lowered for better initial predictions)
+const MIN_TOPICS_ATTEMPTED = 2;
+const MIN_TEST_SESSIONS = 1;
+const MIN_DAYS_ACTIVE = 3;
 const DECAY_RATE = 0.95; // Exponential decay per day for time weighting
 
 // Calculate time-weighted average with exponential decay
@@ -170,34 +170,43 @@ serve(async (req) => {
       daysActive >= MIN_DAYS_ACTIVE;
 
     if (!hasSufficientData) {
-      const missingRequirements = [];
-      if (topicsAttempted < MIN_TOPICS_ATTEMPTED) {
-        missingRequirements.push(`${MIN_TOPICS_ATTEMPTED - topicsAttempted} more topics`);
-      }
-      if (completedTests < MIN_TEST_SESSIONS) {
-        missingRequirements.push(`${MIN_TEST_SESSIONS - completedTests} more practice tests`);
-      }
-      if (daysActive < MIN_DAYS_ACTIVE) {
-        missingRequirements.push(`${MIN_DAYS_ACTIVE - daysActive} more days of activity`);
-      }
-
+      // Create LOW-CONFIDENCE fallback prediction for insufficient data
+      const estimatedImprovement = baselineGrade.percentage < 50 ? 15 : 10;
+      const estimatedGrade = Math.min(100, baselineGrade.percentage + estimatedImprovement);
+      
+      const { data: fallbackPrediction } = await supabase
+        .from('grade_predictions')
+        .insert({
+          student_id: userId,
+          subject,
+          predicted_grade: estimatedGrade,
+          confidence_score: 10,
+          baseline_grade: baselineGrade.percentage,
+          predicted_improvement: estimatedImprovement,
+          based_on_metrics: {
+            dataQualityScore: 0,
+            note: 'Insufficient data - this is an initial estimate',
+            requirements: {
+              topicsNeeded: Math.max(0, MIN_TOPICS_ATTEMPTED - topicsAttempted),
+              testsNeeded: Math.max(0, MIN_TEST_SESSIONS - completedTests),
+              daysNeeded: Math.max(0, MIN_DAYS_ACTIVE - daysActive)
+            }
+          }
+        })
+        .select()
+        .single();
+      
       return new Response(
-        JSON.stringify({ 
-          error: 'Insufficient data for prediction',
-          message: `Need: ${missingRequirements.join(', ')}`,
-          dataQualityScore,
-          currentProgress: {
-            topicsAttempted,
-            completedTests,
-            daysActive
-          },
+        JSON.stringify({
+          success: true,
+          prediction: fallbackPrediction,
+          warning: 'This is an initial estimate. Predictions will become more accurate as you continue learning.',
           requirements: {
-            minTopics: MIN_TOPICS_ATTEMPTED,
-            minTests: MIN_TEST_SESSIONS,
-            minDays: MIN_DAYS_ACTIVE
+            current: { topicsAttempted, completedTests, daysActive },
+            needed: { MIN_TOPICS_ATTEMPTED, MIN_TEST_SESSIONS, MIN_DAYS_ACTIVE }
           }
         }),
-        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 

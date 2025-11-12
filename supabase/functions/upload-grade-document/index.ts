@@ -33,6 +33,28 @@ serve(async (req) => {
 
     console.log('Uploading grade document for user:', user.id);
 
+    // Check for existing baseline before inserting
+    if (gradeType === 'baseline') {
+      const { data: existingBaseline } = await supabase
+        .from('student_grades')
+        .select('id, percentage, upload_date')
+        .eq('student_id', user.id)
+        .eq('subject', subject)
+        .eq('grade_type', 'baseline')
+        .maybeSingle();
+      
+      if (existingBaseline) {
+        return new Response(
+          JSON.stringify({ 
+            error: 'Baseline already exists',
+            message: `You already have a baseline grade of ${existingBaseline.percentage}% for ${subject} (uploaded ${new Date(existingBaseline.upload_date).toLocaleDateString()}). To update your progress, please upload a progress grade (quarterly, midterm, etc.) instead.`,
+            existingBaseline
+          }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
     // Insert grade record
     const { data: gradeData, error: gradeError } = await supabase
       .from('student_grades')
@@ -71,14 +93,14 @@ serve(async (req) => {
           onConflict: 'student_id,subject'
         });
     } else {
-      // Calculate improvement
+      // Calculate improvement from ORIGINAL baseline (earliest, not latest)
       const { data: baseline } = await supabase
         .from('student_grades')
         .select('percentage')
         .eq('student_id', user.id)
         .eq('subject', subject)
         .eq('grade_type', 'baseline')
-        .order('upload_date', { ascending: false })
+        .order('upload_date', { ascending: true })
         .limit(1)
         .maybeSingle();
 
@@ -97,10 +119,17 @@ serve(async (req) => {
       }
     }
 
-    // Trigger prediction calculation
-    await supabase.functions.invoke('calculate-grade-prediction', {
-      body: { studentId: user.id, subject }
-    });
+    // Trigger prediction calculation with better error handling
+    const { data: predictionResult, error: predictionError } = await supabase.functions.invoke(
+      'calculate-grade-prediction', 
+      { body: { studentId: user.id, subject } }
+    );
+
+    if (predictionError) {
+      console.warn('Prediction calculation failed (may be due to insufficient data):', predictionError);
+    } else {
+      console.log('Prediction result:', predictionResult);
+    }
 
     return new Response(
       JSON.stringify({ 

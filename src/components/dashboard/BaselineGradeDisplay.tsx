@@ -46,16 +46,17 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
 
   const loadData = async () => {
     try {
-      // Load baseline grades
+      // Load baseline grades - get EARLIEST for each subject
       const { data: gradeData } = await supabase
         .from('student_grades')
         .select('subject, percentage, upload_date')
         .eq('student_id', studentId)
         .eq('grade_type', 'baseline')
-        .order('upload_date', { ascending: false });
+        .order('subject', { ascending: true })
+        .order('upload_date', { ascending: true });
 
       if (gradeData) {
-        // Get unique subjects (latest baseline for each)
+        // Get unique subjects (earliest baseline for each)
         const uniqueSubjects = new Map();
         gradeData.forEach(g => {
           if (!uniqueSubjects.has(g.subject)) {

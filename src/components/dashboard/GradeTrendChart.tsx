@@ -156,16 +156,16 @@ export function GradeTrendChart({
       ? actuals.filter(a => a.subject === filterSubject)
       : actuals;
 
-    // Add baseline as first point
+    // Add EARLIEST baseline as first point (not average!)
     if (filteredBaselines.length > 0) {
-      const avgBaseline = filteredBaselines.reduce((sum, b) => sum + b.percentage, 0) / filteredBaselines.length;
-      const earliestDate = filteredBaselines.reduce((earliest, b) => {
-        return new Date(b.upload_date) < new Date(earliest) ? b.upload_date : earliest;
-      }, filteredBaselines[0].upload_date);
+      const sortedBaselines = [...filteredBaselines].sort(
+        (a, b) => new Date(a.upload_date).getTime() - new Date(b.upload_date).getTime()
+      );
+      const originalBaseline = sortedBaselines[0];
       
       timeline.push({
-        date: earliestDate,
-        baseline: avgBaseline,
+        date: originalBaseline.upload_date,
+        baseline: originalBaseline.percentage,
         predicted: null,
         actual: null,
         confidence: null
