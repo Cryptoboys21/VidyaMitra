@@ -100,10 +100,40 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
       )
       .subscribe();
 
+    // PHASE 3: Subscribe to grade updates (real-time grade tracking)
+    const gradesChannel = supabase
+      .channel(`grades-${studentId}`)
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'student_grades',
+          filter: `student_id=eq.${studentId}`
+        },
+        (payload) => {
+          const grade = payload.new as any;
+          if (payload.eventType === 'INSERT') {
+            setRealtimeNotifications(prev => [
+              {
+                type: 'grade',
+                message: `${selectedStudent.full_name} received a new ${grade.grade_type} grade in ${grade.subject}: ${grade.percentage}%`,
+                timestamp: new Date()
+              },
+              ...prev.slice(0, 4)
+            ]);
+            toast.success(`New grade uploaded for ${selectedStudent.full_name}!`);
+          }
+          loadStudentData(studentId);
+        }
+      )
+      .subscribe();
+
     return () => {
       supabase.removeChannel(questionsChannel);
       supabase.removeChannel(hintsChannel);
       supabase.removeChannel(progressChannel);
+      supabase.removeChannel(gradesChannel);
     };
   };
 
@@ -333,14 +363,48 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
             <CardContent>
               <div className="space-y-2">
                 {students.map((student) => (
-                  <Button
-                    key={student.id}
-                    variant={selectedStudent?.id === student.id ? "default" : "outline"}
-                    className="w-full"
-                    onClick={() => setSelectedStudent(student)}
-                  >
-                    {student.full_name} ({t('parentDashboard.grade')} {student.grade})
-                  </Button>
+                  <div key={student.id} className="flex items-center gap-2">
+                    <Button
+                      variant={selectedStudent?.id === student.id ? "default" : "outline"}
+                      className="flex-1"
+                      onClick={() => setSelectedStudent(student)}
+                    >
+                      {student.full_name} ({t('parentDashboard.grade')} {student.grade})
+                    </Button>
+                    {/* PHASE 3: Unlink student button */}
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={async () => {
+                        if (confirm(`Are you sure you want to unlink ${student.full_name}? You can link them again later.`)) {
+                          try {
+                            const { error } = await supabase
+                              .from('parent_students')
+                              .delete()
+                              .eq('parent_id', profile.id)
+                              .eq('student_id', student.id);
+                            
+                            if (error) throw error;
+                            
+                            toast.success(`${student.full_name} has been unlinked from your account`);
+                            
+                            // Clear selected student if they were unlinked
+                            if (selectedStudent?.id === student.id) {
+                              setSelectedStudent(null);
+                            }
+                            
+                            loadStudents();
+                          } catch (error) {
+                            console.error('Error unlinking student:', error);
+                            toast.error('Failed to unlink student. Please try again.');
+                          }
+                        }
+                      }}
+                      className="text-destructive hover:text-destructive"
+                    >
+                      Unlink
+                    </Button>
+                  </div>
                 ))}
               </div>
             </CardContent>

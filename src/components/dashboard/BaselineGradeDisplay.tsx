@@ -2,8 +2,9 @@ import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { TrendingUp, TrendingDown, Target, AlertCircle } from 'lucide-react';
+import { TrendingUp, TrendingDown, Target, AlertCircle, Clock } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
+import { toast } from 'sonner';
 
 interface BaselineGrade {
   subject: string;
@@ -16,16 +17,12 @@ interface GradePrediction {
   predicted_grade: number;
   predicted_improvement: number;
   confidence_score: number | null;
+  prediction_date: string;
   based_on_metrics?: {
     dataQualityScore?: number;
     confidenceInterval?: {
       lower: number;
       upper: number;
-      standardError: number;
-    };
-    historicalAccuracy?: {
-      avgError: number;
-      sampleSize: number;
     };
   };
 }
@@ -71,11 +68,18 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
       }
 
       // Load latest predictions with confidence intervals
-      const { data: predictionData } = await supabase
+      const { data: predictionData, error: predictionError } = await supabase
         .from('grade_predictions')
         .select('subject, predicted_grade, predicted_improvement, confidence_score, based_on_metrics, prediction_date')
         .eq('student_id', studentId)
         .order('prediction_date', { ascending: false });
+
+      // PHASE 3: Handle failed predictions
+      if (predictionError) {
+        console.error('Failed to load predictions:', predictionError);
+        toast.error('Unable to load grade predictions. Please try refreshing the page.');
+        // Continue with baselines only
+      }
 
       if (predictionData) {
         // Get latest prediction for each subject
@@ -142,6 +146,11 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
             const prediction = predictions.find(p => p.subject === baseline.subject);
             const improvement = prediction?.predicted_improvement || 0;
             
+            // PHASE 3: Check prediction age (stale after 7 days)
+            const isPredictionStale = prediction ? 
+              (new Date().getTime() - new Date(prediction.prediction_date).getTime()) > (7 * 24 * 60 * 60 * 1000) : 
+              false;
+            
             return (
               <Card key={baseline.subject} className="p-4">
                 <div className="space-y-3">
@@ -165,6 +174,14 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
 
                   {prediction && (
                     <div className="pt-3 border-t space-y-2">
+                      {/* PHASE 3: Stale prediction warning */}
+                      {isPredictionStale && (
+                        <div className="flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/30 rounded px-2 py-1">
+                          <Clock className="w-3 h-3" />
+                          <span>Prediction outdated - keep practicing!</span>
+                        </div>
+                      )}
+                      
                       <div className="flex items-center justify-between text-sm">
                         <span className="text-muted-foreground">Predicted:</span>
                         <span className="font-semibold">{prediction.predicted_grade.toFixed(1)}%</span>
@@ -189,12 +206,6 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
                           {improvement > 0 ? '+' : ''}{improvement.toFixed(1)}%
                         </span>
                       </div>
-                      
-                      {prediction.based_on_metrics?.historicalAccuracy && (
-                        <div className="text-[10px] text-blue-600 bg-blue-50 dark:bg-blue-950/20 rounded px-2 py-1">
-                          Typically ±{prediction.based_on_metrics.historicalAccuracy.avgError}% accurate
-                        </div>
-                      )}
                       
                       {prediction.based_on_metrics?.dataQualityScore && (
                         <div className="text-[10px] text-muted-foreground">
