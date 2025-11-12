@@ -1,5 +1,8 @@
 project_id = "xjpimmssjqiqoogrzgpg"
 
+[functions.calculate-learning-velocity-cron]
+verify_jwt = false
+
 [functions.upload-image-validated]
 verify_jwt = true
 
