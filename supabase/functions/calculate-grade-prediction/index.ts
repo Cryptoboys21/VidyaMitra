@@ -98,14 +98,14 @@ serve(async (req) => {
 
     console.log('Calculating grade prediction for user:', userId, 'subject:', subject);
 
-    // Get baseline grade
+    // Get baseline grade (earliest/first baseline)
     const { data: baselineGrade } = await supabase
       .from('student_grades')
       .select('percentage, upload_date')
       .eq('student_id', userId)
       .eq('subject', subject)
       .eq('grade_type', 'baseline')
-      .order('upload_date', { ascending: false })
+      .order('upload_date', { ascending: true })
       .limit(1)
       .maybeSingle();
 

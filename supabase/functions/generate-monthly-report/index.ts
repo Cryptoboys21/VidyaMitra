@@ -156,7 +156,7 @@ serve(async (req) => {
             .eq('student_id', userId)
             .eq('subject', g.subject)
             .eq('grade_type', 'baseline')
-            .order('upload_date', { ascending: false })
+            .order('upload_date', { ascending: true })
             .limit(1)
             .maybeSingle();
 
