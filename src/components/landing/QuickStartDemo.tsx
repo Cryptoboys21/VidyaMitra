@@ -80,14 +80,36 @@ const QuickStartDemo = () => {
   const [questionsAsked, setQuestionsAsked] = useState(0);
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [sessionId] = useState<string>(() => {
+    // Get or create session ID
+    const stored = localStorage.getItem('demo_session_id');
+    if (stored) return stored;
+    const newId = crypto.randomUUID();
+    localStorage.setItem('demo_session_id', newId);
+    return newId;
+  });
   const { toast } = useToast();
   const navigate = useNavigate();
 
   useEffect(() => {
-    supabase.auth.getSession().then(({ data: { session } }) => {
+    supabase.auth.getSession().then(async ({ data: { session } }) => {
       setUser(session?.user ?? null);
       if (!session?.user) {
         navigate('/auth?redirect=/demo');
+      } else {
+        // Create demo session in DB if not exists
+        const { error } = await supabase
+          .from('demo_sessions')
+          .upsert({
+            session_id: sessionId,
+            user_id: session.user.id,
+            questions_asked: 0,
+            conversation_history: [],
+          }, { onConflict: 'session_id' });
+        
+        if (error) {
+          console.error('Error initializing demo session:', error);
+        }
       }
     });
 
@@ -99,7 +121,7 @@ const QuickStartDemo = () => {
     });
 
     return () => subscription.unsubscribe();
-  }, [navigate]);
+  }, [navigate, sessionId]);
 
   const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -158,7 +180,8 @@ const QuickStartDemo = () => {
           academicLevel,
           language,
           conversationHistory,
-          imageUrl: imagePreview
+          imageUrl: imagePreview,
+          sessionId
         }
       });
 

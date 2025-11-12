@@ -40,11 +40,18 @@ serve(async (req) => {
       );
     }
 
-    const { question, subject, academicLevel, language = 'English', conversationHistory = [], imageUrl } = await req.json();
+    const { question, subject, academicLevel, language = 'English', conversationHistory = [], imageUrl, sessionId } = await req.json();
 
     if (!question || !subject || !academicLevel) {
       return new Response(
         JSON.stringify({ error: 'Question, subject, and academicLevel are required' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    if (!sessionId) {
+      return new Response(
+        JSON.stringify({ error: 'Session ID required' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -87,15 +94,36 @@ serve(async (req) => {
         .insert({ user_id: user.id, endpoint: 'demo-tutor', window_start: now.toISOString() });
     }
 
-    // Fetch user's demo session
+    // Fetch and validate demo session
     const { data: sessionData, error: sessionError } = await supabase
       .from('demo_sessions')
       .select('*')
-      .eq('user_id', user.id)
+      .eq('session_id', sessionId)
       .maybeSingle();
 
     if (sessionError) {
       console.error('Error fetching demo session:', sessionError);
+      return new Response(
+        JSON.stringify({ error: 'Session validation failed' }),
+        { status: 500, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // Verify session exists
+    if (!sessionData) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid session' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+
+    // For authenticated users: verify session belongs to them
+    if (sessionData.user_id && sessionData.user_id !== user.id) {
+      console.warn(`Unauthorized session access attempt by user ${user.id} on session ${sessionId}`);
+      return new Response(
+        JSON.stringify({ error: 'Unauthorized session access' }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     const questionsAsked = sessionData ? sessionData.questions_asked + 1 : 1;
@@ -278,36 +306,22 @@ ${examplesContext}
       { role: 'assistant', content: tutorResponse }
     ];
 
-    // Update or create demo session
+    // Update demo session (we know it exists from validation above)
     try {
-      if (sessionData) {
-        const { error: updateError } = await supabase
-          .from('demo_sessions')
-          .update({
-            questions_asked: questionsAsked,
-            last_activity_at: new Date().toISOString(),
-            subject,
-            academic_level: academicLevel,
-            conversation_history: updatedHistory,
-          })
-          .eq('user_id', user.id);
-        
-        if (updateError) {
-          console.error('Error updating demo session:', updateError);
-        }
-      } else {
-        const { error: insertError } = await supabase.from('demo_sessions').insert({
-          user_id: user.id,
-          questions_asked: 1,
+      const { error: updateError } = await supabase
+        .from('demo_sessions')
+        .update({
+          questions_asked: questionsAsked,
+          last_activity_at: new Date().toISOString(),
           subject,
           academic_level: academicLevel,
           conversation_history: updatedHistory,
-          session_id: crypto.randomUUID(),
-        });
-        
-        if (insertError) {
-          console.error('Error creating demo session:', insertError);
-        }
+          user_id: user.id, // Link session to user if not already
+        })
+        .eq('session_id', sessionId);
+      
+      if (updateError) {
+        console.error('Error updating demo session:', updateError);
       }
     } catch (sessionDbError) {
       console.error('Database error managing session:', sessionDbError);
