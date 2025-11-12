@@ -140,7 +140,8 @@ serve(async (req) => {
     const effortScore = Math.min(100, (timeSpentMinutes / 300) * 100) * 0.2; // 300 min = 5 hours per week target
     const consistencyComponent = consistencyScore * 0.2;
     
-    const velocityScore = topicsScore + accuracyScore + effortScore + consistencyComponent;
+    // PHASE 2 FIX: Clamp velocity score to 100 (was exceeding in some cases)
+    const velocityScore = Math.min(100, topicsScore + accuracyScore + effortScore + consistencyComponent);
 
     console.log('Velocity calculation:', {
       topicsScore,

@@ -355,6 +355,34 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     setClassificationWarning(null);
 
     try {
+      // PHASE 2 FIX: Check quota before processing question
+      const { data: quotaCheck, error: quotaError } = await supabase.functions.invoke('check-quota', {
+        body: { userId: profile.id }
+      });
+
+      if (quotaError) {
+        console.error('Quota check failed:', quotaError);
+        toast.error("Failed to verify quota. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      if (!quotaCheck.allowed) {
+        toast.error(
+          `Question limit reached! You've used ${quotaCheck.questionsUsed} of ${quotaCheck.questionsLimit} questions. ` +
+          `Please upgrade your plan to continue learning.`,
+          { duration: 6000 }
+        );
+        setLoading(false);
+        setActiveTab('subscription'); // Redirect to subscription tab
+        return;
+      }
+
+      // Log remaining quota for user awareness
+      const remaining = quotaCheck.questionsLimit - quotaCheck.questionsUsed;
+      if (remaining <= 5 && remaining > 0) {
+        toast.warning(`${remaining} questions remaining in your plan`, { duration: 4000 });
+      }
       let imageUrl = null;
       if (imageFile) {
         imageUrl = await uploadImage();
