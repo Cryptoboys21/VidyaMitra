@@ -21,6 +21,9 @@ serve(async (req) => {
       throw new Error('No authorization header');
     }
 
+    // Store the authorization header for passing to internal function calls
+    const authHeader = authorization;
+
     const { data: { user }, error: authError } = await supabase.auth.getUser(
       authorization.replace('Bearer ', '')
     );
@@ -120,15 +123,23 @@ serve(async (req) => {
     }
 
     // Trigger prediction calculation with better error handling
-    const { data: predictionResult, error: predictionError } = await supabase.functions.invoke(
-      'calculate-grade-prediction', 
-      { body: { studentId: user.id, subject } }
-    );
+    try {
+      const { data: predictionResult, error: predictionError } = await supabase.functions.invoke(
+        'calculate-grade-prediction', 
+        { 
+          body: { studentId: user.id, subject },
+          headers: { Authorization: authHeader }
+        }
+      );
 
-    if (predictionError) {
-      console.warn('Prediction calculation failed (may be due to insufficient data):', predictionError);
-    } else {
-      console.log('Prediction result:', predictionResult);
+      if (predictionError) {
+        console.warn('Prediction calculation failed (may be due to insufficient data):', predictionError);
+      } else {
+        console.log('Prediction result:', predictionResult);
+      }
+    } catch (predictionException) {
+      // Catch any unexpected errors during prediction to ensure grade upload succeeds
+      console.error('Unexpected error during prediction calculation:', predictionException);
     }
 
     return new Response(
