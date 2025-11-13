@@ -45,6 +45,31 @@ export default function Auth() {
   // Step 4: Common
   const [medium, setMedium] = useState('English');
 
+  const handleDemoConversion = async () => {
+    try {
+      const demoSessionId = localStorage.getItem('demo_session_id');
+      if (!demoSessionId) return;
+
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      // Update demo session with converted user ID
+      const { error } = await supabase
+        .from('demo_sessions')
+        .update({ converted_to_user_id: user.id })
+        .eq('session_id', demoSessionId);
+
+      if (error) {
+        console.error('Failed to track demo conversion:', error);
+      } else {
+        console.log('Demo conversion tracked successfully');
+        localStorage.removeItem('demo_session_id');
+      }
+    } catch (error) {
+      console.error('Demo conversion tracking error:', error);
+    }
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -67,6 +92,10 @@ export default function Auth() {
       }
 
       toast.success(t('auth.success.welcomeBack'));
+      
+      // Check for demo session conversion
+      await handleDemoConversion();
+      
       navigate(redirectTo || '/dashboard');
     } catch (error: any) {
       toast.error(error.message);
@@ -204,6 +233,10 @@ export default function Auth() {
       }
 
       toast.success(t('auth.success.accountCreated'));
+      
+      // Check for demo session conversion
+      await handleDemoConversion();
+      
       setTimeout(() => {
         navigate(redirectTo || '/dashboard');
       }, 1000);
