@@ -41,17 +41,42 @@ All colors MUST be HSL.
 
     --radius: 1rem;
 
+    /* Enhanced gradients */
     --gradient-primary: linear-gradient(135deg, hsl(246 92% 56%) 0%, hsl(226 92% 50%) 50%, hsl(200 92% 50%) 100%);
     --gradient-secondary: linear-gradient(120deg, hsl(246 92% 56% / 0.1) 0%, hsl(226 92% 50% / 0.1) 100%);
     --gradient-glow: radial-gradient(circle at 50% 50%, hsl(246 92% 56% / 0.15), transparent 70%);
+    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(240 4.8% 98%) 100%);
     
-    --shadow-soft: 0 4px 20px -2px hsl(246 92% 56% / 0.15);
-    --shadow-lg: 0 10px 40px -5px hsl(246 92% 56% / 0.25);
-    --shadow-xl: 0 25px 50px -12px hsl(246 92% 56% / 0.35);
+    /* Enhanced shadow system with elevation levels */
+    --shadow-xs: 0 1px 2px 0 hsl(240 10% 3.9% / 0.05);
+    --shadow-sm: 0 1px 3px 0 hsl(240 10% 3.9% / 0.1), 0 1px 2px -1px hsl(240 10% 3.9% / 0.1);
+    --shadow-soft: 0 4px 6px -1px hsl(246 92% 56% / 0.1), 0 2px 4px -2px hsl(246 92% 56% / 0.1);
+    --shadow-md: 0 4px 6px -1px hsl(240 10% 3.9% / 0.1), 0 2px 4px -2px hsl(240 10% 3.9% / 0.1);
+    --shadow-lg: 0 10px 15px -3px hsl(246 92% 56% / 0.2), 0 4px 6px -4px hsl(246 92% 56% / 0.1);
+    --shadow-xl: 0 20px 25px -5px hsl(246 92% 56% / 0.25), 0 8px 10px -6px hsl(246 92% 56% / 0.1);
+    --shadow-2xl: 0 25px 50px -12px hsl(246 92% 56% / 0.35);
     --shadow-glow: 0 0 40px hsl(246 92% 56% / 0.5);
+    --shadow-inner: inset 0 2px 4px 0 hsl(240 10% 3.9% / 0.05);
 
-    --transition-smooth: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    /* Glass morphism variables */
+    --glass-bg: rgba(255, 255, 255, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.2);
+    --blur-sm: 8px;
+    --blur-md: 16px;
+    --blur-lg: 24px;
+    --blur-xl: 40px;
+
+    /* Elevation system */
+    --elevation-1: 0 2px 8px rgba(0, 0, 0, 0.08);
+    --elevation-2: 0 4px 16px rgba(0, 0, 0, 0.12);
+    --elevation-3: 0 8px 24px rgba(0, 0, 0, 0.15);
+    --elevation-4: 0 12px 32px rgba(0, 0, 0, 0.18);
+    --elevation-5: 0 16px 48px rgba(0, 0, 0, 0.22);
+
+    /* Enhanced transitions */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
     --transition-bounce: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+    --transition-spring: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .dark {
@@ -89,11 +114,20 @@ All colors MUST be HSL.
     --gradient-primary: linear-gradient(135deg, hsl(246 92% 56%) 0%, hsl(226 92% 50%) 50%, hsl(200 92% 50%) 100%);
     --gradient-secondary: linear-gradient(120deg, hsl(246 92% 56% / 0.2) 0%, hsl(226 92% 50% / 0.2) 100%);
     --gradient-glow: radial-gradient(circle at 50% 50%, hsl(246 92% 56% / 0.25), transparent 70%);
+    --gradient-subtle: linear-gradient(180deg, hsl(240 10% 3.9%) 0%, hsl(240 10% 5%) 100%);
     
-    --shadow-soft: 0 4px 20px -2px hsl(246 92% 56% / 0.3);
-    --shadow-lg: 0 10px 40px -5px hsl(246 92% 56% / 0.4);
-    --shadow-xl: 0 25px 50px -12px hsl(246 92% 56% / 0.5);
+    --shadow-xs: 0 1px 2px 0 hsl(0 0% 0% / 0.1);
+    --shadow-sm: 0 1px 3px 0 hsl(0 0% 0% / 0.2), 0 1px 2px -1px hsl(0 0% 0% / 0.2);
+    --shadow-soft: 0 4px 6px -1px hsl(246 92% 56% / 0.2), 0 2px 4px -2px hsl(246 92% 56% / 0.2);
+    --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.2), 0 2px 4px -2px hsl(0 0% 0% / 0.2);
+    --shadow-lg: 0 10px 15px -3px hsl(246 92% 56% / 0.3), 0 4px 6px -4px hsl(246 92% 56% / 0.2);
+    --shadow-xl: 0 20px 25px -5px hsl(246 92% 56% / 0.4), 0 8px 10px -6px hsl(246 92% 56% / 0.2);
+    --shadow-2xl: 0 25px 50px -12px hsl(246 92% 56% / 0.5);
     --shadow-glow: 0 0 40px hsl(246 92% 56% / 0.7);
+    --shadow-inner: inset 0 2px 4px 0 hsl(0 0% 0% / 0.1);
+
+    --glass-bg: rgba(15, 23, 42, 0.7);
+    --glass-border: rgba(255, 255, 255, 0.1);
   }
 }
 
@@ -107,13 +141,49 @@ All colors MUST be HSL.
   }
 
   .glass-effect {
-    background: rgba(255, 255, 255, 0.1);
-    backdrop-filter: blur(10px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
+    background: var(--glass-bg);
+    backdrop-filter: blur(var(--blur-md));
+    border: 1px solid var(--glass-border);
   }
 
   .text-gradient {
     @apply bg-gradient-primary bg-clip-text text-transparent;
+  }
+
+  .hover-lift {
+    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-lg;
+  }
+
+  .hover-glow {
+    @apply transition-all duration-300 hover:shadow-glow;
+  }
+
+  .click-scale {
+    @apply active:scale-95 transition-transform duration-150;
+  }
+
+  .smooth-bounce {
+    transition: var(--transition-bounce);
+  }
+
+  .elevation-1 {
+    box-shadow: var(--elevation-1);
+  }
+
+  .elevation-2 {
+    box-shadow: var(--elevation-2);
+  }
+
+  .elevation-3 {
+    box-shadow: var(--elevation-3);
+  }
+
+  .elevation-4 {
+    box-shadow: var(--elevation-4);
+  }
+
+  .elevation-5 {
+    box-shadow: var(--elevation-5);
   }
 }
 
