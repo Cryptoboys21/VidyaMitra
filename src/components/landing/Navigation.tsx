@@ -48,42 +48,43 @@ export const Navigation = () => {
     <nav 
       className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
         scrolled 
-          ? "bg-background/80 backdrop-blur-xl border-b shadow-soft" 
+          ? "bg-background/80 backdrop-blur-xl border-b shadow-xl border-border/30" 
           : "bg-transparent"
       }`}
     >
-      <div className="container mx-auto px-4">
-        <div className="flex items-center justify-between h-20">
+      <div className="container mx-auto px-4 md:px-6">
+        <div className="flex items-center justify-between h-16">
           <Link to="/" className="flex items-center gap-3 group cursor-pointer">
             <div className="relative">
-              <div className="absolute inset-0 bg-gradient-primary rounded-xl blur opacity-50 group-hover:opacity-75 transition-opacity" />
-              <div className="relative p-2.5 rounded-xl bg-gradient-primary shadow-soft group-hover:shadow-glow transition-shadow duration-300">
+              <div className="absolute inset-0 bg-gradient-primary rounded-xl blur-md opacity-0 group-hover:opacity-100 transition-all duration-500" />
+              <div className="relative p-2 bg-gradient-primary rounded-xl shadow-lg group-hover:shadow-glow transition-all duration-300">
                 <GraduationCap className="h-6 w-6 text-primary-foreground" />
               </div>
             </div>
-            <span className="text-2xl font-bold font-display text-gradient">
-              LearnAI
-            </span>
-            <div className="hidden md:flex items-center gap-1 ml-2 px-2 py-1 rounded-full bg-primary/10">
-              <Sparkles className="h-3 w-3 text-primary" />
-              <span className="text-xs font-semibold text-primary">{t('nav.aiPoweredBadge')}</span>
+            <div className="flex flex-col">
+              <span className="text-lg font-bold font-display text-gradient group-hover:tracking-wide transition-all duration-300">
+                LearnAI
+              </span>
+              <span className="text-[9px] -mt-0.5 text-muted-foreground font-medium tracking-wider">
+                AI POWERED
+              </span>
             </div>
           </Link>
           
-          <div className="hidden md:flex items-center gap-6">
-            <Link to="/features" className="text-sm font-medium hover:text-primary transition-colors">
+          <div className="hidden md:flex items-center space-x-2">
+            <Link to="/features" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
               {t('nav.features')}
             </Link>
-            <Link to="/pricing" className="text-sm font-medium hover:text-primary transition-colors">
+            <Link to="/pricing" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
               {t('nav.pricing')}
             </Link>
-            <Link to="/auth?redirect=/demo" className="text-sm font-medium text-primary hover:text-primary/80 transition-colors font-semibold">
+            <Link to="/auth?redirect=/demo" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm text-primary font-semibold">
               {t('nav.tryDemo')}
             </Link>
-            <Link to="/how-it-works" className="text-sm font-medium hover:text-primary transition-colors">
+            <Link to="/how-it-works" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
               {t('nav.howItWorks')}
             </Link>
-            <Link to="/faq" className="text-sm font-medium hover:text-primary transition-colors">
+            <Link to="/faq" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
               {t('nav.faq')}
             </Link>
           </div>
@@ -94,37 +95,29 @@ export const Navigation = () => {
             </div>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button 
-                  variant="ghost"
-                  className="hidden md:inline-flex hover:bg-primary/10 gap-1.5"
-                >
-                  <span>{selectedCurrency.flag}</span>
-                  <span className="text-sm font-medium">{selectedCurrency.code}</span>
+                <Button variant="ghost" size="sm" className="hidden md:inline-flex gap-1 hover:bg-muted/50">
+                  <span className="text-sm">{selectedCurrency.flag}</span>
+                  <span className="text-xs font-semibold">{selectedCurrency.symbol}</span>
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-56 bg-background border shadow-lg z-50">
+              <DropdownMenuContent align="end" className="w-48 glass-effect">
                 {currencies.map((currency) => (
-                  <DropdownMenuItem
+                  <DropdownMenuItem 
                     key={currency.code}
                     onClick={() => setSelectedCurrency(currency)}
                     className="cursor-pointer"
                   >
-                    <span className="mr-2">{currency.flag}</span>
-                    <span className="flex-1">{currency.name}</span>
-                    <span className="text-muted-foreground">{currency.symbol}</span>
+                    <span className="text-lg mr-2">{currency.flag}</span>
+                    <span className="text-sm">{currency.symbol} {currency.name}</span>
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            <Link 
-              to="/auth"
-              className="hidden md:inline-flex text-sm font-medium hover:text-primary transition-colors"
-            >
-              {t('nav.signIn')}
-            </Link>
             <Button 
-              className="bg-gradient-primary hover:shadow-glow transition-all duration-300 font-semibold hover:scale-105"
               onClick={() => navigate('/auth')}
+              size="sm"
+              variant="gradient"
+              className="shadow-soft hover:shadow-lg"
             >
               {t('nav.getStarted')}
             </Button>
