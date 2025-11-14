@@ -56,19 +56,20 @@ export default function TutorCard({ subject, isSelected, onClick }: TutorCardPro
 
   return (
     <Card 
-      className={`cursor-pointer transition-all duration-200 hover:shadow-lg hover:scale-[1.02] active:scale-[0.98] ${
-        isSelected ? 'ring-2 ring-primary shadow-lg bg-primary/5' : 'hover:border-primary/50'
+      variant={isSelected ? "gradient" : "glass"}
+      className={`cursor-pointer transition-all duration-300 hover-lift click-scale group ${
+        isSelected ? 'ring-2 ring-primary/50 shadow-lg' : 'hover:border-primary/30'
       }`}
       onClick={onClick}
     >
-      <CardContent className="p-4 flex items-center gap-3">
-        <div className={`p-3 rounded-full bg-secondary/20 ${tutorInfo.color} transition-transform ${isSelected ? 'scale-110' : ''}`}>
-          <Icon className="w-6 h-6" />
+      <CardContent className="p-5 flex items-center gap-4">
+        <div className={`p-3 rounded-xl bg-gradient-to-br from-primary/10 to-secondary/10 ${tutorInfo.color} transition-all duration-300 ${isSelected ? 'scale-110 shadow-soft' : 'group-hover:scale-105'}`}>
+          <Icon className="w-7 h-7" />
         </div>
         <div className="flex-1">
-          <div className="font-semibold">{tutorName}</div>
-          <div className="text-xs text-muted-foreground">{translatedSubject}</div>
-          <Badge variant="secondary" className="mt-1 text-xs">
+          <div className="font-semibold text-base mb-0.5">{tutorName}</div>
+          <div className="text-xs text-muted-foreground mb-2">{translatedSubject}</div>
+          <Badge variant="secondary" className="text-xs shadow-xs">
             {tutorSpecialty}
           </Badge>
         </div>
