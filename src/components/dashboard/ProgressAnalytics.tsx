@@ -196,47 +196,39 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
       </div>
 
       <Tabs defaultValue="overview" className="w-full">
-        <TabsList className="grid w-full grid-cols-3">
-          <TabsTrigger value="overview">📊 Overview</TabsTrigger>
-          <TabsTrigger value="streaks">🔥 Streaks</TabsTrigger>
-          <TabsTrigger value="insights">💡 Insights</TabsTrigger>
+        <TabsList className="grid w-full grid-cols-3 p-1.5 glass-effect shadow-soft">
+          <TabsTrigger value="overview" className="rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">📊 Overview</TabsTrigger>
+          <TabsTrigger value="streaks" className="rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">🔥 Streaks</TabsTrigger>
+          <TabsTrigger value="insights" className="rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">💡 Insights</TabsTrigger>
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6">
 
       {/* Overall Stats */}
       {overallProgress && (
-        <div className="grid gap-4 md:grid-cols-4">
-          <Card>
+        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
+          <Card variant="glass" className="hover-lift shadow-soft">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <Brain className="h-8 w-8 text-primary" />
+                <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-secondary/10">
+                  <Brain className="h-6 w-6 text-primary" />
+                </div>
                 <div>
-                  <div className="text-2xl font-bold">{overallProgress.totalQuestions}</div>
+                  <div className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">{overallProgress.totalQuestions}</div>
                   <div className="text-sm text-muted-foreground">Questions Asked</div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card>
+          <Card variant="glass" className="hover-lift shadow-soft">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <Target className="h-8 w-8 text-orange-500" />
-                <div>
-                  <div className="text-2xl font-bold">{overallProgress.avgHintsPerQuestion}</div>
-                  <div className="text-sm text-muted-foreground">Avg Hints/Question</div>
+                <div className="p-2 rounded-lg bg-gradient-to-br from-accent/10 to-primary/10">
+                  <Clock className="h-6 w-6 text-accent" />
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="pt-6">
-              <div className="flex items-center gap-4">
-                <Clock className="h-8 w-8 text-blue-500" />
                 <div>
-                  <div className="text-2xl font-bold">
+                  <div className="text-3xl font-bold bg-gradient-to-r from-accent to-primary bg-clip-text text-transparent">
                     {Math.round(overallProgress.totalTimeMinutes / 60)}h
                   </div>
                   <div className="text-sm text-muted-foreground">Study Time</div>
@@ -245,13 +237,29 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
             </CardContent>
           </Card>
 
-          <Card>
+          <Card variant="glass" className="hover-lift shadow-soft">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <Award className="h-8 w-8 text-yellow-500" />
+                <div className="p-2 rounded-lg bg-gradient-to-br from-secondary/10 to-accent/10">
+                  <Award className="h-6 w-6 text-secondary" />
+                </div>
                 <div>
-                  <div className="text-2xl font-bold">{overallProgress.daysActive}</div>
+                  <div className="text-3xl font-bold bg-gradient-to-r from-secondary to-accent bg-clip-text text-transparent">{overallProgress.daysActive}</div>
                   <div className="text-sm text-muted-foreground">Active Days</div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
+          <Card variant="glass" className="hover-lift shadow-soft">
+            <CardContent className="pt-6">
+              <div className="flex items-center gap-4">
+                <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-accent/10">
+                  <Target className="h-6 w-6 text-primary" />
+                </div>
+                <div>
+                  <div className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{overallProgress.avgHintsPerQuestion}</div>
+                  <div className="text-sm text-muted-foreground">Avg Hints/Question</div>
                 </div>
               </div>
             </CardContent>
@@ -261,13 +269,15 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
 
       {/* Test Scores Trend */}
       {testScores.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <BarChart3 className="h-5 w-5" />
+        <Card variant="glass" className="shadow-lg">
+          <CardHeader className="space-y-2">
+            <CardTitle className="flex items-center gap-3 text-xl">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-secondary/10">
+                <BarChart3 className="w-5 h-5 text-primary" />
+              </div>
               Recent Test Performance
             </CardTitle>
-            <CardDescription>Your last {testScores.length} practice test results</CardDescription>
+            <CardDescription className="text-base">Your last {testScores.length} practice test results</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             {scoreTrend && (
@@ -330,18 +340,23 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
 
       {/* Subject Breakdown */}
       {subjectProgress.length > 0 && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Subject Performance</CardTitle>
-            <CardDescription>Your activity across different subjects</CardDescription>
+        <Card variant="glass" className="shadow-lg">
+          <CardHeader className="space-y-2">
+            <CardTitle className="flex items-center gap-3 text-xl">
+              <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-secondary/10">
+                <BookOpen className="w-5 h-5 text-primary" />
+              </div>
+              Subject Performance
+            </CardTitle>
+            <CardDescription className="text-base">Your activity across different subjects</CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-5">
             {subjectProgress.map((subject) => {
               const avgHints = (subject.hintsUsed / subject.questionsAsked).toFixed(1);
               const efficiency = parseFloat(avgHints) < 2 ? "high" : parseFloat(avgHints) > 3 ? "low" : "medium";
 
               return (
-                <div key={subject.subject} className="space-y-2 p-4 border rounded-lg">
+                <div key={subject.subject} className="space-y-3 p-4 rounded-xl bg-card/30 hover-lift transition-all duration-300">
                   <div className="flex items-center justify-between">
                     <h4 className="font-semibold">{subject.subject}</h4>
                     <Badge
