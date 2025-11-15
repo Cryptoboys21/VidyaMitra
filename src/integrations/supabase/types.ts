@@ -2386,6 +2386,56 @@ export type Database = {
         }
         Relationships: []
       }
+      upsc_daf_profile: {
+        Row: {
+          achievements: Json | null
+          created_at: string | null
+          educational_background: Json | null
+          hobbies: Json | null
+          home_state: string | null
+          id: string
+          languages_known: string[] | null
+          optional_subject: string | null
+          student_id: string
+          updated_at: string | null
+          work_experience: Json | null
+        }
+        Insert: {
+          achievements?: Json | null
+          created_at?: string | null
+          educational_background?: Json | null
+          hobbies?: Json | null
+          home_state?: string | null
+          id?: string
+          languages_known?: string[] | null
+          optional_subject?: string | null
+          student_id: string
+          updated_at?: string | null
+          work_experience?: Json | null
+        }
+        Update: {
+          achievements?: Json | null
+          created_at?: string | null
+          educational_background?: Json | null
+          hobbies?: Json | null
+          home_state?: string | null
+          id?: string
+          languages_known?: string[] | null
+          optional_subject?: string | null
+          student_id?: string
+          updated_at?: string | null
+          work_experience?: Json | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upsc_daf_profile_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       upsc_essay_practice: {
         Row: {
           conclusion_impact_score: number | null
@@ -2504,6 +2554,72 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "upsc_essays_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      upsc_mock_interviews: {
+        Row: {
+          completed_at: string | null
+          conversation_history: Json | null
+          created_at: string | null
+          daf_profile_id: string | null
+          duration_minutes: number | null
+          evaluation: Json | null
+          id: string
+          interview_type: string
+          overall_score: number | null
+          questions_asked: number | null
+          started_at: string | null
+          status: string | null
+          student_id: string
+          updated_at: string | null
+        }
+        Insert: {
+          completed_at?: string | null
+          conversation_history?: Json | null
+          created_at?: string | null
+          daf_profile_id?: string | null
+          duration_minutes?: number | null
+          evaluation?: Json | null
+          id?: string
+          interview_type: string
+          overall_score?: number | null
+          questions_asked?: number | null
+          started_at?: string | null
+          status?: string | null
+          student_id: string
+          updated_at?: string | null
+        }
+        Update: {
+          completed_at?: string | null
+          conversation_history?: Json | null
+          created_at?: string | null
+          daf_profile_id?: string | null
+          duration_minutes?: number | null
+          evaluation?: Json | null
+          id?: string
+          interview_type?: string
+          overall_score?: number | null
+          questions_asked?: number | null
+          started_at?: string | null
+          status?: string | null
+          student_id?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upsc_mock_interviews_daf_profile_id_fkey"
+            columns: ["daf_profile_id"]
+            isOneToOne: false
+            referencedRelation: "upsc_daf_profile"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "upsc_mock_interviews_student_id_fkey"
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
