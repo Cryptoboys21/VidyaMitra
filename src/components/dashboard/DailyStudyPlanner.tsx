@@ -71,9 +71,12 @@ const DailyStudyPlanner: React.FC<DailyStudyPlannerProps> = ({ userId }) => {
         .single();
 
       if (roadmapData) {
-        setRoadmap(roadmapData.roadmap_data);
-        setExamDate(roadmapData.exam_date);
-        generateTodaysTasks(roadmapData.roadmap_data);
+        const roadmapObj = typeof roadmapData.roadmap_data === 'string' 
+          ? JSON.parse(roadmapData.roadmap_data) 
+          : roadmapData.roadmap_data;
+        setRoadmap(roadmapObj as Roadmap);
+        setExamDate(roadmapData.exam_date as string);
+        generateTodaysTasks(roadmapObj as Roadmap);
       }
     } catch (error) {
       console.error('Error loading data:', error);

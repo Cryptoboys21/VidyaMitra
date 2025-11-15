@@ -28,18 +28,27 @@ import { PrelimsTestInterface } from './PrelimsTestInterface';
 import EssayWritingInterface from './EssayWritingInterface';
 import MockInterviewInterface from './MockInterviewInterface';
 import VoiceInterviewInterface from './VoiceInterviewInterface';
+import DailyStudyPlanner from './DailyStudyPlanner';
 import TutorCard from './TutorCard';
+import { Mic } from 'lucide-react';
 
 export const UPSCDashboard = () => {
   const [activeTab, setActiveTab] = useState('overview');
   const [stats, setStats] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [selectedTest, setSelectedTest] = useState<string | null>(null);
+  const [userId, setUserId] = useState<string>('');
   const { toast } = useToast();
 
   useEffect(() => {
     loadDashboardStats();
+    loadUserId();
   }, []);
+
+  const loadUserId = async () => {
+    const { data: { user } } = await supabase.auth.getUser();
+    if (user) setUserId(user.id);
+  };
 
   const loadDashboardStats = async () => {
     setLoading(true);
@@ -227,10 +236,14 @@ export const UPSCDashboard = () => {
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-7">
+        <TabsList className="grid w-full grid-cols-8">
           <TabsTrigger value="overview">
             <BookOpen className="h-4 w-4 mr-2" />
             Overview
+          </TabsTrigger>
+          <TabsTrigger value="planner">
+            <Calendar className="h-4 w-4 mr-2" />
+            Planner
           </TabsTrigger>
           <TabsTrigger value="tutors">
             <Brain className="h-4 w-4 mr-2" />
@@ -394,6 +407,11 @@ export const UPSCDashboard = () => {
               </div>
             </CardContent>
           </Card>
+        </TabsContent>
+
+        {/* Daily Study Planner Tab */}
+        <TabsContent value="planner">
+          {userId && <DailyStudyPlanner userId={userId} />}
         </TabsContent>
 
         {/* Tests Tab */}
