@@ -121,6 +121,75 @@ export type Database = {
           },
         ]
       }
+      case_law_database: {
+        Row: {
+          bench_strength: number | null
+          case_citation: string
+          case_name: string
+          constitutional_provisions: string[] | null
+          court: string
+          created_at: string | null
+          id: string
+          importance_level: string | null
+          judges: string[] | null
+          judgment_date: string
+          judgment_summary: string
+          judgment_year: number
+          key_issue: string
+          key_principles: Json | null
+          overruled_cases: string[] | null
+          source_citation: string
+          updated_at: string | null
+          verification_status: string | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          bench_strength?: number | null
+          case_citation: string
+          case_name: string
+          constitutional_provisions?: string[] | null
+          court: string
+          created_at?: string | null
+          id?: string
+          importance_level?: string | null
+          judges?: string[] | null
+          judgment_date: string
+          judgment_summary: string
+          judgment_year: number
+          key_issue: string
+          key_principles?: Json | null
+          overruled_cases?: string[] | null
+          source_citation: string
+          updated_at?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          bench_strength?: number | null
+          case_citation?: string
+          case_name?: string
+          constitutional_provisions?: string[] | null
+          court?: string
+          created_at?: string | null
+          id?: string
+          importance_level?: string | null
+          judges?: string[] | null
+          judgment_date?: string
+          judgment_summary?: string
+          judgment_year?: number
+          key_issue?: string
+          key_principles?: Json | null
+          overruled_cases?: string[] | null
+          source_citation?: string
+          updated_at?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: []
+      }
       concept_explanations: {
         Row: {
           academic_level: string
@@ -172,6 +241,60 @@ export type Database = {
           subject?: string
           times_accessed?: number | null
           topic?: string
+        }
+        Relationships: []
+      }
+      constitutional_facts: {
+        Row: {
+          created_at: string | null
+          description: string
+          enacted_date: string | null
+          fact_type: string
+          id: string
+          key_provisions: Json | null
+          reference_number: string
+          related_articles: string[] | null
+          related_cases: string[] | null
+          source_citation: string
+          title: string
+          updated_at: string | null
+          verification_status: string | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description: string
+          enacted_date?: string | null
+          fact_type: string
+          id?: string
+          key_provisions?: Json | null
+          reference_number: string
+          related_articles?: string[] | null
+          related_cases?: string[] | null
+          source_citation: string
+          title: string
+          updated_at?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string
+          enacted_date?: string | null
+          fact_type?: string
+          id?: string
+          key_provisions?: Json | null
+          reference_number?: string
+          related_articles?: string[] | null
+          related_cases?: string[] | null
+          source_citation?: string
+          title?: string
+          updated_at?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Relationships: []
       }
@@ -370,6 +493,66 @@ export type Database = {
         }
         Relationships: []
       }
+      economic_data: {
+        Row: {
+          created_at: string | null
+          data_type: string
+          description: string
+          id: string
+          key_features: Json | null
+          period: string | null
+          related_policies: string[] | null
+          source_citation: string
+          source_organization: string
+          title: string
+          unit: string | null
+          updated_at: string | null
+          value: number | null
+          verification_status: string | null
+          verified_at: string | null
+          verified_by: string | null
+          year: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          data_type: string
+          description: string
+          id?: string
+          key_features?: Json | null
+          period?: string | null
+          related_policies?: string[] | null
+          source_citation: string
+          source_organization: string
+          title: string
+          unit?: string | null
+          updated_at?: string | null
+          value?: number | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          year?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          data_type?: string
+          description?: string
+          id?: string
+          key_features?: Json | null
+          period?: string | null
+          related_policies?: string[] | null
+          source_citation?: string
+          source_organization?: string
+          title?: string
+          unit?: string | null
+          updated_at?: string | null
+          value?: number | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+          year?: number | null
+        }
+        Relationships: []
+      }
       email_logs: {
         Row: {
           created_at: string | null
@@ -436,6 +619,42 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
           weekly_summary?: boolean | null
+        }
+        Relationships: []
+      }
+      fact_verification_log: {
+        Row: {
+          checked_at: string | null
+          confidence_score: number | null
+          fact_id: string
+          fact_table: string
+          id: string
+          query_context: string | null
+          student_id: string | null
+          tutor_type: string | null
+          verification_result: string | null
+        }
+        Insert: {
+          checked_at?: string | null
+          confidence_score?: number | null
+          fact_id: string
+          fact_table: string
+          id?: string
+          query_context?: string | null
+          student_id?: string | null
+          tutor_type?: string | null
+          verification_result?: string | null
+        }
+        Update: {
+          checked_at?: string | null
+          confidence_score?: number | null
+          fact_id?: string
+          fact_table?: string
+          id?: string
+          query_context?: string | null
+          student_id?: string | null
+          tutor_type?: string | null
+          verification_result?: string | null
         }
         Relationships: []
       }
@@ -610,6 +829,63 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      historical_facts: {
+        Row: {
+          created_at: string | null
+          description: string
+          event_date: string
+          event_name: string
+          event_type: string
+          event_year: number
+          id: string
+          key_figures: string[] | null
+          location: string | null
+          related_events: string[] | null
+          significance: string
+          source_citation: string
+          updated_at: string | null
+          verification_status: string | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          description: string
+          event_date: string
+          event_name: string
+          event_type: string
+          event_year: number
+          id?: string
+          key_figures?: string[] | null
+          location?: string | null
+          related_events?: string[] | null
+          significance: string
+          source_citation: string
+          updated_at?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          description?: string
+          event_date?: string
+          event_name?: string
+          event_type?: string
+          event_year?: number
+          id?: string
+          key_figures?: string[] | null
+          location?: string | null
+          related_events?: string[] | null
+          significance?: string
+          source_citation?: string
+          updated_at?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: []
       }
       impact_analytics: {
         Row: {
@@ -2333,9 +2609,16 @@ export type Database = {
           created_at: string | null
           date: string
           id: string
+          importance_score: number | null
+          related_syllabus_topics: string[] | null
           source: string | null
+          source_citation: string | null
+          source_organization: string | null
           updated_at: string | null
           user_id: string
+          verification_status: string | null
+          verified_at: string | null
+          verified_by: string | null
         }
         Insert: {
           category: string
@@ -2343,9 +2626,16 @@ export type Database = {
           created_at?: string | null
           date: string
           id?: string
+          importance_score?: number | null
+          related_syllabus_topics?: string[] | null
           source?: string | null
+          source_citation?: string | null
+          source_organization?: string | null
           updated_at?: string | null
           user_id: string
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Update: {
           category?: string
@@ -2353,9 +2643,16 @@ export type Database = {
           created_at?: string | null
           date?: string
           id?: string
+          importance_score?: number | null
+          related_syllabus_topics?: string[] | null
           source?: string | null
+          source_citation?: string | null
+          source_organization?: string | null
           updated_at?: string | null
           user_id?: string
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
         }
         Relationships: []
       }
@@ -2690,17 +2987,26 @@ export type Database = {
           difficulty_level: string | null
           exam_type: string
           id: string
+          is_authentic_pyq: boolean | null
           is_pyq: boolean | null
           marks: number | null
+          official_answer_key: string | null
           paper_name: string | null
+          pyq_paper: string | null
+          pyq_question_number: string | null
+          pyq_year: number | null
           question_text: string
           question_type: string
           reference_links: string[] | null
+          source_document: string | null
           sub_topic: string | null
           subject: string
           tags: string[] | null
           topic: string
           updated_at: string | null
+          verification_status: string | null
+          verified_at: string | null
+          verified_by: string | null
           word_limit: number | null
           year: number | null
         }
@@ -2709,17 +3015,26 @@ export type Database = {
           difficulty_level?: string | null
           exam_type: string
           id?: string
+          is_authentic_pyq?: boolean | null
           is_pyq?: boolean | null
           marks?: number | null
+          official_answer_key?: string | null
           paper_name?: string | null
+          pyq_paper?: string | null
+          pyq_question_number?: string | null
+          pyq_year?: number | null
           question_text: string
           question_type: string
           reference_links?: string[] | null
+          source_document?: string | null
           sub_topic?: string | null
           subject: string
           tags?: string[] | null
           topic: string
           updated_at?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
           word_limit?: number | null
           year?: number | null
         }
@@ -2728,17 +3043,26 @@ export type Database = {
           difficulty_level?: string | null
           exam_type?: string
           id?: string
+          is_authentic_pyq?: boolean | null
           is_pyq?: boolean | null
           marks?: number | null
+          official_answer_key?: string | null
           paper_name?: string | null
+          pyq_paper?: string | null
+          pyq_question_number?: string | null
+          pyq_year?: number | null
           question_text?: string
           question_type?: string
           reference_links?: string[] | null
+          source_document?: string | null
           sub_topic?: string | null
           subject?: string
           tags?: string[] | null
           topic?: string
           updated_at?: string | null
+          verification_status?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
           word_limit?: number | null
           year?: number | null
         }

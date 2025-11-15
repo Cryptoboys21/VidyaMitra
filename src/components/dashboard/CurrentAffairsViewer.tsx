@@ -18,6 +18,10 @@ interface CurrentAffair {
   source_url?: string;
   tags?: string[];
   relevance_score?: number;
+  source_organization?: string;
+  source_citation?: string;
+  verification_status?: string;
+  importance_score?: number;
 }
 
 export const CurrentAffairsViewer = () => {
