@@ -27,6 +27,7 @@ import { StudyRoadmapViewer } from './StudyRoadmapViewer';
 import { PrelimsTestInterface } from './PrelimsTestInterface';
 import EssayWritingInterface from './EssayWritingInterface';
 import MockInterviewInterface from './MockInterviewInterface';
+import VoiceInterviewInterface from './VoiceInterviewInterface';
 import TutorCard from './TutorCard';
 
 export const UPSCDashboard = () => {
@@ -494,7 +495,18 @@ export const UPSCDashboard = () => {
 
         {/* Mock Interview Tab */}
         <TabsContent value="interview">
-          <MockInterviewInterface />
+          <Tabs defaultValue="text" className="space-y-4">
+            <TabsList className="grid w-full grid-cols-2">
+              <TabsTrigger value="text">Text Interview</TabsTrigger>
+              <TabsTrigger value="voice">Voice Interview</TabsTrigger>
+            </TabsList>
+            <TabsContent value="text">
+              <MockInterviewInterface />
+            </TabsContent>
+            <TabsContent value="voice">
+              <VoiceInterviewInterface />
+            </TabsContent>
+          </Tabs>
         </TabsContent>
 
         {/* Roadmap Tab */}

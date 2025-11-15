@@ -18,6 +18,9 @@ verify_jwt = true
 [functions.evaluate-mock-interview]
 verify_jwt = true
 
+[functions.realtime-interview]
+verify_jwt = false
+
 [functions.cleanup-stuck-sessions]
 verify_jwt = false
 
