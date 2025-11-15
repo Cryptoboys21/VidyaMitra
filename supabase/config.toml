@@ -3,6 +3,12 @@ project_id = "xjpimmssjqiqoogrzgpg"
 [functions.calculate-learning-velocity-cron]
 verify_jwt = false
 
+[functions.generate-essay-topic]
+verify_jwt = true
+
+[functions.evaluate-essay]
+verify_jwt = true
+
 [functions.cleanup-stuck-sessions]
 verify_jwt = false
 

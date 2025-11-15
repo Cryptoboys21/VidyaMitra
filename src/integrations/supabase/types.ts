@@ -2452,6 +2452,65 @@ export type Database = {
         }
         Relationships: []
       }
+      upsc_essays: {
+        Row: {
+          ai_evaluation: Json | null
+          created_at: string | null
+          essay_content: string | null
+          id: string
+          score: number | null
+          started_at: string | null
+          student_id: string
+          submitted_at: string | null
+          theme: string
+          time_taken_minutes: number | null
+          topic: string
+          updated_at: string | null
+          word_count: number | null
+          word_count_target: number | null
+        }
+        Insert: {
+          ai_evaluation?: Json | null
+          created_at?: string | null
+          essay_content?: string | null
+          id?: string
+          score?: number | null
+          started_at?: string | null
+          student_id: string
+          submitted_at?: string | null
+          theme: string
+          time_taken_minutes?: number | null
+          topic: string
+          updated_at?: string | null
+          word_count?: number | null
+          word_count_target?: number | null
+        }
+        Update: {
+          ai_evaluation?: Json | null
+          created_at?: string | null
+          essay_content?: string | null
+          id?: string
+          score?: number | null
+          started_at?: string | null
+          student_id?: string
+          submitted_at?: string | null
+          theme?: string
+          time_taken_minutes?: number | null
+          topic?: string
+          updated_at?: string | null
+          word_count?: number | null
+          word_count_target?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upsc_essays_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       upsc_prelims_tests: {
         Row: {
           completed_at: string | null
