@@ -2249,6 +2249,416 @@ export type Database = {
           },
         ]
       }
+      upsc_answer_practice: {
+        Row: {
+          analysis_score: number | null
+          content_score: number | null
+          created_at: string | null
+          current_affairs_missed: string[] | null
+          evaluator_feedback: string | null
+          id: string
+          improvements: string[] | null
+          missing_points: string[] | null
+          model_answer: string | null
+          overall_score: number | null
+          presentation_score: number | null
+          question_id: string | null
+          question_text: string
+          strengths: string[] | null
+          structure_score: number | null
+          student_answer: string
+          student_id: string
+          submitted_at: string | null
+          time_taken_minutes: number | null
+          word_count: number
+        }
+        Insert: {
+          analysis_score?: number | null
+          content_score?: number | null
+          created_at?: string | null
+          current_affairs_missed?: string[] | null
+          evaluator_feedback?: string | null
+          id?: string
+          improvements?: string[] | null
+          missing_points?: string[] | null
+          model_answer?: string | null
+          overall_score?: number | null
+          presentation_score?: number | null
+          question_id?: string | null
+          question_text: string
+          strengths?: string[] | null
+          structure_score?: number | null
+          student_answer: string
+          student_id: string
+          submitted_at?: string | null
+          time_taken_minutes?: number | null
+          word_count: number
+        }
+        Update: {
+          analysis_score?: number | null
+          content_score?: number | null
+          created_at?: string | null
+          current_affairs_missed?: string[] | null
+          evaluator_feedback?: string | null
+          id?: string
+          improvements?: string[] | null
+          missing_points?: string[] | null
+          model_answer?: string | null
+          overall_score?: number | null
+          presentation_score?: number | null
+          question_id?: string | null
+          question_text?: string
+          strengths?: string[] | null
+          structure_score?: number | null
+          student_answer?: string
+          student_id?: string
+          submitted_at?: string | null
+          time_taken_minutes?: number | null
+          word_count?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "upsc_answer_practice_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "upsc_question_bank"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      upsc_current_affairs: {
+        Row: {
+          category: string
+          created_at: string | null
+          full_content: string | null
+          id: string
+          important_dates: string[] | null
+          key_facts: string[] | null
+          mains_potential: string | null
+          prelims_potential: string | null
+          published_date: string
+          related_articles: string[] | null
+          relevance_score: number | null
+          source_url: string | null
+          summary: string
+          syllabus_topics: string[]
+          tags: string[] | null
+          title: string
+          updated_at: string | null
+        }
+        Insert: {
+          category: string
+          created_at?: string | null
+          full_content?: string | null
+          id?: string
+          important_dates?: string[] | null
+          key_facts?: string[] | null
+          mains_potential?: string | null
+          prelims_potential?: string | null
+          published_date: string
+          related_articles?: string[] | null
+          relevance_score?: number | null
+          source_url?: string | null
+          summary: string
+          syllabus_topics?: string[]
+          tags?: string[] | null
+          title: string
+          updated_at?: string | null
+        }
+        Update: {
+          category?: string
+          created_at?: string | null
+          full_content?: string | null
+          id?: string
+          important_dates?: string[] | null
+          key_facts?: string[] | null
+          mains_potential?: string | null
+          prelims_potential?: string | null
+          published_date?: string
+          related_articles?: string[] | null
+          relevance_score?: number | null
+          source_url?: string | null
+          summary?: string
+          syllabus_topics?: string[]
+          tags?: string[] | null
+          title?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      upsc_essay_practice: {
+        Row: {
+          conclusion_impact_score: number | null
+          created_at: string | null
+          depth_originality_score: number | null
+          essay_category: string | null
+          essay_topic: string
+          evaluator_feedback: string | null
+          examples_perspectives_score: number | null
+          id: string
+          improvements: string[] | null
+          language_expression_score: number | null
+          missing_perspectives: string[] | null
+          strengths: string[] | null
+          structure_coherence_score: number | null
+          student_essay: string
+          student_id: string
+          submitted_at: string | null
+          time_taken_minutes: number | null
+          total_score: number | null
+          word_count: number
+        }
+        Insert: {
+          conclusion_impact_score?: number | null
+          created_at?: string | null
+          depth_originality_score?: number | null
+          essay_category?: string | null
+          essay_topic: string
+          evaluator_feedback?: string | null
+          examples_perspectives_score?: number | null
+          id?: string
+          improvements?: string[] | null
+          language_expression_score?: number | null
+          missing_perspectives?: string[] | null
+          strengths?: string[] | null
+          structure_coherence_score?: number | null
+          student_essay: string
+          student_id: string
+          submitted_at?: string | null
+          time_taken_minutes?: number | null
+          total_score?: number | null
+          word_count: number
+        }
+        Update: {
+          conclusion_impact_score?: number | null
+          created_at?: string | null
+          depth_originality_score?: number | null
+          essay_category?: string | null
+          essay_topic?: string
+          evaluator_feedback?: string | null
+          examples_perspectives_score?: number | null
+          id?: string
+          improvements?: string[] | null
+          language_expression_score?: number | null
+          missing_perspectives?: string[] | null
+          strengths?: string[] | null
+          structure_coherence_score?: number | null
+          student_essay?: string
+          student_id?: string
+          submitted_at?: string | null
+          time_taken_minutes?: number | null
+          total_score?: number | null
+          word_count?: number
+        }
+        Relationships: []
+      }
+      upsc_prelims_tests: {
+        Row: {
+          completed_at: string | null
+          correct_answers: number | null
+          created_at: string | null
+          difficulty_level: string | null
+          duration_minutes: number
+          id: string
+          marked_for_review: number[] | null
+          questions_attempted: number | null
+          questions_data: Json
+          score: number | null
+          started_at: string | null
+          status: string | null
+          student_answers: Json | null
+          student_id: string
+          subjects_covered: string[] | null
+          test_name: string
+          test_type: string
+          time_per_question_avg: number | null
+          time_taken_minutes: number | null
+          topic_wise_accuracy: Json | null
+          topics_covered: string[] | null
+          total_questions: number
+          unattempted: number | null
+          updated_at: string | null
+          wrong_answers: number | null
+        }
+        Insert: {
+          completed_at?: string | null
+          correct_answers?: number | null
+          created_at?: string | null
+          difficulty_level?: string | null
+          duration_minutes?: number
+          id?: string
+          marked_for_review?: number[] | null
+          questions_attempted?: number | null
+          questions_data: Json
+          score?: number | null
+          started_at?: string | null
+          status?: string | null
+          student_answers?: Json | null
+          student_id: string
+          subjects_covered?: string[] | null
+          test_name: string
+          test_type: string
+          time_per_question_avg?: number | null
+          time_taken_minutes?: number | null
+          topic_wise_accuracy?: Json | null
+          topics_covered?: string[] | null
+          total_questions?: number
+          unattempted?: number | null
+          updated_at?: string | null
+          wrong_answers?: number | null
+        }
+        Update: {
+          completed_at?: string | null
+          correct_answers?: number | null
+          created_at?: string | null
+          difficulty_level?: string | null
+          duration_minutes?: number
+          id?: string
+          marked_for_review?: number[] | null
+          questions_attempted?: number | null
+          questions_data?: Json
+          score?: number | null
+          started_at?: string | null
+          status?: string | null
+          student_answers?: Json | null
+          student_id?: string
+          subjects_covered?: string[] | null
+          test_name?: string
+          test_type?: string
+          time_per_question_avg?: number | null
+          time_taken_minutes?: number | null
+          topic_wise_accuracy?: Json | null
+          topics_covered?: string[] | null
+          total_questions?: number
+          unattempted?: number | null
+          updated_at?: string | null
+          wrong_answers?: number | null
+        }
+        Relationships: []
+      }
+      upsc_question_bank: {
+        Row: {
+          created_at: string | null
+          difficulty_level: string | null
+          exam_type: string
+          id: string
+          is_pyq: boolean | null
+          marks: number | null
+          paper_name: string | null
+          question_text: string
+          question_type: string
+          reference_links: string[] | null
+          sub_topic: string | null
+          subject: string
+          tags: string[] | null
+          topic: string
+          updated_at: string | null
+          word_limit: number | null
+          year: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          difficulty_level?: string | null
+          exam_type: string
+          id?: string
+          is_pyq?: boolean | null
+          marks?: number | null
+          paper_name?: string | null
+          question_text: string
+          question_type: string
+          reference_links?: string[] | null
+          sub_topic?: string | null
+          subject: string
+          tags?: string[] | null
+          topic: string
+          updated_at?: string | null
+          word_limit?: number | null
+          year?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          difficulty_level?: string | null
+          exam_type?: string
+          id?: string
+          is_pyq?: boolean | null
+          marks?: number | null
+          paper_name?: string | null
+          question_text?: string
+          question_type?: string
+          reference_links?: string[] | null
+          sub_topic?: string | null
+          subject?: string
+          tags?: string[] | null
+          topic?: string
+          updated_at?: string | null
+          word_limit?: number | null
+          year?: number | null
+        }
+        Relationships: []
+      }
+      upsc_study_roadmap: {
+        Row: {
+          created_at: string | null
+          current_knowledge_level: string | null
+          current_phase: string | null
+          daily_study_hours: number
+          daily_timetable: Json | null
+          id: string
+          is_working_professional: boolean | null
+          last_updated: string | null
+          mock_test_schedule: Json | null
+          optional_subject: string | null
+          phase_wise_plan: Json
+          preparation_start_date: string
+          revision_cycles: Json | null
+          roadmap_data: Json
+          student_id: string
+          syllabus_completion_percentage: Json | null
+          target_exam_year: number
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          current_knowledge_level?: string | null
+          current_phase?: string | null
+          daily_study_hours: number
+          daily_timetable?: Json | null
+          id?: string
+          is_working_professional?: boolean | null
+          last_updated?: string | null
+          mock_test_schedule?: Json | null
+          optional_subject?: string | null
+          phase_wise_plan: Json
+          preparation_start_date: string
+          revision_cycles?: Json | null
+          roadmap_data: Json
+          student_id: string
+          syllabus_completion_percentage?: Json | null
+          target_exam_year: number
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          current_knowledge_level?: string | null
+          current_phase?: string | null
+          daily_study_hours?: number
+          daily_timetable?: Json | null
+          id?: string
+          is_working_professional?: boolean | null
+          last_updated?: string | null
+          mock_test_schedule?: Json | null
+          optional_subject?: string | null
+          phase_wise_plan?: Json
+          preparation_start_date?: string
+          revision_cycles?: Json | null
+          roadmap_data?: Json
+          student_id?: string
+          syllabus_completion_percentage?: Json | null
+          target_exam_year?: number
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           created_at: string | null
