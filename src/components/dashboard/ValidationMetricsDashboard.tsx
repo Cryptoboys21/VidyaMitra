@@ -3,9 +3,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle } from 'lucide-react';
+import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle, Activity } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { ConfidenceCalibrationDashboard } from './ConfidenceCalibrationDashboard';
 
 interface ValidationMetric {
   id: string;
@@ -168,15 +169,29 @@ export const ValidationMetricsDashboard = () => {
         </Card>
       </div>
 
-      {/* Subject Filter */}
-      <Tabs value={selectedSubject} onValueChange={setSelectedSubject}>
-        <TabsList className="w-full flex-wrap h-auto">
-          {subjects.map((subject) => (
-            <TabsTrigger key={subject} value={subject} className="flex-1">
-              {subject}
-            </TabsTrigger>
-          ))}
+      {/* Navigation Tabs */}
+      <Tabs defaultValue="metrics" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="metrics" className="flex items-center gap-2">
+            <TrendingUp className="h-4 w-4" />
+            Validation Metrics
+          </TabsTrigger>
+          <TabsTrigger value="calibration" className="flex items-center gap-2">
+            <Activity className="h-4 w-4" />
+            Confidence Calibration
+          </TabsTrigger>
         </TabsList>
+
+        <TabsContent value="metrics" className="space-y-4">
+          {/* Subject Filter */}
+          <Tabs value={selectedSubject} onValueChange={setSelectedSubject}>
+            <TabsList className="w-full flex-wrap h-auto">
+              {subjects.map((subject) => (
+                <TabsTrigger key={subject} value={subject} className="flex-1">
+                  {subject}
+                </TabsTrigger>
+              ))}
+            </TabsList>
 
         <TabsContent value={selectedSubject} className="space-y-4 mt-6">
           {loading ? (
@@ -260,6 +275,12 @@ export const ValidationMetricsDashboard = () => {
               ))}
             </div>
           )}
+            </TabsContent>
+          </Tabs>
+        </TabsContent>
+
+        <TabsContent value="calibration">
+          <ConfidenceCalibrationDashboard />
         </TabsContent>
       </Tabs>
     </div>
