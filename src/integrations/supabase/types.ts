@@ -2329,60 +2329,33 @@ export type Database = {
       upsc_current_affairs: {
         Row: {
           category: string
+          content: Json
           created_at: string | null
-          full_content: string | null
+          date: string
           id: string
-          important_dates: string[] | null
-          key_facts: string[] | null
-          mains_potential: string | null
-          prelims_potential: string | null
-          published_date: string
-          related_articles: string[] | null
-          relevance_score: number | null
-          source_url: string | null
-          summary: string
-          syllabus_topics: string[]
-          tags: string[] | null
-          title: string
+          source: string | null
           updated_at: string | null
+          user_id: string
         }
         Insert: {
           category: string
+          content: Json
           created_at?: string | null
-          full_content?: string | null
+          date: string
           id?: string
-          important_dates?: string[] | null
-          key_facts?: string[] | null
-          mains_potential?: string | null
-          prelims_potential?: string | null
-          published_date: string
-          related_articles?: string[] | null
-          relevance_score?: number | null
-          source_url?: string | null
-          summary: string
-          syllabus_topics?: string[]
-          tags?: string[] | null
-          title: string
+          source?: string | null
           updated_at?: string | null
+          user_id: string
         }
         Update: {
           category?: string
+          content?: Json
           created_at?: string | null
-          full_content?: string | null
+          date?: string
           id?: string
-          important_dates?: string[] | null
-          key_facts?: string[] | null
-          mains_potential?: string | null
-          prelims_potential?: string | null
-          published_date?: string
-          related_articles?: string[] | null
-          relevance_score?: number | null
-          source_url?: string | null
-          summary?: string
-          syllabus_topics?: string[]
-          tags?: string[] | null
-          title?: string
+          source?: string | null
           updated_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
@@ -2831,6 +2804,39 @@ export type Database = {
           syllabus_completion_percentage?: Json | null
           target_exam_year?: number
           updated_at?: string | null
+        }
+        Relationships: []
+      }
+      upsc_study_roadmaps: {
+        Row: {
+          created_at: string | null
+          days_remaining: number
+          exam_date: string
+          id: string
+          roadmap_data: Json
+          subjects: string[]
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string | null
+          days_remaining: number
+          exam_date: string
+          id?: string
+          roadmap_data: Json
+          subjects: string[]
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string | null
+          days_remaining?: number
+          exam_date?: string
+          id?: string
+          roadmap_data?: Json
+          subjects?: string[]
+          updated_at?: string | null
+          user_id?: string
         }
         Relationships: []
       }
