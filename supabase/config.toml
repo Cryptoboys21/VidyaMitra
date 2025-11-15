@@ -9,6 +9,15 @@ verify_jwt = true
 [functions.evaluate-essay]
 verify_jwt = true
 
+[functions.start-mock-interview]
+verify_jwt = true
+
+[functions.mock-interview-chat]
+verify_jwt = true
+
+[functions.evaluate-mock-interview]
+verify_jwt = true
+
 [functions.cleanup-stuck-sessions]
 verify_jwt = false
 

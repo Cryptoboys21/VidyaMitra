@@ -16,7 +16,8 @@ import {
   PenTool,
   CheckCircle2,
   Brain,
-  Zap
+  Zap,
+  Users
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
@@ -25,6 +26,7 @@ import { CurrentAffairsViewer } from './CurrentAffairsViewer';
 import { StudyRoadmapViewer } from './StudyRoadmapViewer';
 import { PrelimsTestInterface } from './PrelimsTestInterface';
 import EssayWritingInterface from './EssayWritingInterface';
+import MockInterviewInterface from './MockInterviewInterface';
 import TutorCard from './TutorCard';
 
 export const UPSCDashboard = () => {
@@ -224,7 +226,7 @@ export const UPSCDashboard = () => {
 
       {/* Main Content Tabs */}
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList className="grid w-full grid-cols-6">
+        <TabsList className="grid w-full grid-cols-7">
           <TabsTrigger value="overview">
             <BookOpen className="h-4 w-4 mr-2" />
             Overview
@@ -244,6 +246,10 @@ export const UPSCDashboard = () => {
           <TabsTrigger value="essays">
             <FileText className="h-4 w-4 mr-2" />
             Essay Writing
+          </TabsTrigger>
+          <TabsTrigger value="interview">
+            <Users className="h-4 w-4 mr-2" />
+            Interview
           </TabsTrigger>
           <TabsTrigger value="roadmap">
             <Map className="h-4 w-4 mr-2" />
@@ -484,6 +490,11 @@ export const UPSCDashboard = () => {
         {/* Essay Writing Tab */}
         <TabsContent value="essays">
           <EssayWritingInterface />
+        </TabsContent>
+
+        {/* Mock Interview Tab */}
+        <TabsContent value="interview">
+          <MockInterviewInterface />
         </TabsContent>
 
         {/* Roadmap Tab */}
