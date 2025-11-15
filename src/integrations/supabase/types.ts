@@ -44,6 +44,147 @@ export type Database = {
         }
         Relationships: []
       }
+      ai_evaluation_review_queue: {
+        Row: {
+          agrees_with_ai: boolean | null
+          ai_confidence: number | null
+          ai_evaluation: string
+          ai_score: number | null
+          assigned_at: string | null
+          assigned_to: string | null
+          created_at: string | null
+          disagreement_reason: string | null
+          evaluation_id: string
+          evaluation_type: string
+          expert_feedback: string | null
+          expert_score: number | null
+          id: string
+          priority: string | null
+          question_text: string
+          review_status: string | null
+          reviewed_at: string | null
+          sample_reason: string | null
+          sampled_at: string | null
+          student_answer: string
+          student_id: string
+          subject: string
+          topic: string | null
+          updated_at: string | null
+        }
+        Insert: {
+          agrees_with_ai?: boolean | null
+          ai_confidence?: number | null
+          ai_evaluation: string
+          ai_score?: number | null
+          assigned_at?: string | null
+          assigned_to?: string | null
+          created_at?: string | null
+          disagreement_reason?: string | null
+          evaluation_id: string
+          evaluation_type: string
+          expert_feedback?: string | null
+          expert_score?: number | null
+          id?: string
+          priority?: string | null
+          question_text: string
+          review_status?: string | null
+          reviewed_at?: string | null
+          sample_reason?: string | null
+          sampled_at?: string | null
+          student_answer: string
+          student_id: string
+          subject: string
+          topic?: string | null
+          updated_at?: string | null
+        }
+        Update: {
+          agrees_with_ai?: boolean | null
+          ai_confidence?: number | null
+          ai_evaluation?: string
+          ai_score?: number | null
+          assigned_at?: string | null
+          assigned_to?: string | null
+          created_at?: string | null
+          disagreement_reason?: string | null
+          evaluation_id?: string
+          evaluation_type?: string
+          expert_feedback?: string | null
+          expert_score?: number | null
+          id?: string
+          priority?: string | null
+          question_text?: string
+          review_status?: string | null
+          reviewed_at?: string | null
+          sample_reason?: string | null
+          sampled_at?: string | null
+          student_answer?: string
+          student_id?: string
+          subject?: string
+          topic?: string | null
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
+      ai_prompt_adjustments: {
+        Row: {
+          adjustment_rationale: string
+          adjustment_type: string
+          applied_at: string | null
+          approval_status: string | null
+          approved_by: string | null
+          created_at: string | null
+          error_examples: Json | null
+          expected_improvement: number | null
+          id: string
+          new_prompt_snippet: string | null
+          post_adjustment_accuracy: number | null
+          pre_adjustment_accuracy: number | null
+          previous_prompt_snippet: string | null
+          problem_description: string
+          proposed_by: string
+          tutor_type: string
+          updated_at: string | null
+        }
+        Insert: {
+          adjustment_rationale: string
+          adjustment_type: string
+          applied_at?: string | null
+          approval_status?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          error_examples?: Json | null
+          expected_improvement?: number | null
+          id?: string
+          new_prompt_snippet?: string | null
+          post_adjustment_accuracy?: number | null
+          pre_adjustment_accuracy?: number | null
+          previous_prompt_snippet?: string | null
+          problem_description: string
+          proposed_by: string
+          tutor_type: string
+          updated_at?: string | null
+        }
+        Update: {
+          adjustment_rationale?: string
+          adjustment_type?: string
+          applied_at?: string | null
+          approval_status?: string | null
+          approved_by?: string | null
+          created_at?: string | null
+          error_examples?: Json | null
+          expected_improvement?: number | null
+          id?: string
+          new_prompt_snippet?: string | null
+          post_adjustment_accuracy?: number | null
+          pre_adjustment_accuracy?: number | null
+          previous_prompt_snippet?: string | null
+          problem_description?: string
+          proposed_by?: string
+          tutor_type?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       algorithm_metrics: {
         Row: {
           calculated_at: string
@@ -74,6 +215,72 @@ export type Database = {
           sample_size?: number
           subject?: string | null
           value?: number
+        }
+        Relationships: []
+      }
+      answer_validation_metrics: {
+        Row: {
+          accuracy_rate: number | null
+          ai_agreement_count: number | null
+          ai_disagreement_count: number | null
+          avg_ai_confidence: number | null
+          avg_expert_score: number | null
+          avg_score_difference: number | null
+          confidence_accuracy_correlation: number | null
+          created_at: string | null
+          evaluation_type: string
+          expert_reviewed_count: number | null
+          id: string
+          overscoring_count: number | null
+          period_end: string
+          period_start: string
+          subject: string
+          topic: string | null
+          total_evaluations: number | null
+          underscoring_count: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          accuracy_rate?: number | null
+          ai_agreement_count?: number | null
+          ai_disagreement_count?: number | null
+          avg_ai_confidence?: number | null
+          avg_expert_score?: number | null
+          avg_score_difference?: number | null
+          confidence_accuracy_correlation?: number | null
+          created_at?: string | null
+          evaluation_type: string
+          expert_reviewed_count?: number | null
+          id?: string
+          overscoring_count?: number | null
+          period_end: string
+          period_start: string
+          subject: string
+          topic?: string | null
+          total_evaluations?: number | null
+          underscoring_count?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          accuracy_rate?: number | null
+          ai_agreement_count?: number | null
+          ai_disagreement_count?: number | null
+          avg_ai_confidence?: number | null
+          avg_expert_score?: number | null
+          avg_score_difference?: number | null
+          confidence_accuracy_correlation?: number | null
+          created_at?: string | null
+          evaluation_type?: string
+          expert_reviewed_count?: number | null
+          id?: string
+          overscoring_count?: number | null
+          period_end?: string
+          period_start?: string
+          subject?: string
+          topic?: string | null
+          total_evaluations?: number | null
+          underscoring_count?: number | null
+          updated_at?: string | null
         }
         Relationships: []
       }
@@ -619,6 +826,48 @@ export type Database = {
           updated_at?: string | null
           user_id?: string
           weekly_summary?: boolean | null
+        }
+        Relationships: []
+      }
+      expert_profiles: {
+        Row: {
+          accuracy_rating: number | null
+          created_at: string | null
+          expert_name: string
+          id: string
+          qualification: string
+          specialization: string[]
+          total_reviews_completed: number | null
+          updated_at: string | null
+          user_id: string
+          verification_status: string | null
+          years_of_experience: number | null
+        }
+        Insert: {
+          accuracy_rating?: number | null
+          created_at?: string | null
+          expert_name: string
+          id?: string
+          qualification: string
+          specialization: string[]
+          total_reviews_completed?: number | null
+          updated_at?: string | null
+          user_id: string
+          verification_status?: string | null
+          years_of_experience?: number | null
+        }
+        Update: {
+          accuracy_rating?: number | null
+          created_at?: string | null
+          expert_name?: string
+          id?: string
+          qualification?: string
+          specialization?: string[]
+          total_reviews_completed?: number | null
+          updated_at?: string | null
+          user_id?: string
+          verification_status?: string | null
+          years_of_experience?: number | null
         }
         Relationships: []
       }
@@ -2486,6 +2735,66 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      tutor_response_fact_check: {
+        Row: {
+          case_law_checked: number | null
+          checked_at: string | null
+          constitutional_facts_checked: number | null
+          economic_data_checked: number | null
+          fact_check_duration_ms: number | null
+          facts_extracted: number | null
+          facts_unverified: number | null
+          facts_verified: number | null
+          factual_errors: Json | null
+          historical_facts_checked: number | null
+          id: string
+          response_text: string
+          session_id: string | null
+          student_id: string
+          tutor_type: string
+          uncertain_facts: Json | null
+          verification_confidence: number | null
+        }
+        Insert: {
+          case_law_checked?: number | null
+          checked_at?: string | null
+          constitutional_facts_checked?: number | null
+          economic_data_checked?: number | null
+          fact_check_duration_ms?: number | null
+          facts_extracted?: number | null
+          facts_unverified?: number | null
+          facts_verified?: number | null
+          factual_errors?: Json | null
+          historical_facts_checked?: number | null
+          id?: string
+          response_text: string
+          session_id?: string | null
+          student_id: string
+          tutor_type: string
+          uncertain_facts?: Json | null
+          verification_confidence?: number | null
+        }
+        Update: {
+          case_law_checked?: number | null
+          checked_at?: string | null
+          constitutional_facts_checked?: number | null
+          economic_data_checked?: number | null
+          fact_check_duration_ms?: number | null
+          facts_extracted?: number | null
+          facts_unverified?: number | null
+          facts_verified?: number | null
+          factual_errors?: Json | null
+          historical_facts_checked?: number | null
+          id?: string
+          response_text?: string
+          session_id?: string | null
+          student_id?: string
+          tutor_type?: string
+          uncertain_facts?: Json | null
+          verification_confidence?: number | null
+        }
+        Relationships: []
       }
       unlocked_topics: {
         Row: {
