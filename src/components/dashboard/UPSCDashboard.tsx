@@ -24,6 +24,7 @@ import AnswerWritingInterface from './AnswerWritingInterface';
 import { CurrentAffairsViewer } from './CurrentAffairsViewer';
 import { StudyRoadmapViewer } from './StudyRoadmapViewer';
 import { PrelimsTestInterface } from './PrelimsTestInterface';
+import EssayWritingInterface from './EssayWritingInterface';
 import TutorCard from './TutorCard';
 
 export const UPSCDashboard = () => {
@@ -240,9 +241,9 @@ export const UPSCDashboard = () => {
             <PenTool className="h-4 w-4 mr-2" />
             Answer Writing
           </TabsTrigger>
-          <TabsTrigger value="affairs">
-            <Newspaper className="h-4 w-4 mr-2" />
-            Current Affairs
+          <TabsTrigger value="essays">
+            <FileText className="h-4 w-4 mr-2" />
+            Essay Writing
           </TabsTrigger>
           <TabsTrigger value="roadmap">
             <Map className="h-4 w-4 mr-2" />
@@ -480,9 +481,9 @@ export const UPSCDashboard = () => {
           <AnswerWritingInterface subject="General" />
         </TabsContent>
 
-        {/* Current Affairs Tab */}
-        <TabsContent value="affairs">
-          <CurrentAffairsViewer />
+        {/* Essay Writing Tab */}
+        <TabsContent value="essays">
+          <EssayWritingInterface />
         </TabsContent>
 
         {/* Roadmap Tab */}
