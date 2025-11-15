@@ -3,7 +3,8 @@ import { Badge } from "@/components/ui/badge";
 import { 
   GraduationCap, Atom, FlaskConical, Dna, Code, Book, Globe, 
   Calculator, Building, TrendingUp, Briefcase, Scale, FileText,
-  Heart, Pill, User, Target, BookOpen, DollarSign, Users, Brain, Palette
+  Heart, Pill, User, Target, BookOpen, DollarSign, Users, Brain, Palette,
+  Leaf, Lightbulb
 } from "lucide-react";
 import { useTranslation } from '@/hooks/useTranslation';
 
@@ -41,7 +42,13 @@ const tutorIcons: Record<string, { icon: any; color: string }> = {
   "Financial Accounting": { icon: Calculator, color: "text-indigo-500" },
   "Art Concepts": { icon: Palette, color: "text-pink-500" },
   "JEE Math": { icon: Calculator, color: "text-blue-700" },
-  "NEET Biology": { icon: Dna, color: "text-green-700" }
+  "NEET Biology": { icon: Dna, color: "text-green-700" },
+  Polity: { icon: Scale, color: "text-purple-500" },
+  Economy: { icon: TrendingUp, color: "text-green-500" },
+  Ethics: { icon: Heart, color: "text-red-500" },
+  Environment: { icon: Leaf, color: "text-emerald-500" },
+  "Science & Tech": { icon: Lightbulb, color: "text-cyan-500" },
+  Marathi: { icon: BookOpen, color: "text-orange-500" }
 };
 
 export default function TutorCard({ subject, isSelected, onClick }: TutorCardProps) {
