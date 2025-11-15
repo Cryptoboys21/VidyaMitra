@@ -328,6 +328,45 @@ export type Database = {
           },
         ]
       }
+      calibration_windows: {
+        Row: {
+          actual_accuracy: number
+          calibration_gap: number | null
+          created_at: string | null
+          id: string
+          reported_confidence_range: unknown
+          sample_size: number | null
+          subject: string
+          window_end: string
+          window_start: string
+          window_type: string
+        }
+        Insert: {
+          actual_accuracy: number
+          calibration_gap?: number | null
+          created_at?: string | null
+          id?: string
+          reported_confidence_range: unknown
+          sample_size?: number | null
+          subject: string
+          window_end: string
+          window_start: string
+          window_type: string
+        }
+        Update: {
+          actual_accuracy?: number
+          calibration_gap?: number | null
+          created_at?: string | null
+          id?: string
+          reported_confidence_range?: unknown
+          sample_size?: number | null
+          subject?: string
+          window_end?: string
+          window_start?: string
+          window_type?: string
+        }
+        Relationships: []
+      }
       case_law_database: {
         Row: {
           bench_strength: number | null
@@ -448,6 +487,42 @@ export type Database = {
           subject?: string
           times_accessed?: number | null
           topic?: string
+        }
+        Relationships: []
+      }
+      confidence_thresholds: {
+        Row: {
+          auto_accept_threshold: number
+          calibration_quality: number | null
+          confidence_max: number
+          confidence_min: number
+          created_at: string | null
+          id: string
+          last_adjusted: string | null
+          sampling_rate: number
+          subject: string
+        }
+        Insert: {
+          auto_accept_threshold?: number
+          calibration_quality?: number | null
+          confidence_max?: number
+          confidence_min?: number
+          created_at?: string | null
+          id?: string
+          last_adjusted?: string | null
+          sampling_rate?: number
+          subject: string
+        }
+        Update: {
+          auto_accept_threshold?: number
+          calibration_quality?: number | null
+          confidence_max?: number
+          confidence_min?: number
+          created_at?: string | null
+          id?: string
+          last_adjusted?: string | null
+          sampling_rate?: number
+          subject?: string
         }
         Relationships: []
       }
@@ -2634,6 +2709,45 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      threshold_adjustments: {
+        Row: {
+          adjusted_by: string | null
+          adjustment_type: string
+          automated: boolean | null
+          calibration_gap: number | null
+          created_at: string | null
+          id: string
+          new_value: number
+          previous_value: number
+          reason: string
+          subject: string
+        }
+        Insert: {
+          adjusted_by?: string | null
+          adjustment_type: string
+          automated?: boolean | null
+          calibration_gap?: number | null
+          created_at?: string | null
+          id?: string
+          new_value: number
+          previous_value: number
+          reason: string
+          subject: string
+        }
+        Update: {
+          adjusted_by?: string | null
+          adjustment_type?: string
+          automated?: boolean | null
+          calibration_gap?: number | null
+          created_at?: string | null
+          id?: string
+          new_value?: number
+          previous_value?: number
+          reason?: string
+          subject?: string
+        }
+        Relationships: []
       }
       topic_mastery: {
         Row: {

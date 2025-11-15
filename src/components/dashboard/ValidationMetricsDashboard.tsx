@@ -3,10 +3,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Badge } from '@/components/ui/badge';
 import { Progress } from '@/components/ui/progress';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle, Activity } from 'lucide-react';
+import { TrendingUp, TrendingDown, AlertTriangle, CheckCircle, Activity, Settings } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { ConfidenceCalibrationDashboard } from './ConfidenceCalibrationDashboard';
+import { ThresholdManagementDashboard } from './ThresholdManagementDashboard';
 
 interface ValidationMetric {
   id: string;
@@ -180,6 +181,10 @@ export const ValidationMetricsDashboard = () => {
             <Activity className="h-4 w-4" />
             Confidence Calibration
           </TabsTrigger>
+          <TabsTrigger value="thresholds" className="flex items-center gap-2">
+            <Settings className="h-4 w-4" />
+            Threshold Management
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="metrics" className="space-y-4">
@@ -281,6 +286,10 @@ export const ValidationMetricsDashboard = () => {
 
         <TabsContent value="calibration">
           <ConfidenceCalibrationDashboard />
+        </TabsContent>
+
+        <TabsContent value="thresholds">
+          <ThresholdManagementDashboard />
         </TabsContent>
       </Tabs>
     </div>

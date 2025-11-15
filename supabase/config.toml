@@ -246,6 +246,12 @@ verify_jwt = false
 [functions.calibrate-ai-confidence]
 verify_jwt = true
 
+[functions.adjust-confidence-thresholds]
+verify_jwt = true
+
+[functions.calculate-sliding-calibration]
+verify_jwt = true
+
 [functions.optimize-prediction-weights]
 verify_jwt = true
 
