@@ -300,6 +300,18 @@ verify_jwt = false
 [functions.verify-tutor-facts]
 verify_jwt = false
 
+[functions.tutor-mpsc-history]
+verify_jwt = false
+
+[functions.tutor-mpsc-polity]
+verify_jwt = false
+
+[functions.tutor-mpsc-geography]
+verify_jwt = false
+
+[functions.tutor-mpsc-economy]
+verify_jwt = false
+
 [functions.seed-pyq-database]
 verify_jwt = false
 
