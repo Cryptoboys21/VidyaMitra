@@ -5,6 +5,7 @@ import { Session } from "@supabase/supabase-js";
 import StudentDashboard from "@/components/dashboard/StudentDashboard";
 import ParentDashboard from "@/components/dashboard/ParentDashboard";
 import DemoDashboard from "@/components/dashboard/DemoDashboard";
+import { UPSCDashboard } from "@/components/dashboard/UPSCDashboard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
@@ -18,6 +19,7 @@ export default function Dashboard() {
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showUPSCDashboard, setShowUPSCDashboard] = useState(false);
 
   useEffect(() => {
     // Get initial session
@@ -68,6 +70,13 @@ export default function Dashboard() {
       
       setProfile(profileWithRole);
       
+      // Check if this is UPSC/MPSC student
+      const isUPSCStudent = profileWithRole.role === 'student' && 
+        (profileWithRole.education_level === 'competitive_exam' || 
+         ['UPSC', 'MPSC'].some((exam: string) => profileWithRole.curriculum_type?.includes(exam)));
+      
+      setShowUPSCDashboard(isUPSCStudent);
+      
       // Check if this is first login (show onboarding for new users)
       const accountAge = new Date().getTime() - new Date(data.created_at).getTime();
       const isNewUser = accountAge < 5 * 60 * 1000; // Created less than 5 minutes ago
@@ -104,6 +113,28 @@ export default function Dashboard() {
         profile={profile} 
         onComplete={() => setShowOnboarding(false)} 
       />
+    );
+  }
+
+  // Show UPSC Dashboard for UPSC/MPSC students
+  if (showUPSCDashboard) {
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 className="text-2xl font-bold">UPSC/MPSC Dashboard</h1>
+            <div className="flex items-center gap-3">
+              <LanguageSwitcher variant="minimal" />
+              <Button variant="outline" onClick={handleLogout}>
+                {t('dashboard.logout')}
+              </Button>
+            </div>
+          </div>
+        </header>
+        <div className="container mx-auto px-4 py-8">
+          <UPSCDashboard />
+        </div>
+      </div>
     );
   }
 
