@@ -239,3 +239,9 @@ verify_jwt = true
 
 [functions.find-student-by-email]
 verify_jwt = true
+
+[functions.fetch-current-affairs]
+verify_jwt = true
+
+[functions.add-current-affair]
+verify_jwt = true
