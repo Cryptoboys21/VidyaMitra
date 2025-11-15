@@ -46,9 +46,27 @@ const examModes = {
     subjects: {
       History: { tutor: 'upsc-history', name: 'Prof. Sharma' },
       Geography: { tutor: 'upsc-geography', name: 'Dr. Verma' },
-      Polity: { tutor: 'upsc-polity', name: 'Adv. Malhotra' }
+      Polity: { tutor: 'upsc-polity', name: 'Adv. Malhotra' },
+      Economy: { tutor: 'upsc-economy', name: 'Dr. Patel' },
+      Ethics: { tutor: 'upsc-ethics', name: 'Prof. Kumar' },
+      Environment: { tutor: 'upsc-environment', name: 'Dr. Singh' },
+      'Science & Tech': { tutor: 'upsc-science-tech', name: 'Dr. Mehta' }
     },
     features: ['Answer writing', 'Current affairs linkage', 'Analytical approach']
+  },
+  MPSC: {
+    title: "MPSC (Maharashtra)",
+    description: "Maharashtra Public Service Commission",
+    icon: Award,
+    color: "text-orange-600",
+    bgColor: "bg-orange-50 dark:bg-orange-950/20",
+    subjects: {
+      Marathi: { tutor: 'mpsc-marathi', name: 'प्रा. जोशी' },
+      History: { tutor: 'upsc-history', name: 'Prof. Sharma' },
+      Geography: { tutor: 'upsc-geography', name: 'Dr. Verma' },
+      Polity: { tutor: 'upsc-polity', name: 'Adv. Malhotra' }
+    },
+    features: ['Marathi proficiency', 'State-specific content', 'PYQ patterns']
   },
   SAT: {
     title: "SAT (International)",
