@@ -245,3 +245,9 @@ verify_jwt = true
 
 [functions.add-current-affair]
 verify_jwt = true
+
+[functions.generate-study-roadmap]
+verify_jwt = true
+
+[functions.update-roadmap-progress]
+verify_jwt = true
