@@ -251,3 +251,9 @@ verify_jwt = true
 
 [functions.update-roadmap-progress]
 verify_jwt = true
+
+[functions.generate-prelims-test]
+verify_jwt = true
+
+[functions.submit-prelims-test]
+verify_jwt = true
