@@ -21,6 +21,12 @@ verify_jwt = true
 [functions.realtime-interview]
 verify_jwt = false
 
+[functions.fetch-current-affairs]
+verify_jwt = true
+
+[functions.generate-study-roadmap]
+verify_jwt = true
+
 [functions.cleanup-stuck-sessions]
 verify_jwt = false
 
