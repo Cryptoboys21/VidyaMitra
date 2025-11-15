@@ -12,6 +12,36 @@ verify_jwt = false
 [functions.upload-image-validated]
 verify_jwt = true
 
+[functions.tutor-upsc-history]
+verify_jwt = true
+
+[functions.tutor-upsc-geography]
+verify_jwt = true
+
+[functions.tutor-upsc-polity]
+verify_jwt = true
+
+[functions.tutor-upsc-economy]
+verify_jwt = true
+
+[functions.tutor-upsc-ethics]
+verify_jwt = true
+
+[functions.tutor-upsc-environment]
+verify_jwt = true
+
+[functions.tutor-upsc-science-tech]
+verify_jwt = true
+
+[functions.tutor-mpsc-marathi]
+verify_jwt = true
+
+[functions.evaluate-upsc-answer]
+verify_jwt = true
+
+[functions.generate-upsc-questions]
+verify_jwt = true
+
 [functions.tutor-data-structures]
 verify_jwt = true
 
