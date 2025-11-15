@@ -296,3 +296,12 @@ verify_jwt = false
 
 [functions.seed-pyq-database]
 verify_jwt = false
+
+[functions.tutor-upsc-polity-verified]
+verify_jwt = false
+
+[functions.assign-expert-review]
+verify_jwt = false
+
+[functions.submit-expert-review]
+verify_jwt = false
