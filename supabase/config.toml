@@ -287,3 +287,12 @@ verify_jwt = true
 
 [functions.submit-prelims-test]
 verify_jwt = true
+
+[functions.fetch-real-current-affairs]
+verify_jwt = false
+
+[functions.verify-tutor-facts]
+verify_jwt = false
+
+[functions.seed-pyq-database]
+verify_jwt = false

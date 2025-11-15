@@ -1,0 +1,302 @@
+{
+  "constitutional_facts_sample": [
+    {
+      "fact_type": "article",
+      "reference_number": "Article 21",
+      "title": "Protection of Life and Personal Liberty",
+      "description": "No person shall be deprived of his life or personal liberty except according to procedure established by law.",
+      "enacted_date": "1950-01-26",
+      "key_provisions": [
+        "Right to life includes right to live with dignity",
+        "Expands to include right to education, privacy, clean environment",
+        "Cannot be suspended even during emergency (as per Maneka Gandhi case)"
+      ],
+      "related_articles": ["Article 14", "Article 19", "Article 22"],
+      "related_cases": [
+        "Maneka Gandhi v. Union of India (1978)",
+        "Francis Coralie Mullin v. Administrator, Union Territory of Delhi (1981)",
+        "Olga Tellis v. Bombay Municipal Corporation (1985)"
+      ],
+      "source_citation": "Constitution of India, Part III - Fundamental Rights"
+    },
+    {
+      "fact_type": "amendment",
+      "reference_number": "42nd Amendment",
+      "title": "Mini-Constitution",
+      "description": "Most controversial amendment that made sweeping changes including adding words 'Socialist', 'Secular', 'Integrity' to Preamble, and curtailing judicial review.",
+      "enacted_date": "1976-12-18",
+      "key_provisions": [
+        "Added Socialist, Secular, and Integrity to Preamble",
+        "Added Fundamental Duties (Article 51A)",
+        "Extended Lok Sabha and State Assembly terms to 6 years",
+        "Curtailed judicial review powers"
+      ],
+      "related_articles": ["Article 31C", "Article 32", "Article 226", "Article 368"],
+      "related_cases": ["Minerva Mills v. Union of India (1980)"],
+      "source_citation": "The Constitution (Forty-Second Amendment) Act, 1976"
+    },
+    {
+      "fact_type": "amendment",
+      "reference_number": "128th Amendment Bill",
+      "title": "Women's Reservation Bill (Nari Shakti Vandan Adhiniyam)",
+      "description": "Reserves one-third of seats for women in Lok Sabha and State Legislative Assemblies. Passed by Parliament in September 2023, awaiting implementation after delimitation.",
+      "enacted_date": "2023-09-21",
+      "key_provisions": [
+        "33% reservation for women in Lok Sabha",
+        "33% reservation for women in State Assemblies",
+        "Applies after delimitation exercise is completed",
+        "Includes reservation within reservation for SC/ST women"
+      ],
+      "related_articles": ["Article 330", "Article 332"],
+      "related_cases": [],
+      "source_citation": "The Constitution (One Hundred and Twenty-Eighth Amendment) Act, 2023 (Pending Implementation)"
+    },
+    {
+      "fact_type": "article",
+      "reference_number": "Article 370",
+      "title": "Special Status to Jammu and Kashmir (Abrogated)",
+      "description": "Granted special autonomous status to Jammu and Kashmir. Abrogated on August 5, 2019 through Presidential Order under Article 370(3).",
+      "enacted_date": "1950-01-26",
+      "key_provisions": [
+        "Allowed J&K to have its own constitution",
+        "Parliament needed state government's concurrence for laws",
+        "Most provisions of Indian Constitution did not automatically apply",
+        "Abrogated on August 5, 2019"
+      ],
+      "related_articles": ["Article 35A", "Article 1", "Article 3"],
+      "related_cases": ["State of J&K v. Bakshi Gulam Mohammad (1967)"],
+      "source_citation": "Constitution of India (Original), The Constitution (Application to Jammu and Kashmir) Order, 2019"
+    },
+    {
+      "fact_type": "article",
+      "reference_number": "Article 356",
+      "title": "President's Rule",
+      "description": "Allows imposition of President's Rule in states if constitutional machinery fails.",
+      "enacted_date": "1950-01-26",
+      "key_provisions": [
+        "Governor's report triggers Article 356",
+        "President can assume all state government functions",
+        "State Assembly can be dissolved or kept in suspended animation",
+        "Maximum period: 3 years (1 year + extensions)"
+      ],
+      "related_articles": ["Article 355", "Article 365"],
+      "related_cases": [
+        "S.R. Bommai v. Union of India (1994)",
+        "Rameshwar Prasad v. Union of India (2006)"
+      ],
+      "source_citation": "Constitution of India, Part XVIII - Emergency Provisions"
+    }
+  ],
+
+  "historical_facts_sample": [
+    {
+      "event_name": "Quit India Movement",
+      "event_type": "movement",
+      "event_date": "1942-08-08",
+      "event_year": 1942,
+      "location": "Mumbai (then Bombay), India",
+      "key_figures": ["Mahatma Gandhi", "Jawaharlal Nehru", "Sardar Vallabhbhai Patel", "Aruna Asaf Ali"],
+      "description": "Mass civil disobedience movement launched by Indian National Congress demanding immediate British withdrawal from India with the slogan 'Do or Die'.",
+      "significance": "Marked the final phase of Indian independence struggle. Despite brutal repression and arrest of leaders, it demonstrated mass support for independence and ultimately pressured British to leave India.",
+      "related_events": ["Cripps Mission 1942", "Indian Independence 1947", "August Offer 1940"],
+      "source_citation": "India's Struggle for Independence by Bipan Chandra, Ch. 31; NCERT Class XII History - Rebels and the Raj"
+    },
+    {
+      "event_name": "Jallianwala Bagh Massacre",
+      "event_type": "movement",
+      "event_date": "1919-04-13",
+      "event_year": 1919,
+      "location": "Amritsar, Punjab, India",
+      "key_figures": ["General Reginald Dyer", "Udham Singh"],
+      "description": "British troops under General Dyer opened fire on unarmed civilians gathered at Jallianwala Bagh, killing hundreds. Occurred during Baisakhi festival.",
+      "significance": "Turning point in Indian freedom struggle. Shattered faith in British justice and accelerated the independence movement. Led to Non-Cooperation Movement.",
+      "related_events": ["Rowlatt Act 1919", "Non-Cooperation Movement 1920", "Hunter Commission 1920"],
+      "source_citation": "NCERT Class XII History - Rebels and the Raj, Ch. 10; Report of the Hunter Commission, 1920"
+    },
+    {
+      "event_name": "Partition of India",
+      "event_type": "constitutional",
+      "event_date": "1947-08-14",
+      "event_year": 1947,
+      "location": "India and Pakistan",
+      "key_figures": ["Lord Mountbatten", "Muhammad Ali Jinnah", "Jawaharlal Nehru", "Cyril Radcliffe"],
+      "description": "Division of British India into two independent dominions: India and Pakistan, based on religious demographics. Led to largest mass migration in human history.",
+      "significance": "Created two nations along religious lines. Resulted in communal violence, displacement of 10-20 million people, and death of 1-2 million. Kashmir dispute originated from partition.",
+      "related_events": ["Cabinet Mission Plan 1946", "Direct Action Day 1946", "Indian Independence Act 1947"],
+      "source_citation": "NCERT Class XII History - Understanding Partition; Freedom at Midnight by Larry Collins and Dominique Lapierre"
+    },
+    {
+      "event_name": "Dandi March (Salt Satyagraha)",
+      "event_type": "movement",
+      "event_date": "1930-03-12",
+      "event_year": 1930,
+      "location": "Sabarmati Ashram to Dandi, Gujarat",
+      "key_figures": ["Mahatma Gandhi", "Sarojini Naidu"],
+      "description": "24-day march by Gandhi and 78 followers from Sabarmati to Dandi to break the Salt Law by making salt from seawater, protesting British salt monopoly.",
+      "significance": "Symbolized defiance against British rule. Sparked nationwide civil disobedience. Brought women into mainstream freedom struggle. Gained international attention.",
+      "related_events": ["Civil Disobedience Movement 1930", "Round Table Conferences 1930-32", "Gandhi-Irwin Pact 1931"],
+      "source_citation": "NCERT Class XII History - Mahatma Gandhi and Nationalist Movement; India's Struggle for Independence by Bipan Chandra, Ch. 23"
+    }
+  ],
+
+  "case_law_sample": [
+    {
+      "case_name": "Kesavananda Bharati v. State of Kerala",
+      "case_citation": "Kesavananda Bharati v. State of Kerala (1973) 4 SCC 225",
+      "court": "Supreme Court",
+      "judgment_date": "1973-04-24",
+      "judgment_year": 1973,
+      "bench_strength": 13,
+      "judges": ["Justice S.M. Sikri (CJI)", "Justice A.N. Grover", "Justice K.S. Hegde", "Justice D.G. Palekar", "Justice H.R. Khanna"],
+      "key_issue": "Whether Parliament has unlimited power to amend the Constitution under Article 368",
+      "judgment_summary": "By 7:6 majority, Supreme Court held that Parliament has wide powers to amend Constitution but cannot alter its 'basic structure'. Basic structure includes supremacy of Constitution, rule of law, independence of judiciary, federalism, and separation of powers.",
+      "constitutional_provisions": ["Article 368", "Article 13", "Article 32"],
+      "overruled_cases": ["Golaknath v. State of Punjab (1967)"],
+      "key_principles": [
+        "Basic Structure Doctrine",
+        "Parliament cannot amend the basic structure of the Constitution",
+        "Judicial review cannot be taken away",
+        "Fundamental rights are part of basic structure"
+      ],
+      "importance_level": "landmark",
+      "source_citation": "Supreme Court Cases Online; Constitutional Law of India by V.N. Shukla, Ch. 6"
+    },
+    {
+      "case_name": "Maneka Gandhi v. Union of India",
+      "case_citation": "Maneka Gandhi v. Union of India (1978) 1 SCC 248",
+      "court": "Supreme Court",
+      "judgment_date": "1978-01-25",
+      "judgment_year": 1978,
+      "bench_strength": 7,
+      "judges": ["Justice P.N. Bhagwati", "Justice V.R. Krishna Iyer", "Justice A.C. Gupta"],
+      "key_issue": "Whether impounding of passport violated fundamental rights",
+      "judgment_summary": "Expanded scope of Article 21 to include right to travel abroad. Held that 'procedure established by law' must be just, fair and reasonable. Articles 14, 19, and 21 form a 'golden triangle' - interrelated and interdependent.",
+      "constitutional_provisions": ["Article 21", "Article 14", "Article 19"],
+      "overruled_cases": ["A.K. Gopalan v. State of Madras (1950)"],
+      "key_principles": [
+        "Procedure in Article 21 must be just, fair and reasonable",
+        "Golden Triangle of Articles 14, 19, 21",
+        "Natural justice is part of Article 21",
+        "Expanded interpretation of 'life and personal liberty'"
+      ],
+      "importance_level": "landmark",
+      "source_citation": "SCC Online; Constitutional Law of India by V.N. Shukla, Ch. 14"
+    },
+    {
+      "case_name": "Vishaka v. State of Rajasthan",
+      "case_citation": "Vishaka v. State of Rajasthan (1997) 6 SCC 241",
+      "court": "Supreme Court",
+      "judgment_date": "1997-08-13",
+      "judgment_year": 1997,
+      "bench_strength": 3,
+      "judges": ["Justice J.S. Verma (CJI)", "Justice Sujata Manohar", "Justice B.N. Kirpal"],
+      "key_issue": "Sexual harassment at workplace and employer liability",
+      "judgment_summary": "Laid down guidelines for prevention of sexual harassment at workplace (Vishaka Guidelines) until legislation was enacted. Held that gender equality includes protection from sexual harassment.",
+      "constitutional_provisions": ["Article 14", "Article 15", "Article 19(1)(g)", "Article 21"],
+      "overruled_cases": [],
+      "key_principles": [
+        "Right to work in environment free from sexual harassment",
+        "Vishaka Guidelines (now replaced by POSH Act 2013)",
+        "Employer's responsibility to prevent harassment",
+        "Judicial legislation in absence of statute"
+      ],
+      "importance_level": "landmark",
+      "source_citation": "SCC Online; Later codified in Sexual Harassment of Women at Workplace Act, 2013"
+    }
+  ],
+
+  "economic_data_sample": [
+    {
+      "data_type": "policy",
+      "title": "National Food Security Act (NFSA) 2013",
+      "description": "Provides for food and nutritional security through subsidized food grains to approximately two-thirds of India's population. Converts food security from welfare approach to rights-based approach.",
+      "value": 67,
+      "unit": "percentage of population covered",
+      "year": 2013,
+      "period": "2013-present",
+      "source_organization": "Ministry of Consumer Affairs, Food and Public Distribution",
+      "related_policies": ["Targeted Public Distribution System (TPDS)", "Mid-Day Meal Scheme", "Integrated Child Development Services (ICDS)"],
+      "key_features": [
+        "Legal entitlement to subsidized foodgrains",
+        "Covers 75% of rural and 50% of urban population",
+        "Provisions for pregnant women and lactating mothers",
+        "Grievance redressal mechanism",
+        "Food security allowance if entitlements not provided"
+      ],
+      "source_citation": "The National Food Security Act, 2013 (Act No. 20 of 2013); Ministry of Consumer Affairs website"
+    },
+    {
+      "data_type": "scheme",
+      "title": "Pradhan Mantri Jan Dhan Yojana (PMJDY)",
+      "description": "National mission for financial inclusion launched in 2014 to ensure access to financial services like banking/savings accounts, remittance, credit, insurance, and pension.",
+      "value": 50,
+      "unit": "crore accounts opened (as of 2024)",
+      "year": 2014,
+      "period": "2014-present",
+      "source_organization": "Department of Financial Services, Ministry of Finance",
+      "related_policies": ["Digital India", "Direct Benefit Transfer (DBT)", "Aadhaar"],
+      "key_features": [
+        "Zero balance bank accounts",
+        "RuPay debit card with inbuilt accident insurance",
+        "Overdraft facility up to Rs. 10,000",
+        "Financial literacy programs",
+        "Mobile banking facility"
+      ],
+      "source_citation": "pmjdy.gov.in; Economic Survey 2023-24, Chapter 8"
+    },
+    {
+      "data_type": "reform",
+      "title": "Goods and Services Tax (GST)",
+      "description": "Comprehensive indirect tax reform that replaced multiple central and state taxes with unified tax structure. Implemented on July 1, 2017 - called 'One Nation, One Tax'.",
+      "value": 1,
+      "unit": "unified tax system",
+      "year": 2017,
+      "period": "2017-present",
+      "source_organization": "GST Council, Ministry of Finance",
+      "related_policies": ["Make in India", "Ease of Doing Business", "Digital India"],
+      "key_features": [
+        "Subsumed 17+ central and state taxes",
+        "Four-tier tax structure (5%, 12%, 18%, 28%)",
+        "Dual GST model (CGST and SGST)",
+        "Input tax credit mechanism",
+        "GST Council for cooperative federalism"
+      ],
+      "source_citation": "101st Constitutional Amendment Act, 2016; gst.gov.in; Economic Survey 2017-18"
+    }
+  ],
+
+  "authentic_pyq_sample": [
+    {
+      "subject": "Polity",
+      "topic": "Fundamental Rights",
+      "question_type": "descriptive",
+      "question_text": "The Constitution of India has provisions for 'judicial review'. Discuss whether judicial review is practiced in India in the same way as in the USA.",
+      "correct_answer": "Judicial review in India differs from USA in several aspects: (1) In USA, it's based on due process of law, while India follows procedure established by law; (2) Indian judiciary can review on grounds of violation of fundamental rights AND constitutional provisions; (3) After Kesavananda Bharati case (1973), Indian courts can review constitutional amendments for violation of basic structure, which US courts cannot; (4) Indian Parliament can amend the Constitution easily (special majority), while US requires ratification by states making it harder; (5) However, post-Maneka Gandhi case (1978), Indian approach has converged with USA as 'procedure' must now be just, fair and reasonable.",
+      "explanation": "The answer must cover the basic structure doctrine, the difference between due process and procedure established by law, and how Indian judicial review has evolved to become more robust through key cases.",
+      "difficulty": "medium",
+      "marks": 10,
+      "word_limit": 150,
+      "pyq_year": 2022,
+      "pyq_paper": "GS Paper 2",
+      "pyq_question_number": "Q6",
+      "official_answer_key": "Not publicly released by UPSC",
+      "source_document": "UPSC Civil Services Mains Examination 2022 - GS Paper 2 (Polity)"
+    },
+    {
+      "subject": "History",
+      "topic": "Modern India",
+      "question_type": "descriptive",
+      "question_text": "What were the major factors responsible for the outbreak of the Revolt of 1857?",
+      "correct_answer": "Major factors included: (1) Political: Doctrine of Lapse, annexation of Awadh, displacement of ruling classes; (2) Economic: Destruction of traditional industries, heavy taxation, exploitation of peasants and artisans; (3) Social & Religious: Fears about conversion, abolition of sati, widow remarriage act; (4) Military: Discrimination against Indian soldiers, poor pay, harsh discipline, introduction of Enfield rifle (greased cartridges issue); (5) Immediate cause: Use of greased cartridges believed to contain cow and pig fat, offending both Hindus and Muslims. The rebellion was result of accumulated grievances over several decades.",
+      "explanation": "Answer should cover political, economic, social-religious, and military causes systematically. The immediate trigger (cartridge issue) should be distinguished from underlying long-term causes.",
+      "difficulty": "easy",
+      "marks": 10,
+      "word_limit": 150,
+      "pyq_year": 2021,
+      "pyq_paper": "GS Paper 1",
+      "pyq_question_number": "Q3",
+      "official_answer_key": "Not publicly released by UPSC",
+      "source_document": "UPSC Civil Services Mains Examination 2021 - GS Paper 1 (History)"
+    }
+  ]
+}
