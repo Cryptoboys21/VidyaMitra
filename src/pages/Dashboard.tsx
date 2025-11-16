@@ -9,6 +9,7 @@ import { UPSCDashboard } from "@/components/dashboard/UPSCDashboard";
 import { AdminDashboard } from "@/components/dashboard/AdminDashboard";
 import { ExpertOnboardingFlow } from "@/components/dashboard/ExpertOnboardingFlow";
 import { ExpertReviewDashboard } from "@/components/dashboard/ExpertReviewDashboard";
+import { StudentAnalyticsDashboard } from "@/components/dashboard/StudentAnalyticsDashboard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
