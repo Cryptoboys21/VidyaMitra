@@ -1,25 +1,31 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
 import StudentDashboard from "@/components/dashboard/StudentDashboard";
 import ParentDashboard from "@/components/dashboard/ParentDashboard";
 import DemoDashboard from "@/components/dashboard/DemoDashboard";
 import { UPSCDashboard } from "@/components/dashboard/UPSCDashboard";
+import { AdminDashboard } from "@/components/dashboard/AdminDashboard";
+import { ExpertOnboardingFlow } from "@/components/dashboard/ExpertOnboardingFlow";
+import { ExpertReviewDashboard } from "@/components/dashboard/ExpertReviewDashboard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 import { useTranslation } from '@/hooks/useTranslation';
+import { LayoutDashboard, UserCog, FileCheck } from "lucide-react";
 
 export default function Dashboard() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<any>(null);
   const [loading, setLoading] = useState(true);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showUPSCDashboard, setShowUPSCDashboard] = useState(false);
+  const [view, setView] = useState<string>('default');
 
   useEffect(() => {
     // Get initial session
@@ -44,6 +50,14 @@ export default function Dashboard() {
 
     return () => subscription.unsubscribe();
   }, [navigate]);
+
+  useEffect(() => {
+    // Handle URL-based routing
+    const viewParam = searchParams.get('view');
+    if (viewParam) {
+      setView(viewParam);
+    }
+  }, [searchParams]);
 
   const loadProfile = async (userId: string) => {
     try {
@@ -105,6 +119,33 @@ export default function Dashboard() {
         <p>Loading...</p>
       </div>
     );
+  }
+
+  // Handle expert onboarding for new expert accounts
+  if (view === 'expert-onboarding' || (showOnboarding && profile?.role === 'expert')) {
+    return <ExpertOnboardingFlow />;
+  }
+
+  // Handle admin panel access
+  if (view === 'admin') {
+    if (profile?.role !== 'admin') {
+      toast.error("Unauthorized: Admin access required");
+      setView('default');
+      setSearchParams({});
+      return null;
+    }
+    return <AdminDashboard />;
+  }
+
+  // Handle expert review dashboard
+  if (view === 'expert-review') {
+    if (profile?.role !== 'expert' && profile?.role !== 'admin') {
+      toast.error("Unauthorized: Expert access required");
+      setView('default');
+      setSearchParams({});
+      return null;
+    }
+    return <ExpertReviewDashboard />;
   }
 
   if (showOnboarding && profile?.role === 'student') {
