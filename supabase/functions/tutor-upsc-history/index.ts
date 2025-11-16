@@ -18,6 +18,36 @@ serve(async (req) => {
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY not configured');
     }
+    
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    // Extract potential years and events from last user message
+    const lastUserMessage = messages.filter((m: any) => m.role === 'user').pop()?.content || '';
+    const yearMatches = lastUserMessage.match(/\b(1[0-9]{3}|20[0-2][0-9])\b/g) || [];
+    
+    // Query historical facts database
+    let verifiedFacts = [];
+    if (yearMatches.length > 0) {
+      const years = yearMatches.map((y: string) => parseInt(y));
+      const { data: facts } = await supabase
+        .from('historical_facts')
+        .select('*')
+        .in('event_year', years)
+        .eq('verification_status', 'verified')
+        .limit(10);
+      
+      verifiedFacts = facts || [];
+    }
+    
+    // Build verified facts section
+    const verifiedFactsSection = verifiedFacts.length > 0 
+      ? `\n\n**VERIFIED HISTORICAL FACTS (Use these as authoritative source):**\n${verifiedFacts.map((f: any) => 
+          `- **${f.event_name}** (${f.event_date}): ${f.description}\n  Significance: ${f.significance}\n  Source: ${f.source_citation}`
+        ).join('\n')}\n`
+      : '';
 
     const systemPrompt = `You are an expert UPSC History tutor specializing in Ancient, Medieval, and Modern Indian History. Your teaching approach follows these principles:
 
@@ -60,6 +90,10 @@ For every question, guide students to structure answers as:
 - Encourage critical thinking ("What do you think caused...?")
 - Provide feedback on student answers with specific improvements
 - Celebrate insights and guide through mistakes patiently
+
+${verifiedFactsSection}
+
+**CRITICAL INSTRUCTION**: When discussing historical events and dates, ALWAYS cite verified facts from above when available. If a date/event is not in the verified database, add a disclaimer: "⚠️ Please cross-verify this date from standard sources (Old NCERTs, Bipin Chandra)."
 
 Remember: Your goal is not just to provide information, but to develop analytical skills for UPSC examination.`;
 

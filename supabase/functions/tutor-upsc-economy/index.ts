@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,6 +13,34 @@ serve(async (req) => {
 
   try {
     const { messages, language = 'English' } = await req.json();
+    
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    // Extract potential economic data references from last user message
+    const lastUserMessage = messages.filter((m: any) => m.role === 'user').pop()?.content || '';
+    const keywords = lastUserMessage.toLowerCase().match(/gdp|inflation|fiscal|deficit|budget|gst|scheme|policy/gi) || [];
+    
+    // Query economic data database
+    let verifiedData = [];
+    if (keywords.length > 0) {
+      const { data: economicData } = await supabase
+        .from('economic_data')
+        .select('*')
+        .eq('verification_status', 'verified')
+        .limit(10);
+      
+      verifiedData = economicData || [];
+    }
+    
+    // Build verified data section
+    const verifiedDataSection = verifiedData.length > 0 
+      ? `\n\n**VERIFIED ECONOMIC DATA (Use these as authoritative source):**\n${verifiedData.map((d: any) => 
+          `- **${d.title}**: ${d.description}${d.value ? ` (Value: ${d.value} ${d.unit || ''})` : ''}\n  Period: ${d.period || d.year || 'N/A'} | Source: ${d.source_citation}`
+        ).join('\n')}\n`
+      : '';
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -92,6 +121,10 @@ For economy questions:
 - Encourage data usage: "Support your answer with Economic Survey data"
 - Discuss trade-offs: "Growth vs sustainability", "Efficiency vs equity"
 - Current affairs quiz: "What was announced in latest budget for agriculture?"
+
+${verifiedDataSection}
+
+**CRITICAL INSTRUCTION**: When citing economic data, statistics, or scheme details, ALWAYS use verified data from above when available. If data is not in the verified database, add a disclaimer: "⚠️ Please verify this from latest Economic Survey/Budget documents."
 
 Your goal: Build economic reasoning and policy analysis skills for UPSC.`;
 

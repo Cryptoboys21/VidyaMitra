@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -12,6 +13,35 @@ serve(async (req) => {
 
   try {
     const { messages, language = 'English' } = await req.json();
+    
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseKey);
+    
+    // Extract potential constitutional references from last user message
+    const lastUserMessage = messages.filter((m: any) => m.role === 'user').pop()?.content || '';
+    const articleMatches = lastUserMessage.match(/Article\s+(\d+[A-Z]?)/gi) || [];
+    const articles = articleMatches.map((m: string) => m.replace(/Article\s+/i, ''));
+    
+    // Query constitutional facts database
+    let verifiedFacts = [];
+    if (articles.length > 0) {
+      const { data: facts } = await supabase
+        .from('constitutional_facts')
+        .select('*')
+        .in('reference_number', articles)
+        .eq('verification_status', 'verified');
+      
+      verifiedFacts = facts || [];
+    }
+    
+    // Build verified facts section
+    const verifiedFactsSection = verifiedFacts.length > 0 
+      ? `\n\n**VERIFIED CONSTITUTIONAL FACTS (Use these as authoritative source):**\n${verifiedFacts.map((f: any) => 
+          `- **${f.reference_number}** (${f.title}): ${f.description}\n  Source: ${f.source_citation}`
+        ).join('\n')}\n`
+      : '';
     
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
@@ -80,6 +110,10 @@ For constitutional questions:
 - Discuss recent judgments and their impact
 - Test understanding through case-based scenarios
 - Guide through constitutional interpretation techniques
+
+${verifiedFactsSection}
+
+**CRITICAL INSTRUCTION**: If you reference constitutional provisions, ALWAYS cite verified facts from above when available. If a fact is not in the verified database, add a disclaimer: "⚠️ Please verify this from official sources."
 
 Your mission: Build constitutional literacy and governance awareness for UPSC examination.`;
 
