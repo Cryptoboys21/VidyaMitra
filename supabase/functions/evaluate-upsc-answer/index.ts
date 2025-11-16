@@ -43,6 +43,62 @@ serve(async (req) => {
 
     // Count words in student answer
     const wordCount = studentAnswer.trim().split(/\s+/).length;
+    
+    // Extract and verify facts from student answer
+    const extractedFacts = {
+      articles: studentAnswer.match(/Article\s+(\d+[A-Z]?)/gi) || [],
+      years: studentAnswer.match(/\b(1[0-9]{3}|20[0-2][0-9])\b/g) || [],
+      cases: studentAnswer.match(/v[s]?\.\s+[A-Z][a-z]+/g) || []
+    };
+    
+    let factVerificationResults = {
+      verified: 0,
+      unverified: 0,
+      factualErrors: [] as string[]
+    };
+    
+    // Verify constitutional facts
+    if (extractedFacts.articles.length > 0 && subject.toLowerCase().includes('polity')) {
+      const articles = extractedFacts.articles.map((a: string) => a.replace(/Article\s+/i, ''));
+      const { data: constitutionalFacts } = await supabase
+        .from('constitutional_facts')
+        .select('reference_number, title')
+        .in('reference_number', articles)
+        .eq('verification_status', 'verified');
+      
+      const verifiedArticles = constitutionalFacts?.map(f => f.reference_number) || [];
+      const unverifiedArticles = articles.filter((a: string) => !verifiedArticles.includes(a));
+      
+      factVerificationResults.verified += verifiedArticles.length;
+      factVerificationResults.unverified += unverifiedArticles.length;
+      
+      if (unverifiedArticles.length > 0) {
+        factVerificationResults.factualErrors.push(
+          `Unverified Article references: ${unverifiedArticles.join(', ')}. Please cross-check these.`
+        );
+      }
+    }
+    
+    // Verify historical facts
+    if (extractedFacts.years.length > 0 && subject.toLowerCase().includes('history')) {
+      const years = extractedFacts.years.map((y: string) => parseInt(y));
+      const { data: historicalFacts } = await supabase
+        .from('historical_facts')
+        .select('event_year, event_name')
+        .in('event_year', years)
+        .eq('verification_status', 'verified');
+      
+      factVerificationResults.verified += historicalFacts?.length || 0;
+    }
+    
+    const factCheckingNote = factVerificationResults.verified > 0 
+      ? `\n\n**FACT VERIFICATION RESULTS:**
+- ✅ Verified Facts: ${factVerificationResults.verified}
+- ⚠️ Unverified Facts: ${factVerificationResults.unverified}
+${factVerificationResults.factualErrors.length > 0 ? `- ❌ Potential Issues: ${factVerificationResults.factualErrors.join('; ')}` : ''}
+
+**INSTRUCTION**: If unverified facts are present, deduct 2 marks per unverified critical fact. Mention this in the improvements section.`
+      : '';
 
     // Create comprehensive evaluation prompt
     const evaluationPrompt = `You are an expert UPSC Mains examiner with 20+ years of experience evaluating civil services answers. Your task is to evaluate the following answer with utmost precision and provide actionable feedback.
@@ -87,6 +143,8 @@ ${studentAnswer}
    - Language clarity
    - Adherence to word limit
    - Proper paragraphing
+
+${factCheckingNote}
 
 **Your Task**: Provide a comprehensive evaluation in JSON format with the following structure:
 
