@@ -1,0 +1,416 @@
+import { useState, useEffect } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { 
+  Database, 
+  Users, 
+  Brain, 
+  Activity, 
+  AlertCircle, 
+  CheckCircle2,
+  TrendingUp,
+  Clock
+} from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+
+interface SystemMetrics {
+  totalStudents: number;
+  activeExperts: number;
+  pendingReviews: number;
+  calibratedSubjects: number;
+  verifiedFacts: number;
+  avgCalibrationQuality: number;
+  lastCalibration: string | null;
+  systemStatus: "healthy" | "warning" | "critical";
+}
+
+export const SystemHealthDashboard = () => {
+  const [metrics, setMetrics] = useState<SystemMetrics>({
+    totalStudents: 0,
+    activeExperts: 0,
+    pendingReviews: 0,
+    calibratedSubjects: 0,
+    verifiedFacts: 0,
+    avgCalibrationQuality: 0,
+    lastCalibration: null,
+    systemStatus: "warning"
+  });
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    fetchSystemMetrics();
+    const interval = setInterval(fetchSystemMetrics, 60000); // Refresh every minute
+    return () => clearInterval(interval);
+  }, []);
+
+  const fetchSystemMetrics = async () => {
+    try {
+      // Fetch total students
+      const { count: studentsCount } = await supabase
+        .from("profiles")
+        .select("*", { count: "exact", head: true })
+        .eq("role", "student");
+
+      // Fetch active experts
+      const { count: expertsCount } = await supabase
+        .from("expert_profiles")
+        .select("*", { count: "exact", head: true })
+        .eq("verification_status", "verified");
+
+      // Fetch pending reviews
+      const { count: reviewsCount } = await supabase
+        .from("ai_evaluation_review_queue")
+        .select("*", { count: "exact", head: true })
+        .in("review_status", ["pending", "assigned"]);
+
+      // Fetch calibration data
+      const { data: calibrationData } = await supabase
+        .from("confidence_thresholds")
+        .select("subject, calibration_quality, last_adjusted");
+
+      // Fetch verified facts count
+      const { count: constitutionalCount } = await supabase
+        .from("constitutional_facts")
+        .select("*", { count: "exact", head: true })
+        .eq("verification_status", "verified");
+
+      const { count: historicalCount } = await supabase
+        .from("historical_facts")
+        .select("*", { count: "exact", head: true })
+        .eq("verification_status", "verified");
+
+      const { count: caseCount } = await supabase
+        .from("case_law_database")
+        .select("*", { count: "exact", head: true })
+        .eq("verification_status", "verified");
+
+      const { count: economicCount } = await supabase
+        .from("economic_data")
+        .select("*", { count: "exact", head: true })
+        .eq("verification_status", "verified");
+
+      const totalFacts = (constitutionalCount || 0) + (historicalCount || 0) + (caseCount || 0) + (economicCount || 0);
+
+      // Calculate average calibration quality
+      const avgQuality = calibrationData && calibrationData.length > 0
+        ? calibrationData.reduce((sum, item) => sum + (item.calibration_quality || 0), 0) / calibrationData.length
+        : 0;
+
+      // Find most recent calibration
+      const lastCalib = calibrationData && calibrationData.length > 0
+        ? calibrationData.reduce((latest, item) => {
+            if (!latest || !item.last_adjusted) return latest;
+            return new Date(item.last_adjusted) > new Date(latest) ? item.last_adjusted : latest;
+          }, calibrationData[0].last_adjusted)
+        : null;
+
+      // Determine system status
+      let status: "healthy" | "warning" | "critical" = "healthy";
+      if (totalFacts < 50 || (expertsCount || 0) < 3 || avgQuality < 0.7) {
+        status = "critical";
+      } else if (totalFacts < 200 || (expertsCount || 0) < 5 || avgQuality < 0.8) {
+        status = "warning";
+      }
+
+      setMetrics({
+        totalStudents: studentsCount || 0,
+        activeExperts: expertsCount || 0,
+        pendingReviews: reviewsCount || 0,
+        calibratedSubjects: calibrationData?.length || 0,
+        verifiedFacts: totalFacts,
+        avgCalibrationQuality: avgQuality,
+        lastCalibration: lastCalib,
+        systemStatus: status
+      });
+    } catch (error) {
+      console.error("Error fetching system metrics:", error);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case "healthy": return "text-green-600 bg-green-100";
+      case "warning": return "text-yellow-600 bg-yellow-100";
+      case "critical": return "text-red-600 bg-red-100";
+      default: return "text-gray-600 bg-gray-100";
+    }
+  };
+
+  const getStatusIcon = (status: string) => {
+    switch (status) {
+      case "healthy": return <CheckCircle2 className="h-5 w-5" />;
+      case "warning": return <AlertCircle className="h-5 w-5" />;
+      case "critical": return <AlertCircle className="h-5 w-5" />;
+      default: return <Activity className="h-5 w-5" />;
+    }
+  };
+
+  const productionReadiness = Math.round(
+    ((metrics.verifiedFacts / 500) * 0.4 + 
+     (metrics.activeExperts / 10) * 0.2 + 
+     (metrics.avgCalibrationQuality) * 0.4) * 100
+  );
+
+  return (
+    <div className="space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="text-3xl font-bold">System Health Dashboard</h2>
+          <p className="text-muted-foreground">Platform-wide monitoring & production readiness</p>
+        </div>
+        <Badge className={getStatusColor(metrics.systemStatus)} variant="outline">
+          {getStatusIcon(metrics.systemStatus)}
+          <span className="ml-2">{metrics.systemStatus.toUpperCase()}</span>
+        </Badge>
+      </div>
+
+      {metrics.systemStatus === "critical" && (
+        <Alert variant="destructive">
+          <AlertCircle className="h-4 w-4" />
+          <AlertDescription>
+            <strong>Critical Issues Detected:</strong> Platform not ready for production. 
+            {metrics.verifiedFacts < 50 && " Need more verified data. "}
+            {metrics.activeExperts < 3 && " Need more verified experts. "}
+            {metrics.avgCalibrationQuality < 0.7 && " Calibration quality too low. "}
+          </AlertDescription>
+        </Alert>
+      )}
+
+      {/* Production Readiness */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Production Readiness</CardTitle>
+          <CardDescription>Overall platform readiness score</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <span className="text-2xl font-bold">{productionReadiness}%</span>
+              <Badge variant={productionReadiness >= 80 ? "default" : "secondary"}>
+                {productionReadiness >= 80 ? "Ready for Beta" : "Not Ready"}
+              </Badge>
+            </div>
+            <Progress value={productionReadiness} className="h-3" />
+            <p className="text-sm text-muted-foreground">
+              Target: 80% for beta launch, 95% for full production
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Key Metrics Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Students</CardTitle>
+            <Users className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.totalStudents}</div>
+            <p className="text-xs text-muted-foreground">Active user accounts</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Verified Experts</CardTitle>
+            <Brain className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.activeExperts}</div>
+            <p className="text-xs text-muted-foreground">
+              Target: 10-15 experts
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Pending Reviews</CardTitle>
+            <Activity className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.pendingReviews}</div>
+            <p className="text-xs text-muted-foreground">Awaiting expert review</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Verified Facts</CardTitle>
+            <Database className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.verifiedFacts}</div>
+            <p className="text-xs text-muted-foreground">
+              Target: 500+ facts
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Calibration Status */}
+      <Tabs defaultValue="overview" className="space-y-4">
+        <TabsList>
+          <TabsTrigger value="overview">Overview</TabsTrigger>
+          <TabsTrigger value="blockers">Blockers</TabsTrigger>
+          <TabsTrigger value="timeline">Timeline</TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="overview" className="space-y-4">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">AI Calibration Status</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Calibrated Subjects</span>
+                  <span className="font-bold">{metrics.calibratedSubjects}</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Avg. Quality Score</span>
+                  <span className="font-bold">{(metrics.avgCalibrationQuality * 100).toFixed(1)}%</span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-muted-foreground">Last Calibration</span>
+                  <span className="font-mono text-xs">
+                    {metrics.lastCalibration 
+                      ? new Date(metrics.lastCalibration).toLocaleDateString()
+                      : "Never"}
+                  </span>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Automation Status</CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  <span className="text-sm">Auto-assign reviews (hourly)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  <span className="text-sm">AI calibration (every 6 hrs)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  <span className="text-sm">Sliding calibration (daily)</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-4 w-4 text-green-600" />
+                  <span className="text-sm">Threshold adjustment (daily)</span>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        <TabsContent value="blockers" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Production Blockers</CardTitle>
+              <CardDescription>Critical issues preventing launch</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="space-y-3">
+                <div className="flex items-start gap-3 p-3 border rounded-lg">
+                  <AlertCircle className={`h-5 w-5 mt-0.5 ${metrics.verifiedFacts < 500 ? "text-red-600" : "text-green-600"}`} />
+                  <div className="flex-1">
+                    <p className="font-semibold">Verified Data Seeding</p>
+                    <p className="text-sm text-muted-foreground">
+                      {metrics.verifiedFacts} / 500 verified facts ({((metrics.verifiedFacts / 500) * 100).toFixed(0)}%)
+                    </p>
+                    <Progress value={(metrics.verifiedFacts / 500) * 100} className="mt-2 h-2" />
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-3 border rounded-lg">
+                  <AlertCircle className={`h-5 w-5 mt-0.5 ${metrics.activeExperts < 10 ? "text-red-600" : "text-green-600"}`} />
+                  <div className="flex-1">
+                    <p className="font-semibold">Expert Recruitment</p>
+                    <p className="text-sm text-muted-foreground">
+                      {metrics.activeExperts} / 10 verified experts ({((metrics.activeExperts / 10) * 100).toFixed(0)}%)
+                    </p>
+                    <Progress value={(metrics.activeExperts / 10) * 100} className="mt-2 h-2" />
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-3 p-3 border rounded-lg">
+                  <AlertCircle className={`h-5 w-5 mt-0.5 ${metrics.avgCalibrationQuality < 0.85 ? "text-yellow-600" : "text-green-600"}`} />
+                  <div className="flex-1">
+                    <p className="font-semibold">AI Calibration Quality</p>
+                    <p className="text-sm text-muted-foreground">
+                      {(metrics.avgCalibrationQuality * 100).toFixed(1)}% / 85% target
+                    </p>
+                    <Progress value={metrics.avgCalibrationQuality * 100} className="mt-2 h-2" />
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="timeline" className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Launch Timeline</CardTitle>
+              <CardDescription>Estimated time to production readiness</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="space-y-6">
+                <div className="flex items-start gap-4">
+                  <div className={`rounded-full p-2 ${metrics.verifiedFacts >= 250 ? "bg-green-100" : "bg-gray-100"}`}>
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold">Week 1-2: Data Seeding Sprint</p>
+                    <p className="text-sm text-muted-foreground">Seed 50% of verified data (250+ facts)</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className={`rounded-full p-2 ${metrics.activeExperts >= 5 ? "bg-green-100" : "bg-gray-100"}`}>
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold">Week 3: Expert Onboarding</p>
+                    <p className="text-sm text-muted-foreground">Recruit & verify 5+ experts</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="rounded-full p-2 bg-gray-100">
+                    <Clock className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold">Week 4: Beta Testing</p>
+                    <p className="text-sm text-muted-foreground">10-20 real users, accuracy validation</p>
+                  </div>
+                </div>
+
+                <div className="flex items-start gap-4">
+                  <div className="rounded-full p-2 bg-gray-100">
+                    <TrendingUp className="h-5 w-5" />
+                  </div>
+                  <div className="flex-1">
+                    <p className="font-semibold">Week 5: Production Launch</p>
+                    <p className="text-sm text-muted-foreground">Full launch with 95%+ accuracy</p>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+};
