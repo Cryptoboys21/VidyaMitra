@@ -323,3 +323,12 @@ verify_jwt = false
 
 [functions.submit-expert-review]
 verify_jwt = false
+
+[functions.auto-assign-reviews]
+verify_jwt = false
+
+[functions.adjust-confidence-thresholds]
+verify_jwt = false
+
+[functions.calculate-sliding-calibration]
+verify_jwt = false
