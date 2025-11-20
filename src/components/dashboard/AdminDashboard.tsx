@@ -6,6 +6,10 @@ import { ThresholdManagementDashboard } from "./ThresholdManagementDashboard";
 import { ValidationMetricsDashboard } from "./ValidationMetricsDashboard";
 import { VerifiedDataSeedingDashboard } from "./VerifiedDataSeedingDashboard";
 import { ExpertReviewDashboard } from "./ExpertReviewDashboard";
+import { BulkDataImporter } from "./BulkDataImporter";
+import { DataExtractionTool } from "./DataExtractionTool";
+import { DataQualityDashboard } from "./DataQualityDashboard";
+import { FeedbackDashboard } from "./FeedbackDashboard";
 import { 
   LayoutDashboard, 
   Users, 
@@ -13,7 +17,11 @@ import {
   Settings, 
   BarChart3, 
   Database,
-  FileCheck
+  FileCheck,
+  Upload,
+  Sparkles,
+  CheckCircle2,
+  MessageSquare
 } from "lucide-react";
 
 export const AdminDashboard = () => {
@@ -27,7 +35,7 @@ export const AdminDashboard = () => {
       </div>
 
       <Tabs defaultValue="health" className="space-y-6">
-        <TabsList className="grid grid-cols-3 lg:grid-cols-7 gap-2">
+        <TabsList className="grid grid-cols-3 lg:grid-cols-11 gap-2">
           <TabsTrigger value="health" className="flex items-center gap-2">
             <LayoutDashboard className="h-4 w-4" />
             <span className="hidden sm:inline">Health</span>
@@ -54,7 +62,23 @@ export const AdminDashboard = () => {
           </TabsTrigger>
           <TabsTrigger value="data" className="flex items-center gap-2">
             <Database className="h-4 w-4" />
-            <span className="hidden sm:inline">Data</span>
+            <span className="hidden sm:inline">Manual Data</span>
+          </TabsTrigger>
+          <TabsTrigger value="bulk-import" className="flex items-center gap-2">
+            <Upload className="h-4 w-4" />
+            <span className="hidden sm:inline">Bulk Import</span>
+          </TabsTrigger>
+          <TabsTrigger value="extraction" className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4" />
+            <span className="hidden sm:inline">AI Extract</span>
+          </TabsTrigger>
+          <TabsTrigger value="quality" className="flex items-center gap-2">
+            <CheckCircle2 className="h-4 w-4" />
+            <span className="hidden sm:inline">Quality</span>
+          </TabsTrigger>
+          <TabsTrigger value="feedback" className="flex items-center gap-2">
+            <MessageSquare className="h-4 w-4" />
+            <span className="hidden sm:inline">Feedback</span>
           </TabsTrigger>
         </TabsList>
 
@@ -84,6 +108,22 @@ export const AdminDashboard = () => {
 
         <TabsContent value="data" className="space-y-4">
           <VerifiedDataSeedingDashboard />
+        </TabsContent>
+
+        <TabsContent value="bulk-import" className="space-y-4">
+          <BulkDataImporter />
+        </TabsContent>
+
+        <TabsContent value="extraction" className="space-y-4">
+          <DataExtractionTool />
+        </TabsContent>
+
+        <TabsContent value="quality" className="space-y-4">
+          <DataQualityDashboard />
+        </TabsContent>
+
+        <TabsContent value="feedback" className="space-y-4">
+          <FeedbackDashboard />
         </TabsContent>
       </Tabs>
     </div>
