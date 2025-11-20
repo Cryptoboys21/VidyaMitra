@@ -328,6 +328,33 @@ export type Database = {
           },
         ]
       }
+      beta_user_feedback: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          feedback_text: string
+          id: string
+          sentiment: string | null
+          user_id: string | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          feedback_text: string
+          id?: string
+          sentiment?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          feedback_text?: string
+          id?: string
+          sentiment?: string | null
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       calibration_windows: {
         Row: {
           actual_accuracy: number

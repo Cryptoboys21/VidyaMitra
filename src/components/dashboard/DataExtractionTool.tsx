@@ -70,7 +70,7 @@ export const DataExtractionTool = () => {
 
   const handleApprove = async (item: ExtractedData) => {
     try {
-      const { error } = await supabase.from(dataType).insert({
+      const { error } = await supabase.from(dataType as any).insert({
         ...item.data,
         verification_status: 'verified',
         verified_at: new Date().toISOString(),
