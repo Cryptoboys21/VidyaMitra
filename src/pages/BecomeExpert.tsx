@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { SEOHead } from "@/components/shared/SEOHead";
+import SEOHead from "@/components/shared/SEOHead";
 import { Navigation } from "@/components/landing/Navigation";
 import { Footer } from "@/components/shared/Footer";
 import { 
@@ -96,7 +96,6 @@ export default function BecomeExpert() {
       <SEOHead 
         title="Become an Expert Reviewer | UPSC/MPSC Platform"
         description="Join our expert network and help shape the future of civil services preparation. Flexible hours, competitive pay, work from home."
-        keywords="UPSC expert, MPSC expert, subject matter expert, freelance teaching, work from home, competitive exam expert"
       />
       
       <Navigation />

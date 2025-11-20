@@ -39,16 +39,16 @@ export const DataQualityDashboard = () => {
 
       for (const category of categories) {
         const { data: allData } = await supabase
-          .from(category.table)
+          .from(category.table as any)
           .select('*');
 
         const { data: verifiedData } = await supabase
-          .from(category.table)
+          .from(category.table as any)
           .select('*')
           .eq('verification_status', 'verified');
 
         const { data: missingCitations } = await supabase
-          .from(category.table)
+          .from(category.table as any)
           .select('*')
           .or(`${category.citationField}.is.null,${category.citationField}.eq.`);
 
@@ -66,14 +66,16 @@ export const DataQualityDashboard = () => {
             : 0
         });
 
-        if (missingCount > 0) {
-          setMissingCitationsData(prev => [
-            ...prev,
-            ...missingCitations.slice(0, 5).map(item => ({
-              category: category.name,
-              ...item
-            }))
-          ]);
+        if (missingCount > 0 && missingCitations) {
+          const mappedData = missingCitations.slice(0, 5).map((item: any) => ({
+            category: category.name,
+            title: item?.title,
+            event_name: item?.event_name,
+            case_name: item?.case_name,
+            question_text: item?.question_text,
+            ...item
+          }));
+          setMissingCitationsData(prev => [...prev, ...mappedData]);
         }
       }
 

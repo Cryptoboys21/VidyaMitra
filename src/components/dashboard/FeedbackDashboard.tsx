@@ -45,7 +45,7 @@ export const FeedbackDashboard = () => {
   const fetchFeedback = async () => {
     try {
       const { data, error } = await supabase
-        .from('beta_user_feedback')
+        .from('beta_user_feedback' as any)
         .select(`
           *,
           profiles (
@@ -57,7 +57,7 @@ export const FeedbackDashboard = () => {
         .limit(50);
 
       if (error) throw error;
-      setFeedbacks(data || []);
+      setFeedbacks((data as any) || []);
     } catch (error) {
       console.error("Error fetching feedback:", error);
     } finally {

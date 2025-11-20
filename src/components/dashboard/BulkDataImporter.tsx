@@ -108,7 +108,7 @@ export const BulkDataImporter = () => {
           verified_at: new Date().toISOString(),
         }));
 
-        const { error } = await supabase.from(dataType).insert(recordsToInsert);
+        const { error } = await supabase.from(dataType as any).insert(recordsToInsert);
 
         if (error) {
           failedCount += batch.length;
