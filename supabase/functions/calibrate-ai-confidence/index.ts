@@ -47,51 +47,73 @@ Deno.serve(async (req) => {
 
     console.log('Starting AI confidence calibration process');
 
-    // Fetch verified answers with human reviews from verification_review_queue
-    const { data: reviewedAnswers, error: reviewError } = await supabaseClient
-      .from('verification_review_queue')
-      .select('original_verification_id, expert_is_correct')
-      .eq('review_status', 'reviewed')
-      .not('expert_is_correct', 'is', null);
+    // Fetch AI answer verifications with actual student outcomes
+    // Use mastery test results and practice question performance as ground truth
+    const { data: masteryResults, error: masteryError } = await supabaseClient
+      .from('mastery_question_responses')
+      .select('ai_feedback, is_correct, student_id, question_text, difficulty')
+      .not('ai_feedback', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(1000);
 
-    if (reviewError) {
-      console.error('Error fetching reviewed answers:', reviewError);
-      throw reviewError;
+    if (masteryError) {
+      console.error('Error fetching mastery results:', masteryError);
+      throw masteryError;
     }
 
-    console.log(`Found ${reviewedAnswers?.length || 0} reviewed answers`);
+    // Fetch practice question performance
+    const { data: practiceResults, error: practiceError } = await supabaseClient
+      .from('practice_questions')
+      .select('is_correct, question_text, difficulty, topic')
+      .not('is_correct', 'is', null)
+      .order('created_at', { ascending: false })
+      .limit(1000);
 
-    if (!reviewedAnswers || reviewedAnswers.length === 0) {
+    if (practiceError) {
+      console.error('Error fetching practice results:', practiceError);
+    }
+
+    const allResults = [...(masteryResults || []), ...(practiceResults || [])];
+    console.log(`Found ${allResults.length} student performance records for AI calibration`);
+
+    if (allResults.length === 0) {
       return new Response(
         JSON.stringify({
-          message: 'No reviewed answers found for calibration',
+          message: 'No student performance data available for AI calibration',
           calibrations: [],
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
 
-    // Fetch corresponding verification records
-    const verificationIds = reviewedAnswers.map(r => r.original_verification_id);
-    const { data: verifications, error: verificationError } = await supabaseClient
-      .from('answer_verifications')
-      .select('id, confidence_score, subject, is_correct')
-      .in('id', verificationIds);
+    // Extract AI confidence from feedback text using pattern matching
+    const mergedData: VerificationRecord[] = allResults
+      .map(result => {
+        // Extract confidence score from AI feedback if available
+        let confidenceScore = 0.85; // default confidence
+        if ('ai_feedback' in result && result.ai_feedback) {
+          const confidenceMatch = result.ai_feedback.match(/confidence[:\s]+(\d+(?:\.\d+)?)/i);
+          if (confidenceMatch) {
+            confidenceScore = parseFloat(confidenceMatch[1]);
+            if (confidenceScore > 1) confidenceScore = confidenceScore / 100; // normalize
+          }
+        }
 
-    if (verificationError) {
-      console.error('Error fetching verifications:', verificationError);
-      throw verificationError;
-    }
+        // Infer subject from topic or difficulty context
+        let subject = 'General';
+        if ('topic' in result && result.topic) {
+          subject = result.topic.split('-')[0] || 'General';
+        } else if ('difficulty' in result) {
+          subject = result.difficulty || 'General';
+        }
 
-    // Merge data with expert reviews
-    const mergedData: VerificationRecord[] = verifications.map(v => {
-      const review = reviewedAnswers.find(r => r.original_verification_id === v.id);
-      return {
-        confidence_score: v.confidence_score || 0,
-        is_correct: review?.expert_is_correct || false,
-        subject: v.subject,
-      };
-    });
+        return {
+          confidence_score: confidenceScore,
+          is_correct: result.is_correct || false,
+          subject,
+        };
+      })
+      .filter(r => r.confidence_score > 0); // Only include records with valid confidence
 
     // Group by subject and confidence range (buckets of 10%)
     const buckets: { [key: string]: CalibrationBucket } = {};

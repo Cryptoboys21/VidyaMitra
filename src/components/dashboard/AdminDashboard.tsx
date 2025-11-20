@@ -1,24 +1,19 @@
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SystemHealthDashboard } from "./SystemHealthDashboard";
-import { ExpertManagementDashboard } from "./ExpertManagementDashboard";
 import { CalibrationMonitoringDashboard } from "./CalibrationMonitoringDashboard";
 import { ThresholdManagementDashboard } from "./ThresholdManagementDashboard";
 import { ValidationMetricsDashboard } from "./ValidationMetricsDashboard";
 import { VerifiedDataSeedingDashboard } from "./VerifiedDataSeedingDashboard";
-import { ExpertReviewDashboard } from "./ExpertReviewDashboard";
 import { BulkDataImporter } from "./BulkDataImporter";
 import { DataExtractionTool } from "./DataExtractionTool";
 import { DataQualityDashboard } from "./DataQualityDashboard";
 import { FeedbackDashboard } from "./FeedbackDashboard";
-import { ExpertRecruitmentProgress } from "./ExpertRecruitmentProgress";
 import { 
   LayoutDashboard, 
-  Users, 
   Activity, 
-  Settings, 
   BarChart3, 
   Database,
-  FileCheck,
   Upload,
   Sparkles,
   CheckCircle2,
@@ -36,30 +31,14 @@ export const AdminDashboard = () => {
       </div>
 
       <Tabs defaultValue="health" className="space-y-6">
-        <TabsList className="grid grid-cols-3 lg:grid-cols-11 gap-2">
+        <TabsList className="grid grid-cols-3 lg:grid-cols-8 gap-2">
           <TabsTrigger value="health" className="flex items-center gap-2">
             <LayoutDashboard className="h-4 w-4" />
             <span className="hidden sm:inline">Health</span>
           </TabsTrigger>
-          <TabsTrigger value="recruitment" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            <span className="hidden sm:inline">Recruitment</span>
-          </TabsTrigger>
-          <TabsTrigger value="experts" className="flex items-center gap-2">
-            <Users className="h-4 w-4" />
-            <span className="hidden sm:inline">Experts</span>
-          </TabsTrigger>
-          <TabsTrigger value="reviews" className="flex items-center gap-2">
-            <FileCheck className="h-4 w-4" />
-            <span className="hidden sm:inline">Reviews</span>
-          </TabsTrigger>
-          <TabsTrigger value="calibration" className="flex items-center gap-2">
+          <TabsTrigger value="ai-learning" className="flex items-center gap-2">
             <Activity className="h-4 w-4" />
-            <span className="hidden sm:inline">Calibration</span>
-          </TabsTrigger>
-          <TabsTrigger value="thresholds" className="flex items-center gap-2">
-            <Settings className="h-4 w-4" />
-            <span className="hidden sm:inline">Thresholds</span>
+            <span className="hidden sm:inline">AI Learning</span>
           </TabsTrigger>
           <TabsTrigger value="metrics" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
@@ -91,24 +70,18 @@ export const AdminDashboard = () => {
           <SystemHealthDashboard />
         </TabsContent>
 
-        <TabsContent value="recruitment" className="space-y-4">
-          <ExpertRecruitmentProgress />
-        </TabsContent>
-
-        <TabsContent value="experts" className="space-y-4">
-          <ExpertManagementDashboard />
-        </TabsContent>
-
-        <TabsContent value="reviews" className="space-y-4">
-          <ExpertReviewDashboard />
-        </TabsContent>
-
-        <TabsContent value="calibration" className="space-y-4">
-          <CalibrationMonitoringDashboard />
-        </TabsContent>
-
-        <TabsContent value="thresholds" className="space-y-4">
-          <ThresholdManagementDashboard />
+        <TabsContent value="ai-learning" className="space-y-6">
+          <div className="space-y-4">
+            <div className="bg-primary/10 border border-primary/20 rounded-lg p-4">
+              <h3 className="font-semibold text-lg mb-2">Pure AI Self-Improvement System</h3>
+              <p className="text-sm text-muted-foreground">
+                Our platform uses advanced machine learning to continuously improve without human intervention. 
+                The AI learns from student outcomes, adjusts its confidence thresholds, and optimizes teaching strategies automatically.
+              </p>
+            </div>
+            <CalibrationMonitoringDashboard />
+            <ThresholdManagementDashboard />
+          </div>
         </TabsContent>
 
         <TabsContent value="metrics" className="space-y-4">
