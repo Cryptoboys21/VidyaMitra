@@ -10,6 +10,7 @@ import { BulkDataImporter } from "./BulkDataImporter";
 import { DataExtractionTool } from "./DataExtractionTool";
 import { DataQualityDashboard } from "./DataQualityDashboard";
 import { FeedbackDashboard } from "./FeedbackDashboard";
+import { ExpertRecruitmentProgress } from "./ExpertRecruitmentProgress";
 import { 
   LayoutDashboard, 
   Users, 
@@ -39,6 +40,10 @@ export const AdminDashboard = () => {
           <TabsTrigger value="health" className="flex items-center gap-2">
             <LayoutDashboard className="h-4 w-4" />
             <span className="hidden sm:inline">Health</span>
+          </TabsTrigger>
+          <TabsTrigger value="recruitment" className="flex items-center gap-2">
+            <Users className="h-4 w-4" />
+            <span className="hidden sm:inline">Recruitment</span>
           </TabsTrigger>
           <TabsTrigger value="experts" className="flex items-center gap-2">
             <Users className="h-4 w-4" />
@@ -84,6 +89,10 @@ export const AdminDashboard = () => {
 
         <TabsContent value="health" className="space-y-4">
           <SystemHealthDashboard />
+        </TabsContent>
+
+        <TabsContent value="recruitment" className="space-y-4">
+          <ExpertRecruitmentProgress />
         </TabsContent>
 
         <TabsContent value="experts" className="space-y-4">
