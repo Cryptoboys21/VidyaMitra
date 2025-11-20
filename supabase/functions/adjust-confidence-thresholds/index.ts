@@ -121,35 +121,36 @@ Deno.serve(async (req) => {
         });
       }
 
-      // Adjust auto-accept threshold based on high-confidence accuracy
+      // AI Self-Learning: Adjust auto-accept threshold based on actual student outcomes
       const highConfidenceCals = cals.filter((c: any) => {
         const rangeStr = String(c.reported_confidence_range);
         const match = rangeStr.match(/\[([\d.]+),\s*([\d.]+)\)/);
         if (!match) return false;
-        return parseFloat(match[1]) >= 0.9;
+        return parseFloat(match[1]) >= 0.85; // Consider 85%+ as high confidence
       });
 
       if (highConfidenceCals.length > 0) {
         const highConfAvgAccuracy = highConfidenceCals.reduce((sum: number, c: any) => sum + c.actual_accuracy, 0) / highConfidenceCals.length;
+        const highConfSamples = highConfidenceCals.reduce((sum: number, c: any) => sum + c.sample_size, 0);
         let newAutoAcceptThreshold = currentThreshold.auto_accept_threshold;
 
-        if (highConfAvgAccuracy >= 95 && highConfidenceCals.reduce((sum: number, c: any) => sum + c.sample_size, 0) > 30) {
-          // Very accurate at high confidence - can lower threshold slightly to auto-accept more
-          newAutoAcceptThreshold = Math.max(0.90, currentThreshold.auto_accept_threshold - 0.02);
+        // AI learns: if highly confident predictions are consistently accurate, become more confident
+        if (highConfAvgAccuracy >= 92 && highConfSamples > 50) {
+          newAutoAcceptThreshold = Math.max(0.85, currentThreshold.auto_accept_threshold - 0.03);
           adjustmentsMade.push({
             type: 'auto_accept_threshold',
             old: currentThreshold.auto_accept_threshold,
             new: newAutoAcceptThreshold,
-            reason: `High confidence accuracy at ${highConfAvgAccuracy.toFixed(1)}%`,
+            reason: `AI self-learning: High confidence predictions accurate at ${highConfAvgAccuracy.toFixed(1)}% (n=${highConfSamples})`,
           });
-        } else if (highConfAvgAccuracy < 90) {
-          // Not accurate enough at high confidence - increase threshold
-          newAutoAcceptThreshold = Math.min(0.98, currentThreshold.auto_accept_threshold + 0.02);
+        } else if (highConfAvgAccuracy < 85) {
+          // AI learns: if confident predictions are often wrong, become more cautious
+          newAutoAcceptThreshold = Math.min(0.95, currentThreshold.auto_accept_threshold + 0.03);
           adjustmentsMade.push({
             type: 'auto_accept_threshold',
             old: currentThreshold.auto_accept_threshold,
             new: newAutoAcceptThreshold,
-            reason: `Low high-confidence accuracy at ${highConfAvgAccuracy.toFixed(1)}%`,
+            reason: `AI self-learning: High confidence accuracy only ${highConfAvgAccuracy.toFixed(1)}%, increasing caution`,
           });
         }
 
@@ -157,10 +158,13 @@ Deno.serve(async (req) => {
         if (newAutoAcceptThreshold !== currentThreshold.auto_accept_threshold) {
           await supabaseClient
             .from('confidence_thresholds')
-            .update({ auto_accept_threshold: newAutoAcceptThreshold })
+            .update({ 
+              auto_accept_threshold: newAutoAcceptThreshold,
+              last_adjusted: new Date().toISOString()
+            })
             .eq('subject', subject);
 
-          // Log adjustment
+          // Log AI self-improvement adjustment
           await supabaseClient
             .from('threshold_adjustments')
             .insert({
