@@ -3,6 +3,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SystemHealthDashboard } from "./SystemHealthDashboard";
 import { CalibrationMonitoringDashboard } from "./CalibrationMonitoringDashboard";
 import { ThresholdManagementDashboard } from "./ThresholdManagementDashboard";
+import { AIPromptOptimizationDashboard } from "./AIPromptOptimizationDashboard";
 import { ValidationMetricsDashboard } from "./ValidationMetricsDashboard";
 import { VerifiedDataSeedingDashboard } from "./VerifiedDataSeedingDashboard";
 import { BulkDataImporter } from "./BulkDataImporter";
@@ -17,7 +18,8 @@ import {
   Upload,
   Sparkles,
   CheckCircle2,
-  MessageSquare
+  MessageSquare,
+  Brain
 } from "lucide-react";
 
 export const AdminDashboard = () => {
@@ -31,7 +33,7 @@ export const AdminDashboard = () => {
       </div>
 
       <Tabs defaultValue="health" className="space-y-6">
-        <TabsList className="grid grid-cols-3 lg:grid-cols-8 gap-2">
+        <TabsList className="grid grid-cols-3 lg:grid-cols-9 gap-2">
           <TabsTrigger value="health" className="flex items-center gap-2">
             <LayoutDashboard className="h-4 w-4" />
             <span className="hidden sm:inline">Health</span>
@@ -39,6 +41,10 @@ export const AdminDashboard = () => {
           <TabsTrigger value="ai-learning" className="flex items-center gap-2">
             <Activity className="h-4 w-4" />
             <span className="hidden sm:inline">AI Learning</span>
+          </TabsTrigger>
+          <TabsTrigger value="prompts" className="flex items-center gap-2">
+            <Brain className="h-4 w-4" />
+            <span className="hidden sm:inline">Prompts</span>
           </TabsTrigger>
           <TabsTrigger value="metrics" className="flex items-center gap-2">
             <BarChart3 className="h-4 w-4" />
@@ -82,6 +88,10 @@ export const AdminDashboard = () => {
             <CalibrationMonitoringDashboard />
             <ThresholdManagementDashboard />
           </div>
+        </TabsContent>
+
+        <TabsContent value="prompts" className="space-y-6">
+          <AIPromptOptimizationDashboard />
         </TabsContent>
 
         <TabsContent value="metrics" className="space-y-4">
