@@ -86,9 +86,9 @@ export default function Dashboard() {
       setProfile(profileWithRole);
       
       // Check if this is UPSC/MPSC student
-      const isUPSCStudent = profileWithRole.role === 'student' && 
-        (profileWithRole.education_level === 'competitive_exam' || 
-         ['UPSC', 'MPSC'].some((exam: string) => profileWithRole.curriculum_type?.includes(exam)));
+      const isUPSCStudent = 
+        profileWithRole.role === 'student' && 
+        profileWithRole.education_level === 'competitive_exam';
       
       setShowUPSCDashboard(isUPSCStudent);
       
