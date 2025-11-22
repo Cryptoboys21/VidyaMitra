@@ -2054,16 +2054,19 @@ export type Database = {
           education_level: string | null
           education_system: string | null
           email: string
+          exam_prep_stage: string | null
           full_name: string
           grade: number | null
           id: string
           medium: string | null
           preferred_language: string | null
+          preferred_services: string[] | null
           referral_bonus_claimed: boolean | null
           referred_by_code: string | null
           role: Database["public"]["Enums"]["app_role"]
           specialization: string | null
           state: string | null
+          target_exam_year: number | null
           university: string | null
           updated_at: string
           year_of_study: number | null
@@ -2077,16 +2080,19 @@ export type Database = {
           education_level?: string | null
           education_system?: string | null
           email: string
+          exam_prep_stage?: string | null
           full_name: string
           grade?: number | null
           id: string
           medium?: string | null
           preferred_language?: string | null
+          preferred_services?: string[] | null
           referral_bonus_claimed?: boolean | null
           referred_by_code?: string | null
           role: Database["public"]["Enums"]["app_role"]
           specialization?: string | null
           state?: string | null
+          target_exam_year?: number | null
           university?: string | null
           updated_at?: string
           year_of_study?: number | null
@@ -2100,16 +2106,19 @@ export type Database = {
           education_level?: string | null
           education_system?: string | null
           email?: string
+          exam_prep_stage?: string | null
           full_name?: string
           grade?: number | null
           id?: string
           medium?: string | null
           preferred_language?: string | null
+          preferred_services?: string[] | null
           referral_bonus_claimed?: boolean | null
           referred_by_code?: string | null
           role?: Database["public"]["Enums"]["app_role"]
           specialization?: string | null
           state?: string | null
+          target_exam_year?: number | null
           university?: string | null
           updated_at?: string
           year_of_study?: number | null

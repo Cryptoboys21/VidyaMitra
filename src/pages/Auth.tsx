@@ -29,7 +29,13 @@ export default function Auth() {
 
   // Step 2: Country & Education Level
   const [country, setCountry] = useState('India');
-  const [educationLevel, setEducationLevel] = useState<'school' | 'undergraduate' | 'postgraduate' | 'professional'>('school');
+  const [educationLevel, setEducationLevel] = useState<'school' | 'undergraduate' | 'postgraduate' | 'professional' | 'competitive_exam'>('school');
+  
+  // Step 3c: Competitive Exam-specific
+  const [examType, setExamType] = useState('');
+  const [prepStage, setPrepStage] = useState('');
+  const [targetYear, setTargetYear] = useState<number | undefined>(undefined);
+  const [preferredServices, setPreferredServices] = useState<string[]>([]);
 
   // Step 3a: School-specific
   const [grade, setGrade] = useState('10');
@@ -154,7 +160,12 @@ export default function Auth() {
         account_type: source === 'demo' ? 'demo' : 'trial',
       };
 
-      if (educationLevel === 'school') {
+      if (educationLevel === 'competitive_exam') {
+        signupData.curriculum_type = examType;
+        signupData.exam_prep_stage = prepStage;
+        signupData.target_exam_year = targetYear;
+        signupData.preferred_services = preferredServices.length > 0 ? preferredServices : null;
+      } else if (educationLevel === 'school') {
         signupData.grade = parseInt(grade);
         signupData.curriculum_type = finalBoard;
         signupData.state = board === 'State Board' ? state : null;
@@ -387,6 +398,7 @@ export default function Auth() {
                           <SelectItem value="undergraduate">{t('auth.undergraduate')}</SelectItem>
                           <SelectItem value="postgraduate">{t('auth.postgraduate')}</SelectItem>
                           <SelectItem value="professional">{t('auth.professional')}</SelectItem>
+                          <SelectItem value="competitive_exam">🏛️ Civil Services (UPSC/MPSC)</SelectItem>
                         </SelectContent>
                       </Select>
                     </div>
@@ -397,10 +409,94 @@ export default function Auth() {
                 {signupStep === 3 && (
                   <div className="space-y-4">
                     <h3 className="font-semibold text-lg">
-                      {educationLevel === 'school' ? t('auth.academicDetails') : t('auth.programDetails')}
+                      {educationLevel === 'competitive_exam' ? 'Competitive Exam Details' : 
+                       educationLevel === 'school' ? t('auth.academicDetails') : t('auth.programDetails')}
                     </h3>
                     
-                    {educationLevel === 'school' ? (
+                    {educationLevel === 'competitive_exam' ? (
+                      <>
+                        <div className="space-y-2">
+                          <Label htmlFor="examType">Exam Type</Label>
+                          <Select value={examType} onValueChange={setExamType}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select exam type" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="UPSC">UPSC (Union Public Service Commission)</SelectItem>
+                              <SelectItem value="MPSC">MPSC (Maharashtra Public Service Commission)</SelectItem>
+                              <SelectItem value="UPSC+MPSC">Both UPSC & MPSC</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="prepStage">Preparation Stage</Label>
+                          <Select value={prepStage} onValueChange={setPrepStage}>
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select preparation stage" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="beginner">Beginner - Just Starting</SelectItem>
+                              <SelectItem value="prelims">Preparing for Prelims</SelectItem>
+                              <SelectItem value="mains">Preparing for Mains</SelectItem>
+                              <SelectItem value="interview">Preparing for Interview</SelectItem>
+                            </SelectContent>
+                          </Select>
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="targetYear">Target Exam Year</Label>
+                          <Input
+                            id="targetYear"
+                            type="number"
+                            placeholder="e.g., 2025"
+                            min={new Date().getFullYear()}
+                            max={new Date().getFullYear() + 5}
+                            value={targetYear || ''}
+                            onChange={(e) => setTargetYear(parseInt(e.target.value) || undefined)}
+                          />
+                        </div>
+
+                        <div className="space-y-2">
+                          <Label htmlFor="preferredServices">Preferred Services (Optional)</Label>
+                          <Select 
+                            value={preferredServices[0] || ''} 
+                            onValueChange={(value) => {
+                              if (value && !preferredServices.includes(value)) {
+                                setPreferredServices([...preferredServices, value]);
+                              }
+                            }}
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Select services" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              <SelectItem value="IAS">IAS - Indian Administrative Service</SelectItem>
+                              <SelectItem value="IPS">IPS - Indian Police Service</SelectItem>
+                              <SelectItem value="IFS">IFS - Indian Foreign Service</SelectItem>
+                              <SelectItem value="IRS">IRS - Indian Revenue Service</SelectItem>
+                              <SelectItem value="Other">Other Services</SelectItem>
+                            </SelectContent>
+                          </Select>
+                          {preferredServices.length > 0 && (
+                            <div className="flex flex-wrap gap-2 mt-2">
+                              {preferredServices.map((service) => (
+                                <span key={service} className="px-2 py-1 bg-primary/10 text-primary rounded-md text-sm flex items-center gap-1">
+                                  {service}
+                                  <button 
+                                    type="button"
+                                    onClick={() => setPreferredServices(preferredServices.filter(s => s !== service))}
+                                    className="ml-1 hover:text-destructive"
+                                  >
+                                    ×
+                                  </button>
+                                </span>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    ) : educationLevel === 'school' ? (
                       <>
                         <div className="space-y-2">
                           <Label htmlFor="grade">{t('auth.grade')}</Label>
