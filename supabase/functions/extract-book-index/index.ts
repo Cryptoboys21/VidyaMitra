@@ -242,6 +242,61 @@ Extract ALL visible chapters and topics.`
 
     if (updateError) throw updateError;
 
+    // Trigger automatic matching to reference textbooks
+    // Get student profile to know curriculum type, grade, etc.
+    const { data: textbookData } = await supabase
+      .from('textbook_indices')
+      .select('student_id, subject, grade_level')
+      .eq('id', textbookIndexId)
+      .single();
+
+    if (textbookData) {
+      const { data: profileData } = await supabase
+        .from('profiles')
+        .select('curriculum_type, state, education_level')
+        .eq('id', textbookData.student_id)
+        .single();
+
+      if (profileData && profileData.curriculum_type) {
+        // Trigger matching in background (fire and forget)
+        console.log('[extract-book-index] Triggering automatic reference matching...');
+        
+        supabase.functions.invoke('match-textbook-to-reference', {
+          body: {
+            textbookIndexId,
+            curriculumType: profileData.curriculum_type,
+            gradeLevel: textbookData.grade_level || '10',
+            subject: textbookData.subject,
+            state: profileData.state || null
+          }
+        }).then(matchResult => {
+          if (matchResult.data?.matches && matchResult.data.matches.length > 0) {
+            const topMatch = matchResult.data.matches[0];
+            console.log(`[extract-book-index] Found ${matchResult.data.matches.length} potential matches, top match: "${topMatch.book_title}" (${topMatch.confidence_score}%)`);
+            
+            // If high confidence match (>70%), automatically map chapters
+            if (topMatch.confidence_score >= 70) {
+              console.log('[extract-book-index] High confidence match, triggering chapter mapping...');
+              supabase.functions.invoke('map-chapters-to-reference', {
+                body: {
+                  textbookIndexId,
+                  referenceTextbookId: topMatch.reference_id
+                }
+              }).then(mapResult => {
+                console.log('[extract-book-index] Chapter mapping completed:', mapResult.data);
+              }).catch(mapError => {
+                console.error('[extract-book-index] Chapter mapping failed:', mapError);
+              });
+            }
+          } else {
+            console.log('[extract-book-index] No matching reference textbooks found');
+          }
+        }).catch(matchError => {
+          console.error('[extract-book-index] Matching failed:', matchError);
+        });
+      }
+    }
+
     return new Response(JSON.stringify({ 
       success: true,
       extracted 
