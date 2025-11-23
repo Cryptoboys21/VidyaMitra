@@ -47,28 +47,19 @@ serve(async (req) => {
     }
 
 
-    // Fetch student context
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('grade, curriculum_type, medium')
-      .eq('id', user.id)
-      .maybeSingle();
+    // Fetch enhanced student context (includes reference mapping)
+    const { data: studentContext, error: contextError } = await supabase.functions.invoke('get-student-context', {
+      body: { subject: 'Physics' }
+    });
+    
+    if (contextError) {
+      console.error('Context fetch error:', contextError);
+    }
 
-    const { data: textbook } = await supabase
-      .from('textbook_indices')
-      .select('*')
-      .eq('student_id', user.id)
-      .eq('subject', 'Physics')
-      .eq('processing_status', 'completed')
-      .maybeSingle();
-
-    const { data: syllabus } = await supabase
-      .from('curriculum_syllabus')
-      .select('topics')
-      .eq('board', profile?.curriculum_type || 'CBSE')
-      .eq('grade', profile?.grade || 10)
-      .eq('subject', 'Physics')
-      .maybeSingle();
+    const profile = studentContext?.profile;
+    const textbookContext = studentContext?.textbookContext;
+    const syllabusContext = studentContext?.syllabusContext;
+    const referenceMappingContext = studentContext?.referenceMappingContext;
 
     let sessionData;
     if (conversationId) {
@@ -109,24 +100,21 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
-    // Fetch textbook context
-    const textbookContext = await getTextbookContext(
-      user.id,
-      'Physics',
-      supabaseUrl,
-      supabaseKey
-    );
-    const textbookPrompt = formatTextbookPrompt(textbookContext);
-
     const userLanguage = language || profile?.medium || 'English';
 
     // Build context
     let contextInfo = '';
-    if (textbook) {
-      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbook.book_title}" by ${textbook.publisher}`;
+    if (textbookContext) {
+      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbookContext.book_title}" by ${textbookContext.publisher}`;
     }
-    if (syllabus?.topics) {
-      contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10}): ${JSON.stringify(syllabus.topics)}`;
+    
+    if (referenceMappingContext) {
+      contextInfo += `\n\nREFERENCE CURRICULUM: "${referenceMappingContext.reference_curriculum.book_title}" (${referenceMappingContext.reference_curriculum.curriculum_type})`;
+      contextInfo += `\nMapping Confidence: ${referenceMappingContext.mapping_confidence}%`;
+    }
+    
+    if (syllabusContext?.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10}): ${JSON.stringify(syllabusContext.topics)}`;
     }
     if (profile) {
       contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, Language: ${profile.medium}`;
@@ -236,10 +224,9 @@ If a question legitimately involves Physics + another subject:
 - DO NOT skip any incorrect question - address EVERY ONE thoroughly
 - DO NOT rush - ensure understanding before moving to next concept
 
-${textbookPrompt}
-
 # TEACHING ADAPTATION
-${textbook ? `- Reference "${textbook.book_title}" chapters when relevant.` : `- Use ${profile?.curriculum_type || 'CBSE'} standard curriculum.`}
+- ${textbookContext ? `Reference "${textbookContext.book_title}" chapters when relevant.` : `Use ${profile?.curriculum_type || 'CBSE'} standard curriculum.`}
+- ${referenceMappingContext ? `Student's textbook aligns with "${referenceMappingContext.reference_curriculum.book_title}" (${referenceMappingContext.mapping_confidence}% match). Use this curriculum as reference.` : ''}
 - Adapt for Class ${profile?.grade || 10} level
 
 # YOUR TEACHING PHILOSOPHY
