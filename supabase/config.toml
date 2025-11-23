@@ -332,3 +332,12 @@ verify_jwt = false
 
 [functions.calculate-sliding-calibration]
 verify_jwt = false
+
+[functions.match-textbook-to-reference]
+verify_jwt = true
+
+[functions.map-chapters-to-reference]
+verify_jwt = true
+
+[functions.upload-reference-textbook]
+verify_jwt = true
