@@ -41,6 +41,7 @@ serve(async (req) => {
     // Fetch textbook context if exists
     let textbookContext = null;
     let chapterContext = null;
+    let referenceMappingContext = null;
 
     const { data: textbook } = await supabase
       .from('textbook_indices')
@@ -64,6 +65,36 @@ serve(async (req) => {
           : [];
         chapterContext = chapters.find((ch: any) => ch.id === chapterId);
       }
+
+      // Fetch reference mapping if exists
+      if (textbook.reference_match_id) {
+        const { data: referenceTextbook } = await supabase
+          .from('curriculum_textbook_references')
+          .select('book_title, publisher, curriculum_type, grade_level, chapters')
+          .eq('id', textbook.reference_match_id)
+          .maybeSingle();
+
+        const { data: chapterMappings } = await supabase
+          .from('textbook_chapter_mapping')
+          .select('*')
+          .eq('textbook_index_id', textbook.id)
+          .order('student_chapter_number');
+
+        if (referenceTextbook) {
+          referenceMappingContext = {
+            reference_curriculum: {
+              book_title: referenceTextbook.book_title,
+              publisher: referenceTextbook.publisher,
+              curriculum_type: referenceTextbook.curriculum_type,
+              grade_level: referenceTextbook.grade_level,
+              chapters: referenceTextbook.chapters
+            },
+            mapping_confidence: textbook.mapping_confidence,
+            chapter_mappings: chapterMappings || [],
+            mapping_notes: textbook.mapping_notes
+          };
+        }
+      }
     }
 
     // Fetch syllabus context
@@ -86,7 +117,8 @@ serve(async (req) => {
       },
       textbookContext,
       chapterContext,
-      syllabusContext
+      syllabusContext,
+      referenceMappingContext
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
     });

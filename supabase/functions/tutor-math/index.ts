@@ -62,28 +62,19 @@ serve(async (req) => {
     console.log(`Rate limit check passed. Remaining: ${rateLimitResult.remaining} requests`);
 
 
-    // Fetch student context (profile, textbook, syllabus)
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('grade, curriculum_type, medium')
-      .eq('id', user.id)
-      .single();
+    // Fetch enhanced student context (includes reference mapping)
+    const { data: studentContext, error: contextError } = await supabase.functions.invoke('get-student-context', {
+      body: { subject: 'Mathematics' }
+    });
+    
+    if (contextError) {
+      console.error('Context fetch error:', contextError);
+    }
 
-    const { data: textbook } = await supabase
-      .from('textbook_indices')
-      .select('*')
-      .eq('student_id', user.id)
-      .eq('subject', 'Mathematics')
-      .eq('processing_status', 'completed')
-      .maybeSingle();
-
-    const { data: syllabus } = await supabase
-      .from('curriculum_syllabus')
-      .select('topics')
-      .eq('board', profile?.curriculum_type || 'CBSE')
-      .eq('grade', profile?.grade || 10)
-      .eq('subject', 'Mathematics')
-      .maybeSingle();
+    const profile = studentContext?.profile;
+    const textbookContext = studentContext?.textbookContext;
+    const syllabusContext = studentContext?.syllabusContext;
+    const referenceMappingContext = studentContext?.referenceMappingContext;
 
     let sessionData;
     if (conversationId) {
@@ -124,20 +115,23 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
     
-    // Get textbook context using new utility
-    const textbookContext = await getTextbookContext(
-      user.id, 
-      'Mathematics',
-      supabaseUrl, 
-      supabaseKey
-    );
-    
-    const textbookPrompt = formatTextbookPrompt(textbookContext);
-
-    // Build context-aware system prompt
+    // Build context information
     let contextInfo = '';
-    if (syllabus && syllabus.topics) {
-      contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} - Class ${profile?.grade || 10}): ${JSON.stringify(syllabus.topics)}`;
+    if (textbookContext) {
+      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbookContext.book_title}" by ${textbookContext.publisher}`;
+      if (textbookContext.chapters?.length > 0) {
+        contextInfo += `\nChapters: ${textbookContext.chapters.map((ch: any) => ch.title).join(', ')}`;
+      }
+    }
+    
+    if (referenceMappingContext) {
+      contextInfo += `\n\nREFERENCE CURRICULUM: "${referenceMappingContext.reference_curriculum.book_title}" (${referenceMappingContext.reference_curriculum.curriculum_type})`;
+      contextInfo += `\nMapping Confidence: ${referenceMappingContext.mapping_confidence}%`;
+      contextInfo += `\nChapter Alignment: Student chapters mapped to official ${referenceMappingContext.reference_curriculum.curriculum_type} curriculum`;
+    }
+    
+    if (syllabusContext?.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} - Class ${profile?.grade || 10}): ${JSON.stringify(syllabusContext.topics)}`;
     }
     if (profile) {
       contextInfo += `\n\nSTUDENT INFO: Class ${profile.grade}, Board: ${profile.curriculum_type}, Language: ${profile.medium}`;
@@ -266,10 +260,10 @@ You answered [their answer], which shows you understand [X] but...
 
 Now you understand both concepts clearly! When you're ready, say 'I'm ready to test again' and I'll give you a fresh mastery test on ${topic || 'this topic'}."
 
-${textbookPrompt}
-
 # IMPORTANT: Teaching Adaptation
-${syllabus ? `- Align your teaching with the ${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10} syllabus.` : ''}
+- ${textbookContext ? `Reference "${textbookContext.book_title}" chapters when relevant.` : `Use ${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10} curriculum.`}
+- ${referenceMappingContext ? `Student's textbook is aligned with "${referenceMappingContext.reference_curriculum.book_title}" (${referenceMappingContext.mapping_confidence}% confidence). Reference this curriculum mapping when teaching.` : ''}
+- ${syllabusContext ? `Align your teaching with the ${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10} syllabus.` : ''}
 - Use age-appropriate language for Class ${profile?.grade || 10} students.
 ${imageUrl ? '- The student has shared an image (diagram, equation, or problem). Analyze it carefully and reference it in your explanation.' : ''}
 

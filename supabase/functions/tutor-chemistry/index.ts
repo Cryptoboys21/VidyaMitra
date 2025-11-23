@@ -86,23 +86,36 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
-    // Fetch student context
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('medium, grade, curriculum_type')
-      .eq('id', user.id)
-      .maybeSingle();
+    // Fetch enhanced student context (includes reference mapping)
+    const { data: studentContext, error: contextError } = await supabase.functions.invoke('get-student-context', {
+      body: { subject: 'Chemistry' }
+    });
+    
+    if (contextError) {
+      console.error('Context fetch error:', contextError);
+    }
 
-    // Fetch textbook context
-    const textbookContext = await getTextbookContext(
-      user.id,
-      'Chemistry',
-      supabaseUrl,
-      supabaseKey
-    );
-    const textbookPrompt = formatTextbookPrompt(textbookContext);
+    const profile = studentContext?.profile;
+    const textbookContext = studentContext?.textbookContext;
+    const syllabusContext = studentContext?.syllabusContext;
+    const referenceMappingContext = studentContext?.referenceMappingContext;
 
     const userLanguage = language || profile?.medium || 'English';
+    
+    // Build context information
+    let contextInfo = '';
+    if (textbookContext) {
+      contextInfo += `\n\nSTUDENT'S TEXTBOOK: "${textbookContext.book_title}" by ${textbookContext.publisher}`;
+    }
+    
+    if (referenceMappingContext) {
+      contextInfo += `\n\nREFERENCE CURRICULUM: "${referenceMappingContext.reference_curriculum.book_title}" (${referenceMappingContext.reference_curriculum.curriculum_type})`;
+      contextInfo += `\nMapping Confidence: ${referenceMappingContext.mapping_confidence}%`;
+    }
+    
+    if (syllabusContext?.topics) {
+      contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10}): ${JSON.stringify(syllabusContext.topics)}`;
+    }
 
     const getTeachingComplexity = (grade: number | null) => {
       if (!grade) return 'High School Level - Advanced reasoning, exam focus';
@@ -245,7 +258,13 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 
 ## RULES: TEACH FIRST, NO CONFIRMATION NEEDED
 
-${textbookPrompt}
+# IMPORTANT: Teaching Context
+${contextInfo}
+
+# TEACHING ADAPTATION
+- ${textbookContext ? `Reference "${textbookContext.book_title}" chapters when relevant.` : `Use ${profile?.curriculum_type || 'CBSE'} standard curriculum.`}
+- ${referenceMappingContext ? `Student's textbook aligns with "${referenceMappingContext.reference_curriculum.book_title}" (${referenceMappingContext.mapping_confidence}% match).` : ''}
+- Adapt for Class ${profile?.grade || 10} level
 
 # YOUR TEACHING PHILOSOPHY
 1. **Chemistry is Transformation**: Show how matter changes at molecular level
