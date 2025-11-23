@@ -19,6 +19,7 @@ import CurriculumRoadmap from "./CurriculumRoadmap";
 import AnswerVerification from "./AnswerVerification";
 import ExamModeSelector from "./ExamModeSelector";
 import BookIndexUploader from "./BookIndexUploader";
+import TextbookMappingCard from "./TextbookMappingCard";
 import SetExamDate from "./SetExamDate";
 import PersonalizedRoadmap from "./PersonalizedRoadmap";
 import TopicUnlocking from "./TopicUnlocking";
@@ -808,6 +809,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </TabsContent>
 
         <TabsContent value="textbook" className="space-y-6">
+          {hasTextbook && <TextbookMappingCard />}
+          
           {!hasTextbook ? (
             <BookIndexUploader onUploadComplete={checkTextbookStatus} />
           ) : !hasTimeline ? (
