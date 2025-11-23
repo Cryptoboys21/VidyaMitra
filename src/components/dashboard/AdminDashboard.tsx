@@ -10,6 +10,7 @@ import { BulkDataImporter } from "./BulkDataImporter";
 import { DataExtractionTool } from "./DataExtractionTool";
 import { DataQualityDashboard } from "./DataQualityDashboard";
 import { FeedbackDashboard } from "./FeedbackDashboard";
+import ReferenceTextbookManager from "./ReferenceTextbookManager";
 import { 
   LayoutDashboard, 
   Activity, 
@@ -19,7 +20,8 @@ import {
   Sparkles,
   CheckCircle2,
   MessageSquare,
-  Brain
+  Brain,
+  BookOpen
 } from "lucide-react";
 
 export const AdminDashboard = () => {
@@ -33,10 +35,14 @@ export const AdminDashboard = () => {
       </div>
 
       <Tabs defaultValue="health" className="space-y-6">
-        <TabsList className="grid grid-cols-3 lg:grid-cols-9 gap-2">
+        <TabsList className="grid grid-cols-3 lg:grid-cols-10 gap-2">
           <TabsTrigger value="health" className="flex items-center gap-2">
             <LayoutDashboard className="h-4 w-4" />
             <span className="hidden sm:inline">Health</span>
+          </TabsTrigger>
+          <TabsTrigger value="references" className="flex items-center gap-2">
+            <BookOpen className="h-4 w-4" />
+            <span className="hidden sm:inline">References</span>
           </TabsTrigger>
           <TabsTrigger value="ai-learning" className="flex items-center gap-2">
             <Activity className="h-4 w-4" />
@@ -74,6 +80,10 @@ export const AdminDashboard = () => {
 
         <TabsContent value="health" className="space-y-4">
           <SystemHealthDashboard />
+        </TabsContent>
+
+        <TabsContent value="references" className="space-y-4">
+          <ReferenceTextbookManager />
         </TabsContent>
 
         <TabsContent value="ai-learning" className="space-y-6">
