@@ -721,6 +721,78 @@ export type Database = {
         }
         Relationships: []
       }
+      curriculum_textbook_references: {
+        Row: {
+          book_title: string
+          chapters: Json
+          created_at: string | null
+          curriculum_type: string
+          edition: string | null
+          grade_level: string
+          id: string
+          is_official: boolean | null
+          isbn: string | null
+          popularity_score: number | null
+          publication_year: number | null
+          publisher: string | null
+          reference_image_url: string | null
+          search_vector: unknown
+          state: string | null
+          sub_subject: string | null
+          subject: string
+          total_chapters: number
+          updated_at: string | null
+          verified_at: string | null
+          verified_by: string | null
+        }
+        Insert: {
+          book_title: string
+          chapters?: Json
+          created_at?: string | null
+          curriculum_type: string
+          edition?: string | null
+          grade_level: string
+          id?: string
+          is_official?: boolean | null
+          isbn?: string | null
+          popularity_score?: number | null
+          publication_year?: number | null
+          publisher?: string | null
+          reference_image_url?: string | null
+          search_vector?: unknown
+          state?: string | null
+          sub_subject?: string | null
+          subject: string
+          total_chapters: number
+          updated_at?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Update: {
+          book_title?: string
+          chapters?: Json
+          created_at?: string | null
+          curriculum_type?: string
+          edition?: string | null
+          grade_level?: string
+          id?: string
+          is_official?: boolean | null
+          isbn?: string | null
+          popularity_score?: number | null
+          publication_year?: number | null
+          publisher?: string | null
+          reference_image_url?: string | null
+          search_vector?: unknown
+          state?: string | null
+          sub_subject?: string | null
+          subject?: string
+          total_chapters?: number
+          updated_at?: string | null
+          verified_at?: string | null
+          verified_by?: string | null
+        }
+        Relationships: []
+      }
       degree_programs: {
         Row: {
           country: string
@@ -2693,50 +2765,144 @@ export type Database = {
           },
         ]
       }
+      textbook_chapter_mapping: {
+        Row: {
+          created_at: string | null
+          extra_topics: string[] | null
+          id: string
+          is_exact_match: boolean | null
+          match_confidence: number | null
+          missing_topics: string[] | null
+          reference_chapter_number: number | null
+          reference_chapter_title: string | null
+          reference_textbook_id: string
+          reference_topics: string[] | null
+          student_chapter_number: number
+          student_chapter_title: string
+          student_textbook_id: string
+          student_topics: string[] | null
+          topics_coverage_percentage: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          created_at?: string | null
+          extra_topics?: string[] | null
+          id?: string
+          is_exact_match?: boolean | null
+          match_confidence?: number | null
+          missing_topics?: string[] | null
+          reference_chapter_number?: number | null
+          reference_chapter_title?: string | null
+          reference_textbook_id: string
+          reference_topics?: string[] | null
+          student_chapter_number: number
+          student_chapter_title: string
+          student_textbook_id: string
+          student_topics?: string[] | null
+          topics_coverage_percentage?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          created_at?: string | null
+          extra_topics?: string[] | null
+          id?: string
+          is_exact_match?: boolean | null
+          match_confidence?: number | null
+          missing_topics?: string[] | null
+          reference_chapter_number?: number | null
+          reference_chapter_title?: string | null
+          reference_textbook_id?: string
+          reference_topics?: string[] | null
+          student_chapter_number?: number
+          student_chapter_title?: string
+          student_textbook_id?: string
+          student_topics?: string[] | null
+          topics_coverage_percentage?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "textbook_chapter_mapping_reference_textbook_id_fkey"
+            columns: ["reference_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_textbook_references"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "textbook_chapter_mapping_student_textbook_id_fkey"
+            columns: ["student_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "textbook_indices"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       textbook_indices: {
         Row: {
           book_title: string | null
           created_at: string
+          curriculum_type: string | null
           error_message: string | null
           extracted_chapters: Json | null
           grade_level: string | null
           id: string
           image_url: string
+          mapping_confidence: number | null
+          mapping_status: string | null
           processing_status: string
           publisher: string | null
+          reference_textbook_id: string | null
           student_id: string
           subject: string
           updated_at: string
+          user_confirmed: boolean | null
         }
         Insert: {
           book_title?: string | null
           created_at?: string
+          curriculum_type?: string | null
           error_message?: string | null
           extracted_chapters?: Json | null
           grade_level?: string | null
           id?: string
           image_url: string
+          mapping_confidence?: number | null
+          mapping_status?: string | null
           processing_status?: string
           publisher?: string | null
+          reference_textbook_id?: string | null
           student_id: string
           subject: string
           updated_at?: string
+          user_confirmed?: boolean | null
         }
         Update: {
           book_title?: string | null
           created_at?: string
+          curriculum_type?: string | null
           error_message?: string | null
           extracted_chapters?: Json | null
           grade_level?: string | null
           id?: string
           image_url?: string
+          mapping_confidence?: number | null
+          mapping_status?: string | null
           processing_status?: string
           publisher?: string | null
+          reference_textbook_id?: string | null
           student_id?: string
           subject?: string
           updated_at?: string
+          user_confirmed?: boolean | null
         }
         Relationships: [
+          {
+            foreignKeyName: "textbook_indices_reference_textbook_id_fkey"
+            columns: ["reference_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_textbook_references"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "textbook_indices_student_id_fkey"
             columns: ["student_id"]
@@ -3899,7 +4065,29 @@ export type Database = {
         Args: { p_student_id: string; p_subject: string }
         Returns: number
       }
+      calculate_similarity: {
+        Args: { text1: string; text2: string }
+        Returns: number
+      }
       generate_referral_code: { Args: never; Returns: string }
+      get_available_references: {
+        Args: {
+          p_curriculum_type: string
+          p_grade_level: string
+          p_state?: string
+          p_subject: string
+        }
+        Returns: {
+          book_title: string
+          edition: string
+          has_image: boolean
+          id: string
+          is_official: boolean
+          popularity_score: number
+          publisher: string
+          total_chapters: number
+        }[]
+      }
       get_original_baseline: {
         Args: { p_student_id: string; p_subject: string }
         Returns: number
