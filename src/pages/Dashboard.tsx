@@ -70,17 +70,21 @@ export default function Dashboard() {
 
       if (error) throw error;
       
-      // Fetch user role from user_roles table (secure, prevents privilege escalation)
+      // Fetch ALL user roles from user_roles table (secure, prevents privilege escalation)
       const { data: roleData } = await supabase
         .from('user_roles')
         .select('role')
-        .eq('user_id', userId)
-        .single();
+        .eq('user_id', userId);
+      
+      // Check if user has admin or reviewer role (prioritize admin > reviewer > student)
+      const hasAdminRole = roleData?.some(r => r.role === 'admin');
+      const hasReviewerRole = roleData?.some(r => r.role === 'reviewer');
       
       // Merge role into profile data
       const profileWithRole = {
         ...data,
-        role: roleData?.role || 'student' // Default to student if no role found
+        role: hasAdminRole ? 'admin' : hasReviewerRole ? 'reviewer' : 'student',
+        allRoles: roleData?.map(r => r.role) || ['student']
       };
       
       setProfile(profileWithRole);
@@ -123,7 +127,7 @@ export default function Dashboard() {
   }
 
   // Handle expert onboarding for new expert accounts
-  if (view === 'expert-onboarding' || (showOnboarding && profile?.role === 'expert')) {
+  if (view === 'expert-onboarding' || (showOnboarding && profile?.role === 'reviewer')) {
     return <ExpertOnboardingFlow />;
   }
 
@@ -140,7 +144,7 @@ export default function Dashboard() {
 
   // Handle expert review dashboard
   if (view === 'expert-review') {
-    if (profile?.role !== 'expert' && profile?.role !== 'admin') {
+    if (profile?.role !== 'reviewer' && profile?.role !== 'admin') {
       toast.error("Unauthorized: Expert access required");
       setView('default');
       setSearchParams({});
@@ -183,9 +187,28 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-secondary/5 to-primary/5">
       <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold">{t('dashboard.title')}</h1>
           <div className="flex items-center gap-3">
+            {/* Role-based navigation */}
+            {profile?.role === 'admin' && (
+              <Button 
+                variant="outline" 
+                onClick={() => setSearchParams({ view: 'admin' })}
+              >
+                <LayoutDashboard className="h-4 w-4 mr-2" />
+                Admin Panel
+              </Button>
+            )}
+            {(profile?.role === 'reviewer' || profile?.role === 'admin') && (
+              <Button 
+                variant="outline" 
+                onClick={() => setSearchParams({ view: 'expert-review' })}
+              >
+                <FileCheck className="h-4 w-4 mr-2" />
+                Expert Reviews
+              </Button>
+            )}
             <LanguageSwitcher variant="minimal" />
             <Button onClick={handleLogout} variant="outline">
               {t('dashboard.logout')}
