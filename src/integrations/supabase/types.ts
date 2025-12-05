@@ -934,6 +934,175 @@ export type Database = {
         }
         Relationships: []
       }
+      educoin_monthly_limits: {
+        Row: {
+          created_at: string
+          earned_this_month: number
+          id: string
+          month_year: string
+          redemptions_count: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          earned_this_month?: number
+          id?: string
+          month_year: string
+          redemptions_count?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          earned_this_month?: number
+          id?: string
+          month_year?: string
+          redemptions_count?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      educoin_redemptions: {
+        Row: {
+          coins_spent: number
+          created_at: string
+          delivered_at: string | null
+          id: string
+          status: string
+          updated_at: string
+          user_id: string
+          voucher_brand: string
+          voucher_category: string
+          voucher_code: string | null
+          voucher_value_inr: number
+          wallet_id: string
+        }
+        Insert: {
+          coins_spent: number
+          created_at?: string
+          delivered_at?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id: string
+          voucher_brand: string
+          voucher_category: string
+          voucher_code?: string | null
+          voucher_value_inr: number
+          wallet_id: string
+        }
+        Update: {
+          coins_spent?: number
+          created_at?: string
+          delivered_at?: string | null
+          id?: string
+          status?: string
+          updated_at?: string
+          user_id?: string
+          voucher_brand?: string
+          voucher_category?: string
+          voucher_code?: string | null
+          voucher_value_inr?: number
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "educoin_redemptions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "educoin_wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      educoin_transactions: {
+        Row: {
+          amount: number
+          created_at: string
+          description: string
+          expires_at: string | null
+          id: string
+          is_expired: boolean
+          source_id: string | null
+          source_type: string
+          transaction_type: string
+          user_id: string
+          wallet_id: string
+        }
+        Insert: {
+          amount: number
+          created_at?: string
+          description: string
+          expires_at?: string | null
+          id?: string
+          is_expired?: boolean
+          source_id?: string | null
+          source_type: string
+          transaction_type: string
+          user_id: string
+          wallet_id: string
+        }
+        Update: {
+          amount?: number
+          created_at?: string
+          description?: string
+          expires_at?: string | null
+          id?: string
+          is_expired?: boolean
+          source_id?: string | null
+          source_type?: string
+          transaction_type?: string
+          user_id?: string
+          wallet_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "educoin_transactions_wallet_id_fkey"
+            columns: ["wallet_id"]
+            isOneToOne: false
+            referencedRelation: "educoin_wallets"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      educoin_wallets: {
+        Row: {
+          balance: number
+          created_at: string
+          id: string
+          lifetime_earned: number
+          lifetime_redeemed: number
+          monthly_earned: number
+          monthly_earned_reset_date: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          balance?: number
+          created_at?: string
+          id?: string
+          lifetime_earned?: number
+          lifetime_redeemed?: number
+          monthly_earned?: number
+          monthly_earned_reset_date?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          balance?: number
+          created_at?: string
+          id?: string
+          lifetime_earned?: number
+          lifetime_redeemed?: number
+          monthly_earned?: number
+          monthly_earned_reset_date?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       email_logs: {
         Row: {
           created_at: string | null
@@ -4061,6 +4230,23 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      award_educoins: {
+        Args: {
+          p_amount: number
+          p_description: string
+          p_source_id: string
+          p_source_type: string
+          p_user_id: string
+        }
+        Returns: {
+          coins_awarded: number
+          error_message: string
+          monthly_earned: number
+          monthly_limit_reached: boolean
+          new_balance: number
+          success: boolean
+        }[]
+      }
       calculate_grade_improvement: {
         Args: { p_student_id: string; p_subject: string }
         Returns: number
@@ -4088,6 +4274,20 @@ export type Database = {
           total_chapters: number
         }[]
       }
+      get_educoin_wallet_summary: {
+        Args: { p_user_id: string }
+        Returns: {
+          balance: number
+          expiring_soon: number
+          lifetime_earned: number
+          lifetime_redeemed: number
+          monthly_earned: number
+          monthly_remaining: number
+          redemptions_remaining: number
+          redemptions_this_month: number
+          wallet_id: string
+        }[]
+      }
       get_original_baseline: {
         Args: { p_student_id: string; p_subject: string }
         Returns: number
@@ -4106,6 +4306,22 @@ export type Database = {
           plan_type: string
           questions_limit: number
           questions_used: number
+        }[]
+      }
+      redeem_educoins: {
+        Args: {
+          p_coins_amount: number
+          p_user_id: string
+          p_voucher_brand: string
+          p_voucher_category: string
+        }
+        Returns: {
+          error_message: string
+          new_balance: number
+          redemption_id: string
+          redemptions_this_month: number
+          success: boolean
+          voucher_value_inr: number
         }[]
       }
       release_storage_space: {
