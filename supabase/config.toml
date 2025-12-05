@@ -27,12 +27,6 @@ verify_jwt = true
 [functions.generate-study-roadmap]
 verify_jwt = true
 
-[functions.fetch-current-affairs]
-verify_jwt = true
-
-[functions.generate-study-roadmap]
-verify_jwt = true
-
 [functions.cleanup-stuck-sessions]
 verify_jwt = false
 
@@ -237,9 +231,6 @@ verify_jwt = true
 [functions.get-mastery-status]
 verify_jwt = true
 
-[functions.cleanup-stuck-sessions]
-verify_jwt = false
-
 [functions.submit-contact-form]
 verify_jwt = false
 
@@ -247,10 +238,10 @@ verify_jwt = false
 verify_jwt = true
 
 [functions.adjust-confidence-thresholds]
-verify_jwt = true
+verify_jwt = false
 
 [functions.calculate-sliding-calibration]
-verify_jwt = true
+verify_jwt = false
 
 [functions.optimize-prediction-weights]
 verify_jwt = true
@@ -276,13 +267,7 @@ verify_jwt = true
 [functions.find-student-by-email]
 verify_jwt = true
 
-[functions.fetch-current-affairs]
-verify_jwt = true
-
 [functions.add-current-affair]
-verify_jwt = true
-
-[functions.generate-study-roadmap]
 verify_jwt = true
 
 [functions.update-roadmap-progress]
@@ -327,12 +312,6 @@ verify_jwt = false
 [functions.auto-assign-reviews]
 verify_jwt = false
 
-[functions.adjust-confidence-thresholds]
-verify_jwt = false
-
-[functions.calculate-sliding-calibration]
-verify_jwt = false
-
 [functions.match-textbook-to-reference]
 verify_jwt = true
 
@@ -340,4 +319,13 @@ verify_jwt = true
 verify_jwt = true
 
 [functions.upload-reference-textbook]
+verify_jwt = true
+
+[functions.award-educoins]
+verify_jwt = true
+
+[functions.redeem-educoins]
+verify_jwt = true
+
+[functions.get-educoin-wallet]
 verify_jwt = true
