@@ -53,151 +53,163 @@ export const Navigation = () => {
       }`}
     >
       <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between h-16">
-          <Link to="/" className="flex items-center gap-3 group cursor-pointer">
+        <div className="flex items-center justify-between h-16 gap-4">
+          {/* Logo - Left */}
+          <Link to="/" className="flex items-center gap-2.5 group cursor-pointer flex-shrink-0">
             <div className="relative">
               <div className="absolute inset-0 bg-gradient-primary rounded-xl blur-md opacity-0 group-hover:opacity-100 transition-all duration-500" />
               <div className="relative p-2 bg-gradient-primary rounded-xl shadow-lg group-hover:shadow-glow transition-all duration-300">
-                <GraduationCap className="h-6 w-6 text-primary-foreground" />
+                <GraduationCap className="h-5 w-5 text-primary-foreground" />
               </div>
             </div>
             <div className="flex flex-col">
-              <span className="text-lg font-bold font-display text-gradient group-hover:tracking-wide transition-all duration-300">
+              <span className="text-base font-bold font-display text-gradient group-hover:tracking-wide transition-all duration-300">
                 LearnAI
               </span>
-              <span className="text-[9px] -mt-0.5 text-muted-foreground font-medium tracking-wider">
+              <span className="text-[8px] -mt-0.5 text-muted-foreground font-medium tracking-wider">
                 AI POWERED
               </span>
             </div>
           </Link>
           
-          <div className="hidden md:flex items-center space-x-2">
-            <Link to="/features" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
-              {t('nav.features')}
-            </Link>
-            <Link to="/pricing" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
-              {t('nav.pricing')}
-            </Link>
-            <Link to="/auth?redirect=/demo" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm text-primary font-semibold">
-              {t('nav.tryDemo')}
-            </Link>
-            <Link to="/how-it-works" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
-              {t('nav.howItWorks')}
-            </Link>
-            <Link to="/faq" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
-              {t('nav.faq')}
-            </Link>
-            <Link 
-              to="/educoins" 
-              className="nav-link px-4 py-2 rounded-full bg-gradient-to-r from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 text-amber-700 dark:text-amber-300 hover:from-amber-200 hover:to-orange-200 dark:hover:from-amber-800/40 dark:hover:to-orange-800/40 transition-all duration-300 font-semibold text-sm flex items-center gap-1.5 border border-amber-200/50 dark:border-amber-700/50"
-            >
-              <Coins className="w-4 h-4" />
-              {t('nav.eduCoins')}
-            </Link>
+          {/* Navigation Links - Center */}
+          <div className="hidden lg:flex items-center justify-center flex-1">
+            <div className="flex items-center gap-1">
+              <Link to="/features" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+                {t('nav.features')}
+              </Link>
+              <Link to="/pricing" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+                {t('nav.pricing')}
+              </Link>
+              <Link to="/auth?redirect=/demo" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+                {t('nav.tryDemo')}
+              </Link>
+              <Link to="/how-it-works" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+                {t('nav.howItWorks')}
+              </Link>
+              <Link to="/faq" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+                {t('nav.faq')}
+              </Link>
+              
+              {/* Separator */}
+              <div className="w-px h-5 bg-border mx-1" />
+              
+              {/* EduCoins - Special Item */}
+              <Link 
+                to="/educoins" 
+                className="nav-link px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-all duration-300 font-semibold text-sm flex items-center gap-1.5 border border-amber-500/20"
+              >
+                <Coins className="w-3.5 h-3.5" />
+                {t('nav.eduCoins')}
+              </Link>
+            </div>
           </div>
           
-          <div className="flex items-center gap-3">
-            <div className="hidden md:block">
+          {/* Actions - Right */}
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="hidden md:flex items-center gap-1">
               <LanguageSwitcher variant="minimal" />
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="sm" className="gap-1 hover:bg-muted h-8 px-2">
+                    <span className="text-sm">{selectedCurrency.flag}</span>
+                    <span className="text-xs font-medium">{selectedCurrency.symbol}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48 glass-effect">
+                  {currencies.map((currency) => (
+                    <DropdownMenuItem 
+                      key={currency.code}
+                      onClick={() => setSelectedCurrency(currency)}
+                      className="cursor-pointer"
+                    >
+                      <span className="text-lg mr-2">{currency.flag}</span>
+                      <span className="text-sm">{currency.symbol} {currency.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="sm" className="hidden md:inline-flex gap-1 hover:bg-muted/50">
-                  <span className="text-sm">{selectedCurrency.flag}</span>
-                  <span className="text-xs font-semibold">{selectedCurrency.symbol}</span>
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 glass-effect">
-                {currencies.map((currency) => (
-                  <DropdownMenuItem 
-                    key={currency.code}
-                    onClick={() => setSelectedCurrency(currency)}
-                    className="cursor-pointer"
-                  >
-                    <span className="text-lg mr-2">{currency.flag}</span>
-                    <span className="text-sm">{currency.symbol} {currency.name}</span>
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
+            
             <Button 
               onClick={() => navigate('/auth')}
               size="sm"
               variant="gradient"
-              className="shadow-soft hover:shadow-lg"
+              className="shadow-soft hover:shadow-lg h-8 px-4 text-sm"
             >
               {t('nav.getStarted')}
             </Button>
             
+            {/* Mobile Menu */}
             <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
               <SheetTrigger asChild>
                 <Button 
                   variant="ghost" 
                   size="icon" 
-                  className="md:hidden hover:bg-primary/10"
+                  className="lg:hidden hover:bg-muted h-8 w-8"
                 >
                   <Menu className="h-5 w-5" />
                 </Button>
               </SheetTrigger>
-              <SheetContent side="right" className="w-[300px] sm:w-[400px]">
+              <SheetContent side="right" className="w-[300px] sm:w-[350px]">
                 <SheetHeader>
                   <SheetTitle className="flex items-center gap-2">
                     <GraduationCap className="h-5 w-5 text-primary" />
                     <span className="text-gradient">LearnAI</span>
                   </SheetTitle>
                 </SheetHeader>
-                <div className="flex flex-col gap-4 mt-8">
-            <Link 
-              to="/features" 
-              className="text-lg font-medium hover:text-primary transition-colors py-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {t('nav.features')}
-            </Link>
-            <Link 
-              to="/pricing" 
-              className="text-lg font-medium hover:text-primary transition-colors py-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {t('nav.pricing')}
-            </Link>
-            <Link 
-              to="/auth?redirect=/demo" 
-              className="text-lg font-medium text-primary hover:text-primary/80 transition-colors py-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {t('nav.tryDemo')}
-            </Link>
-            <Link 
-              to="/how-it-works" 
-              className="text-lg font-medium hover:text-primary transition-colors py-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {t('nav.howItWorks')}
-            </Link>
-            <Link 
-              to="/faq" 
-              className="text-lg font-medium hover:text-primary transition-colors py-2"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              {t('nav.faq')}
-            </Link>
-            <Link 
-              to="/educoins" 
-              className="text-lg font-medium py-2 flex items-center gap-2 px-3 rounded-lg bg-gradient-to-r from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 text-amber-700 dark:text-amber-300 border border-amber-200/50 dark:border-amber-700/50"
-              onClick={() => setMobileMenuOpen(false)}
-            >
-              <Coins className="w-5 h-5" />
-              {t('nav.eduCoins')}
-            </Link>
+                <div className="flex flex-col gap-2 mt-8">
+                  <Link 
+                    to="/features" 
+                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {t('nav.features')}
+                  </Link>
+                  <Link 
+                    to="/pricing" 
+                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {t('nav.pricing')}
+                  </Link>
+                  <Link 
+                    to="/auth?redirect=/demo" 
+                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {t('nav.tryDemo')}
+                  </Link>
+                  <Link 
+                    to="/how-it-works" 
+                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {t('nav.howItWorks')}
+                  </Link>
+                  <Link 
+                    to="/faq" 
+                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    {t('nav.faq')}
+                  </Link>
+                  <Link 
+                    to="/educoins" 
+                    className="text-base font-medium py-2.5 px-3 flex items-center gap-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
+                    onClick={() => setMobileMenuOpen(false)}
+                  >
+                    <Coins className="w-4 h-4" />
+                    {t('nav.eduCoins')}
+                  </Link>
 
-            <div className="border-t pt-4 mt-4">
-              <p className="text-sm text-muted-foreground mb-3">{t('nav.selectLanguage')}</p>
-              <LanguageSwitcher variant="default" />
-            </div>
+                  <div className="border-t pt-4 mt-4">
+                    <p className="text-sm text-muted-foreground mb-3">{t('nav.selectLanguage')}</p>
+                    <LanguageSwitcher variant="default" />
+                  </div>
 
-            <div className="border-t pt-4 mt-4">
-              <p className="text-sm text-muted-foreground mb-3">{t('nav.selectCurrency')}</p>
+                  <div className="border-t pt-4 mt-2">
+                    <p className="text-sm text-muted-foreground mb-3">{t('nav.selectCurrency')}</p>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="w-full justify-between">
