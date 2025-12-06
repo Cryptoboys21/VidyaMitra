@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Loader2, Trophy, RefreshCw, AlertCircle } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, Trophy, RefreshCw, AlertCircle, Coins } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -63,6 +63,7 @@ export default function MasteryTestInterface({
   const [showReportDialog, setShowReportDialog] = useState(false);
   const [reportReason, setReportReason] = useState("");
   const [isReporting, setIsReporting] = useState(false);
+  const [eduCoinsAwarded, setEduCoinsAwarded] = useState<number | null>(null);
 
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
@@ -109,6 +110,34 @@ export default function MasteryTestInterface({
         setTestCompleted(true);
         setFinalScore(data.finalScore);
         setPassed(data.passed);
+        
+        // Award EduCoins for passing the test
+        if (data.passed) {
+          try {
+            const coinsToAward = data.finalScore >= 90 ? 50 : data.finalScore >= 80 ? 35 : 25;
+            const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
+              body: {
+                earnType: 'mastery_test',
+                sourceId: testSessionId,
+                metadata: {
+                  subject,
+                  topic,
+                  score: data.finalScore,
+                  totalQuestions: questions.length
+                }
+              }
+            });
+            
+            if (!coinError && coinData?.success) {
+              setEduCoinsAwarded(coinData.coinsAwarded);
+              toast.success(`🎉 You earned ${coinData.coinsAwarded} EduCoins!`, { duration: 5000 });
+            }
+          } catch (e) {
+            console.error('Failed to award EduCoins:', e);
+            // Don't show error to user - coins are a bonus, not critical
+          }
+        }
+        
         setTimeout(() => {
           onComplete(data.finalScore, data.passed);
         }, 3000);
@@ -214,11 +243,26 @@ export default function MasteryTestInterface({
               <p className="text-muted-foreground">
                 Great job! You're ready to move on to more advanced topics.
               </p>
+              
+              {/* EduCoins Reward Display */}
+              {eduCoinsAwarded && (
+                <div className="mt-4 p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl">
+                  <div className="flex items-center justify-center gap-2">
+                    <Coins className="w-6 h-6 text-amber-500" />
+                    <span className="text-xl font-bold text-amber-600 dark:text-amber-400">
+                      +{eduCoinsAwarded} EduCoins Earned!
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted-foreground mt-1">
+                    {finalScore >= 90 ? 'Bonus for excellent performance!' : 'Keep earning coins by mastering more topics!'}
+                  </p>
+                </div>
+              )}
             </div>
           ) : (
             <div className="text-center space-y-4">
               <p className="text-lg">
-                You need 60% to pass. Don't worry - review the feedback and try again!
+                You need 70% to pass. Don't worry - review the feedback and try again!
               </p>
               <p className="text-muted-foreground">
                 Take some time to review the concepts and retry when you're ready.

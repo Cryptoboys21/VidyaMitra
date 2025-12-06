@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, Unlock, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap } from "lucide-react";
+import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, Unlock, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap, Coins } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -38,6 +38,8 @@ import { LearningVelocityReport } from "./LearningVelocityReport";
 import { GradeTrendChart } from "./GradeTrendChart";
 import { useTranslation } from '@/hooks/useTranslation';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
+import { EduCoinsHeader } from "./EduCoinsHeader";
+import { EduCoinsWallet } from "./EduCoinsWallet";
 
 interface StudentDashboardProps {
   profile: any;
@@ -535,10 +537,31 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
   const revealedHints = hints.slice(0, revealedLevel);
 
+  const [showEduCoinsWallet, setShowEduCoinsWallet] = useState(false);
+
   return (
     <div className="space-y-6">
-      {/* Board & Grade Display */}
-      <BoardGradeDisplay profile={profile} />
+      {/* Header with Board, Grade & EduCoins */}
+      <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+        <BoardGradeDisplay profile={profile} />
+        <EduCoinsHeader onClick={() => setShowEduCoinsWallet(true)} />
+      </div>
+
+      {/* EduCoins Wallet Modal/Overlay */}
+      {showEduCoinsWallet && (
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 overflow-y-auto">
+          <div className="container mx-auto py-8 px-4">
+            <Button 
+              variant="ghost" 
+              onClick={() => setShowEduCoinsWallet(false)}
+              className="mb-4"
+            >
+              ← Back to Dashboard
+            </Button>
+            <EduCoinsWallet userId={profile.id} />
+          </div>
+        </div>
+      )}
 
       {/* Grade Upload Prompt */}
       {!hasBaselineGrade && (
@@ -677,6 +700,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   {activeTab === 'community' && <><Users className="h-4 w-4" /> {t('dashboard.tabCommunity')}</>}
                   {activeTab === 'settings' && <><Settings className="h-4 w-4" /> {t('dashboard.tabSettings')}</>}
                   {activeTab === 'upgrade' && <><Zap className="h-4 w-4" /> {t('dashboard.tabUpgrade')}</>}
+                  {activeTab === 'rewards' && <><Coins className="h-4 w-4" /> EduCoins</>}
                 </div>
               </SelectValue>
             </SelectTrigger>
@@ -741,6 +765,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   <Zap className="h-4 w-4" /> {t('dashboard.tabUpgrade')}
                 </div>
               </SelectItem>
+              <SelectItem value="rewards">
+                <div className="flex items-center gap-2">
+                  <Coins className="h-4 w-4" /> EduCoins
+                </div>
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -795,6 +824,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
             <TabsTrigger value="upgrade" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Zap className="h-4 w-4" />
               <span>{t('dashboard.tabUpgrade')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="rewards" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
+              <Coins className="h-4 w-4" />
+              <span>EduCoins</span>
             </TabsTrigger>
           </TabsList>
           <ScrollBar orientation="horizontal" />
@@ -1230,6 +1263,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
             currentSubscription={subscription}
             onSuccess={loadSubscription}
           />
+        </TabsContent>
+
+        <TabsContent value="rewards" className="space-y-6">
+          <EduCoinsWallet userId={profile.id} />
         </TabsContent>
       </Tabs>
     </div>
