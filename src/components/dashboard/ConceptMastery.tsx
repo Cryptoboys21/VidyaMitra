@@ -6,7 +6,8 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Brain, CheckCircle2, AlertCircle, Clock, BookOpen, TrendingUp } from "lucide-react";
+import { Brain, CheckCircle2, AlertCircle, Clock, BookOpen, TrendingUp, Coins, Sparkles } from "lucide-react";
+import { motion } from "framer-motion";
 
 interface ConceptMasteryProps {
   studentId: string;
@@ -171,6 +172,13 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
         <CardDescription>
           Track your understanding of {concepts.length} concepts across all subjects
         </CardDescription>
+        <div className="flex items-center gap-2 text-sm bg-gradient-to-r from-yellow-500/10 to-amber-500/10 p-3 rounded-lg border border-yellow-500/20 mt-2">
+          <Coins className="h-4 w-4 text-yellow-500" />
+          <span className="text-yellow-700 dark:text-yellow-300">
+            <strong>Mastered {masteredCount} concepts!</strong> Each mastery earns you EduCoins.
+          </span>
+          <Sparkles className="h-4 w-4 text-yellow-500" />
+        </div>
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Overall Stats */}
