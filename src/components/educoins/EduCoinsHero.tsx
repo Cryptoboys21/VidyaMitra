@@ -15,28 +15,30 @@ export const EduCoinsHero = () => {
         <div className="absolute bottom-20 right-10 w-96 h-96 bg-orange-500/10 rounded-full blur-3xl animate-pulse delay-1000" />
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-yellow-500/5 rounded-full blur-3xl" />
         
-        {/* Floating coins */}
-        {[...Array(8)].map((_, i) => (
+        {/* Floating coins - positioned at edges only, subtle */}
+        {[
+          { left: '3%', top: '25%' },
+          { left: '6%', top: '70%' },
+          { right: '3%', top: '20%' },
+          { right: '7%', top: '60%' },
+          { left: '12%', top: '85%' },
+        ].map((pos, i) => (
           <motion.div
             key={i}
-            className="absolute"
-            style={{
-              left: `${10 + i * 12}%`,
-              top: `${15 + (i % 4) * 20}%`
-            }}
+            className="absolute opacity-25 pointer-events-none"
+            style={pos}
             animate={{
-              y: [0, -25, 0],
-              rotate: [0, 15, -15, 0],
-              scale: [1, 1.15, 1]
+              y: [0, -15, 0],
+              rotate: [0, 8, -8, 0],
             }}
             transition={{
-              duration: 4 + i * 0.5,
+              duration: 5 + i * 0.5,
               repeat: Infinity,
-              delay: i * 0.4
+              delay: i * 0.3
             }}
           >
-            <div className="w-8 h-8 md:w-12 md:h-12 bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500 rounded-full shadow-lg shadow-amber-500/30 flex items-center justify-center">
-              <span className="text-white font-bold text-xs md:text-sm">₹</span>
+            <div className="w-5 h-5 md:w-7 md:h-7 bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500 rounded-full shadow-md shadow-amber-500/15 flex items-center justify-center">
+              <span className="text-white font-bold text-[9px] md:text-[11px]">₹</span>
             </div>
           </motion.div>
         ))}
