@@ -1,10 +1,11 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
-import { Flame, Trophy, Target, Calendar, Star } from "lucide-react";
+import { Flame, Trophy, Target, Calendar, Star, Coins, TrendingUp } from "lucide-react";
 import { toast } from "sonner";
+import { motion } from "framer-motion";
 
 interface LearningStreaksProps {
   profile: any;
@@ -108,6 +109,9 @@ export default function LearningStreaks({ profile }: LearningStreaksProps) {
         if (weekTotal >= weeklyGoal) newAchievements.push("🎯 Weekly Goal Champion");
         
         setAchievements(newAchievements);
+
+        // Check and award streak bonuses
+        await checkAndAwardStreakBonus(streak);
       }
 
     } catch (error) {
@@ -115,6 +119,52 @@ export default function LearningStreaks({ profile }: LearningStreaksProps) {
       toast.error('Failed to load streak data');
     } finally {
       setLoading(false);
+    }
+  };
+
+  // Check and award streak bonuses with EduCoins
+  const checkAndAwardStreakBonus = async (streak: number) => {
+    if (streak < 3) return;
+
+    const streakMilestones = [
+      { days: 30, type: '30_day' as const, coins: 500 },
+      { days: 7, type: '7_day' as const, coins: 105 },
+      { days: 3, type: '3_day' as const, coins: 45 },
+    ];
+
+    for (const milestone of streakMilestones) {
+      if (streak >= milestone.days && streak < milestone.days + 1) {
+        // Check if we already awarded this milestone
+        const today = new Date().toISOString().split('T')[0];
+        const storageKey = `streak_bonus_${profile.id}_${milestone.type}_${today}`;
+        
+        if (localStorage.getItem(storageKey)) {
+          continue; // Already awarded today
+        }
+
+        try {
+          const { data, error } = await supabase.functions.invoke('award-educoins', {
+            body: {
+              source_type: 'streak',
+              metadata: {
+                streak_type: milestone.type,
+                streak_days: streak,
+              },
+            },
+          });
+
+          if (!error && data?.success) {
+            localStorage.setItem(storageKey, 'true');
+            toast.success(
+              `🔥 ${milestone.days}-Day Streak Bonus! +${data.coins_awarded} EduCoins!`,
+              { duration: 5000 }
+            );
+          }
+        } catch (e) {
+          console.error('Failed to award streak bonus:', e);
+        }
+        break; // Only award highest applicable milestone
+      }
     }
   };
 
@@ -191,6 +241,63 @@ export default function LearningStreaks({ profile }: LearningStreaksProps) {
             <Progress value={weeklyPercentage} className="h-3" />
             {weeklyProgress >= weeklyGoal && (
               <Badge className="bg-green-500">✓ Weekly Goal Achieved!</Badge>
+            )}
+          </div>
+
+          {/* EduCoins Streak Rewards */}
+          <div className="p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 rounded-lg border border-amber-500/20">
+            <div className="flex items-center gap-2 mb-3">
+              <Coins className="h-5 w-5 text-amber-500" />
+              <span className="font-semibold">Streak Rewards</span>
+            </div>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { days: 3, coins: 45, label: '3 Days' },
+                { days: 7, coins: 105, label: '7 Days' },
+                { days: 30, coins: 500, label: '30 Days' },
+              ].map((milestone) => (
+                <motion.div
+                  key={milestone.days}
+                  className={`p-2 rounded-lg text-center ${
+                    currentStreak >= milestone.days
+                      ? 'bg-amber-500/20 border border-amber-500/40'
+                      : 'bg-muted/50'
+                  }`}
+                  animate={currentStreak >= milestone.days ? { scale: [1, 1.02, 1] } : {}}
+                  transition={{ repeat: Infinity, duration: 2 }}
+                >
+                  <p className={`text-xs font-medium ${
+                    currentStreak >= milestone.days ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
+                  }`}>
+                    {milestone.label}
+                  </p>
+                  <div className="flex items-center justify-center gap-1">
+                    <Coins className={`w-3 h-3 ${
+                      currentStreak >= milestone.days ? 'text-amber-500' : 'text-muted-foreground'
+                    }`} />
+                    <span className={`text-sm font-bold ${
+                      currentStreak >= milestone.days ? 'text-amber-600 dark:text-amber-400' : 'text-muted-foreground'
+                    }`}>
+                      +{milestone.coins}
+                    </span>
+                  </div>
+                  {currentStreak >= milestone.days && (
+                    <Badge variant="secondary" className="mt-1 text-xs bg-green-500/20 text-green-600">
+                      ✓
+                    </Badge>
+                  )}
+                </motion.div>
+              ))}
+            </div>
+            {currentStreak > 0 && currentStreak < 30 && (
+              <p className="text-xs text-muted-foreground mt-2 text-center">
+                {currentStreak < 3 
+                  ? `${3 - currentStreak} more days to earn 45 EduCoins!`
+                  : currentStreak < 7
+                  ? `${7 - currentStreak} more days to earn 105 EduCoins!`
+                  : `${30 - currentStreak} more days to earn 500 EduCoins!`
+                }
+              </p>
             )}
           </div>
 
