@@ -73,6 +73,7 @@ export const translations = {
       selectLanguage: "Select Language",
       selectCurrency: "Select Currency",
       aiPoweredBadge: "AI Powered",
+      eduCoins: "EduCoins",
     },
     hero: {
       title: "Learn Smarter with AI Tutors",
