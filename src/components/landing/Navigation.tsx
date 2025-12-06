@@ -1,5 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { GraduationCap, Menu, Sparkles, Globe, X } from "lucide-react";
+import { GraduationCap, Menu, Sparkles, Globe, X, Coins } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -86,6 +86,13 @@ export const Navigation = () => {
             </Link>
             <Link to="/faq" className="nav-link px-4 py-2 rounded-full hover:bg-primary/10 hover:text-primary transition-all duration-300 font-medium text-sm">
               {t('nav.faq')}
+            </Link>
+            <Link 
+              to="/educoins" 
+              className="nav-link px-4 py-2 rounded-full bg-gradient-to-r from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 text-amber-700 dark:text-amber-300 hover:from-amber-200 hover:to-orange-200 dark:hover:from-amber-800/40 dark:hover:to-orange-800/40 transition-all duration-300 font-semibold text-sm flex items-center gap-1.5 border border-amber-200/50 dark:border-amber-700/50"
+            >
+              <Coins className="w-4 h-4" />
+              {t('nav.eduCoins')}
             </Link>
           </div>
           
@@ -174,6 +181,14 @@ export const Navigation = () => {
               onClick={() => setMobileMenuOpen(false)}
             >
               {t('nav.faq')}
+            </Link>
+            <Link 
+              to="/educoins" 
+              className="text-lg font-medium py-2 flex items-center gap-2 px-3 rounded-lg bg-gradient-to-r from-amber-100 to-orange-100 dark:from-amber-900/30 dark:to-orange-900/30 text-amber-700 dark:text-amber-300 border border-amber-200/50 dark:border-amber-700/50"
+              onClick={() => setMobileMenuOpen(false)}
+            >
+              <Coins className="w-5 h-5" />
+              {t('nav.eduCoins')}
             </Link>
 
             <div className="border-t pt-4 mt-4">
