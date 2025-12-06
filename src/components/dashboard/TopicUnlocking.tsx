@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Lock, Unlock, Trophy, Target, CheckCircle2 } from "lucide-react";
+import { Lock, Unlock, Trophy, Target, CheckCircle2, Coins, Sparkles } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 import PracticeTest from "./PracticeTest";
 
 interface Topic {
@@ -122,6 +123,33 @@ export default function TopicUnlocking({ profile }: TopicUnlockingProps) {
         if (error) throw error;
 
         toast.success(`🎉 Topic unlocked: ${selectedTopic.topic}!`);
+
+        // Award EduCoins for module mastery
+        try {
+          const masteryLevel = Math.min(100, Math.round(percentage));
+          const { data: awardData, error: awardError } = await supabase.functions.invoke('award-educoins', {
+            body: {
+              source_type: 'module_mastery',
+              source_id: selectedTopic.id,
+              metadata: {
+                subject: selectedTopic.subject,
+                topic: selectedTopic.topic,
+                mastery_level: masteryLevel
+              }
+            }
+          });
+
+          if (!awardError && awardData?.coins_awarded) {
+            toast.success(
+              <div className="flex items-center gap-2">
+                <Coins className="h-5 w-5 text-yellow-500" />
+                <span>+{awardData.coins_awarded} EduCoins for mastering {selectedTopic.topic}!</span>
+              </div>
+            );
+          }
+        } catch (eduCoinError) {
+          console.error('EduCoin award error:', eduCoinError);
+        }
         
         // Reload topics
         await loadTopics();
@@ -192,6 +220,13 @@ export default function TopicUnlocking({ profile }: TopicUnlockingProps) {
         <p className="text-muted-foreground">
           Complete tests to unlock new topics and advance your learning journey
         </p>
+        <div className="flex items-center gap-2 text-sm bg-gradient-to-r from-yellow-500/10 to-amber-500/10 p-3 rounded-lg border border-yellow-500/20">
+          <Coins className="h-4 w-4 text-yellow-500" />
+          <span className="text-yellow-700 dark:text-yellow-300">
+            <strong>Earn EduCoins:</strong> 75 coins for 90%+ mastery, 50 for 80%+, 30 for 60%+ on each topic!
+          </span>
+          <Sparkles className="h-4 w-4 text-yellow-500" />
+        </div>
       </div>
 
       <div className="grid gap-4 md:grid-cols-3">
