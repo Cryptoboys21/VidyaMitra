@@ -190,11 +190,16 @@ export default function ReferenceTextbookManager() {
     const fileName = `${crypto.randomUUID()}.${fileExt}`;
     const filePath = `references/${fileName}`;
 
+    console.log('Uploading file to:', filePath);
+    
     const { error: uploadError } = await supabase.storage
       .from('textbook-indices')
       .upload(filePath, file);
 
-    if (uploadError) throw uploadError;
+    if (uploadError) {
+      console.error('Storage upload error:', uploadError);
+      throw new Error(`Failed to upload image: ${uploadError.message}`);
+    }
 
     const { data: { publicUrl } } = supabase.storage
       .from('textbook-indices')
