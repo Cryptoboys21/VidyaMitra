@@ -12,7 +12,7 @@ interface UploadReferenceRequest {
   gradeLevel: string;
   subject: string;
   subSubject?: string;
-  imageUrl?: string; // Optional - if provided, will extract chapters
+  imageUrls?: string[];
   bookDetails: {
     title: string;
     publisher?: string;
@@ -21,7 +21,14 @@ interface UploadReferenceRequest {
     isbn?: string;
     isOfficial: boolean;
   };
-  chapters?: any[]; // Optional - if provided directly (manual entry or edit)
+  chapters?: any[];
+  subSubjects?: string[];
+  aiAnalysisData?: {
+    verification?: any;
+    enrichment?: any;
+    processed_at?: string;
+    image_urls?: string[];
+  };
 }
 
 // Map board names to their corresponding states
@@ -60,23 +67,15 @@ const BOARD_TO_STATE_MAP: Record<string, string> = {
   'Delhi Board': 'Delhi',
 };
 
-// Check if curriculum type is a state board
 function isStateBoard(curriculumType: string): boolean {
   if (!curriculumType) return false;
-  
   const nationalBoards = ['CBSE', 'ICSE', 'IB', 'Cambridge', 'NIOS', 'UPSC', 'MPSC'];
   if (nationalBoards.includes(curriculumType)) return false;
-  
-  // Check if it's a known state board
   if (BOARD_TO_STATE_MAP[curriculumType]) return true;
-  
-  // Check if it contains "Board" and is not a national board
   if (curriculumType.includes('Board')) return true;
-  
   return false;
 }
 
-// Get state from board name
 function getStateFromBoard(curriculumType: string): string | null {
   return BOARD_TO_STATE_MAP[curriculumType] || null;
 }
@@ -123,9 +122,11 @@ serve(async (req) => {
       gradeLevel,
       subject,
       subSubject,
-      imageUrl,
+      imageUrls,
       bookDetails,
-      chapters: providedChapters
+      chapters: providedChapters,
+      subSubjects,
+      aiAnalysisData
     }: UploadReferenceRequest = await req.json();
 
     // Auto-detect state from curriculum type if it's a state board and state not provided
@@ -140,95 +141,25 @@ serve(async (req) => {
       state: finalState, 
       gradeLevel, 
       subject, 
-      book: bookDetails.title 
+      book: bookDetails.title,
+      hasAiAnalysis: !!aiAnalysisData,
+      chaptersCount: providedChapters?.length || 0
     });
 
-    let chaptersData = providedChapters || [];
-    let referenceImageUrl = imageUrl || null;
+    // Prepare chapters data
+    const chaptersData = providedChapters || [];
 
-    // If image URL provided, extract chapters using AI
-    if (imageUrl && (!providedChapters || providedChapters.length === 0)) {
-      console.log('[upload-reference-textbook] Extracting chapters from image...');
+    // Prepare AI analysis data with image URLs
+    const analysisData = aiAnalysisData ? {
+      ...aiAnalysisData,
+      image_urls: imageUrls || [],
+      saved_at: new Date().toISOString()
+    } : null;
 
-      const lovableApiKey = Deno.env.get('LOVABLE_API_KEY');
-      if (!lovableApiKey) {
-        throw new Error('LOVABLE_API_KEY not configured');
-      }
+    // Get the first image URL for the reference image
+    const referenceImageUrl = imageUrls && imageUrls.length > 0 ? imageUrls[0] : null;
 
-      try {
-        // Extract using same logic as student upload
-        const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Authorization': `Bearer ${lovableApiKey}`,
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            model: 'google/gemini-2.5-flash',
-            messages: [
-              {
-                role: 'system',
-                content: `Extract textbook table of contents as JSON. Return ONLY valid JSON (no markdown):
-{
-  "chapters": [
-    {
-      "chapter_number": "1",
-      "title": "Chapter Title",
-      "topics": ["Topic 1", "Topic 2", "Topic 3"],
-      "page_number": 15
-    }
-  ]
-}
-Extract ALL visible chapters with ALL sub-topics.`
-              },
-              {
-                role: 'user',
-                content: [
-                  {
-                    type: 'text',
-                    text: 'Extract all chapters and topics from this textbook index page:'
-                  },
-                  {
-                    type: 'image_url',
-                    image_url: { url: imageUrl }
-                  }
-                ]
-              }
-            ],
-            temperature: 0.1
-          })
-        });
-
-        if (!aiResponse.ok) {
-          console.error('[upload-reference-textbook] AI extraction failed:', await aiResponse.text());
-          throw new Error('Failed to extract chapters from image');
-        }
-
-        const aiResult = await aiResponse.json();
-        let content = aiResult.choices[0].message.content.trim();
-
-        // Strip markdown code fences
-        if (content.startsWith('```')) {
-          content = content.replace(/^```(?:json|JSON)?\s*\n/, '').replace(/\n```\s*$/, '').trim();
-        }
-
-        const extracted = JSON.parse(content);
-        chaptersData = extracted.chapters || [];
-
-        console.log(`[upload-reference-textbook] Extracted ${chaptersData.length} chapters from image`);
-      } catch (extractError) {
-        console.error('[upload-reference-textbook] Extraction error:', extractError);
-        // Continue with empty chapters - admin can add manually
-        chaptersData = [];
-      }
-    }
-
-    // Validate chapters data
-    if (chaptersData.length === 0) {
-      console.warn('[upload-reference-textbook] No chapters provided, creating reference without chapters');
-    }
-
-    // Insert reference textbook
+    // Insert reference textbook with enhanced data
     const { data: newReference, error: insertError } = await supabase
       .from('curriculum_textbook_references')
       .insert({
@@ -248,7 +179,9 @@ Extract ALL visible chapters with ALL sub-topics.`
         popularity_score: 0,
         verified_by: user.id,
         verified_at: new Date().toISOString(),
-        reference_image_url: referenceImageUrl
+        reference_image_url: referenceImageUrl,
+        ai_analysis_data: analysisData,
+        sub_subjects: subSubjects || null
       })
       .select()
       .single();
@@ -265,7 +198,8 @@ Extract ALL visible chapters with ALL sub-topics.`
         success: true,
         reference: newReference,
         chapters_extracted: chaptersData.length,
-        state_auto_detected: !providedState && finalState ? true : false
+        state_auto_detected: !providedState && finalState ? true : false,
+        has_ai_analysis: !!analysisData
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
