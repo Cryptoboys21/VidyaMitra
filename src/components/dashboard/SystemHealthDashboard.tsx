@@ -170,13 +170,15 @@ export const SystemHealthDashboard = () => {
       </div>
 
       {metrics.systemStatus === "critical" && (
-        <Alert variant="destructive">
-          <AlertCircle className="h-4 w-4" />
-          <AlertDescription>
-            <strong>Critical Issues Detected:</strong> Platform not ready for production. 
-            {metrics.verifiedFacts < 50 && " Need more verified data. "}
-            {metrics.activeExperts < 3 && " Need more verified experts. "}
-            {metrics.avgCalibrationQuality < 0.7 && " Calibration quality too low. "}
+        <Alert variant="destructive" className="relative z-10">
+          <AlertCircle className="h-4 w-4 shrink-0" />
+          <AlertDescription className="ml-2">
+            <strong>Critical Issues Detected:</strong> Platform not ready for production.
+            <span className="block mt-1 text-sm">
+              {metrics.verifiedFacts < 50 && "• Need more verified data. "}
+              {metrics.activeExperts < 3 && "• Need more verified experts. "}
+              {metrics.avgCalibrationQuality < 0.7 && "• Calibration quality too low."}
+            </span>
           </AlertDescription>
         </Alert>
       )}
@@ -256,7 +258,7 @@ export const SystemHealthDashboard = () => {
 
       {/* Calibration Status */}
       <Tabs defaultValue="overview" className="space-y-4">
-        <TabsList>
+        <TabsList className="w-auto">
           <TabsTrigger value="overview">Overview</TabsTrigger>
           <TabsTrigger value="blockers">Blockers</TabsTrigger>
           <TabsTrigger value="timeline">Timeline</TabsTrigger>
