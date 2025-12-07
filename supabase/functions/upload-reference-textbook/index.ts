@@ -24,6 +24,63 @@ interface UploadReferenceRequest {
   chapters?: any[]; // Optional - if provided directly (manual entry or edit)
 }
 
+// Map board names to their corresponding states
+const BOARD_TO_STATE_MAP: Record<string, string> = {
+  'Maharashtra Board': 'Maharashtra',
+  'Tamil Nadu Board': 'Tamil Nadu',
+  'Karnataka Board': 'Karnataka',
+  'Kerala Board': 'Kerala',
+  'Andhra Pradesh Board': 'Andhra Pradesh',
+  'Telangana Board': 'Telangana',
+  'West Bengal Board': 'West Bengal',
+  'Bihar Board': 'Bihar',
+  'Odisha Board': 'Odisha',
+  'Jharkhand Board': 'Jharkhand',
+  'UP Board': 'Uttar Pradesh',
+  'MP Board': 'Madhya Pradesh',
+  'Rajasthan Board': 'Rajasthan',
+  'Gujarat Board': 'Gujarat',
+  'Punjab Board': 'Punjab',
+  'Haryana Board': 'Haryana',
+  'Himachal Pradesh Board': 'Himachal Pradesh',
+  'Uttarakhand Board': 'Uttarakhand',
+  'Chhattisgarh Board': 'Chhattisgarh',
+  'Goa Board': 'Goa',
+  'Assam Board': 'Assam',
+  'Meghalaya Board': 'Meghalaya',
+  'Manipur Board': 'Manipur',
+  'Mizoram Board': 'Mizoram',
+  'Nagaland Board': 'Nagaland',
+  'Tripura Board': 'Tripura',
+  'Sikkim Board': 'Sikkim',
+  'Arunachal Pradesh Board': 'Arunachal Pradesh',
+  'J&K Board': 'Jammu & Kashmir',
+  'Ladakh Board': 'Ladakh',
+  'Puducherry Board': 'Puducherry',
+  'Delhi Board': 'Delhi',
+};
+
+// Check if curriculum type is a state board
+function isStateBoard(curriculumType: string): boolean {
+  if (!curriculumType) return false;
+  
+  const nationalBoards = ['CBSE', 'ICSE', 'IB', 'Cambridge', 'NIOS', 'UPSC', 'MPSC'];
+  if (nationalBoards.includes(curriculumType)) return false;
+  
+  // Check if it's a known state board
+  if (BOARD_TO_STATE_MAP[curriculumType]) return true;
+  
+  // Check if it contains "Board" and is not a national board
+  if (curriculumType.includes('Board')) return true;
+  
+  return false;
+}
+
+// Get state from board name
+function getStateFromBoard(curriculumType: string): string | null {
+  return BOARD_TO_STATE_MAP[curriculumType] || null;
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -62,7 +119,7 @@ serve(async (req) => {
 
     const {
       curriculumType,
-      state,
+      state: providedState,
       gradeLevel,
       subject,
       subSubject,
@@ -71,7 +128,20 @@ serve(async (req) => {
       chapters: providedChapters
     }: UploadReferenceRequest = await req.json();
 
-    console.log('[upload-reference-textbook] Admin upload:', { curriculumType, gradeLevel, subject, book: bookDetails.title });
+    // Auto-detect state from curriculum type if it's a state board and state not provided
+    let finalState = providedState || null;
+    if (isStateBoard(curriculumType) && !finalState) {
+      finalState = getStateFromBoard(curriculumType);
+      console.log(`[upload-reference-textbook] Auto-detected state: ${finalState} from curriculum: ${curriculumType}`);
+    }
+
+    console.log('[upload-reference-textbook] Admin upload:', { 
+      curriculumType, 
+      state: finalState, 
+      gradeLevel, 
+      subject, 
+      book: bookDetails.title 
+    });
 
     let chaptersData = providedChapters || [];
     let referenceImageUrl = imageUrl || null;
@@ -163,7 +233,7 @@ Extract ALL visible chapters with ALL sub-topics.`
       .from('curriculum_textbook_references')
       .insert({
         curriculum_type: curriculumType,
-        state: state || null,
+        state: finalState,
         grade_level: gradeLevel,
         subject: subject,
         sub_subject: subSubject || null,
@@ -194,7 +264,8 @@ Extract ALL visible chapters with ALL sub-topics.`
       JSON.stringify({
         success: true,
         reference: newReference,
-        chapters_extracted: chaptersData.length
+        chapters_extracted: chaptersData.length,
+        state_auto_detected: !providedState && finalState ? true : false
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

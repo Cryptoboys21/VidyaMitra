@@ -28,11 +28,12 @@ import {
   Eye
 } from "lucide-react";
 import { 
-  INDIAN_STATES_AND_UTS, 
+  INDIAN_STATES, 
+  UNION_TERRITORIES,
   getStatesGroupedByRegion, 
-  getStateBoardName,
+  getStateByName,
   NATIONAL_BOARDS,
-  getAllStateBoards
+  isStateBoard
 } from "@/lib/indianStatesBoards";
 
 interface ReferenceTextbook {
@@ -55,18 +56,75 @@ interface ReferenceTextbook {
   created_at: string;
 }
 
-// National boards + State Board option + Competitive exams
-const CURRICULUM_TYPES = [
-  'CBSE', 
-  'ICSE', 
-  'IB', 
-  'Cambridge', 
-  'NIOS',
-  'State Board', // This will trigger state selection
-  'UPSC', 
-  'MPSC', 
-  'Other'
+// Build comprehensive curriculum list with all state boards directly
+const buildCurriculumOptions = () => {
+  const options: { value: string; label: string; group: string; state?: string }[] = [];
+  
+  // National boards
+  options.push({ value: 'CBSE', label: 'CBSE (Central Board)', group: 'National Boards' });
+  options.push({ value: 'ICSE', label: 'ICSE (Council for Indian School Certificate)', group: 'National Boards' });
+  options.push({ value: 'IB', label: 'IB (International Baccalaureate)', group: 'National Boards' });
+  options.push({ value: 'Cambridge', label: 'Cambridge International', group: 'National Boards' });
+  options.push({ value: 'NIOS', label: 'NIOS (National Institute of Open Schooling)', group: 'National Boards' });
+  
+  // All state boards by region
+  const regionMapping: Record<string, string> = {
+    'North': 'North India',
+    'South': 'South India', 
+    'East': 'East India',
+    'West': 'West India',
+    'Central': 'Central India',
+    'Northeast': 'Northeast India'
+  };
+  
+  INDIAN_STATES.forEach(state => {
+    const group = regionMapping[state.region] || 'State Boards';
+    options.push({
+      value: state.boardName,
+      label: `${state.boardName} (${state.officialName})`,
+      group: group,
+      state: state.name
+    });
+  });
+  
+  // Union Territories with their own boards
+  UNION_TERRITORIES.forEach(ut => {
+    // Only add if it has its own board (not just following CBSE/Gujarat)
+    if (ut.boardName !== 'CBSE' && ut.boardName !== 'Gujarat Board' && ut.boardName !== 'Kerala Board') {
+      options.push({
+        value: ut.boardName,
+        label: `${ut.boardName} (${ut.officialName})`,
+        group: 'Union Territories',
+        state: ut.name
+      });
+    }
+  });
+  
+  // Competitive exams
+  options.push({ value: 'UPSC', label: 'UPSC (Civil Services)', group: 'Competitive Exams' });
+  options.push({ value: 'MPSC', label: 'MPSC (Maharashtra State Services)', group: 'Competitive Exams' });
+  
+  return options;
+};
+
+const CURRICULUM_OPTIONS = buildCurriculumOptions();
+
+// Get unique groups in order
+const CURRICULUM_GROUPS = [
+  'National Boards',
+  'North India',
+  'South India',
+  'East India', 
+  'West India',
+  'Central India',
+  'Northeast India',
+  'Union Territories',
+  'Competitive Exams'
 ];
+
+// Get all unique curriculum values for filtering
+const ALL_CURRICULUM_VALUES = CURRICULUM_OPTIONS.map(opt => opt.value);
+
 const GRADE_LEVELS = ['9', '10', '11', '12', 'UPSC', 'MPSC'];
 
 export default function ReferenceTextbookManager() {
@@ -133,6 +191,18 @@ export default function ReferenceTextbookManager() {
       .getPublicUrl(filePath);
 
     return publicUrl;
+  };
+
+  // Handle curriculum type change - auto-populate state for state boards
+  const handleCurriculumChange = (value: string) => {
+    const selectedOption = CURRICULUM_OPTIONS.find(opt => opt.value === value);
+    
+    setFormData(prev => ({
+      ...prev,
+      curriculumType: value,
+      // Auto-set state if this is a state board
+      state: selectedOption?.state || ''
+    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -252,6 +322,18 @@ export default function ReferenceTextbookManager() {
     return matchesSearch && matchesCurriculum && matchesGrade;
   });
 
+  // Get display name for curriculum with state info
+  const getCurriculumDisplay = (curriculumType: string, state: string | null) => {
+    if (isStateBoard(curriculumType)) {
+      const stateInfo = state ? getStateByName(state) : null;
+      if (stateInfo) {
+        return `${curriculumType} (${stateInfo.officialName})`;
+      }
+      return curriculumType;
+    }
+    return curriculumType;
+  };
+
   return (
     <div className="space-y-6">
       <Card>
@@ -260,7 +342,7 @@ export default function ReferenceTextbookManager() {
             <div>
               <CardTitle>Reference Textbook Manager</CardTitle>
               <CardDescription>
-                Manage master reference textbooks for all curricula
+                Manage master reference textbooks for all curricula - Select specific state boards directly
               </CardDescription>
             </div>
             <Dialog open={isAddDialogOpen} onOpenChange={setIsAddDialogOpen}>
@@ -274,7 +356,7 @@ export default function ReferenceTextbookManager() {
                 <DialogHeader>
                   <DialogTitle>Add Reference Textbook</DialogTitle>
                   <DialogDescription>
-                    Upload a textbook index or manually enter chapter details
+                    Select specific board (including all 36 state boards) and upload index or enter chapters
                   </DialogDescription>
                 </DialogHeader>
 
@@ -288,50 +370,39 @@ export default function ReferenceTextbookManager() {
 
                     <TabsContent value="details" className="space-y-4">
                       <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label>Curriculum Type *</Label>
-                          <Select value={formData.curriculumType} onValueChange={(v) => setFormData({...formData, curriculumType: v})}>
+                        <div className="col-span-2">
+                          <Label>Curriculum / Board Type *</Label>
+                          <Select 
+                            value={formData.curriculumType} 
+                            onValueChange={handleCurriculumChange}
+                          >
                             <SelectTrigger>
-                              <SelectValue />
+                              <SelectValue placeholder="Select curriculum or state board" />
                             </SelectTrigger>
-                            <SelectContent>
-                              {CURRICULUM_TYPES.map(c => (
-                                <SelectItem key={c} value={c}>{c}</SelectItem>
-                              ))}
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        {formData.curriculumType === 'State Board' && (
-                          <div>
-                            <Label>State *</Label>
-                            <Select 
-                              value={formData.state} 
-                              onValueChange={(v) => setFormData({...formData, state: v})}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Select state" />
-                              </SelectTrigger>
-                              <SelectContent className="max-h-[300px]">
-                                {Object.entries(getStatesGroupedByRegion()).map(([region, states]) => (
-                                  <SelectGroup key={region}>
-                                    <SelectLabel className="font-semibold text-primary">{region}</SelectLabel>
-                                    {states.map((stateInfo) => (
-                                      <SelectItem key={stateInfo.code} value={stateInfo.name}>
-                                        {stateInfo.name} ({stateInfo.officialName})
+                            <SelectContent className="max-h-[400px]">
+                              {CURRICULUM_GROUPS.map(group => {
+                                const groupOptions = CURRICULUM_OPTIONS.filter(opt => opt.group === group);
+                                if (groupOptions.length === 0) return null;
+                                
+                                return (
+                                  <SelectGroup key={group}>
+                                    <SelectLabel className="font-semibold text-primary">{group}</SelectLabel>
+                                    {groupOptions.map(opt => (
+                                      <SelectItem key={opt.value} value={opt.value}>
+                                        {opt.label}
                                       </SelectItem>
                                     ))}
                                   </SelectGroup>
-                                ))}
-                              </SelectContent>
-                            </Select>
-                            {formData.state && (
-                              <p className="text-xs text-muted-foreground mt-1">
-                                Board: {getStateBoardName(formData.state)}
-                              </p>
-                            )}
-                          </div>
-                        )}
+                                );
+                              })}
+                            </SelectContent>
+                          </Select>
+                          {formData.state && (
+                            <p className="text-xs text-muted-foreground mt-1">
+                              State: {formData.state} (auto-detected)
+                            </p>
+                          )}
+                        </div>
 
                         <div>
                           <Label>Grade Level *</Label>
@@ -528,14 +599,26 @@ export default function ReferenceTextbookManager() {
               </div>
             </div>
             <Select value={filterCurriculum} onValueChange={setFilterCurriculum}>
-              <SelectTrigger className="w-[180px]">
+              <SelectTrigger className="w-[220px]">
                 <SelectValue placeholder="Curriculum" />
               </SelectTrigger>
-              <SelectContent>
+              <SelectContent className="max-h-[400px]">
                 <SelectItem value="all">All Curricula</SelectItem>
-                {CURRICULUM_TYPES.map(c => (
-                  <SelectItem key={c} value={c}>{c}</SelectItem>
-                ))}
+                {CURRICULUM_GROUPS.map(group => {
+                  const groupOptions = CURRICULUM_OPTIONS.filter(opt => opt.group === group);
+                  if (groupOptions.length === 0) return null;
+                  
+                  return (
+                    <SelectGroup key={group}>
+                      <SelectLabel className="font-semibold text-primary text-xs">{group}</SelectLabel>
+                      {groupOptions.map(opt => (
+                        <SelectItem key={opt.value} value={opt.value}>
+                          {opt.value}
+                        </SelectItem>
+                      ))}
+                    </SelectGroup>
+                  );
+                })}
               </SelectContent>
             </Select>
             <Select value={filterGrade} onValueChange={setFilterGrade}>
@@ -563,7 +646,7 @@ export default function ReferenceTextbookManager() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Book Title</TableHead>
-                  <TableHead>Curriculum</TableHead>
+                  <TableHead>Curriculum / Board</TableHead>
                   <TableHead>Grade</TableHead>
                   <TableHead>Subject</TableHead>
                   <TableHead>Chapters</TableHead>
@@ -586,8 +669,10 @@ export default function ReferenceTextbookManager() {
                       )}
                     </TableCell>
                     <TableCell>
-                      {ref.curriculum_type}
-                      {ref.state && <div className="text-xs text-muted-foreground">{ref.state}</div>}
+                      <div className="font-medium">{ref.curriculum_type}</div>
+                      {ref.state && (
+                        <Badge variant="outline" className="text-xs mt-1">{ref.state}</Badge>
+                      )}
                     </TableCell>
                     <TableCell>{ref.grade_level}</TableCell>
                     <TableCell>
@@ -650,6 +735,9 @@ export default function ReferenceTextbookManager() {
                 <div>
                   <span className="text-muted-foreground">Curriculum:</span>
                   <div className="font-medium">{selectedReference.curriculum_type}</div>
+                  {selectedReference.state && (
+                    <Badge variant="outline" className="mt-1">{selectedReference.state}</Badge>
+                  )}
                 </div>
                 <div>
                   <span className="text-muted-foreground">Grade:</span>
