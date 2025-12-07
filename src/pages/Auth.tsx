@@ -6,9 +6,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
+import { INDIAN_STATES_AND_UTS, getStateBoardName, getStatesGroupedByRegion } from "@/lib/indianStatesBoards";
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -136,19 +137,8 @@ export default function Auth() {
     try {
       let finalBoard = board;
       if (educationLevel === 'school' && board === 'State Board' && state) {
-        const stateBoards: Record<string, string> = {
-          'Maharashtra': 'Maharashtra Board',
-          'Karnataka': 'Karnataka Board',
-          'Tamil Nadu': 'Tamil Nadu Board',
-          'Uttar Pradesh': 'UP Board',
-          'West Bengal': 'West Bengal Board',
-          'Gujarat': 'Gujarat Board',
-          'Rajasthan': 'Rajasthan Board',
-          'Madhya Pradesh': 'MP Board',
-          'Kerala': 'Kerala Board',
-          'Telangana': 'Telangana Board',
-        };
-        finalBoard = stateBoards[state] || 'State Board';
+        // Use centralized state board data
+        finalBoard = getStateBoardName(state);
       }
 
       const signupData: any = {
@@ -566,19 +556,25 @@ export default function Auth() {
                               <SelectTrigger>
                                 <SelectValue placeholder={t('auth.selectState')} />
                               </SelectTrigger>
-                              <SelectContent>
-                                <SelectItem value="Maharashtra">Maharashtra</SelectItem>
-                                <SelectItem value="Karnataka">Karnataka</SelectItem>
-                                <SelectItem value="Tamil Nadu">Tamil Nadu</SelectItem>
-                                <SelectItem value="Uttar Pradesh">Uttar Pradesh</SelectItem>
-                                <SelectItem value="West Bengal">West Bengal</SelectItem>
-                                <SelectItem value="Gujarat">Gujarat</SelectItem>
-                                <SelectItem value="Rajasthan">Rajasthan</SelectItem>
-                                <SelectItem value="Madhya Pradesh">Madhya Pradesh</SelectItem>
-                                <SelectItem value="Kerala">Kerala</SelectItem>
-                                <SelectItem value="Telangana">Telangana</SelectItem>
+                              <SelectContent className="max-h-[300px]">
+                                {/* Grouped by region for better UX */}
+                                {Object.entries(getStatesGroupedByRegion()).map(([region, states]) => (
+                                  <SelectGroup key={region}>
+                                    <SelectLabel className="font-semibold text-primary">{region}</SelectLabel>
+                                    {states.map((stateInfo) => (
+                                      <SelectItem key={stateInfo.code} value={stateInfo.name}>
+                                        {stateInfo.name} ({stateInfo.officialName})
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                ))}
                               </SelectContent>
                             </Select>
+                            {state && (
+                              <p className="text-xs text-muted-foreground">
+                                Board: {getStateBoardName(state)}
+                              </p>
+                            )}
                           </div>
                         )}
                       </>
