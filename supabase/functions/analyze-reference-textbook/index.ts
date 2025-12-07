@@ -51,6 +51,47 @@ interface AnalysisResult {
   };
 }
 
+// Helper function to convert array buffer to base64
+function arrayBufferToBase64(buffer: ArrayBuffer): string {
+  const bytes = new Uint8Array(buffer);
+  let binary = '';
+  for (let i = 0; i < bytes.byteLength; i++) {
+    binary += String.fromCharCode(bytes[i]);
+  }
+  return btoa(binary);
+}
+
+// Helper function to extract file path from URL
+function extractFilePath(url: string): string | null {
+  // URL format: https://xxx.supabase.co/storage/v1/object/public/textbook-indices/references/filename.jpg
+  const match = url.match(/\/storage\/v1\/object\/public\/textbook-indices\/(.+)$/);
+  if (match) return match[1];
+  
+  // Also try signed URL format
+  const signedMatch = url.match(/\/storage\/v1\/object\/sign\/textbook-indices\/(.+?)\?/);
+  if (signedMatch) return signedMatch[1];
+  
+  return null;
+}
+
+// Helper function to get content type from file extension
+function getContentType(filePath: string): string {
+  const ext = filePath.split('.').pop()?.toLowerCase();
+  switch (ext) {
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg';
+    case 'png':
+      return 'image/png';
+    case 'gif':
+      return 'image/gif';
+    case 'webp':
+      return 'image/webp';
+    default:
+      return 'image/jpeg';
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -109,11 +150,48 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    // Build image content for multi-page analysis
-    const imageContent = imageUrls.map((url, index) => ({
-      type: 'image_url' as const,
-      image_url: { url }
-    }));
+    // Download images from private bucket and convert to base64
+    console.log('[analyze-reference-textbook] Downloading images from storage...');
+    const imageContent: { type: 'image_url'; image_url: { url: string } }[] = [];
+    
+    for (const imageUrl of imageUrls) {
+      const filePath = extractFilePath(imageUrl);
+      if (!filePath) {
+        console.error('[analyze-reference-textbook] Failed to extract file path from URL:', imageUrl);
+        continue;
+      }
+      
+      console.log('[analyze-reference-textbook] Downloading:', filePath);
+      
+      const { data: imageData, error: downloadError } = await supabase.storage
+        .from('textbook-indices')
+        .download(filePath);
+      
+      if (downloadError || !imageData) {
+        console.error('[analyze-reference-textbook] Failed to download image:', downloadError);
+        continue;
+      }
+      
+      // Convert to base64 data URL
+      const arrayBuffer = await imageData.arrayBuffer();
+      const base64 = arrayBufferToBase64(arrayBuffer);
+      const contentType = getContentType(filePath);
+      const dataUrl = `data:${contentType};base64,${base64}`;
+      
+      imageContent.push({
+        type: 'image_url',
+        image_url: { url: dataUrl }
+      });
+    }
+
+    if (imageContent.length === 0) {
+      return new Response(JSON.stringify({ error: 'Failed to download any images' }), {
+        status: 400,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+      });
+    }
+
+    console.log('[analyze-reference-textbook] Successfully prepared', imageContent.length, 'images for analysis');
 
     // Comprehensive extraction and verification prompt
     const systemPrompt = `You are an expert educational content analyzer specializing in Indian textbooks and curricula.
@@ -193,7 +271,7 @@ IMPORTANT RULES:
             content: [
               {
                 type: 'text',
-                text: `Analyze these ${imageUrls.length} textbook index page(s) and extract all information. Verify if it matches ${subject} for ${gradeLevel} under ${curriculumType}. Enrich with your knowledge about this textbook.`
+                text: `Analyze these ${imageContent.length} textbook index page(s) and extract all information. Verify if it matches ${subject} for ${gradeLevel} under ${curriculumType}. Enrich with your knowledge about this textbook.`
               },
               ...imageContent
             ]
@@ -210,6 +288,13 @@ IMPORTANT RULES:
       if (aiResponse.status === 429) {
         return new Response(JSON.stringify({ error: 'Rate limit exceeded. Please try again later.' }), {
           status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        });
+      }
+      
+      if (aiResponse.status === 402) {
+        return new Response(JSON.stringify({ error: 'AI credits exhausted. Please add credits to continue.' }), {
+          status: 402,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' }
         });
       }
@@ -268,7 +353,7 @@ IMPORTANT RULES:
         success: true,
         analysis,
         processed_at: new Date().toISOString(),
-        image_count: imageUrls.length
+        image_count: imageContent.length
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
