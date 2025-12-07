@@ -3,7 +3,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -27,6 +27,13 @@ import {
   X,
   Eye
 } from "lucide-react";
+import { 
+  INDIAN_STATES_AND_UTS, 
+  getStatesGroupedByRegion, 
+  getStateBoardName,
+  NATIONAL_BOARDS,
+  getAllStateBoards
+} from "@/lib/indianStatesBoards";
 
 interface ReferenceTextbook {
   id: string;
@@ -48,7 +55,18 @@ interface ReferenceTextbook {
   created_at: string;
 }
 
-const CURRICULUM_TYPES = ['CBSE', 'ICSE', 'State Board', 'UPSC', 'MPSC', 'IB', 'Cambridge', 'Other'];
+// National boards + State Board option + Competitive exams
+const CURRICULUM_TYPES = [
+  'CBSE', 
+  'ICSE', 
+  'IB', 
+  'Cambridge', 
+  'NIOS',
+  'State Board', // This will trigger state selection
+  'UPSC', 
+  'MPSC', 
+  'Other'
+];
 const GRADE_LEVELS = ['9', '10', '11', '12', 'UPSC', 'MPSC'];
 
 export default function ReferenceTextbookManager() {
@@ -286,12 +304,32 @@ export default function ReferenceTextbookManager() {
 
                         {formData.curriculumType === 'State Board' && (
                           <div>
-                            <Label>State</Label>
-                            <Input
-                              value={formData.state}
-                              onChange={(e) => setFormData({...formData, state: e.target.value})}
-                              placeholder="e.g., Maharashtra, Karnataka"
-                            />
+                            <Label>State *</Label>
+                            <Select 
+                              value={formData.state} 
+                              onValueChange={(v) => setFormData({...formData, state: v})}
+                            >
+                              <SelectTrigger>
+                                <SelectValue placeholder="Select state" />
+                              </SelectTrigger>
+                              <SelectContent className="max-h-[300px]">
+                                {Object.entries(getStatesGroupedByRegion()).map(([region, states]) => (
+                                  <SelectGroup key={region}>
+                                    <SelectLabel className="font-semibold text-primary">{region}</SelectLabel>
+                                    {states.map((stateInfo) => (
+                                      <SelectItem key={stateInfo.code} value={stateInfo.name}>
+                                        {stateInfo.name} ({stateInfo.officialName})
+                                      </SelectItem>
+                                    ))}
+                                  </SelectGroup>
+                                ))}
+                              </SelectContent>
+                            </Select>
+                            {formData.state && (
+                              <p className="text-xs text-muted-foreground mt-1">
+                                Board: {getStateBoardName(formData.state)}
+                              </p>
+                            )}
                           </div>
                         )}
 
