@@ -324,7 +324,7 @@ export const CalibrationMonitoringDashboard = () => {
       </Card>
 
       <Tabs defaultValue="thresholds" className="space-y-4">
-        <TabsList>
+        <TabsList className="w-auto">
           <TabsTrigger value="thresholds">Subject Thresholds</TabsTrigger>
           <TabsTrigger value="calibration">Calibration Data</TabsTrigger>
           <TabsTrigger value="metrics">Performance Metrics</TabsTrigger>
@@ -339,37 +339,35 @@ export const CalibrationMonitoringDashboard = () => {
             <CardContent>
               <div className="space-y-4">
                 {thresholds.map((threshold) => (
-                  <Card key={threshold.id}>
-                    <CardContent className="p-4">
-                      <div className="flex items-start justify-between mb-3">
-                        <div>
-                          <h3 className="font-semibold text-lg">{threshold.subject}</h3>
-                          <p className="text-sm text-muted-foreground">
-                            Last adjusted: {new Date(threshold.last_adjusted).toLocaleString()}
-                          </p>
-                        </div>
-                        {getCalibrationQualityBadge(threshold.calibration_quality || 0)}
+                  <div key={threshold.id} className="p-4 border rounded-lg bg-card">
+                    <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                      <div>
+                        <h3 className="font-semibold text-lg">{threshold.subject}</h3>
+                        <p className="text-sm text-muted-foreground">
+                          Last adjusted: {new Date(threshold.last_adjusted).toLocaleString()}
+                        </p>
                       </div>
-                      <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
-                        <div>
-                          <span className="text-muted-foreground">Sampling Rate:</span>
-                          <div className="font-bold text-lg">{Math.round(threshold.sampling_rate * 100)}%</div>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Auto-Accept:</span>
-                          <div className="font-bold text-lg">{Math.round(threshold.auto_accept_threshold * 100)}%</div>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Confidence Range:</span>
-                          <div className="font-bold text-lg">{threshold.confidence_min.toFixed(2)} - {threshold.confidence_max.toFixed(2)}</div>
-                        </div>
-                        <div>
-                          <span className="text-muted-foreground">Quality Score:</span>
-                          <div className="font-bold text-lg">{threshold.calibration_quality || 0}%</div>
-                        </div>
+                      {getCalibrationQualityBadge(threshold.calibration_quality || 0)}
+                    </div>
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 text-sm">
+                      <div>
+                        <span className="text-muted-foreground block">Sampling Rate:</span>
+                        <div className="font-bold text-lg">{Math.round(threshold.sampling_rate * 100)}%</div>
                       </div>
-                    </CardContent>
-                  </Card>
+                      <div>
+                        <span className="text-muted-foreground block">Auto-Accept:</span>
+                        <div className="font-bold text-lg">{Math.round(threshold.auto_accept_threshold * 100)}%</div>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">Confidence Range:</span>
+                        <div className="font-bold text-lg">{threshold.confidence_min.toFixed(2)} - {threshold.confidence_max.toFixed(2)}</div>
+                      </div>
+                      <div>
+                        <span className="text-muted-foreground block">Quality Score:</span>
+                        <div className="font-bold text-lg">{threshold.calibration_quality || 0}%</div>
+                      </div>
+                    </div>
+                  </div>
                 ))}
               </div>
             </CardContent>

@@ -35,44 +35,44 @@ export const AdminDashboard = () => {
       </div>
 
       <Tabs defaultValue="health" className="space-y-6">
-        <TabsList className="grid grid-cols-3 lg:grid-cols-10 gap-2">
-          <TabsTrigger value="health" className="flex items-center gap-2">
+        <TabsList className="flex flex-wrap h-auto gap-1 p-2 bg-muted/50 rounded-lg">
+          <TabsTrigger value="health" className="flex items-center gap-2 px-3 py-2">
             <LayoutDashboard className="h-4 w-4" />
             <span className="hidden sm:inline">Health</span>
           </TabsTrigger>
-          <TabsTrigger value="references" className="flex items-center gap-2">
+          <TabsTrigger value="references" className="flex items-center gap-2 px-3 py-2">
             <BookOpen className="h-4 w-4" />
             <span className="hidden sm:inline">References</span>
           </TabsTrigger>
-          <TabsTrigger value="ai-learning" className="flex items-center gap-2">
+          <TabsTrigger value="ai-learning" className="flex items-center gap-2 px-3 py-2">
             <Activity className="h-4 w-4" />
             <span className="hidden sm:inline">AI Learning</span>
           </TabsTrigger>
-          <TabsTrigger value="prompts" className="flex items-center gap-2">
+          <TabsTrigger value="prompts" className="flex items-center gap-2 px-3 py-2">
             <Brain className="h-4 w-4" />
             <span className="hidden sm:inline">Prompts</span>
           </TabsTrigger>
-          <TabsTrigger value="metrics" className="flex items-center gap-2">
+          <TabsTrigger value="metrics" className="flex items-center gap-2 px-3 py-2">
             <BarChart3 className="h-4 w-4" />
             <span className="hidden sm:inline">Metrics</span>
           </TabsTrigger>
-          <TabsTrigger value="data" className="flex items-center gap-2">
+          <TabsTrigger value="data" className="flex items-center gap-2 px-3 py-2">
             <Database className="h-4 w-4" />
             <span className="hidden sm:inline">Manual Data</span>
           </TabsTrigger>
-          <TabsTrigger value="bulk-import" className="flex items-center gap-2">
+          <TabsTrigger value="bulk-import" className="flex items-center gap-2 px-3 py-2">
             <Upload className="h-4 w-4" />
             <span className="hidden sm:inline">Bulk Import</span>
           </TabsTrigger>
-          <TabsTrigger value="extraction" className="flex items-center gap-2">
+          <TabsTrigger value="extraction" className="flex items-center gap-2 px-3 py-2">
             <Sparkles className="h-4 w-4" />
             <span className="hidden sm:inline">AI Extract</span>
           </TabsTrigger>
-          <TabsTrigger value="quality" className="flex items-center gap-2">
+          <TabsTrigger value="quality" className="flex items-center gap-2 px-3 py-2">
             <CheckCircle2 className="h-4 w-4" />
             <span className="hidden sm:inline">Quality</span>
           </TabsTrigger>
-          <TabsTrigger value="feedback" className="flex items-center gap-2">
+          <TabsTrigger value="feedback" className="flex items-center gap-2 px-3 py-2">
             <MessageSquare className="h-4 w-4" />
             <span className="hidden sm:inline">Feedback</span>
           </TabsTrigger>
