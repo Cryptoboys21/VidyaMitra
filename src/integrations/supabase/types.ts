@@ -723,6 +723,7 @@ export type Database = {
       }
       curriculum_textbook_references: {
         Row: {
+          ai_analysis_data: Json | null
           book_title: string
           chapters: Json
           created_at: string | null
@@ -739,6 +740,7 @@ export type Database = {
           search_vector: unknown
           state: string | null
           sub_subject: string | null
+          sub_subjects: string[] | null
           subject: string
           total_chapters: number
           updated_at: string | null
@@ -746,6 +748,7 @@ export type Database = {
           verified_by: string | null
         }
         Insert: {
+          ai_analysis_data?: Json | null
           book_title: string
           chapters?: Json
           created_at?: string | null
@@ -762,6 +765,7 @@ export type Database = {
           search_vector?: unknown
           state?: string | null
           sub_subject?: string | null
+          sub_subjects?: string[] | null
           subject: string
           total_chapters: number
           updated_at?: string | null
@@ -769,6 +773,7 @@ export type Database = {
           verified_by?: string | null
         }
         Update: {
+          ai_analysis_data?: Json | null
           book_title?: string
           chapters?: Json
           created_at?: string | null
@@ -785,6 +790,7 @@ export type Database = {
           search_vector?: unknown
           state?: string | null
           sub_subject?: string | null
+          sub_subjects?: string[] | null
           subject?: string
           total_chapters?: number
           updated_at?: string | null
