@@ -158,7 +158,7 @@ export const ParentDailyReport = ({
           </Section>
 
           <Link
-            href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://learnai.app') || 'https://learnai.app'}/dashboard`}
+            href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://vidyamitra.com') || 'https://vidyamitra.com'}/dashboard`}
             style={button}
           >
             View Full Dashboard
@@ -166,11 +166,11 @@ export const ParentDailyReport = ({
 
           <Text style={footer}>
             Best regards,<br />
-            <strong>The LearnAI Team</strong>
+            <strong>The VidyaMitra Team</strong>
           </Text>
 
           <Text style={disclaimer}>
-            You're receiving this daily report because you're a parent/guardian of {studentName} on LearnAI.
+            You're receiving this daily report because you're a parent/guardian of {studentName} on VidyaMitra.
             You can manage your email preferences in your account settings.
           </Text>
         </Container>

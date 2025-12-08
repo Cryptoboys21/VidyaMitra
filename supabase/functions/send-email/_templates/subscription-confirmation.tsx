@@ -47,7 +47,7 @@ export const SubscriptionConfirmation = ({
           
           <Text style={text}>Hi {userName},</Text>
           <Text style={text}>
-            Thank you for subscribing to LearnAI {planName}! Your payment has been processed successfully
+            Thank you for subscribing to VidyaMitra {planName}! Your payment has been processed successfully
             and your account has been upgraded.
           </Text>
 
@@ -101,7 +101,7 @@ export const SubscriptionConfirmation = ({
           </Section>
 
           <Link
-            href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://learnai.app') || 'https://learnai.app'}/dashboard`}
+            href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://vidyamitra.com') || 'https://vidyamitra.com'}/dashboard`}
             style={button}
           >
             Start Learning Now
@@ -113,7 +113,7 @@ export const SubscriptionConfirmation = ({
 
           <Text style={footer}>
             Happy Learning,<br />
-            <strong>The LearnAI Team</strong>
+            <strong>The VidyaMitra Team</strong>
           </Text>
 
           <Text style={disclaimer}>

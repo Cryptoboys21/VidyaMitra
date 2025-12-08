@@ -129,7 +129,7 @@ export default function About() {
             </p>
             <div className="space-y-2">
               <p className="text-foreground/80">
-                📧 Email: <a href="mailto:support@learnai.com" className="text-primary hover:underline">support@learnai.com</a>
+                📧 Email: <a href="mailto:support@vidyamitra.com" className="text-primary hover:underline">support@vidyamitra.com</a>
               </p>
               <p className="text-foreground/80">
                 💬 Support: Available 24/7 via in-app chat

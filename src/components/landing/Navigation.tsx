@@ -64,10 +64,10 @@ export const Navigation = () => {
             </div>
             <div className="flex flex-col">
               <span className="text-base font-bold font-display text-gradient group-hover:tracking-wide transition-all duration-300">
-                LearnAI
+                VidyaMitra
               </span>
               <span className="text-[8px] -mt-0.5 text-muted-foreground font-medium tracking-wider">
-                AI POWERED
+                Your AI Companion for Learning
               </span>
             </div>
           </Link>
@@ -155,7 +155,7 @@ export const Navigation = () => {
                 <SheetHeader>
                   <SheetTitle className="flex items-center gap-2">
                     <GraduationCap className="h-5 w-5 text-primary" />
-                    <span className="text-gradient">LearnAI</span>
+                    <span className="text-gradient">VidyaMitra</span>
                   </SheetTitle>
                 </SheetHeader>
                 <div className="flex flex-col gap-2 mt-8">

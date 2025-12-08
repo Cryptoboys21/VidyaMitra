@@ -68,12 +68,12 @@ export default function ReferralSystem({ userId }: ReferralSystemProps) {
   };
 
   const shareOnWhatsApp = () => {
-    const message = `🎓 Join me on LearnAI - Get 20 FREE questions! Use my code: ${referralCode}\n\n${window.location.origin}/auth?ref=${referralCode}`;
+    const message = `🎓 Join me on VidyaMitra - Get 20 FREE questions! Use my code: ${referralCode}\n\n${window.location.origin}/auth?ref=${referralCode}`;
     window.open(`https://wa.me/?text=${encodeURIComponent(message)}`, "_blank");
   };
 
   const shareOnTwitter = () => {
-    const message = `🎓 Just unlocked 20 FREE AI tutoring questions on LearnAI! Join me using code: ${referralCode}`;
+    const message = `🎓 Just unlocked 20 FREE AI tutoring questions on VidyaMitra! Join me using code: ${referralCode}`;
     const url = `${window.location.origin}/auth?ref=${referralCode}`;
     window.open(
       `https://twitter.com/intent/tweet?text=${encodeURIComponent(message)}&url=${encodeURIComponent(url)}`,

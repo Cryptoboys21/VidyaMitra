@@ -19,13 +19,13 @@ interface WelcomeEmailProps {
 export const WelcomeEmail = ({ userName, userEmail }: WelcomeEmailProps) => (
   <Html>
     <Head />
-    <Preview>Welcome to LearnAI - Your AI-Powered Learning Companion</Preview>
+    <Preview>Welcome to VidyaMitra - Your AI Companion for Learning</Preview>
     <Body style={main}>
       <Container style={container}>
-        <Heading style={h1}>Welcome to LearnAI! 🎓</Heading>
+        <Heading style={h1}>Welcome to VidyaMitra! 🎓</Heading>
         <Text style={text}>Hi {userName},</Text>
         <Text style={text}>
-          We're thrilled to have you join our community of learners! LearnAI is here to help you master
+          We're thrilled to have you join our community of learners! VidyaMitra is here to help you master
           any subject with personalized AI tutoring, practice tests, and real-world examples.
         </Text>
         
@@ -46,7 +46,7 @@ export const WelcomeEmail = ({ userName, userEmail }: WelcomeEmailProps) => (
         </Section>
 
         <Link
-          href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://learnai.app') || 'https://learnai.app'}/dashboard`}
+          href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://vidyamitra.com') || 'https://vidyamitra.com'}/dashboard`}
           style={button}
         >
           Start Learning Now
@@ -58,11 +58,11 @@ export const WelcomeEmail = ({ userName, userEmail }: WelcomeEmailProps) => (
 
         <Text style={footer}>
           Happy Learning,<br />
-          <strong>The LearnAI Team</strong>
+          <strong>The VidyaMitra Team</strong>
         </Text>
 
         <Text style={disclaimer}>
-          You're receiving this email because you created an account at LearnAI ({userEmail}).
+          You're receiving this email because you created an account at VidyaMitra ({userEmail}).
         </Text>
       </Container>
     </Body>

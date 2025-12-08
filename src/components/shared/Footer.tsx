@@ -10,7 +10,7 @@ export const Footer = () => {
         <div className="grid md:grid-cols-4 gap-8">
           <div className="space-y-4">
             <div className="text-xl font-bold bg-gradient-primary bg-clip-text text-transparent">
-              LearnAI
+              VidyaMitra
             </div>
             <p className="text-sm text-muted-foreground">
               {t('footer.description')}
@@ -42,10 +42,10 @@ export const Footer = () => {
               <li><Link to="/faq" className="hover:text-foreground transition-colors">{t('footer.helpCenter')}</Link></li>
               <li>
                 <a 
-                  href="mailto:support@learnai.com" 
+                  href="mailto:support@vidyamitra.com" 
                   className="hover:text-foreground transition-colors flex items-center gap-1"
                 >
-                  📧 support@learnai.com
+                  📧 support@vidyamitra.com
                 </a>
               </li>
               <li><Link to="/privacy" className="hover:text-foreground transition-colors">{t('footer.privacy')}</Link></li>
