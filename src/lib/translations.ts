@@ -83,7 +83,7 @@ export const translations = {
       badge: "🎓 The Only AI That Teaches, Never Just Answers",
       savingsLabel: "SAVE 99% VS PRIVATE TUTORS",
       privateTutor: "Private Tutor/month",
-      learnaiPrice: "LearnAI/month",
+      learnaiPrice: "VidyaMitra/month",
       mostChoose: "(Most choose ₹99 Standard)",
       yearlySavings: "Yearly Savings",
       oldPrice: "₹15,000",
@@ -112,7 +112,7 @@ export const translations = {
       title: "Real Problems.",
       titleHighlight: "Real Solutions.",
       subtitle: "Every parent says \"AI tutor.\" Here's what makes us actually different.",
-      comparisonTitle: "LearnAI vs Others",
+      comparisonTitle: "VidyaMitra vs Others",
       cards: [
         {
           title: "Progressive Topic Unlocking",
@@ -152,7 +152,7 @@ export const translations = {
       ],
       comparisonTable: {
         feature: "Feature",
-        learnai: "LearnAI",
+        learnai: "VidyaMitra",
         chatgpt: "ChatGPT/Perplexity",
         byjus: "Byju's/Khan Academy",
         textbook: "Teaches from YOUR textbook",
@@ -173,7 +173,7 @@ export const translations = {
     index: {
       previewCards: {
         demo: { title: "Try Demo", description: "Ask 3 questions for FREE. Experience real AI teaching!", cta: "Try Now" },
-        features: { title: "How We're Different", description: "See why parents choose LearnAI over ChatGPT and traditional tutors.", cta: "Explore Features" },
+        features: { title: "How We're Different", description: "See why parents choose VidyaMitra over ChatGPT and traditional tutors.", cta: "Explore Features" },
         howItWorks: { title: "See It In Action", description: "From index photo to learning in 5 minutes. See the 4-step process.", cta: "Learn How" },
         pricing: { title: "Pricing Plans", description: "Starting ₹49/month. Fair pricing for every country. 60-day guarantee.", cta: "View Pricing" }
       },
@@ -216,7 +216,7 @@ export const translations = {
 
     howItWorks: {
       badge: "From Index Photo to Learning in 5 Minutes",
-      title: "How LearnAI",
+      title: "How VidyaMitra",
       titleHighlight: "Actually Works",
       subtitle: "No generic videos. No skipping around. Just your textbook, your pace, your success.",
       cycleTitle: "The Learn → Test → Unlock Cycle",
@@ -283,7 +283,7 @@ export const translations = {
       title: "Students & Parents",
       titleHighlight: "Share Their Stories",
       subtitle: "From struggling to succeeding. Real families, real improvements.",
-      bottomCta: "Join 15,000+ students already improving with LearnAI",
+      bottomCta: "Join 15,000+ students already improving with VidyaMitra",
       bottomCtaDesc: "Start your 7-day free trial today. No credit card required.",
       bottomCtaStat: "92% of students report improved grades within 60 days",
       cards: [
@@ -291,7 +291,7 @@ export const translations = {
           name: "Priya Sharma",
           location: "Mumbai, India",
           role: "Mother of 10th grader",
-          quote: "My daughter was failing Math. Private tutors cost ₹18,000/month and she was still confused. With LearnAI, she's scoring 85%+ now. The daily reports show me exactly what she's learning. Best ₹99 I've ever spent.",
+          quote: "My daughter was failing Math. Private tutors cost ₹18,000/month and she was still confused. With VidyaMitra, she's scoring 85%+ now. The daily reports show me exactly what she's learning. Best ₹99 I've ever spent.",
           improvement: "Failed → 85%",
           type: "Parent"
         },
@@ -299,7 +299,7 @@ export const translations = {
           name: "Arjun Patel",
           location: "Delhi, India",
           role: "Class 12 Science Student",
-          quote: "I used to use ChatGPT for homework and just copy answers. Failed miserably in exams. LearnAI forces me to think. The hints system is genius - I actually understand now instead of memorizing.",
+          quote: "I used to use ChatGPT for homework and just copy answers. Failed miserably in exams. VidyaMitra forces me to think. The hints system is genius - I actually understand now instead of memorizing.",
           improvement: "ChatGPT user → Top scorer",
           type: "Student"
         },
@@ -307,7 +307,7 @@ export const translations = {
           name: "David Chen",
           location: "California, USA",
           role: "Father of 9th grader",
-          quote: "Spent $500/month on tutors. My son would nod along but didn't retain anything. LearnAI's progressive unlocking means he can't skip ahead until he masters each concept. Game changer for $2/month.",
+          quote: "Spent $500/month on tutors. My son would nod along but didn't retain anything. VidyaMitra's progressive unlocking means he can't skip ahead until he masters each concept. Game changer for $2/month.",
           improvement: "Saved $5,976/year",
           type: "Parent"
         },
@@ -315,7 +315,7 @@ export const translations = {
           name: "Fatima Ahmed",
           location: "Lagos, Nigeria",
           role: "Secondary School Student",
-          quote: "No good tutors in my area. YouTube videos too fast or too slow. LearnAI teaches at MY pace, in my language. I can study at 11pm when I'm free. Already improved 2 grades.",
+          quote: "No good tutors in my area. YouTube videos too fast or too slow. VidyaMitra teaches at MY pace, in my language. I can study at 11pm when I'm free. Already improved 2 grades.",
           improvement: "2 grades up in 3 months",
           type: "Student"
         },
@@ -331,7 +331,7 @@ export const translations = {
           name: "Maria Santos",
           location: "Manila, Philippines",
           role: "Grade 10 Student",
-          quote: "I was too shy to ask teachers questions in class. Fell behind quickly. With LearnAI, I can ask anything without fear. The AI never judges, explains patiently, and I'm catching up fast.",
+          quote: "I was too shy to ask teachers questions in class. Fell behind quickly. With VidyaMitra, I can ask anything without fear. The AI never judges, explains patiently, and I'm catching up fast.",
           improvement: "Overcame learning gap",
           type: "Student"
         }
@@ -344,14 +344,14 @@ export const translations = {
       title: "Why Parents Choose Us",
       titleHighlight: "Over ChatGPT",
       subtitle: "ChatGPT gives answers. We teach. See the difference.",
-      tableTitle: "LearnAI vs Others",
+      tableTitle: "VidyaMitra vs Others",
       chatgptTitle: "ChatGPT / Perplexity",
-      learnaiTitle: "LearnAI",
+      learnaiTitle: "VidyaMitra",
       studentAsks: "Student asks:",
       responds: "responds:",
       result: "Result:",
       bottomMessage: "We don't just give fish. We teach how to fish.",
-      bottomStat: "That's why students using LearnAI score 92% higher than those using ChatGPT.",
+      bottomStat: "That's why students using VidyaMitra score 92% higher than those using ChatGPT.",
       exampleQuestion: '"Solve: 2x + 5 = 15"',
       chatgptAnswer: '"x = 5"',
       chatgptNote: "Shows full solution instantly.",
@@ -376,15 +376,15 @@ export const translations = {
       badge: "Got Questions?",
       title: "Frequently Asked",
       titleHighlight: "Questions",
-      subtitle: "Everything you need to know about LearnAI",
+      subtitle: "Everything you need to know about VidyaMitra",
       stillHaveQuestions: "Still have questions?",
       contactSupport: "Contact support",
       orText: "or",
       joinDemo: "join a demo",
       questions: [
         {
-          question: "How is LearnAI different from ChatGPT or Bard?",
-          answer: "ChatGPT gives answers, LearnAI teaches. ChatGPT will give you the full answer, causing students to copy. LearnAI gives step-by-step hints, teaches from YOUR textbook, and doesn't give the answer until you solve it yourself. Plus, topics unlock progressively - kids can't skip."
+          question: "How is VidyaMitra different from ChatGPT or Bard?",
+          answer: "ChatGPT gives answers, VidyaMitra teaches. ChatGPT will give you the full answer, causing students to copy. VidyaMitra gives step-by-step hints, teaches from YOUR textbook, and doesn't give the answer until you solve it yourself. Plus, topics unlock progressively - kids can't skip."
         },
         {
           question: "Why do I need to upload my own textbooks?",
@@ -392,14 +392,14 @@ export const translations = {
         },
         {
           question: "Will my child just ask for answers and copy?",
-          answer: "No. LearnAI's hint system reduces points for each hint. Hint 1 = -10%, Hint 2 = -20%, Hint 3 = -30%. This forces students to think and solve. Plus, the parent dashboard shows how many hints they used."
+          answer: "No. VidyaMitra's hint system reduces points for each hint. Hint 1 = -10%, Hint 2 = -20%, Hint 3 = -30%. This forces students to think and solve. Plus, the parent dashboard shows how many hints they used."
         },
         {
           question: "How do I track my child's progress?",
           answer: "You get a daily report: 'Today your child studied 45 mins, completed Quadratic Equations, scored 85% on test, struggling with word problems.' No guessing, just data."
         },
         {
-          question: "How many languages does LearnAI support?",
+          question: "How many languages does VidyaMitra support?",
           answer: "We support 10+ languages: Hindi, Marathi, Tamil, Telugu, Bengali, Gujarati, Kannada, Malayalam, Punjabi, English, Spanish, French, etc. The AI teaches in your language, whether you're in Mumbai, Lagos, or Manila."
         },
         {
@@ -419,7 +419,7 @@ export const translations = {
           answer: "The parent dashboard shows real-time tracking: time spent, topics completed, test scores, hints used, weak areas. Plus daily email summaries."
         },
         {
-          question: "Does LearnAI support all school curricula?",
+          question: "Does VidyaMitra support all school curricula?",
           answer: "Yes - CBSE, ICSE, State Boards (India), IGCSE, IB, SAT, ACT, JEE, NEET, CA, CMA, and more. You upload your textbook, the AI understands its structure."
         },
         {
@@ -431,7 +431,7 @@ export const translations = {
           answer: "You can wait until the next day (reinforces learning!) or upgrade instantly. Downgrades take effect next billing cycle."
         },
         {
-          question: "Is LearnAI available in my country?",
+          question: "Is VidyaMitra available in my country?",
           answer: "Yes, we are global."
         },
         {
@@ -459,19 +459,19 @@ export const translations = {
       contact: "Contact",
       privacy: "Privacy Policy",
       terms: "Terms of Service",
-      copyright: "© 2025 LearnAI. All rights reserved.",
+      copyright: "© 2025 VidyaMitra. All rights reserved.",
     },
     about: {
-      title: "About LearnAI",
+      title: "About VidyaMitra",
       subtitle: "Democratizing quality education through artificial intelligence",
       mission: {
         title: "Our Mission",
-        description: "At LearnAI, we believe every student deserves access to world-class education, regardless of their location or financial situation. We're building an AI-powered learning platform that provides personalized, step-by-step guidance across all subjects - from school to professional certifications.",
+        description: "At VidyaMitra, we believe every student deserves access to world-class education, regardless of their location or financial situation. We're building an AI-powered learning platform that provides personalized, step-by-step guidance across all subjects - from school to professional certifications.",
         impact: "Our AI tutors don't just give answers - they teach. They guide students through problems with progressive hints, ensuring real understanding and long-term retention."
       },
       story: {
         title: "Our Story",
-        paragraph1: "LearnAI was born from a simple observation: private tutors cost ₹15,000-₹20,000 per month in India, and even more in developed countries. This puts quality education out of reach for millions of families.",
+        paragraph1: "VidyaMitra was born from a simple observation: private tutors cost ₹15,000-₹20,000 per month in India, and even more in developed countries. This puts quality education out of reach for millions of families.",
         paragraph2: "We saw students copying answers from ChatGPT without learning, getting lost in generic YouTube videos, and parents having no visibility into their child's progress. Traditional tutoring platforms were expensive and didn't solve these fundamental problems.",
         paragraph3: "So we built something different: an AI tutor that teaches from YOUR textbook, never gives direct answers, tracks progress daily, and costs less than a family meal per month."
       },
@@ -487,7 +487,7 @@ export const translations = {
       },
       global: {
         title: "Global Impact",
-        description: "We support 15+ languages and offer country-specific pricing because quality education shouldn't be limited by language or economics. Whether you're in India, the US, Nigeria, or anywhere else, LearnAI adapts to your needs."
+        description: "We support 15+ languages and offer country-specific pricing because quality education shouldn't be limited by language or economics. Whether you're in India, the US, Nigeria, or anywhere else, VidyaMitra adapts to your needs."
       },
       stats: {
         languages: "Languages",
@@ -502,7 +502,7 @@ export const translations = {
     },
     blog: {
       header: {
-        title: "LearnAI Blog",
+        title: "VidyaMitra Blog",
         subtitle: "Insights on AI-powered learning, educational psychology, and student success strategies"
       },
       posts: {
@@ -594,7 +594,7 @@ export const translations = {
       anonymous: "Your feedback is valuable and helps us improve. Thank you!",
       success: {
         title: "Thank you!",
-        description: "Your feedback helps us improve LearnAI."
+        description: "Your feedback helps us improve VidyaMitra."
       },
       error: {
         short: "Too short",
@@ -636,7 +636,7 @@ export const translations = {
       }
     },
     auth: {
-      title: "Welcome to LearnAI",
+      title: "Welcome to VidyaMitra",
       subtitle: "Create your account or sign in to continue",
       login: "Login",
       signup: "Sign Up",
@@ -691,7 +691,7 @@ export const translations = {
     },
     dashboard: {
       // Header & Navigation
-      title: "LearnAI Dashboard",
+      title: "VidyaMitra Dashboard",
       welcome: "Welcome",
       logout: "Logout",
       
@@ -1020,7 +1020,7 @@ export const translations = {
       badge: "🎓 एकमात्र AI जो सिखाता है, कभी सिर्फ उत्तर नहीं देता",
       savingsLabel: "निजी ट्यूटर्स की तुलना में 99% बचाएं",
       privateTutor: "निजी ट्यूटर/माह",
-      learnaiPrice: "LearnAI/माह",
+      learnaiPrice: "VidyaMitra/माह",
       mostChoose: "(अधिकांश ₹99 स्टैंडर्ड चुनते हैं)",
       yearlySavings: "वार्षिक बचत",
       oldPrice: "₹15,000",
@@ -1049,7 +1049,7 @@ export const translations = {
       title: "वास्तविक समस्याएं।",
       titleHighlight: "वास्तविक समाधान।",
       subtitle: "हर माता-पिता कहते हैं 'एआई ट्यूटर।' यह बताता है कि हम वास्तव में अलग कैसे हैं।",
-      comparisonTitle: "LearnAI बनाम अन्य",
+      comparisonTitle: "VidyaMitra बनाम अन्य",
       cards: [
         {
           title: "प्रगतिशील टॉपिक अनलॉकिंग",
@@ -1089,7 +1089,7 @@ export const translations = {
       ],
       comparisonTable: {
         feature: "विशेषता",
-        learnai: "LearnAI",
+        learnai: "VidyaMitra",
         chatgpt: "ChatGPT/Perplexity",
         byjus: "Byju's/Khan Academy",
         textbook: "आपकी पाठ्यपुस्तक से पढ़ाता है",
@@ -1110,7 +1110,7 @@ export const translations = {
     index: {
       previewCards: {
         demo: { title: "डेमो आज़माएं", description: "मुफ्त में 3 प्रश्न पूछें। वास्तविक एआई शिक्षण का अनुभव करें!", cta: "अभी प्रयास करें" },
-        features: { title: "हम कैसे अलग हैं", description: "देखें कि माता-पिता ChatGPT और पारंपरिक ट्यूटर्स के बजाय LearnAI क्यों चुनते हैं।", cta: "विशेषताएं देखें" },
+        features: { title: "हम कैसे अलग हैं", description: "देखें कि माता-पिता ChatGPT और पारंपरिक ट्यूटर्स के बजाय VidyaMitra क्यों चुनते हैं।", cta: "विशेषताएं देखें" },
         howItWorks: { title: "इसे क्रिया में देखें", description: "इंडेक्स फोटो से 5 मिनट में सीखने तक। 4-चरण प्रक्रिया देखें।", cta: "कैसे जानें" },
         pricing: { title: "मूल्य योजनाएं", description: "₹49/माह से शुरू। हर देश के लिए उचित मूल्य। 60-दिन की गारंटी।", cta: "मूल्य देखें" }
       },

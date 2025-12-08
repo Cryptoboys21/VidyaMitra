@@ -24,7 +24,7 @@ export const FirstQuestionCelebration = ({
 }: FirstQuestionCelebrationProps) => (
   <Html>
     <Head />
-    <Preview>🎉 You asked your first question on LearnAI!</Preview>
+    <Preview>🎉 You asked your first question on VidyaMitra!</Preview>
     <Body style={main}>
       <Container style={container}>
         <div style={celebrationHeader}>🎉</div>
@@ -33,7 +33,7 @@ export const FirstQuestionCelebration = ({
         
         <Text style={text}>Congratulations, {userName}! 🌟</Text>
         <Text style={text}>
-          You just asked your first question on LearnAI in <strong>{subject}</strong>:
+          You just asked your first question on VidyaMitra in <strong>{subject}</strong>:
         </Text>
 
         {/* Question Preview */}
@@ -67,7 +67,7 @@ export const FirstQuestionCelebration = ({
         </Section>
 
         <Link
-          href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://learnai.app') || 'https://learnai.app'}/dashboard`}
+          href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://vidyamitra.com') || 'https://vidyamitra.com'}/dashboard`}
           style={button}
         >
           Continue Learning
@@ -79,11 +79,11 @@ export const FirstQuestionCelebration = ({
 
         <Text style={footer}>
           Happy Learning,<br />
-          <strong>The LearnAI Team</strong>
+          <strong>The VidyaMitra Team</strong>
         </Text>
 
         <Text style={disclaimer}>
-          You're receiving this email because you asked your first question on LearnAI.
+          You're receiving this email because you asked your first question on VidyaMitra.
           We're excited to be part of your learning journey!
         </Text>
       </Container>

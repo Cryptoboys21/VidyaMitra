@@ -74,7 +74,7 @@ export const AchievementUnlocked = ({
         </Section>
 
         <Link
-          href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://learnai.app') || 'https://learnai.app'}/dashboard`}
+          href={`${Deno.env.get('VITE_SUPABASE_URL')?.replace('https://xjpimmssjqiqoogrzgpg.supabase.co', 'https://vidyamitra.com') || 'https://vidyamitra.com'}/dashboard`}
           style={button}
         >
           View All Achievements
@@ -86,11 +86,11 @@ export const AchievementUnlocked = ({
 
         <Text style={footer}>
           Keep Learning,<br />
-          <strong>The LearnAI Team</strong>
+          <strong>The VidyaMitra Team</strong>
         </Text>
 
         <Text style={disclaimer}>
-          You're receiving this email because you unlocked an achievement on LearnAI.
+          You're receiving this email because you unlocked an achievement on VidyaMitra.
           You can manage achievement notifications in your account settings.
         </Text>
       </Container>

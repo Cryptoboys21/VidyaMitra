@@ -51,7 +51,7 @@ export default function Contact() {
         } else if (error.message?.includes('network')) {
           throw new Error('Network error. Please check your connection and try again.');
         } else {
-          throw new Error('Failed to submit form. Please try again or email us directly at support@learnai.com');
+          throw new Error('Failed to submit form. Please try again or email us directly at support@vidyamitra.com');
         }
       }
       
@@ -114,8 +114,8 @@ export default function Contact() {
                     <p className="text-sm text-muted-foreground mb-2">
                       {t('contact.methods.email.description') || 'For general inquiries and support'}
                     </p>
-                    <a href="mailto:support@learnai.com" className="text-primary hover:underline">
-                      support@learnai.com
+                    <a href="mailto:support@vidyamitra.com" className="text-primary hover:underline">
+                      support@vidyamitra.com
                     </a>
                   </div>
                 </div>

@@ -10,14 +10,14 @@ interface SEOHeadProps {
 }
 
 export default function SEOHead({
-  title = "LearnAI - AI-Powered Personalized Learning Platform",
+  title = "VidyaMitra - Your AI Companion for Learning",
   description = "From School to PhD - Your AI Tutors for Every Subject. Upload your syllabus and get personalized learning paths with intelligent AI tutors.",
   canonical = window.location.href,
   ogImage = "https://lovable.dev/opengraph-image-p98pqg.png",
   ogType = "website",
   schema
 }: SEOHeadProps) {
-  const fullTitle = title.includes("LearnAI") ? title : `${title} | LearnAI`;
+  const fullTitle = title.includes("VidyaMitra") ? title : `${title} | VidyaMitra`;
 
   return (
     <Helmet>
@@ -33,7 +33,7 @@ export default function SEOHead({
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       <meta property="og:image" content={ogImage} />
-      <meta property="og:site_name" content="LearnAI" />
+      <meta property="og:site_name" content="VidyaMitra" />
 
       {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />
@@ -46,7 +46,7 @@ export default function SEOHead({
       <meta name="robots" content="index, follow" />
       <meta name="language" content="English" />
       <meta name="revisit-after" content="7 days" />
-      <meta name="author" content="LearnAI" />
+      <meta name="author" content="VidyaMitra" />
 
       {/* Schema.org Structured Data */}
       {schema && (

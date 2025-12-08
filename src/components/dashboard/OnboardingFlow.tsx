@@ -22,10 +22,10 @@ interface OnboardingFlowProps {
 
 const steps = [
   {
-    title: "Welcome to LearnAI",
-    description: "Your personal AI-powered learning companion",
+    title: "Welcome to VidyaMitra",
+    description: "Your AI Companion for Learning",
     icon: Lightbulb,
-    content: "LearnAI helps you master concepts through guided learning, not just answers. Our AI tutors use the Socratic method to develop your critical thinking skills."
+    content: "VidyaMitra helps you master concepts through guided learning, not just answers. Our AI tutors use the Socratic method to develop your critical thinking skills."
   },
   {
     title: "Progressive Topic Unlocking",
