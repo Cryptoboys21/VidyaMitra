@@ -142,6 +142,22 @@ export const Hero = () => {
             <p className="text-sm text-muted-foreground">
               {t('hero.trustLine')}
             </p>
+            
+            {/* Product Hunt Badge */}
+            <a 
+              href="https://www.producthunt.com/products/tripplanner-2?embed=true&utm_source=badge-featured&utm_medium=badge&utm_source=badge-vidyamitra" 
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-block transition-transform duration-300 hover:scale-105 hover:-translate-y-1"
+            >
+              <img 
+                src="https://api.producthunt.com/widgets/embed-image/v1/featured.svg?post_id=1047863&theme=light&t=1765230892086" 
+                alt="VidyaMitra - AI Powered Adaptive Ed-tech Platform | Product Hunt" 
+                width="250" 
+                height="54"
+                className="w-[250px] h-[54px]"
+              />
+            </a>
           </div>
 
           {/* Social Proof */}
