@@ -44,6 +44,7 @@ import { EduCoinsHeader } from "./EduCoinsHeader";
 import { EduCoinsWallet } from "./EduCoinsWallet";
 import { AdaptiveRoadmapDashboard } from "./AdaptiveRoadmapDashboard";
 import { SpacedRepetitionDashboard } from "./SpacedRepetitionDashboard";
+import { LearningDNADashboard } from "./LearningDNADashboard";
 
 interface StudentDashboardProps {
   profile: any;
@@ -705,6 +706,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   {activeTab === 'settings' && <><Settings className="h-4 w-4" /> {t('dashboard.tabSettings')}</>}
                   {activeTab === 'upgrade' && <><Zap className="h-4 w-4" /> {t('dashboard.tabUpgrade')}</>}
                   {activeTab === 'rewards' && <><Coins className="h-4 w-4" /> EduCoins</>}
+                  {activeTab === 'dna' && <><Brain className="h-4 w-4" /> Learning DNA</>}
                 </div>
               </SelectValue>
             </SelectTrigger>
@@ -774,6 +776,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   <Coins className="h-4 w-4" /> EduCoins
                 </div>
               </SelectItem>
+              <SelectItem value="dna">
+                <div className="flex items-center gap-2">
+                  <Brain className="h-4 w-4" /> Learning DNA
+                </div>
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -836,6 +843,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
             <TabsTrigger value="review" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-indigo-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
               <Brain className="h-4 w-4" />
               <span>Review</span>
+            </TabsTrigger>
+            <TabsTrigger value="dna" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-teal-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
+              <Brain className="h-4 w-4" />
+              <span>DNA</span>
             </TabsTrigger>
           </TabsList>
           <ScrollBar orientation="horizontal" />
@@ -1288,6 +1299,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
         <TabsContent value="review" className="space-y-6">
           <SpacedRepetitionDashboard />
+        </TabsContent>
+
+        <TabsContent value="dna" className="space-y-6">
+          <LearningDNADashboard />
         </TabsContent>
       </Tabs>
     </div>
