@@ -35,6 +35,7 @@ import ConceptMastery from "./ConceptMastery";
 import { GradeUploader } from "./GradeUploader";
 import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
 import { LearningVelocityReport } from "./LearningVelocityReport";
+import { LearningVelocityCard } from "./LearningVelocityCard";
 import { GradeTrendChart } from "./GradeTrendChart";
 import { LearningProfileCard } from "./LearningProfileCard";
 import { useTranslation } from '@/hooks/useTranslation';
@@ -1198,6 +1199,9 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
+          {/* Learning Velocity - Phase 3 */}
+          <LearningVelocityCard studentId={profile.id} subject={subject} />
+          
           <div className="grid gap-6 md:grid-cols-2">
             <LearningProfileCard />
             <ProgressAnalytics profile={profile} />
