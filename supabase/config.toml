@@ -338,3 +338,6 @@ verify_jwt = true
 
 [functions.update-learning-profile]
 verify_jwt = true
+
+[functions.update-student-difficulty]
+verify_jwt = true
