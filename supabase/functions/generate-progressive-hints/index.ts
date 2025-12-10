@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
+import { updateDNAFromEvent } from '../_shared/learningDNA.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -163,6 +164,30 @@ Topic: ${question.detected_topic || 'General'}`;
     if (insertError) {
       console.error('Failed to store hints:', insertError);
     }
+
+    // Track DNA hint_used event in background
+    const trackDNAHintUsed = async () => {
+      try {
+        console.log('🧬 Tracking hint_used DNA event for user:', user.id);
+        await updateDNAFromEvent(supabase, user.id, {
+          event_type: 'hint_used',
+          event_source: 'generate-progressive-hints',
+          subject: question.subject,
+          topic: question.detected_topic || 'General',
+          event_data: {
+            question_id: questionId,
+            hint_count: hints.length,
+            hint_levels: hints.map((h: any) => h.level)
+          }
+        });
+        console.log('🧬 DNA hint_used event tracked successfully');
+      } catch (error) {
+        console.error('🧬 Failed to track DNA hint_used event:', error);
+      }
+    };
+
+    // Fire and forget DNA tracking (non-blocking)
+    trackDNAHintUsed().catch(err => console.error('Background DNA tracking failed:', err));
 
     return new Response(JSON.stringify({ hints }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
