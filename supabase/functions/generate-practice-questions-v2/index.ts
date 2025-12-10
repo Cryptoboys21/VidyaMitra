@@ -7,6 +7,16 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Get Monday of the week for a date
+function getWeekStart(date: Date): string {
+  const d = new Date(date);
+  const day = d.getDay();
+  const diff = d.getDate() - day + (day === 0 ? -6 : 1);
+  d.setDate(diff);
+  d.setHours(0, 0, 0, 0);
+  return d.toISOString().split('T')[0];
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -44,15 +54,92 @@ serve(async (req) => {
 
     console.log('Generating practice questions:', { subject, topic, difficulty, count, language });
 
+    // ============= PHASE 3: VELOCITY-BASED ADAPTATION =============
+    // Fetch learning velocity and profile for adaptive question generation
+    const weekStart = getWeekStart(new Date());
+    
+    const [velocityResult, profileResult] = await Promise.all([
+      supabase
+        .from('learning_velocity')
+        .select('velocity_score, consistency_score, improvement_rate, avg_mastery_score')
+        .eq('student_id', user.id)
+        .eq('subject', subject)
+        .eq('week_start_date', weekStart)
+        .maybeSingle(),
+      supabase
+        .from('student_learning_profiles')
+        .select('current_difficulty_level, learning_pace, weak_concepts')
+        .eq('student_id', user.id)
+        .maybeSingle()
+    ]);
+
+    const velocity = velocityResult.data;
+    const profile = profileResult.data;
+    
+    // Adaptive difficulty based on velocity and profile
+    let adaptedDifficulty = difficulty || 'medium';
+    let includeDetailedExplanations = false;
+    let addBonusChallenges = false;
+    let velocityContext = '';
+
+    if (velocity) {
+      const velocityScore = velocity.velocity_score ?? 50;
+      
+      if (velocityScore < 40) {
+        // Student struggling - reduce difficulty, add more explanations
+        adaptedDifficulty = difficulty === 'hard' ? 'medium' : difficulty === 'medium' ? 'easy' : 'easy';
+        includeDetailedExplanations = true;
+        velocityContext = `\nSTUDENT CONTEXT: This student is currently struggling (velocity: ${velocityScore}/100). 
+- Make questions more accessible
+- Include detailed step-by-step explanations
+- Add encouraging feedback
+- Focus on building confidence`;
+      } else if (velocityScore > 80) {
+        // Student excelling - increase challenge
+        adaptedDifficulty = difficulty === 'easy' ? 'medium' : difficulty === 'medium' ? 'hard' : 'hard';
+        addBonusChallenges = true;
+        velocityContext = `\nSTUDENT CONTEXT: This student is excelling (velocity: ${velocityScore}/100).
+- Increase complexity and depth
+- Add challenging bonus problems
+- Include advanced applications
+- Push their understanding further`;
+      }
+    }
+
+    // Include weak areas focus if available
+    let weakAreasContext = '';
+    if (profile?.weak_concepts && Array.isArray(profile.weak_concepts)) {
+      const weakForSubject = profile.weak_concepts
+        .filter((c: any) => c.subject === subject)
+        .map((c: any) => c.topic || c.concept)
+        .slice(0, 3);
+      
+      if (weakForSubject.length > 0) {
+        weakAreasContext = `\nFOCUS ON WEAK AREAS: ${weakForSubject.join(', ')} - Include questions that help strengthen these concepts.`;
+      }
+    }
+
+    console.log('Adaptive settings:', { 
+      originalDifficulty: difficulty, 
+      adaptedDifficulty, 
+      velocityScore: velocity?.velocity_score,
+      includeDetailedExplanations,
+      addBonusChallenges
+    });
+
     const systemPrompt = `You are an expert ${subject} educator creating high-quality practice questions.
 
 CRITICAL RULES:
 1. SUBJECT RESTRICTION: Generate questions ONLY for ${subject}. DO NOT include questions from other subjects.
 2. LANGUAGE: Generate ALL questions in ${language || 'English'} language
 3. Every word, instruction, and explanation must be in ${language || 'English'}
+${velocityContext}
+${weakAreasContext}
 
-Create ${count || 5} ${difficulty || 'medium'} difficulty questions on "${topic}" for ${subject} ONLY.
+Create ${count || 5} ${adaptedDifficulty} difficulty questions on "${topic}" for ${subject} ONLY.
 Grade Level: ${studentGrade || '10'}
+${includeDetailedExplanations ? 'IMPORTANT: Include VERY DETAILED explanations with step-by-step breakdowns.' : ''}
+${addBonusChallenges ? 'IMPORTANT: Include 1-2 bonus challenge questions that go beyond the standard curriculum.' : ''}
 
 Question Types:
 - MCQ: Multiple choice with 4 options
@@ -66,7 +153,7 @@ QUALITY CRITERIA:
 ✅ Progressively challenging (easy → medium → hard)
 ✅ Real-world context when possible
 ✅ Accurate, verified answers
-✅ Detailed explanations for learning
+✅ ${includeDetailedExplanations ? 'Very detailed' : 'Concise'} explanations for learning
 
 Return JSON:
 {
@@ -86,7 +173,9 @@ Return JSON:
   "metadata": {
     "totalQuestions": ${count || 5},
     "estimatedTime": "X minutes",
-    "topicsCovered": ["sub-topic1", "sub-topic2"]
+    "topicsCovered": ["sub-topic1", "sub-topic2"],
+    "adaptedDifficulty": "${adaptedDifficulty}",
+    "velocityAdapted": ${velocity ? 'true' : 'false'}
   }
 }`;
 
