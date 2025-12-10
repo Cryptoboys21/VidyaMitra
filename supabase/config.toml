@@ -332,3 +332,9 @@ verify_jwt = true
 
 [functions.analyze-reference-textbook]
 verify_jwt = true
+
+[functions.get-learning-profile]
+verify_jwt = true
+
+[functions.update-learning-profile]
+verify_jwt = true
