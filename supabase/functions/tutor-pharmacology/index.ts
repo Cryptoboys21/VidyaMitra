@@ -5,6 +5,7 @@ import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookInt
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
+import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
