@@ -1,7 +1,8 @@
 // LearningDNA 127-Pattern Adaptive Teaching Engine - Shared Utilities
 // This module provides all DNA-related functions for tutors
 
-import { SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2';
+// Using 'any' type for Supabase client to ensure compatibility across different versions
+type SupabaseClient = any;
 
 // =====================================================
 // TYPE DEFINITIONS

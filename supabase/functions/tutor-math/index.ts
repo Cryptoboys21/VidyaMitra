@@ -6,6 +6,7 @@ import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { getTutorMemory, formatMemoryContext } from '../_shared/tutorMemory.ts';
+import { getStudentDNA, extractTop5Patterns, generateDNAPrompt, updateDNAFromEvent, getDNAContext } from '../_shared/learningDNA.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -130,6 +131,31 @@ serve(async (req) => {
     } catch (memoryError) {
       console.error('Tutor memory fetch failed (non-critical):', memoryError);
     }
+
+    // 🧬 LEARNINGDNA SYSTEM: Fetch/initialize student's 127-pattern DNA profile
+    let dnaPrompt = '';
+    let studentDNA = null;
+    try {
+      studentDNA = await getStudentDNA(supabase, user.id);
+      if (studentDNA) {
+        const top5Patterns = studentDNA.top_5_patterns?.length > 0 
+          ? studentDNA.top_5_patterns 
+          : extractTop5Patterns(studentDNA);
+        
+        if (top5Patterns.length > 0) {
+          dnaPrompt = await generateDNAPrompt(supabase, top5Patterns);
+          console.log('LearningDNA loaded:', {
+            totalInteractions: studentDNA.total_interactions,
+            top5Patterns: top5Patterns.map(p => `${p.pattern_name}(${(p.confidence * 100).toFixed(0)}%)`),
+            lastUpdate: studentDNA.last_dna_update
+          });
+        } else {
+          console.log('LearningDNA initialized for new student, no dominant patterns yet');
+        }
+      }
+    } catch (dnaError) {
+      console.error('LearningDNA fetch failed (non-critical):', dnaError);
+    }
     
     // Build context information
     let contextInfo = '';
@@ -156,6 +182,11 @@ serve(async (req) => {
     // Add memory context
     if (memoryContext) {
       contextInfo += `\n\n# 🧠 STUDENT LEARNING MEMORY (USE THIS FOR PERSONALIZATION!)\n${memoryContext}`;
+    }
+    
+    // Add DNA context (127-pattern adaptive teaching)
+    if (dnaPrompt) {
+      contextInfo += `\n\n${dnaPrompt}`;
     }
 
     const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
@@ -574,6 +605,44 @@ Remember: You are a TEACHER, not a hint machine. Your job is to ensure they LEAR
         });
     } catch (lpError) {
       console.error('Learning path update failed (non-critical):', lpError);
+    }
+
+    // 🧬 LEARNINGDNA UPDATE: Track this interaction in the student's DNA
+    try {
+      // Determine event type based on message context
+      const isExplanationRequest = userPrompt.toLowerCase().includes('explain') || 
+                                   userPrompt.toLowerCase().includes('how') ||
+                                   userPrompt.toLowerCase().includes('why') ||
+                                   userPrompt.toLowerCase().includes('what is');
+      
+      const eventType = isExplanationRequest ? 'explanation_request' : 'question_answered';
+      
+      // Detect cognitive preferences from the question
+      const prefersVisual = userPrompt.toLowerCase().includes('diagram') || 
+                           userPrompt.toLowerCase().includes('draw') ||
+                           userPrompt.toLowerCase().includes('show me') ||
+                           userPrompt.toLowerCase().includes('visualize');
+      const prefersExample = userPrompt.toLowerCase().includes('example') || 
+                            userPrompt.toLowerCase().includes('for instance');
+      
+      await updateDNAFromEvent(supabase, user.id, {
+        event_type: eventType,
+        event_source: 'tutor-math',
+        subject: 'Mathematics',
+        topic: topic || 'General',
+        event_data: {
+          session_id: sessionData.id,
+          message_count: updatedMessages.length,
+          prefers_visual: prefersVisual,
+          prefers_example: prefersExample,
+          has_image: !!imageUrl,
+          academic_level: academicLevel
+        }
+      });
+      
+      console.log('LearningDNA updated:', { eventType, topic });
+    } catch (dnaUpdateError) {
+      console.error('LearningDNA update failed (non-critical):', dnaUpdateError);
     }
 
     return new Response(
