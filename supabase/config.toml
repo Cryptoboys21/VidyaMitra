@@ -347,3 +347,6 @@ verify_jwt = true
 
 [functions.calculate-review-schedule]
 verify_jwt = true
+
+[functions.learning-dna-engine]
+verify_jwt = true
