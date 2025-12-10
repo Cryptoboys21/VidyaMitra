@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
+import { updateDNAFromEvent } from '../_shared/learningDNA.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -204,10 +205,73 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
 
     console.log(`Answer verified: ${isCorrect}, Progress: ${dbResult.answered}/${dbResult.total}`);
 
+    // ============= DNA UPDATE: Track mastery answer performance =============
+    try {
+      // Determine DNA event type based on correctness
+      const dnaEventType = isCorrect ? 'question_answered' : 'concept_struggle';
+      
+      // Build event data for DNA update
+      const dnaEventData: Record<string, any> = {
+        subject: testSession.subject,
+        topic: testSession.topic,
+        difficulty: difficulty || 'medium',
+        is_correct: isCorrect,
+        is_mastery_test: true,
+        question_index: dbResult.answered,
+        total_questions: dbResult.total
+      };
+      
+      // Track performance patterns
+      if (isCorrect) {
+        dnaEventData.quick_correct = true;
+        if (difficulty === 'hard') {
+          dnaEventData.mastered_hard = true;
+        }
+      } else {
+        dnaEventData.needs_review = true;
+        if (difficulty === 'easy') {
+          dnaEventData.struggles_with_basics = true;
+        }
+      }
+      
+      await updateDNAFromEvent(supabase, user.id, {
+        event_type: dnaEventType,
+        event_source: 'mastery_test',
+        subject: testSession.subject,
+        topic: testSession.topic,
+        event_data: dnaEventData
+      });
+      console.log(`DNA updated for mastery answer: ${dnaEventType}`);
+    } catch (dnaError) {
+      console.error('Error updating DNA (non-critical):', dnaError);
+    }
+
     // ============= PHASE 2: ADAPTIVE DIFFICULTY UPDATE =============
     // When test is completed, trigger difficulty level adjustment
     if (dbResult.completed) {
       console.log(`Test completed! Score: ${dbResult.final_score}%, Passed: ${dbResult.passed}`);
+      
+      // ============= DNA UPDATE: Track test completion =============
+      try {
+        const completionEventType = dbResult.passed ? 'mastery_achieved' : 'mastery_failed';
+        
+        await updateDNAFromEvent(supabase, user.id, {
+          event_type: completionEventType,
+          event_source: 'mastery_test_completion',
+          subject: testSession.subject,
+          topic: testSession.topic,
+          event_data: {
+            final_score: dbResult.final_score,
+            passed: dbResult.passed,
+            total_correct: dbResult.correct,
+            total_questions: dbResult.total,
+            accuracy_rate: dbResult.correct / dbResult.total
+          }
+        });
+        console.log(`DNA updated for test completion: ${completionEventType}`);
+      } catch (dnaError) {
+        console.error('Error updating DNA for completion (non-critical):', dnaError);
+      }
       
       // Trigger difficulty update asynchronously (don't block the response)
       // This updates the student's learning profile based on their performance
