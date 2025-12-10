@@ -922,6 +922,102 @@ export type Database = {
         }
         Relationships: []
       }
+      dna_teaching_adaptations: {
+        Row: {
+          created_at: string
+          example_phrase: string | null
+          id: string
+          is_active: boolean
+          max_confidence: number
+          min_confidence: number
+          pattern_category: string
+          pattern_id: number
+          pattern_name: string
+          priority: number
+          prompt_modification: string
+          teaching_strategy: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          example_phrase?: string | null
+          id?: string
+          is_active?: boolean
+          max_confidence?: number
+          min_confidence?: number
+          pattern_category: string
+          pattern_id: number
+          pattern_name: string
+          priority?: number
+          prompt_modification: string
+          teaching_strategy: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          example_phrase?: string | null
+          id?: string
+          is_active?: boolean
+          max_confidence?: number
+          min_confidence?: number
+          pattern_category?: string
+          pattern_id?: number
+          pattern_name?: string
+          priority?: number
+          prompt_modification?: string
+          teaching_strategy?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      dna_update_events: {
+        Row: {
+          confidence_after: Json
+          confidence_before: Json | null
+          created_at: string
+          event_data: Json | null
+          event_source: string | null
+          event_type: string
+          id: string
+          motivation_nudge: string | null
+          patterns_changed: Json
+          student_id: string
+          subject: string | null
+          teaching_strategy_used: string | null
+          topic: string | null
+        }
+        Insert: {
+          confidence_after?: Json
+          confidence_before?: Json | null
+          created_at?: string
+          event_data?: Json | null
+          event_source?: string | null
+          event_type: string
+          id?: string
+          motivation_nudge?: string | null
+          patterns_changed?: Json
+          student_id: string
+          subject?: string | null
+          teaching_strategy_used?: string | null
+          topic?: string | null
+        }
+        Update: {
+          confidence_after?: Json
+          confidence_before?: Json | null
+          created_at?: string
+          event_data?: Json | null
+          event_source?: string | null
+          event_type?: string
+          id?: string
+          motivation_nudge?: string | null
+          patterns_changed?: Json
+          student_id?: string
+          subject?: string | null
+          teaching_strategy_used?: string | null
+          topic?: string | null
+        }
+        Relationships: []
+      }
       economic_data: {
         Row: {
           created_at: string | null
@@ -2826,6 +2922,63 @@ export type Database = {
         }
         Relationships: []
       }
+      student_learning_dna: {
+        Row: {
+          affective_patterns: Json
+          behavioral_patterns: Json
+          cognitive_patterns: Json
+          created_at: string
+          error_mastery_patterns: Json
+          id: string
+          last_dna_update: string
+          meta_cognitive_patterns: Json
+          performance_patterns: Json
+          student_id: string
+          top_5_patterns: Json
+          total_interactions: number
+          total_questions_answered: number
+          total_sessions: number
+          total_study_minutes: number
+          updated_at: string
+        }
+        Insert: {
+          affective_patterns?: Json
+          behavioral_patterns?: Json
+          cognitive_patterns?: Json
+          created_at?: string
+          error_mastery_patterns?: Json
+          id?: string
+          last_dna_update?: string
+          meta_cognitive_patterns?: Json
+          performance_patterns?: Json
+          student_id: string
+          top_5_patterns?: Json
+          total_interactions?: number
+          total_questions_answered?: number
+          total_sessions?: number
+          total_study_minutes?: number
+          updated_at?: string
+        }
+        Update: {
+          affective_patterns?: Json
+          behavioral_patterns?: Json
+          cognitive_patterns?: Json
+          created_at?: string
+          error_mastery_patterns?: Json
+          id?: string
+          last_dna_update?: string
+          meta_cognitive_patterns?: Json
+          performance_patterns?: Json
+          student_id?: string
+          top_5_patterns?: Json
+          total_interactions?: number
+          total_questions_answered?: number
+          total_sessions?: number
+          total_study_minutes?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       student_learning_profiles: {
         Row: {
           analogies_that_worked: Json | null
@@ -4464,6 +4617,10 @@ export type Database = {
         Args: { text1: string; text2: string }
         Returns: number
       }
+      calculate_top_5_patterns: {
+        Args: { p_student_id: string }
+        Returns: Json
+      }
       generate_referral_code: { Args: never; Returns: string }
       get_available_references: {
         Args: {
@@ -4516,6 +4673,10 @@ export type Database = {
           questions_limit: number
           questions_used: number
         }[]
+      }
+      initialize_student_dna: {
+        Args: { p_student_id: string }
+        Returns: string
       }
       redeem_educoins: {
         Args: {
