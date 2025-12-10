@@ -283,9 +283,11 @@ export function getPatternUpdateTargets(eventType: string): {
   switch (eventType) {
     case 'question_answered':
       return {
-        categories: ['error_mastery_patterns', 'performance_patterns'],
+        categories: ['error_mastery_patterns', 'performance_patterns', 'cognitive_patterns', 'meta_cognitive_patterns'],
         patterns: ['first_try_success', 'needs_2_attempts', 'needs_3plus_attempts', 
-                   'careless_calc', 'conceptual_misunderstanding', 'first_try_global']
+                   'careless_calc', 'conceptual_misunderstanding', 'first_try_global',
+                   'visual_diagram', 'visual_spatial', 'example_first', 'verbal_step',
+                   'slow_deliberate', 'dual_coding']
       };
     case 'session_start':
     case 'session_end':
@@ -297,9 +299,11 @@ export function getPatternUpdateTargets(eventType: string): {
       };
     case 'explanation_request':
       return {
-        categories: ['cognitive_patterns'],
-        patterns: ['visual_diagram', 'verbal_step', 'example_first', 'theory_first',
-                   'fast_pacing', 'slow_deliberate']
+        categories: ['cognitive_patterns', 'meta_cognitive_patterns'],
+        patterns: ['visual_diagram', 'visual_spatial', 'verbal_step', 'example_first', 
+                   'theory_first', 'concrete_abstract', 'slow_deliberate', 'dual_coding',
+                   'help_seeking_timely', 'reflection_session', 'self_monitoring', 
+                   'multi_step_breakdown']
       };
     case 'hint_used':
     case 'skip':
@@ -418,6 +422,50 @@ export async function updateDNAFromEvent(
           if (patternName === 'conceptual_misunderstanding') {
             isPositive = !(event.event_data.error_type === 'conceptual');
           }
+          // Process cognitive preferences from tutor interactions
+          if (event.event_data.prefers_visual && (patternName === 'visual_diagram' || patternName === 'visual_spatial')) {
+            isPositive = true;
+            strength = 0.06;
+          }
+          if (event.event_data.prefers_example && patternName === 'example_first') {
+            isPositive = true;
+            strength = 0.06;
+          }
+          if (event.event_data.prefers_step_by_step && (patternName === 'verbal_step' || patternName === 'slow_deliberate')) {
+            isPositive = true;
+            strength = 0.06;
+          }
+          if (event.event_data.has_image && patternName === 'dual_coding') {
+            isPositive = true;
+            strength = 0.05;
+          }
+          break;
+
+        case 'explanation_request':
+          // Explanation requests reveal cognitive preferences
+          strength = 0.05;
+          // Visual learner indicators
+          if (event.event_data.prefers_visual) {
+            if (patternName === 'visual_diagram') isPositive = true;
+            if (patternName === 'visual_spatial') isPositive = true;
+            if (patternName === 'dual_coding') isPositive = true;
+          }
+          // Example-first learner indicators
+          if (event.event_data.prefers_example) {
+            if (patternName === 'example_first') isPositive = true;
+            if (patternName === 'concrete_abstract') isPositive = true;
+          }
+          // Step-by-step learner indicators
+          if (event.event_data.prefers_step_by_step) {
+            if (patternName === 'verbal_step') isPositive = true;
+            if (patternName === 'slow_deliberate') isPositive = true;
+            if (patternName === 'multi_step_breakdown') isPositive = false; // They're good at multi-step when they ask for it
+          }
+          // Help-seeking is positive when asking for explanations
+          if (patternName === 'help_seeking_timely') isPositive = true;
+          // Reflection/self-monitoring is positive when seeking explanations
+          if (patternName === 'reflection_session') isPositive = true;
+          if (patternName === 'self_monitoring') isPositive = true;
           break;
 
         case 'session_start':
