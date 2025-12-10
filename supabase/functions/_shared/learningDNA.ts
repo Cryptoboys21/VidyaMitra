@@ -318,6 +318,13 @@ export function getPatternUpdateTargets(eventType: string): {
         categories: ['error_mastery_patterns', 'behavioral_patterns'],
         patterns: ['time_management', 'attention_breaks', 'working_memory_overload']
       };
+    // Response time tracking for questions
+    case 'response_time':
+      return {
+        categories: ['cognitive_patterns', 'error_mastery_patterns', 'performance_patterns'],
+        patterns: ['fast_pacing', 'slow_deliberate', 'time_management', 
+                   'avg_time_per_question', 'working_memory_overload', 'attention_breaks']
+      };
     case 'mastery_test_completed':
       return {
         categories: ['error_mastery_patterns', 'performance_patterns', 'affective_patterns'],
@@ -520,6 +527,55 @@ export async function updateDNAFromEvent(
           if (patternName === 'attention_breaks') isPositive = true;
           if (patternName === 'working_memory_overload') isPositive = true;
           strength = 0.04;
+          break;
+
+        // Response time tracking - measures how quickly student answers
+        case 'response_time':
+          const responseTimeSeconds = event.event_data.response_time_seconds || 0;
+          const expectedTimeSeconds = event.event_data.expected_time_seconds || 60;
+          const wasCorrect = event.event_data.is_correct === true;
+          const timeRatio = responseTimeSeconds / expectedTimeSeconds;
+          
+          strength = 0.04;
+          
+          // Fast response (< 50% of expected time)
+          if (timeRatio < 0.5) {
+            if (patternName === 'fast_pacing') {
+              isPositive = true;
+              strength = 0.06;
+            }
+            if (patternName === 'slow_deliberate') isPositive = false;
+            // Fast + correct = good time management
+            if (patternName === 'time_management') isPositive = wasCorrect;
+            // Fast + incorrect = might indicate rushing/carelessness
+            if (patternName === 'avg_time_per_question') {
+              isPositive = wasCorrect; // Good if fast and correct
+              strength = wasCorrect ? 0.05 : 0.03;
+            }
+          }
+          // Moderate response (50-150% of expected time)
+          else if (timeRatio >= 0.5 && timeRatio <= 1.5) {
+            if (patternName === 'time_management') isPositive = true;
+            if (patternName === 'avg_time_per_question') isPositive = true;
+            // Moderate pacing indicates balanced approach
+            if (patternName === 'slow_deliberate') isPositive = timeRatio > 1.0;
+            if (patternName === 'fast_pacing') isPositive = timeRatio < 1.0;
+          }
+          // Slow response (> 150% of expected time)
+          else if (timeRatio > 1.5) {
+            if (patternName === 'slow_deliberate') {
+              isPositive = true;
+              strength = 0.05;
+            }
+            if (patternName === 'fast_pacing') isPositive = false;
+            if (patternName === 'time_management') isPositive = false;
+            // Very slow might indicate struggle
+            if (timeRatio > 2.0) {
+              if (patternName === 'working_memory_overload') isPositive = true;
+              if (patternName === 'attention_breaks') isPositive = true;
+              strength = 0.05;
+            }
+          }
           break;
 
         case 'mastery_test_completed':
