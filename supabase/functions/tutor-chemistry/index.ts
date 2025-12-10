@@ -5,6 +5,7 @@ import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookInt
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
+import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -101,6 +102,9 @@ serve(async (req) => {
     const referenceMappingContext = studentContext?.referenceMappingContext;
 
     const userLanguage = language || profile?.medium || 'English';
+
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
     
     // Build context information
     let contextInfo = '';
@@ -116,6 +120,9 @@ serve(async (req) => {
     if (syllabusContext?.topics) {
       contextInfo += `\n\nCURRICULUM (${profile?.curriculum_type || 'CBSE'} Class ${profile?.grade || 10}): ${JSON.stringify(syllabusContext.topics)}`;
     }
+    
+    // 🧬 Append DNA-driven teaching adaptations
+    contextInfo = appendDNAToContext(contextInfo, dnaPrompt);
 
     const getTeachingComplexity = (grade: number | null) => {
       if (!grade) return 'High School Level - Advanced reasoning, exam focus';
@@ -504,6 +511,18 @@ Remember: Make them see the molecular dance that creates our world!`;
     } catch (lpError) {
       console.error('Learning path update failed (non-critical):', lpError);
     }
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-chemistry',
+      subject: 'Chemistry',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: !!imageUrl,
+      academicLevel
+    });
 
     return new Response(
       JSON.stringify({

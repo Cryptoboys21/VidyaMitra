@@ -5,6 +5,7 @@ import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookInt
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
+import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -102,6 +103,9 @@ serve(async (req) => {
 
     const userLanguage = language || profile?.medium || 'English';
 
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
+
     // Build context
     let contextInfo = '';
     if (textbookContext) {
@@ -119,6 +123,9 @@ serve(async (req) => {
     if (profile) {
       contextInfo += `\n\nSTUDENT: Class ${profile.grade}, ${profile.curriculum_type}, Language: ${profile.medium}`;
     }
+    
+    // 🧬 Append DNA-driven teaching adaptations
+    contextInfo = appendDNAToContext(contextInfo, dnaPrompt);
 
     const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
       if (educationLevel === 'professional') return 'Professional Level - Advanced physics, engineering applications';
@@ -498,6 +505,18 @@ Remember: Make them understand the PHYSICS behind every problem!`;
     } catch (lpError) {
       console.error('Learning path update failed (non-critical):', lpError);
     }
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-physics',
+      subject: 'Physics',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: !!imageUrl,
+      academicLevel
+    });
 
     return new Response(
       JSON.stringify({
