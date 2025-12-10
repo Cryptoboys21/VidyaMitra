@@ -24,12 +24,16 @@ interface TeachingAdaptation {
 
 interface DNAStats {
   total_interactions: number;
+  total_questions: number;
+  total_sessions: number;
+  total_study_minutes: number;
   cognitive_patterns: Record<string, number>;
   error_mastery_patterns: Record<string, number>;
   behavioral_patterns: Record<string, number>;
   affective_patterns: Record<string, number>;
   meta_cognitive_patterns: Record<string, number>;
   performance_patterns: Record<string, number>;
+  last_updated: string | null;
 }
 
 const CATEGORY_LABELS: Record<string, string> = {
@@ -62,7 +66,7 @@ export function LearningDNADashboard() {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
 
-      // Fetch DNA context (includes top 5 patterns and adaptations)
+      // Fetch DNA context (includes DNA, top 5 patterns, and adaptations)
       const { data: contextData, error: contextError } = await supabase.functions.invoke('learning-dna-engine', {
         body: { action: 'get_context' }
       });
@@ -70,19 +74,27 @@ export function LearningDNADashboard() {
       if (contextError) throw contextError;
 
       if (contextData) {
-        setTop5Patterns(contextData.top5 || []);
+        // Fix: Use correct property name from API response
+        setTop5Patterns(contextData.top_5_patterns || []);
         setAdaptations(contextData.adaptations || []);
-      }
-
-      // Fetch stats
-      const { data: statsData, error: statsError } = await supabase.functions.invoke('learning-dna-engine', {
-        body: { action: 'get_stats' }
-      });
-
-      if (statsError) throw statsError;
-
-      if (statsData) {
-        setStats(statsData);
+        
+        // Build stats from the DNA object returned in context
+        if (contextData.dna) {
+          const dna = contextData.dna;
+          setStats({
+            total_interactions: dna.total_interactions || 0,
+            total_questions: dna.total_questions_answered || 0,
+            total_sessions: dna.total_sessions || 0,
+            total_study_minutes: dna.total_study_minutes || 0,
+            cognitive_patterns: dna.cognitive_patterns || {},
+            error_mastery_patterns: dna.error_mastery_patterns || {},
+            behavioral_patterns: dna.behavioral_patterns || {},
+            affective_patterns: dna.affective_patterns || {},
+            meta_cognitive_patterns: dna.meta_cognitive_patterns || {},
+            performance_patterns: dna.performance_patterns || {},
+            last_updated: dna.last_dna_update
+          });
+        }
       }
     } catch (error) {
       console.error('Error fetching DNA data:', error);
