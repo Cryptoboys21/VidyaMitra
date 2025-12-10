@@ -325,6 +325,15 @@ export function getPatternUpdateTargets(eventType: string): {
         patterns: ['fast_pacing', 'slow_deliberate', 'time_management', 
                    'avg_time_per_question', 'working_memory_overload', 'attention_breaks']
       };
+    // Error pattern tracking - categorizes types of mistakes
+    case 'error_pattern':
+      return {
+        categories: ['error_mastery_patterns', 'cognitive_patterns', 'affective_patterns'],
+        patterns: ['careless_calc', 'conceptual_misunderstanding', 'misread_question',
+                   'procedural_memory_weak', 'prereq_gap', 'notation_confusion',
+                   'vocab_gap', 'unit_conversion', 'sequencing_error', 'estimation_weak',
+                   'working_memory_overload', 'attention_breaks', 'frustration_high']
+      };
     case 'mastery_test_completed':
       return {
         categories: ['error_mastery_patterns', 'performance_patterns', 'affective_patterns'],
@@ -575,6 +584,85 @@ export async function updateDNAFromEvent(
               if (patternName === 'attention_breaks') isPositive = true;
               strength = 0.05;
             }
+          }
+          break;
+
+        // Error pattern tracking - categorizes types of mistakes
+        case 'error_pattern':
+          const errorType = event.event_data.error_type || 'unknown';
+          const errorSeverity = event.event_data.severity || 'medium'; // low, medium, high
+          const isRecurring = event.event_data.is_recurring === true;
+          
+          // Base strength, increase for recurring errors
+          strength = isRecurring ? 0.08 : 0.05;
+          if (errorSeverity === 'high') strength += 0.02;
+          if (errorSeverity === 'low') strength -= 0.02;
+          
+          // Map error types to specific patterns
+          switch (errorType) {
+            case 'calculation':
+            case 'arithmetic':
+              if (patternName === 'careless_calc') isPositive = true;
+              if (patternName === 'attention_breaks') isPositive = true;
+              break;
+            case 'conceptual':
+            case 'understanding':
+              if (patternName === 'conceptual_misunderstanding') isPositive = true;
+              if (patternName === 'prereq_gap') isPositive = true;
+              break;
+            case 'misread':
+            case 'reading':
+              if (patternName === 'misread_question') isPositive = true;
+              if (patternName === 'attention_breaks') isPositive = true;
+              break;
+            case 'procedural':
+            case 'steps':
+              if (patternName === 'procedural_memory_weak') isPositive = true;
+              if (patternName === 'sequencing_error') isPositive = true;
+              break;
+            case 'prerequisite':
+            case 'foundation':
+              if (patternName === 'prereq_gap') isPositive = true;
+              if (patternName === 'conceptual_misunderstanding') isPositive = true;
+              break;
+            case 'notation':
+            case 'symbol':
+              if (patternName === 'notation_confusion') isPositive = true;
+              if (patternName === 'vocab_gap') isPositive = true;
+              break;
+            case 'vocabulary':
+            case 'terminology':
+              if (patternName === 'vocab_gap') isPositive = true;
+              break;
+            case 'unit':
+            case 'conversion':
+              if (patternName === 'unit_conversion') isPositive = true;
+              if (patternName === 'careless_calc') isPositive = true;
+              break;
+            case 'sequence':
+            case 'order':
+              if (patternName === 'sequencing_error') isPositive = true;
+              if (patternName === 'procedural_memory_weak') isPositive = true;
+              break;
+            case 'estimation':
+            case 'approximation':
+              if (patternName === 'estimation_weak') isPositive = true;
+              break;
+            case 'memory':
+            case 'recall':
+              if (patternName === 'working_memory_overload') isPositive = true;
+              if (patternName === 'rapid_forgetting') isPositive = true;
+              break;
+            default:
+              // Unknown error type - mild impact on general patterns
+              if (patternName === 'attention_breaks') isPositive = true;
+              strength = 0.03;
+          }
+          
+          // Recurring errors increase frustration
+          if (isRecurring && patternName === 'frustration_high') {
+            isPositive = true;
+            strength = 0.06;
           }
           break;
 
