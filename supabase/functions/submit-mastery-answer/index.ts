@@ -204,6 +204,37 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
 
     console.log(`Answer verified: ${isCorrect}, Progress: ${dbResult.answered}/${dbResult.total}`);
 
+    // ============= PHASE 2: ADAPTIVE DIFFICULTY UPDATE =============
+    // When test is completed, trigger difficulty level adjustment
+    if (dbResult.completed) {
+      console.log(`Test completed! Score: ${dbResult.final_score}%, Passed: ${dbResult.passed}`);
+      
+      // Trigger difficulty update asynchronously (don't block the response)
+      // This updates the student's learning profile based on their performance
+      try {
+        const difficultyUpdateResponse = await fetch(`${supabaseUrl}/functions/v1/update-student-difficulty`, {
+          method: 'POST',
+          headers: {
+            'Authorization': authHeader,
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            testSessionId: testSessionId,
+          }),
+        });
+
+        if (difficultyUpdateResponse.ok) {
+          const difficultyResult = await difficultyUpdateResponse.json();
+          console.log(`Difficulty updated: ${difficultyResult.previousDifficultyLevel?.toFixed(3)} -> ${difficultyResult.newDifficultyLevel?.toFixed(3)} (${difficultyResult.learningPace})`);
+        } else {
+          console.error('Failed to update difficulty level:', await difficultyUpdateResponse.text());
+        }
+      } catch (difficultyError) {
+        // Log but don't fail - difficulty update is not critical
+        console.error('Error updating difficulty (non-critical):', difficultyError);
+      }
+    }
+
     return new Response(
       JSON.stringify({
         success: true,

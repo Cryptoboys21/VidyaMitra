@@ -26,6 +26,17 @@ interface Question {
   expected_answer_keywords?: string[];
 }
 
+interface AdaptiveInfo {
+  difficultyLevel: number;
+  difficultyLabel: string;
+  learningPace: string;
+  difficultyDistribution: {
+    easy: number;
+    medium: number;
+    hard: number;
+  };
+}
+
 interface MasteryTestInterfaceProps {
   testSessionId: string;
   questions: Question[];
@@ -33,6 +44,7 @@ interface MasteryTestInterfaceProps {
   topic: string;
   onComplete: (score: number, passed: boolean) => void;
   onClose: () => void;
+  adaptiveInfo?: AdaptiveInfo;
 }
 
 export default function MasteryTestInterface({
@@ -42,6 +54,7 @@ export default function MasteryTestInterface({
   topic,
   onComplete,
   onClose,
+  adaptiveInfo,
 }: MasteryTestInterfaceProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -285,6 +298,18 @@ export default function MasteryTestInterface({
     );
   }
 
+  // Helper to get difficulty label color
+  const getDifficultyLabelColor = (label: string) => {
+    switch (label) {
+      case 'beginner': return 'bg-green-500/10 text-green-600 border-green-500/30';
+      case 'developing': return 'bg-blue-500/10 text-blue-600 border-blue-500/30';
+      case 'intermediate': return 'bg-yellow-500/10 text-yellow-600 border-yellow-500/30';
+      case 'advanced': return 'bg-orange-500/10 text-orange-600 border-orange-500/30';
+      case 'expert': return 'bg-red-500/10 text-red-600 border-red-500/30';
+      default: return 'bg-secondary text-secondary-foreground';
+    }
+  };
+
   return (
     <Card className="w-full max-w-3xl mx-auto">
       <CardHeader>
@@ -308,6 +333,19 @@ export default function MasteryTestInterface({
             </Button>
           </div>
         </div>
+        
+        {/* Adaptive Difficulty Indicator */}
+        {adaptiveInfo && (
+          <div className="flex items-center gap-2 mb-2 flex-wrap">
+            <Badge variant="outline" className={getDifficultyLabelColor(adaptiveInfo.difficultyLabel)}>
+              {adaptiveInfo.difficultyLabel.charAt(0).toUpperCase() + adaptiveInfo.difficultyLabel.slice(1)} Level
+            </Badge>
+            <span className="text-xs text-muted-foreground">
+              Adapted to your performance ({(adaptiveInfo.difficultyLevel * 100).toFixed(0)}% difficulty)
+            </span>
+          </div>
+        )}
+        
         <Progress value={progress} className="h-2" />
         <div className="flex justify-between items-center mt-2 text-sm">
           <span className="text-muted-foreground">

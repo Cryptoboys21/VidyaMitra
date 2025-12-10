@@ -52,6 +52,62 @@ serve(async (req) => {
 
     console.log(`Generating mastery test for ${subject} - ${topic} for user ${user.id}`);
 
+    // ============= PHASE 2: ADAPTIVE DIFFICULTY =============
+    // Fetch student's learning profile for adaptive difficulty
+    const { data: learningProfile } = await supabase
+      .from('student_learning_profiles')
+      .select('current_difficulty_level, weak_concepts, mastered_concepts, learning_pace, preferred_hint_level')
+      .eq('student_id', user.id)
+      .single();
+
+    // Calculate adaptive difficulty level (default 0.5 for new students)
+    const difficultyLevel = learningProfile?.current_difficulty_level ?? 0.5;
+    const learningPace = learningProfile?.learning_pace ?? 'moderate';
+    
+    // Get weak concepts for this subject to focus on
+    const weakConceptsForSubject = (learningProfile?.weak_concepts || [])
+      .filter((c: any) => c.subject === subject)
+      .slice(0, 3); // Top 3 weak areas
+
+    // Calculate adaptive difficulty distribution based on student's level
+    let difficultyDistribution: { easy: number; medium: number; hard: number };
+    let difficultyLabel: string;
+    
+    if (difficultyLevel < 0.25) {
+      // Beginner: Focus on building confidence
+      difficultyDistribution = { easy: 3, medium: 2, hard: 0 };
+      difficultyLabel = 'beginner';
+    } else if (difficultyLevel < 0.45) {
+      // Developing: Slightly easier mix
+      difficultyDistribution = { easy: 2, medium: 2, hard: 1 };
+      difficultyLabel = 'developing';
+    } else if (difficultyLevel < 0.65) {
+      // Intermediate: Balanced mix (default)
+      difficultyDistribution = { easy: 2, medium: 2, hard: 1 };
+      difficultyLabel = 'intermediate';
+    } else if (difficultyLevel < 0.85) {
+      // Advanced: More challenging
+      difficultyDistribution = { easy: 1, medium: 2, hard: 2 };
+      difficultyLabel = 'advanced';
+    } else {
+      // Expert: Maximum challenge
+      difficultyDistribution = { easy: 0, medium: 2, hard: 3 };
+      difficultyLabel = 'expert';
+    }
+
+    // Adjust for learning pace
+    if (learningPace === 'slow' && difficultyDistribution.hard > 0) {
+      // Reduce hard questions for slow learners
+      difficultyDistribution.hard--;
+      difficultyDistribution.easy++;
+    } else if (learningPace === 'fast' && difficultyDistribution.easy > 0) {
+      // Reduce easy questions for fast learners
+      difficultyDistribution.easy--;
+      difficultyDistribution.hard++;
+    }
+
+    console.log(`Adaptive difficulty for user ${user.id}: level=${difficultyLevel.toFixed(2)}, label=${difficultyLabel}, pace=${learningPace}, distribution=`, difficultyDistribution);
+
     // Check regeneration limit (max 3 attempts per topic)
     const { data: masteryCheck } = await supabase
       .from('topic_mastery')
@@ -146,20 +202,40 @@ serve(async (req) => {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
-    const systemPrompt = `You are a question generator for ${subject}.
+    // Build weak areas context for the prompt
+    const weakAreasContext = weakConceptsForSubject.length > 0
+      ? `\n\nFOCUS AREAS (student's weak points to test): ${weakConceptsForSubject.map((c: any) => c.topic || c.concept).join(', ')}`
+      : '';
+
+    const systemPrompt = `You are an ADAPTIVE question generator for ${subject}.
 
 Generate EXACTLY 5 questions that test deep understanding of the SPECIFIC TOPIC: "${topic}"
+
+STUDENT'S CURRENT LEVEL: ${difficultyLabel.toUpperCase()} (difficulty score: ${difficultyLevel.toFixed(2)}/1.0)
+LEARNING PACE: ${learningPace}
+
+ADAPTIVE DIFFICULTY DISTRIBUTION (MUST FOLLOW EXACTLY):
+- Easy questions: ${difficultyDistribution.easy}
+- Medium questions: ${difficultyDistribution.medium}  
+- Hard questions: ${difficultyDistribution.hard}
+${weakAreasContext}
+
+DIFFICULTY GUIDELINES:
+- EASY: Direct recall, basic definitions, simple applications. Student should answer quickly with foundational knowledge.
+- MEDIUM: Requires understanding of concepts and their relationships. May need multi-step reasoning.
+- HARD: Complex application, analysis, or synthesis. Requires deep understanding and critical thinking.
 
 CRITICAL REQUIREMENTS:
 - Questions MUST be ONLY about the specific topic "${topic}", NOT the general subject "${subject}"
 - DO NOT ask about other topics within ${subject}
 - DO NOT ask general overview questions about ${subject}
 - Focus exclusively on "${topic}" concepts, principles, and applications
-- Mix difficulty: 2 easy, 2 medium, 1 hard
+- STRICTLY FOLLOW the difficulty distribution above: ${difficultyDistribution.easy} easy, ${difficultyDistribution.medium} medium, ${difficultyDistribution.hard} hard
 - Focus on conceptual understanding and application of "${topic}" specifically
 - Each question should test mastery of "${topic}" only
 - Questions should be suitable for thorough essay-style answers (not multiple choice)
 - Each question should have clear, verifiable answer related to "${topic}"
+- For ${difficultyLabel} level students, ensure questions are appropriately challenging but not discouraging
 
 Return questions in this exact JSON format:
 {
@@ -316,10 +392,12 @@ Return questions in this exact JSON format:
       }
     }
     
-    // Validate difficulty distribution (2 easy, 2 medium, 1 hard)
-    if (difficultyCount.easy !== 2 || difficultyCount.medium !== 2 || difficultyCount.hard !== 1) {
-      console.error(`Invalid difficulty distribution:`, difficultyCount, `Expected: 2 easy, 2 medium, 1 hard`);
-      throw new Error(`Test has incorrect difficulty distribution (${difficultyCount.easy} easy, ${difficultyCount.medium} medium, ${difficultyCount.hard} hard). Expected: 2 easy, 2 medium, 1 hard. Please regenerate.`);
+    // Validate difficulty distribution matches ADAPTIVE distribution
+    if (difficultyCount.easy !== difficultyDistribution.easy || 
+        difficultyCount.medium !== difficultyDistribution.medium || 
+        difficultyCount.hard !== difficultyDistribution.hard) {
+      console.error(`Invalid difficulty distribution:`, difficultyCount, `Expected:`, difficultyDistribution);
+      throw new Error(`Test has incorrect difficulty distribution (${difficultyCount.easy} easy, ${difficultyCount.medium} medium, ${difficultyCount.hard} hard). Expected: ${difficultyDistribution.easy} easy, ${difficultyDistribution.medium} medium, ${difficultyDistribution.hard} hard. Please regenerate.`);
     }
     
     console.log(`✓ All 5 questions validated: difficulty distribution correct, keywords present, topic-relevant`);
@@ -364,6 +442,12 @@ Return questions in this exact JSON format:
         topicMasteryId,
         questions: questionsData.questions,
         totalQuestions: 5,
+        adaptiveInfo: {
+          difficultyLevel,
+          difficultyLabel,
+          learningPace,
+          difficultyDistribution,
+        },
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
