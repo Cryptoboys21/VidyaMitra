@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { updateDNAFromEvent } from '../_shared/learningDNA.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -382,6 +383,35 @@ Verify this answer and provide detailed feedback. Rate your confidence (0-1) in 
           priority: confidence < 0.50 ? 'high' : 'medium',
           status: 'pending'
         });
+    }
+
+    // ============= DNA UPDATE: Track answer verification =============
+    try {
+      const dnaEventType = isCorrect ? 'question_answered' : 'concept_struggle';
+      
+      await updateDNAFromEvent(supabase, user.id, {
+        event_type: dnaEventType,
+        event_source: 'verify_answer',
+        subject: subject,
+        topic: topic,
+        event_data: {
+          is_correct: isCorrect,
+          confidence: confidence,
+          verification_method: verificationMethod,
+          needs_review: needsReview,
+          has_ground_truth: !!groundTruth,
+          // Track error patterns
+          low_confidence: confidence < 0.70,
+          high_confidence_correct: isCorrect && confidence >= 0.85,
+          // Track if partial credit
+          partial_match: verificationMethod.includes('partial'),
+          // Track if student got close but not quite
+          close_but_wrong: !isCorrect && levDistance !== null && levDistance < 10
+        }
+      });
+      console.log(`DNA updated for answer verification: ${dnaEventType}`);
+    } catch (dnaError) {
+      console.error('Error updating DNA (non-critical):', dnaError);
     }
 
     // Calculate historical AI accuracy for transparency
