@@ -5,6 +5,7 @@ import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookInt
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
+import { getTutorMemory, formatMemoryContext } from '../_shared/tutorMemory.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -115,6 +116,21 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
     
+    // 🧠 TUTOR MEMORY SYSTEM: Fetch student's learning history for personalization
+    let memoryContext = '';
+    try {
+      const tutorMemory = await getTutorMemory(supabase, user.id, 'Mathematics', 'tutor-math');
+      memoryContext = formatMemoryContext(tutorMemory);
+      console.log('Tutor memory loaded:', {
+        previousTopics: tutorMemory.previousTopics.length,
+        masteredConcepts: tutorMemory.masteredConcepts.length,
+        strugglingConcepts: tutorMemory.strugglingConcepts.length,
+        lastInteraction: tutorMemory.lastInteraction?.topic || 'none'
+      });
+    } catch (memoryError) {
+      console.error('Tutor memory fetch failed (non-critical):', memoryError);
+    }
+    
     // Build context information
     let contextInfo = '';
     if (textbookContext) {
@@ -135,6 +151,11 @@ serve(async (req) => {
     }
     if (profile) {
       contextInfo += `\n\nSTUDENT INFO: Class ${profile.grade}, Board: ${profile.curriculum_type}, Language: ${profile.medium}`;
+    }
+    
+    // Add memory context
+    if (memoryContext) {
+      contextInfo += `\n\n# 🧠 STUDENT LEARNING MEMORY (USE THIS FOR PERSONALIZATION!)\n${memoryContext}`;
     }
 
     const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {

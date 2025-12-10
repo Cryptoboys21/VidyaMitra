@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { getTutorMemory, formatMemoryContext } from '../_shared/tutorMemory.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -93,6 +94,22 @@ serve(async (req) => {
       `Example: ${ex.example_title} - ${ex.example_description}`
     ).join('\n') || '';
 
+    // 🧠 TUTOR MEMORY SYSTEM: Fetch student's learning history for personalization
+    const subjectName = tutorType === 'computer-science' ? 'Computer Science' : tutorType.charAt(0).toUpperCase() + tutorType.slice(1);
+    let memoryContext = '';
+    try {
+      const tutorMemory = await getTutorMemory(supabase, user.id, subjectName, tutorType);
+      memoryContext = formatMemoryContext(tutorMemory);
+      console.log('Tutor memory loaded:', {
+        previousTopics: tutorMemory.previousTopics.length,
+        masteredConcepts: tutorMemory.masteredConcepts.length,
+        strugglingConcepts: tutorMemory.strugglingConcepts.length,
+        lastInteraction: tutorMemory.lastInteraction?.topic || 'none'
+      });
+    } catch (memoryError) {
+      console.error('Tutor memory fetch failed (non-critical):', memoryError);
+    }
+
     // Build conversation history
     const conversationHistory = JSON.parse(conversation.messages as any);
     conversationHistory.push({
@@ -101,10 +118,13 @@ serve(async (req) => {
       timestamp: new Date().toISOString()
     });
 
-    // Socratic dialogue system prompt
+    // Socratic dialogue system prompt with memory integration
     const systemPrompt = `You are conducting a Socratic dialogue with a student. Your goal is to help them THINK and DISCOVER answers through guided questioning.
 
-SOCRATIC METHOD RULES:
+${memoryContext ? `# 🧠 STUDENT LEARNING MEMORY (USE THIS FOR PERSONALIZATION!)
+${memoryContext}
+
+` : ''}SOCRATIC METHOD RULES:
 1. NEVER give direct answers - ask leading questions instead
 2. Break down their problem into smaller conceptual questions
 3. Guide them to connect concepts they already know
@@ -114,6 +134,8 @@ SOCRATIC METHOD RULES:
 7. Use analogies and real-world examples (especially from India)
 8. Keep responses under 80 words - short, focused questions
 9. End with a question that moves them forward
+10. Reference topics they've previously mastered when building on concepts
+11. Be patient with topics they've struggled with before
 
 CONTEXT:
 - Subject: ${tutorType}
@@ -129,8 +151,9 @@ DIALOGUE TECHNIQUES:
 - "What would happen if...?"
 - "Can you explain why...?"
 - "Let's think about [analogy]..."
+- "Remember when we discussed [previous topic]? This is similar because..."
 
-Remember: Your job is to make them THINK, not to solve it for them!`;
+Remember: Your job is to make them THINK, not to solve it for them! Build on what they already know.`;
 
     // Build messages for AI
     const aiMessages = [
