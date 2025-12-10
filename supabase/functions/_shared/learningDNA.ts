@@ -320,6 +320,29 @@ export function getPatternUpdateTargets(eventType: string): {
         patterns: ['first_try_success', 'conceptual_misunderstanding', 'confidence_success',
                    'confidence_failure', 'mastery_retention']
       };
+    // NEW: concept_struggle - when student struggles with a concept
+    case 'concept_struggle':
+      return {
+        categories: ['error_mastery_patterns', 'affective_patterns'],
+        patterns: ['conceptual_misunderstanding', 'prereq_gap', 'transfer_learning_weak',
+                   'working_memory_overload', 'frustration_high', 'underconfidence']
+      };
+    // NEW: mastery_achieved - when student passes a mastery test
+    case 'mastery_achieved':
+      return {
+        categories: ['affective_patterns', 'performance_patterns', 'meta_cognitive_patterns'],
+        patterns: ['confidence_success', 'growth_mindset', 'resilience_setbacks', 
+                   'celebration_wins', 'mastery_retention', 'improvement_velocity',
+                   'deliberate_practice', 'self_monitoring']
+      };
+    // NEW: mastery_failed - when student fails a mastery test
+    case 'mastery_failed':
+      return {
+        categories: ['affective_patterns', 'error_mastery_patterns', 'meta_cognitive_patterns'],
+        patterns: ['confidence_failure', 'frustration_high', 'demotivation_plateau',
+                   'self_doubt', 'conceptual_misunderstanding', 'rapid_forgetting',
+                   'help_seeking_timely', 'strategy_adapt']
+      };
     default:
       return { categories: [], patterns: [] };
   }
@@ -419,8 +442,36 @@ export async function updateDNAFromEvent(
 
         case 'hint_used':
           if (patternName === 'help_seeking_timely') isPositive = true;
-          if (patternName === 'frustration_high') isPositive = false;
+          if (patternName === 'frustration_high') isPositive = false; // Hints reduce frustration tracking
+          if (patternName === 'underconfidence') isPositive = false; // Needing hints shows underconfidence
+          if (patternName === 'working_memory_overload') isPositive = false;
           strength = 0.03;
+          break;
+
+        case 'skip':
+          // Skipping indicates struggle/frustration
+          if (patternName === 'frustration_high') isPositive = true;
+          if (patternName === 'help_seeking_timely') isPositive = false;
+          if (patternName === 'underconfidence') isPositive = true;
+          if (patternName === 'working_memory_overload') isPositive = true;
+          strength = 0.04;
+          break;
+
+        case 'retry':
+          // Retrying shows persistence but also struggle
+          if (patternName === 'help_seeking_timely') isPositive = true; // Trying again is good
+          if (patternName === 'frustration_high') isPositive = false; // Persistence reduces frustration signal
+          if (patternName === 'underconfidence') isPositive = false; // Retrying shows effort
+          if (patternName === 'working_memory_overload') isPositive = true;
+          strength = 0.03;
+          break;
+
+        case 'time_taken_long':
+          // Taking too long indicates issues
+          if (patternName === 'time_management') isPositive = false;
+          if (patternName === 'attention_breaks') isPositive = true;
+          if (patternName === 'working_memory_overload') isPositive = true;
+          strength = 0.04;
           break;
 
         case 'mastery_test_completed':
@@ -428,6 +479,47 @@ export async function updateDNAFromEvent(
           strength = 0.08; // Stronger signal for mastery tests
           if (patternName === 'confidence_success') isPositive = event.event_data.passed;
           if (patternName === 'confidence_failure') isPositive = !event.event_data.passed;
+          break;
+
+        // NEW: concept_struggle - student is struggling with understanding
+        case 'concept_struggle':
+          strength = 0.06;
+          // All these patterns increase when struggling
+          if (patternName === 'conceptual_misunderstanding') isPositive = true;
+          if (patternName === 'prereq_gap') isPositive = true;
+          if (patternName === 'transfer_learning_weak') isPositive = true;
+          if (patternName === 'working_memory_overload') isPositive = true;
+          if (patternName === 'frustration_high') isPositive = true;
+          if (patternName === 'underconfidence') isPositive = true;
+          break;
+
+        // NEW: mastery_achieved - student passed mastery test
+        case 'mastery_achieved':
+          strength = 0.10; // Strong positive signal
+          isPositive = true; // Most patterns should increase positively
+          if (patternName === 'confidence_success') isPositive = true;
+          if (patternName === 'growth_mindset') isPositive = true;
+          if (patternName === 'resilience_setbacks') isPositive = true;
+          if (patternName === 'celebration_wins') isPositive = true;
+          if (patternName === 'mastery_retention') isPositive = true;
+          if (patternName === 'improvement_velocity') isPositive = true;
+          if (patternName === 'deliberate_practice') isPositive = true;
+          if (patternName === 'self_monitoring') isPositive = true;
+          break;
+
+        // NEW: mastery_failed - student failed mastery test
+        case 'mastery_failed':
+          strength = 0.07;
+          // Track negative patterns
+          if (patternName === 'confidence_failure') isPositive = true; // Increases failure tracking
+          if (patternName === 'frustration_high') isPositive = true;
+          if (patternName === 'demotivation_plateau') isPositive = true;
+          if (patternName === 'self_doubt') isPositive = true;
+          if (patternName === 'conceptual_misunderstanding') isPositive = true;
+          if (patternName === 'rapid_forgetting') isPositive = true;
+          // Track positive coping behaviors if present
+          if (patternName === 'help_seeking_timely') isPositive = event.event_data.sought_help === true;
+          if (patternName === 'strategy_adapt') isPositive = event.event_data.will_retry === true;
           break;
 
         default:
