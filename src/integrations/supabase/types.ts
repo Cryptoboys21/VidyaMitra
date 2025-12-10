@@ -2689,6 +2689,92 @@ export type Database = {
         }
         Relationships: []
       }
+      review_history: {
+        Row: {
+          id: string
+          interval_after: number
+          interval_before: number
+          performance_rating: number
+          reviewed_at: string
+          schedule_id: string
+          student_id: string
+        }
+        Insert: {
+          id?: string
+          interval_after: number
+          interval_before: number
+          performance_rating: number
+          reviewed_at?: string
+          schedule_id: string
+          student_id: string
+        }
+        Update: {
+          id?: string
+          interval_after?: number
+          interval_before?: number
+          performance_rating?: number
+          reviewed_at?: string
+          schedule_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "review_history_schedule_id_fkey"
+            columns: ["schedule_id"]
+            isOneToOne: false
+            referencedRelation: "spaced_repetition_schedule"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      spaced_repetition_schedule: {
+        Row: {
+          created_at: string
+          current_interval_days: number
+          ease_factor: number
+          id: string
+          is_active: boolean
+          last_reviewed_at: string | null
+          next_review_date: string
+          review_count: number
+          streak: number
+          student_id: string
+          subject: string
+          topic: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          current_interval_days?: number
+          ease_factor?: number
+          id?: string
+          is_active?: boolean
+          last_reviewed_at?: string | null
+          next_review_date: string
+          review_count?: number
+          streak?: number
+          student_id: string
+          subject: string
+          topic: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          current_interval_days?: number
+          ease_factor?: number
+          id?: string
+          is_active?: boolean
+          last_reviewed_at?: string | null
+          next_review_date?: string
+          review_count?: number
+          streak?: number
+          student_id?: string
+          subject?: string
+          topic?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       student_grades: {
         Row: {
           created_at: string | null

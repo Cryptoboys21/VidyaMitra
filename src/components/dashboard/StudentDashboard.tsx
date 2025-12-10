@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, Unlock, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap, Coins } from "lucide-react";
+import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, Unlock, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap, Coins, Brain } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -43,6 +43,7 @@ import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { EduCoinsHeader } from "./EduCoinsHeader";
 import { EduCoinsWallet } from "./EduCoinsWallet";
 import { AdaptiveRoadmapDashboard } from "./AdaptiveRoadmapDashboard";
+import { SpacedRepetitionDashboard } from "./SpacedRepetitionDashboard";
 
 interface StudentDashboardProps {
   profile: any;
@@ -832,6 +833,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               <Coins className="h-4 w-4" />
               <span>EduCoins</span>
             </TabsTrigger>
+            <TabsTrigger value="review" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-indigo-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
+              <Brain className="h-4 w-4" />
+              <span>Review</span>
+            </TabsTrigger>
           </TabsList>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
@@ -1279,6 +1284,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
         <TabsContent value="rewards" className="space-y-6">
           <EduCoinsWallet userId={profile.id} />
+        </TabsContent>
+
+        <TabsContent value="review" className="space-y-6">
+          <SpacedRepetitionDashboard />
         </TabsContent>
       </Tabs>
     </div>
