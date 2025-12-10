@@ -42,6 +42,7 @@ import { useTranslation } from '@/hooks/useTranslation';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { EduCoinsHeader } from "./EduCoinsHeader";
 import { EduCoinsWallet } from "./EduCoinsWallet";
+import { AdaptiveRoadmapDashboard } from "./AdaptiveRoadmapDashboard";
 
 interface StudentDashboardProps {
   profile: any;
@@ -1182,6 +1183,9 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </TabsContent>
 
         <TabsContent value="roadmap" className="space-y-6">
+          {/* AI Adaptive Roadmap - Phase 8 */}
+          <AdaptiveRoadmapDashboard studentId={profile.id} defaultSubject={subject} />
+          
           {hasTextbook && hasTimeline ? (
             <PersonalizedRoadmap textbookIndexId={textbookIndexId} />
           ) : (

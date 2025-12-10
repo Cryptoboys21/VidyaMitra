@@ -14,6 +14,48 @@ export type Database = {
   }
   public: {
     Tables: {
+      adaptive_study_roadmaps: {
+        Row: {
+          created_at: string
+          exam_date: string
+          generated_at: string | null
+          id: string
+          is_active: boolean | null
+          roadmap_data: Json
+          student_context: Json | null
+          student_id: string
+          subject: string
+          target_grade: string | null
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          exam_date: string
+          generated_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          roadmap_data?: Json
+          student_context?: Json | null
+          student_id: string
+          subject: string
+          target_grade?: string | null
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          exam_date?: string
+          generated_at?: string | null
+          id?: string
+          is_active?: boolean | null
+          roadmap_data?: Json
+          student_context?: Json | null
+          student_id?: string
+          subject?: string
+          target_grade?: string | null
+          updated_at?: string
+        }
+        Relationships: []
+      }
       ai_confidence_calibration: {
         Row: {
           actual_accuracy: number

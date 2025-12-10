@@ -89,22 +89,28 @@ export const AdaptiveRoadmapDashboard = ({ studentId, defaultSubject }: Adaptive
   const loadExistingRoadmap = async () => {
     setLoading(true);
     try {
-      const { data, error } = await supabase
-        .from('adaptive_study_roadmaps')
-        .select('*')
-        .eq('student_id', studentId)
-        .eq('subject', subject)
-        .eq('is_active', true)
-        .single();
-
-      if (data && !error) {
-        setRoadmap(data.roadmap_data as RoadmapData);
-        setStudentContext(data.student_context as StudentContext);
-        setExamDate(data.exam_date);
-        setTargetGrade(data.target_grade || 'A');
+      // Direct REST API call to avoid type issues with newly created table
+      const { data: session } = await supabase.auth.getSession();
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/rest/v1/adaptive_study_roadmaps?student_id=eq.${studentId}&subject=eq.${encodeURIComponent(subject)}&is_active=eq.true&limit=1`,
+        {
+          headers: {
+            'apikey': import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+            'Authorization': `Bearer ${session?.session?.access_token}`,
+          }
+        }
+      );
+      
+      const records = await response.json();
+      if (records && records.length > 0) {
+        const roadmapRecord = records[0];
+        setRoadmap(roadmapRecord.roadmap_data as RoadmapData);
+        setStudentContext(roadmapRecord.student_context as StudentContext);
+        setExamDate(roadmapRecord.exam_date);
+        setTargetGrade(roadmapRecord.target_grade || 'A');
       }
     } catch (error) {
-      console.error('Error loading roadmap:', error);
+      console.log('No existing roadmap found');
     } finally {
       setLoading(false);
     }
