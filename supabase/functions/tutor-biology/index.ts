@@ -5,6 +5,7 @@ import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookInt
 import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
+import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -96,6 +97,9 @@ serve(async (req) => {
     // Use language from request with fallback to profile or English
     const userLanguage = language || profile?.medium || 'English';
 
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
+
     // Fetch textbook context
     const textbookContext = await getTextbookContext(
       user.id,
@@ -104,6 +108,9 @@ serve(async (req) => {
       supabaseKey
     );
     const textbookPrompt = formatTextbookPrompt(textbookContext);
+    
+    // 🧬 Append DNA to textbook prompt
+    const enhancedTextbookPrompt = dnaPrompt ? `${textbookPrompt}\n\n${dnaPrompt}` : textbookPrompt;
 
     const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
       if (educationLevel === 'professional') return 'Professional Level - Advanced molecular biology, genetics';
@@ -426,6 +433,18 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
     } catch (lpError) {
       console.error('Learning path update failed (non-critical):', lpError);
     }
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-biology',
+      subject: 'Biology',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: !!imageUrl,
+      academicLevel
+    });
 
     return new Response(
       JSON.stringify({
