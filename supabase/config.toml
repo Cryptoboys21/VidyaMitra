@@ -341,3 +341,6 @@ verify_jwt = true
 
 [functions.update-student-difficulty]
 verify_jwt = true
+
+[functions.generate-adaptive-roadmap]
+verify_jwt = true
