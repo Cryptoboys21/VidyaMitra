@@ -18,6 +18,71 @@ export function useSessionTimer({ sessionId, subject, topic, onTimeUpdate }: Use
   const syncIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const tickIntervalRef = useRef<NodeJS.Timeout | null>(null);
   const pauseTimeRef = useRef<Date | null>(null);
+  const dnaSessionStartedRef = useRef(false);
+
+  // Track DNA session start event
+  const trackDNASessionStart = useCallback(async () => {
+    if (dnaSessionStartedRef.current) return;
+    
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      console.log('[SessionTimer] Tracking DNA session_start');
+      dnaSessionStartedRef.current = true;
+
+      await supabase.functions.invoke('learning-dna-engine', {
+        body: {
+          action: 'update',
+          event: {
+            event_type: 'session_start',
+            event_source: subject,
+            subject: subject,
+            topic: topic,
+            event_data: {
+              session_id: sessionId,
+              started_at: new Date().toISOString()
+            }
+          }
+        }
+      });
+    } catch (error) {
+      console.error('[SessionTimer] Error tracking DNA session start:', error);
+    }
+  }, [sessionId, subject, topic]);
+
+  // Track DNA session end event
+  const trackDNASessionEnd = useCallback(async (durationMinutes: number) => {
+    if (!dnaSessionStartedRef.current) return;
+    
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) return;
+
+      console.log('[SessionTimer] Tracking DNA session_end with duration:', durationMinutes);
+
+      await supabase.functions.invoke('learning-dna-engine', {
+        body: {
+          action: 'update',
+          event: {
+            event_type: 'session_end',
+            event_source: subject,
+            subject: subject,
+            topic: topic,
+            event_data: {
+              session_id: sessionId,
+              duration_minutes: durationMinutes,
+              ended_at: new Date().toISOString()
+            }
+          }
+        }
+      });
+      
+      dnaSessionStartedRef.current = false;
+    } catch (error) {
+      console.error('[SessionTimer] Error tracking DNA session end:', error);
+    }
+  }, [sessionId, subject, topic]);
 
   // Sync to database
   const syncToDatabase = useCallback(async (isFinalSync = false) => {
@@ -71,7 +136,10 @@ export function useSessionTimer({ sessionId, subject, topic, onTimeUpdate }: Use
     setIsActive(true);
     setIsPaused(false);
     setElapsedSeconds(0);
-  }, [isActive]);
+    
+    // Track DNA session start
+    trackDNASessionStart();
+  }, [isActive, trackDNASessionStart]);
 
   // Pause timer (when tab becomes inactive)
   const pause = useCallback(() => {
@@ -102,9 +170,14 @@ export function useSessionTimer({ sessionId, subject, topic, onTimeUpdate }: Use
     if (!isActive) return;
     
     console.log('[SessionTimer] Stopping timer');
+    const finalMinutes = Math.floor(elapsedSeconds / 60);
+    
     setIsActive(false);
     await syncToDatabase(true);
-  }, [isActive, syncToDatabase]);
+    
+    // Track DNA session end with duration
+    await trackDNASessionEnd(finalMinutes);
+  }, [isActive, elapsedSeconds, syncToDatabase, trackDNASessionEnd]);
 
   // Set up visibility change listener (pause when tab inactive)
   useEffect(() => {
@@ -164,18 +237,26 @@ export function useSessionTimer({ sessionId, subject, topic, onTimeUpdate }: Use
 
   // Final sync on unmount
   useEffect(() => {
+    const currentElapsedSeconds = elapsedSeconds;
+    const currentIsActive = isActive;
+    
     return () => {
-      if (isActive) {
+      if (currentIsActive) {
         syncToDatabase(true);
+        // Track DNA session end on unmount
+        const finalMinutes = Math.floor(currentElapsedSeconds / 60);
+        trackDNASessionEnd(finalMinutes);
       }
     };
-  }, [isActive, syncToDatabase]);
+  }, [isActive, elapsedSeconds, syncToDatabase, trackDNASessionEnd]);
 
   // Handle page unload (save before leaving)
   useEffect(() => {
     const handleBeforeUnload = () => {
       if (isActive) {
         syncToDatabase(true);
+        // Note: trackDNASessionEnd won't complete here due to page unload
+        // But session_end will be tracked on component unmount in most cases
       }
     };
 
