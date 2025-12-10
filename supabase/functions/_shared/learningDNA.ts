@@ -407,6 +407,17 @@ export async function updateDNAFromEvent(
   studentId: string,
   event: DNAUpdateEvent
 ): Promise<DNAUpdateResult> {
+  const startTime = Date.now();
+  const logPrefix = `🧬 DNA[${event.event_type}]`;
+  
+  console.log(`${logPrefix} Starting update for student: ${studentId.substring(0, 8)}...`);
+  console.log(`${logPrefix} Event details:`, {
+    source: event.event_source,
+    subject: event.subject,
+    topic: event.topic,
+    dataKeys: Object.keys(event.event_data || {})
+  });
+
   const result: DNAUpdateResult = {
     patterns_changed: [],
     confidence_changes: {},
@@ -417,11 +428,27 @@ export async function updateDNAFromEvent(
   // Get current DNA
   const dna = await getStudentDNA(supabase, studentId);
   if (!dna) {
-    console.error('Could not get student DNA for update');
+    console.error(`${logPrefix} ❌ Failed to get student DNA - student may not exist`);
     return result;
   }
+  
+  console.log(`${logPrefix} Current DNA stats:`, {
+    totalInteractions: dna.total_interactions,
+    totalQuestions: dna.total_questions_answered,
+    totalSessions: dna.total_sessions,
+    lastUpdate: dna.last_dna_update
+  });
 
   const { categories, patterns } = getPatternUpdateTargets(event.event_type);
+  
+  if (categories.length === 0) {
+    console.warn(`${logPrefix} ⚠️ No pattern targets found for event type: ${event.event_type}`);
+    return result;
+  }
+  
+  console.log(`${logPrefix} Target categories: [${categories.join(', ')}]`);
+  console.log(`${logPrefix} Target patterns (${patterns.length}): [${patterns.slice(0, 5).join(', ')}${patterns.length > 5 ? '...' : ''}]`);
+
   const confidenceBefore: Record<string, number> = {};
   const updates: Record<string, Record<string, number>> = {};
 
@@ -833,6 +860,10 @@ export async function updateDNAFromEvent(
 
   // Apply updates to database
   if (result.patterns_changed.length > 0) {
+    console.log(`${logPrefix} ✅ Patterns changed (${result.patterns_changed.length}):`, 
+      result.patterns_changed.map(p => `${p}: ${confidenceBefore[p]?.toFixed(2)} → ${result.confidence_changes[p]?.toFixed(2)}`).join(', ')
+    );
+    
     const updatePayload: Record<string, any> = {
       total_interactions: dna.total_interactions + 1,
       last_dna_update: new Date().toISOString()
@@ -852,6 +883,11 @@ export async function updateDNAFromEvent(
         updatePayload.total_study_minutes = dna.total_study_minutes + event.event_data.duration_minutes;
       }
     }
+    if (event.event_type === 'practice_session') {
+      updatePayload.total_sessions = dna.total_sessions + 1;
+    }
+
+    console.log(`${logPrefix} Updating database with payload keys: [${Object.keys(updatePayload).join(', ')}]`);
 
     const { error: updateError } = await supabase
       .from('student_learning_dna')
@@ -859,14 +895,20 @@ export async function updateDNAFromEvent(
       .eq('student_id', studentId);
 
     if (updateError) {
-      console.error('Error updating student DNA:', updateError);
+      console.error(`${logPrefix} ❌ Database update failed:`, updateError);
+    } else {
+      console.log(`${logPrefix} ✅ Database update successful`);
     }
 
     // Recalculate TOP 5 patterns
-    await supabase.rpc('calculate_top_5_patterns', { p_student_id: studentId });
+    console.log(`${logPrefix} Recalculating top 5 patterns...`);
+    const { error: rpcError } = await supabase.rpc('calculate_top_5_patterns', { p_student_id: studentId });
+    if (rpcError) {
+      console.error(`${logPrefix} ⚠️ Top 5 recalculation failed:`, rpcError);
+    }
 
-    // Log the event
-    await supabase.from('dna_update_events').insert({
+    // Log the event to history
+    const { error: logError } = await supabase.from('dna_update_events').insert({
       student_id: studentId,
       event_type: event.event_type,
       event_source: event.event_source,
@@ -878,11 +920,20 @@ export async function updateDNAFromEvent(
       teaching_strategy_used: result.teaching_strategy_used,
       event_data: event.event_data
     });
+    
+    if (logError) {
+      console.error(`${logPrefix} ⚠️ Event logging failed:`, logError);
+    }
+  } else {
+    console.log(`${logPrefix} ℹ️ No pattern changes detected for this event`);
   }
 
   // Generate motivation nudge based on patterns
   result.motivation_nudge = generateMotivationNudge(dna, event);
   result.teaching_strategy_used = generateTeachingStrategyName(result.patterns_changed);
+
+  const duration = Date.now() - startTime;
+  console.log(`${logPrefix} ✅ Complete in ${duration}ms | Changed: ${result.patterns_changed.length} patterns | Strategy: ${result.teaching_strategy_used || 'none'}`);
 
   return result;
 }
