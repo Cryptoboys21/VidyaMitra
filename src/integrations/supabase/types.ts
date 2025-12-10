@@ -2698,6 +2698,81 @@ export type Database = {
         }
         Relationships: []
       }
+      student_learning_profiles: {
+        Row: {
+          analogies_that_worked: Json | null
+          avg_session_duration_minutes: number | null
+          best_subjects: Json | null
+          consistency_score: number | null
+          created_at: string | null
+          current_difficulty_level: number | null
+          difficulty_progression_rate: number | null
+          id: string
+          learning_pace: string | null
+          mastered_concepts: Json | null
+          misconceptions_identified: Json | null
+          preferred_hint_level: number | null
+          preferred_session_length: number | null
+          preferred_study_time: string | null
+          struggle_patterns: Json | null
+          student_id: string
+          total_mastery_tests_passed: number | null
+          total_mastery_tests_taken: number | null
+          total_questions_attempted: number | null
+          total_questions_correct: number | null
+          updated_at: string | null
+          weak_concepts: Json | null
+        }
+        Insert: {
+          analogies_that_worked?: Json | null
+          avg_session_duration_minutes?: number | null
+          best_subjects?: Json | null
+          consistency_score?: number | null
+          created_at?: string | null
+          current_difficulty_level?: number | null
+          difficulty_progression_rate?: number | null
+          id?: string
+          learning_pace?: string | null
+          mastered_concepts?: Json | null
+          misconceptions_identified?: Json | null
+          preferred_hint_level?: number | null
+          preferred_session_length?: number | null
+          preferred_study_time?: string | null
+          struggle_patterns?: Json | null
+          student_id: string
+          total_mastery_tests_passed?: number | null
+          total_mastery_tests_taken?: number | null
+          total_questions_attempted?: number | null
+          total_questions_correct?: number | null
+          updated_at?: string | null
+          weak_concepts?: Json | null
+        }
+        Update: {
+          analogies_that_worked?: Json | null
+          avg_session_duration_minutes?: number | null
+          best_subjects?: Json | null
+          consistency_score?: number | null
+          created_at?: string | null
+          current_difficulty_level?: number | null
+          difficulty_progression_rate?: number | null
+          id?: string
+          learning_pace?: string | null
+          mastered_concepts?: Json | null
+          misconceptions_identified?: Json | null
+          preferred_hint_level?: number | null
+          preferred_session_length?: number | null
+          preferred_study_time?: string | null
+          struggle_patterns?: Json | null
+          student_id?: string
+          total_mastery_tests_passed?: number | null
+          total_mastery_tests_taken?: number | null
+          total_questions_attempted?: number | null
+          total_questions_correct?: number | null
+          updated_at?: string | null
+          weak_concepts?: Json | null
+        }
+        Relationships: []
+      }
       student_progress: {
         Row: {
           created_at: string

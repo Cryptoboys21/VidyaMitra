@@ -36,6 +36,7 @@ import { GradeUploader } from "./GradeUploader";
 import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
 import { LearningVelocityReport } from "./LearningVelocityReport";
 import { GradeTrendChart } from "./GradeTrendChart";
+import { LearningProfileCard } from "./LearningProfileCard";
 import { useTranslation } from '@/hooks/useTranslation';
 import { ScrollArea, ScrollBar } from "@/components/ui/scroll-area";
 import { EduCoinsHeader } from "./EduCoinsHeader";
@@ -1197,7 +1198,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </TabsContent>
 
         <TabsContent value="analytics" className="space-y-6">
-          <ProgressAnalytics profile={profile} />
+          <div className="grid gap-6 md:grid-cols-2">
+            <LearningProfileCard />
+            <ProgressAnalytics profile={profile} />
+          </div>
         </TabsContent>
 
         <TabsContent value="history" className="space-y-6">
