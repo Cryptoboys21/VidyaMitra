@@ -12,6 +12,7 @@ import EmailPreferences from "./EmailPreferences";
 import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
 import { LearningVelocityReport } from "./LearningVelocityReport";
 import { GradeTrendChart } from "./GradeTrendChart";
+import { ParentLearningInsights } from "./ParentLearningInsights";
 import { useTranslation } from '@/hooks/useTranslation';
 
 interface ParentDashboardProps {
@@ -430,6 +431,11 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
               <GradeTrendChart 
                 studentId={selectedStudent.id}
                 showControls={true}
+              />
+
+              <ParentLearningInsights 
+                studentId={selectedStudent.id}
+                studentName={selectedStudent.full_name}
               />
 
               <LearningVelocityReport studentId={selectedStudent.id} />
