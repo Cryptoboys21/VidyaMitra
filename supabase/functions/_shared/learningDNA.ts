@@ -334,6 +334,22 @@ export function getPatternUpdateTargets(eventType: string): {
                    'vocab_gap', 'unit_conversion', 'sequencing_error', 'estimation_weak',
                    'working_memory_overload', 'attention_breaks', 'frustration_high']
       };
+    // Practice pattern tracking - study habits and practice behaviors
+    case 'practice_session':
+      return {
+        categories: ['meta_cognitive_patterns', 'behavioral_patterns', 'performance_patterns'],
+        patterns: ['practice_consistency', 'deliberate_practice', 'revision_frequency',
+                   'practice_spacing', 'interleaving_pref', 'retrieval_pref', 
+                   'streak_consistency', 'binge_study', 'procrastination',
+                   'momentum_builder', 'completion_obsession']
+      };
+    // Topic review/revision tracking
+    case 'topic_review':
+      return {
+        categories: ['meta_cognitive_patterns', 'performance_patterns', 'error_mastery_patterns'],
+        patterns: ['revision_frequency', 'practice_spacing', 'spaced_rep_resistance',
+                   'rapid_forgetting', 'mastery_retention', 'retrieval_pref']
+      };
     case 'mastery_test_completed':
       return {
         categories: ['error_mastery_patterns', 'performance_patterns', 'affective_patterns'],
@@ -664,6 +680,93 @@ export async function updateDNAFromEvent(
             isPositive = true;
             strength = 0.06;
           }
+          break;
+
+        // Practice session tracking - study habits and practice behaviors
+        case 'practice_session':
+          const questionsAttempted = event.event_data.questions_attempted || 0;
+          const sessionDuration = event.event_data.duration_minutes || 0;
+          const topicsCovered = event.event_data.topics_covered || 1;
+          const daysSinceLastPractice = event.event_data.days_since_last || 0;
+          const isConsecutiveDay = event.event_data.is_consecutive_day === true;
+          const practiceType = event.event_data.practice_type || 'general'; // general, targeted, review, mixed
+          
+          strength = 0.05;
+          
+          // Streak/consistency tracking
+          if (isConsecutiveDay) {
+            if (patternName === 'streak_consistency') {
+              isPositive = true;
+              strength = 0.07;
+            }
+            if (patternName === 'practice_consistency') isPositive = true;
+            if (patternName === 'procrastination') isPositive = false;
+            if (patternName === 'momentum_builder') isPositive = true;
+          } else if (daysSinceLastPractice > 3) {
+            if (patternName === 'procrastination') isPositive = true;
+            if (patternName === 'streak_consistency') isPositive = false;
+            if (patternName === 'practice_consistency') isPositive = false;
+          }
+          
+          // Session intensity
+          if (sessionDuration > 60) {
+            if (patternName === 'binge_study') isPositive = true;
+            if (patternName === 'deliberate_practice') isPositive = questionsAttempted > 10;
+          } else if (sessionDuration >= 20 && sessionDuration <= 45) {
+            if (patternName === 'deliberate_practice') isPositive = true;
+            if (patternName === 'practice_spacing') isPositive = true;
+          }
+          
+          // Topic coverage (interleaving vs blocked)
+          if (topicsCovered > 2) {
+            if (patternName === 'interleaving_pref') isPositive = true;
+          }
+          
+          // Practice type
+          if (practiceType === 'review' || practiceType === 'revision') {
+            if (patternName === 'revision_frequency') isPositive = true;
+            if (patternName === 'retrieval_pref') isPositive = true;
+          }
+          if (practiceType === 'targeted') {
+            if (patternName === 'deliberate_practice') isPositive = true;
+          }
+          
+          // Completion behavior
+          if (event.event_data.completed_all === true) {
+            if (patternName === 'completion_obsession') isPositive = true;
+          }
+          break;
+
+        // Topic review/revision tracking
+        case 'topic_review':
+          const daysSinceLearn = event.event_data.days_since_learned || 0;
+          const retentionScore = event.event_data.retention_score || 0; // 0-100
+          const isScheduledReview = event.event_data.is_scheduled === true;
+          
+          strength = 0.05;
+          
+          // Spaced repetition compliance
+          if (isScheduledReview) {
+            if (patternName === 'practice_spacing') isPositive = true;
+            if (patternName === 'spaced_rep_resistance') isPositive = false;
+            strength = 0.06;
+          } else {
+            if (patternName === 'spaced_rep_resistance') isPositive = daysSinceLearn > 7;
+          }
+          
+          // Retention performance
+          if (retentionScore >= 80) {
+            if (patternName === 'mastery_retention') isPositive = true;
+            if (patternName === 'rapid_forgetting') isPositive = false;
+          } else if (retentionScore < 50) {
+            if (patternName === 'rapid_forgetting') isPositive = true;
+            if (patternName === 'mastery_retention') isPositive = false;
+            strength = 0.06;
+          }
+          
+          // Review frequency
+          if (patternName === 'revision_frequency') isPositive = true;
+          if (patternName === 'retrieval_pref') isPositive = true;
           break;
 
         case 'mastery_test_completed':
