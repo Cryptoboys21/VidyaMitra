@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { getTutorMemory, formatMemoryContext } from '../_shared/tutorMemory.ts';
+import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -42,6 +43,21 @@ serve(async (req) => {
         status: 401,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    console.log('[chat-with-tutor] Starting for user:', user.id.substring(0, 8), 'topic:', topic);
+
+    // 🧬 LEARNING DNA: Initialize DNA context for personalized teaching
+    let dnaContext = '';
+    try {
+      const dnaResult = await initializeDNAContext(supabase, user.id);
+      dnaContext = dnaResult.dnaPrompt;
+      console.log('[chat-with-tutor] DNA context loaded:', {
+        hasPrompt: !!dnaContext,
+        patternsCount: dnaResult.top5Patterns.length
+      });
+    } catch (dnaError) {
+      console.error('[chat-with-tutor] DNA initialization failed (non-critical):', dnaError);
     }
 
     // Fetch or create conversation
@@ -118,11 +134,14 @@ serve(async (req) => {
       timestamp: new Date().toISOString()
     });
 
-    // Socratic dialogue system prompt with memory integration
+    // Combine memory context with DNA context for comprehensive personalization
+    const combinedContext = appendDNAToContext(memoryContext, dnaContext);
+
+    // Socratic dialogue system prompt with memory and DNA integration
     const systemPrompt = `You are conducting a Socratic dialogue with a student. Your goal is to help them THINK and DISCOVER answers through guided questioning.
 
-${memoryContext ? `# 🧠 STUDENT LEARNING MEMORY (USE THIS FOR PERSONALIZATION!)
-${memoryContext}
+${combinedContext ? `# 🧠 STUDENT LEARNING PROFILE (USE THIS FOR PERSONALIZATION!)
+${combinedContext}
 
 ` : ''}SOCRATIC METHOD RULES:
 1. NEVER give direct answers - ask leading questions instead
@@ -136,6 +155,7 @@ ${memoryContext}
 9. End with a question that moves them forward
 10. Reference topics they've previously mastered when building on concepts
 11. Be patient with topics they've struggled with before
+12. ADAPT YOUR TEACHING STYLE based on the student's DNA patterns above
 
 CONTEXT:
 - Subject: ${tutorType}
@@ -246,6 +266,23 @@ Remember: Your job is to make them THINK, not to solve it for them! Build on wha
     if (updateError) {
       console.error('Error updating conversation:', updateError);
       // Don't fail the request if update fails - user already got their response
+    }
+
+    // 🧬 LEARNING DNA: Track this interaction for adaptive learning
+    try {
+      await trackDNAInteraction(supabase, user.id, {
+        tutorType: 'chat-with-tutor',
+        subject: subjectName,
+        topic: topic || 'General',
+        userMessage: userMessage,
+        sessionId: conversation.id,
+        messageCount: conversationHistory.length,
+        hasImage: false,
+        academicLevel: academicLevel
+      });
+      console.log('[chat-with-tutor] DNA interaction tracked successfully');
+    } catch (dnaTrackError) {
+      console.error('[chat-with-tutor] DNA tracking failed (non-critical):', dnaTrackError);
     }
 
     return new Response(JSON.stringify({

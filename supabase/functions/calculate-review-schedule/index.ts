@@ -1,6 +1,7 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { updateDNAFromEvent } from '../_shared/learningDNA.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -60,7 +61,10 @@ serve(async (req) => {
       });
     }
 
-    const { action, topicId, performanceRating, subject } = await req.json();
+    const requestBody = await req.json();
+    const { action, topicId, performanceRating, subject, topic } = requestBody;
+
+    console.log('[calculate-review-schedule] Action:', action, 'User:', user.id.substring(0, 8));
 
     if (action === 'get-due-reviews') {
       // Get topics due for review
@@ -153,6 +157,37 @@ serve(async (req) => {
           interval_before: currentSchedule.current_interval_days,
           interval_after: newInterval
         });
+
+      // 🧬 LEARNING DNA: Track topic_review event for adaptive learning
+      try {
+        const retentionScore = performanceRating / 5; // Normalize to 0-1
+        const daysSinceLearning = currentSchedule.current_interval_days;
+        
+        console.log('[calculate-review-schedule] Tracking DNA topic_review event');
+        
+        await updateDNAFromEvent(supabaseClient, user.id, {
+          event_type: 'topic_review',
+          event_source: 'spaced-repetition',
+          subject: currentSchedule.subject,
+          topic: currentSchedule.topic,
+          event_data: {
+            retention_score: retentionScore,
+            days_since_learning: daysSinceLearning,
+            performance_rating: performanceRating,
+            review_count: currentSchedule.review_count + 1,
+            streak: performanceRating >= 3 ? currentSchedule.streak + 1 : 0,
+            interval_before: currentSchedule.current_interval_days,
+            interval_after: newInterval,
+            ease_factor: easeFactor,
+            passed: performanceRating >= 3,
+            on_schedule: true // They reviewed when scheduled
+          }
+        });
+        
+        console.log('[calculate-review-schedule] DNA topic_review tracked successfully');
+      } catch (dnaError) {
+        console.error('[calculate-review-schedule] DNA tracking failed (non-critical):', dnaError);
+      }
       
       return new Response(JSON.stringify({
         success: true,
@@ -165,9 +200,10 @@ serve(async (req) => {
 
     if (action === 'add-to-review') {
       // Add a new topic to spaced repetition
-      const { topic, subject: topicSubject } = await req.json();
+      const topicName = requestBody.topic;
+      const topicSubject = requestBody.subject;
       
-      if (!topic || !topicSubject) {
+      if (!topicName || !topicSubject) {
         return new Response(JSON.stringify({ error: 'Missing topic or subject' }), {
           status: 400,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
@@ -179,7 +215,7 @@ serve(async (req) => {
         .from('spaced_repetition_schedule')
         .select('id')
         .eq('student_id', user.id)
-        .eq('topic', topic)
+        .eq('topic', topicName)
         .eq('subject', topicSubject)
         .single();
       
@@ -197,7 +233,7 @@ serve(async (req) => {
         .from('spaced_repetition_schedule')
         .insert({
           student_id: user.id,
-          topic,
+          topic: topicName,
           subject: topicSubject,
           next_review_date: tomorrow.toISOString().split('T')[0],
           current_interval_days: 1,
