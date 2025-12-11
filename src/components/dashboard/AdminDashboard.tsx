@@ -11,6 +11,7 @@ import { DataExtractionTool } from "./DataExtractionTool";
 import { DataQualityDashboard } from "./DataQualityDashboard";
 import { FeedbackDashboard } from "./FeedbackDashboard";
 import ReferenceTextbookManager from "./ReferenceTextbookManager";
+import { DNAAnalyticsDashboard } from "./DNAAnalyticsDashboard";
 import { 
   LayoutDashboard, 
   Activity, 
@@ -21,7 +22,8 @@ import {
   CheckCircle2,
   MessageSquare,
   Brain,
-  BookOpen
+  BookOpen,
+  Dna
 } from "lucide-react";
 
 export const AdminDashboard = () => {
@@ -76,6 +78,10 @@ export const AdminDashboard = () => {
             <MessageSquare className="h-4 w-4" />
             <span className="hidden sm:inline">Feedback</span>
           </TabsTrigger>
+          <TabsTrigger value="dna-analytics" className="flex items-center gap-2 px-3 py-2">
+            <Dna className="h-4 w-4" />
+            <span className="hidden sm:inline">DNA Analytics</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="health" className="space-y-4">
@@ -126,6 +132,10 @@ export const AdminDashboard = () => {
 
         <TabsContent value="feedback" className="space-y-4">
           <FeedbackDashboard />
+        </TabsContent>
+
+        <TabsContent value="dna-analytics" className="space-y-4">
+          <DNAAnalyticsDashboard />
         </TabsContent>
       </Tabs>
     </div>
