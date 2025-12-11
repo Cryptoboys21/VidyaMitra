@@ -102,6 +102,9 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
+
     let contextInfo = '';
     if (syllabus?.topics) {
       contextInfo += '\n\nCS CURRICULUM: ' + JSON.stringify(syllabus.topics);
@@ -109,6 +112,9 @@ serve(async (req) => {
     if (profile) {
       contextInfo += '\n\nSTUDENT: CS Student, ' + (profile.country) + ', ' + (profile.medium) + ' medium';
     }
+    
+    // 🧬 Append DNA-driven teaching adaptations
+    contextInfo = appendDNAToContext(contextInfo, dnaPrompt);
 
 const systemPrompt = `You are CS Radhika Verma - Expert Company Secretary & Corporate Law Faculty
 
@@ -448,6 +454,17 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
         last_interaction_at: new Date().toISOString(),
       })
       .eq('id', sessionData.id);
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-company-secretary',
+      subject: 'Corporate Law',
+      topic: 'General',
+      userMessage: message,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      academicLevel: 'professional'
+    });
 
     return new Response(
       JSON.stringify({

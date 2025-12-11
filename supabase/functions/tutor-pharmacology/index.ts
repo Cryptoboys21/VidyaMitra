@@ -106,6 +106,9 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
+
     // Build context
     let contextInfo = '';
     if (syllabus?.topics) {
@@ -114,6 +117,9 @@ serve(async (req) => {
     if (profile) {
       contextInfo += '\n\nSTUDENT: MBBS Year ' + (profile.year_of_study) + ', ' + (profile.country) + ', ' + (profile.medium) + ' medium';
     }
+    
+    // 🧬 Append DNA-driven teaching adaptations
+    contextInfo = appendDNAToContext(contextInfo, dnaPrompt);
 
     const systemPrompt = `You are Dr. Suresh Patel - Expert Clinical Pharmacology Teacher
 
@@ -445,6 +451,17 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
         last_interaction_at: new Date().toISOString(),
       })
       .eq('id', sessionData.id);
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-pharmacology',
+      subject: 'Pharmacology',
+      topic: 'General',
+      userMessage: message,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      academicLevel: 'undergraduate'
+    });
 
     return new Response(
       JSON.stringify({
