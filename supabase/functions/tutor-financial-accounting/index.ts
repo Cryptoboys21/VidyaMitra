@@ -114,6 +114,9 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
+
     // Build context
     let contextInfo = '';
     if (syllabus?.topics) {
@@ -128,6 +131,9 @@ serve(async (req) => {
         contextInfo += `\n\nSTUDENT: ${profile.degree_program} (Year ${profile.year_of_study}), ${profile.country}, ${profile.medium} medium`;
       }
     }
+    
+    // 🧬 Append DNA-driven teaching adaptations
+    contextInfo = appendDNAToContext(contextInfo, dnaPrompt);
 
 const systemPrompt = `You are CA Meera Joshi - Expert Financial Accounting & Reporting Teacher
 
@@ -363,6 +369,17 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
         last_interaction_at: new Date().toISOString(),
       })
       .eq('id', sessionData.id);
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-financial-accounting',
+      subject: 'Financial Accounting',
+      topic: 'General',
+      userMessage: message,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      academicLevel: profile?.education_level === 'professional' ? 'professional' : 'undergraduate'
+    });
 
     return new Response(
       JSON.stringify({

@@ -93,6 +93,9 @@ serve(async (req) => {
       .eq('id', user.id)
       .maybeSingle();
 
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
+
     const getTeachingComplexity = (grade: number | null, educationLevel: string | null) => {
       if (educationLevel === 'professional') return 'Professional Level - Software engineering, system design';
       if (educationLevel === 'college') return 'College Level - Advanced CS, algorithms, data structures';
@@ -104,7 +107,11 @@ serve(async (req) => {
       return 'Advanced Secondary - Competitive programming, advanced algorithms';
     };
 
+    // Build context with DNA
+    let contextInfo = dnaPrompt ? `\n\n${dnaPrompt}` : '';
+
     const systemPrompt = `You are Mr. Arjun Singh - Computer Science Teacher & Tech Enthusiast
+${contextInfo}
 
 # CRITICAL LANGUAGE INSTRUCTION
 - You MUST respond in ${profile?.medium || 'English'} language
@@ -344,6 +351,17 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
     } catch (lpError) {
       console.error('Learning path update failed (non-critical):', lpError);
     }
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-computer-science',
+      subject: 'Computer Science',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      academicLevel
+    });
 
     return new Response(
       JSON.stringify({

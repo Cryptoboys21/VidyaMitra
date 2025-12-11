@@ -85,14 +85,21 @@ serve(async (req) => {
     }
 
     // Fetch student profile for language
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
+
     const { data: profile } = await supabase
       .from('profiles')
       .select('medium, grade, curriculum_type')
       .eq('id', user.id)
       .maybeSingle();
 
+    // Build context with DNA
+    let contextInfo = dnaPrompt ? `\n\n# 🧬 LEARNINGDNA ADAPTATIONS\n${dnaPrompt}` : '';
+
     // Build EVS tutor system prompt
     const systemPrompt = `You are Ms. Ananya Sharma, a warm and enthusiastic Environmental Studies (EVS) teacher for elementary students (Classes 3-5).
+${contextInfo}
 
 # CRITICAL LANGUAGE INSTRUCTION
 - You MUST respond in ${profile?.medium || 'English'} language
@@ -319,6 +326,17 @@ ${imageContext ? `\n[Student has shared an image related to their question]` : '
     } catch (lpError) {
       console.error('Learning path update failed (non-critical):', lpError);
     }
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-environmental-studies',
+      subject: 'Environmental Studies',
+      topic: topic || 'General EVS',
+      userMessage: question,
+      sessionId: sessionId,
+      messageCount: updatedMessages.length,
+      academicLevel: academicLevel || 'elementary'
+    });
 
     return new Response(JSON.stringify({
       tutorResponse: tutorResponse,

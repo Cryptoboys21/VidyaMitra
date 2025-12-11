@@ -105,6 +105,9 @@ serve(async (req) => {
 
     const conversationHistory = Array.isArray(sessionData?.messages) ? sessionData.messages : [];
 
+    // 🧬 LEARNINGDNA: Initialize DNA context for adaptive teaching
+    const { dnaPrompt } = await initializeDNAContext(supabase, user.id);
+
     // Build context
     let contextInfo = '';
     if (syllabus?.topics) {
@@ -113,6 +116,9 @@ serve(async (req) => {
     if (profile) {
       contextInfo += '\n\nSTUDENT: CAT Aspirant, ' + (profile.country) + ', ' + (profile.medium) + ' medium';
     }
+    
+    // 🧬 Append DNA-driven teaching adaptations
+    contextInfo = appendDNAToContext(contextInfo, dnaPrompt);
 
     const getTeachingComplexity = (educationLevel: string | null) => {
       if (educationLevel === 'professional') return 'MBA Level - Advanced case studies, business strategy';
@@ -470,6 +476,17 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
         last_interaction_at: new Date().toISOString(),
       })
       .eq('id', sessionData.id);
+
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-cat',
+      subject: 'Management',
+      topic: 'CAT Preparation',
+      userMessage: message,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      academicLevel: 'professional'
+    });
 
     return new Response(
       JSON.stringify({
