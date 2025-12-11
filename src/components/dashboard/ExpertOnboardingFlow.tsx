@@ -9,6 +9,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { GraduationCap, Award, CheckCircle2, UserCheck } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 const UPSC_SUBJECTS = [
   'Polity & Governance',
@@ -31,6 +32,7 @@ const MPSC_SUBJECTS = [
 ];
 
 export const ExpertOnboardingFlow = () => {
+  const { convertPrice } = useCurrency();
   const [step, setStep] = useState(1);
   const [formData, setFormData] = useState({
     expertName: '',
@@ -325,7 +327,7 @@ export const ExpertOnboardingFlow = () => {
                   <ul className="space-y-2 text-sm">
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5" />
-                      <span>₹100-150 per evaluation reviewed (based on complexity)</span>
+                      <span>{convertPrice(100)}-{convertPrice(150)} per evaluation reviewed (based on complexity)</span>
                     </li>
                     <li className="flex items-start gap-2">
                       <CheckCircle2 className="h-4 w-4 text-green-500 mt-0.5" />

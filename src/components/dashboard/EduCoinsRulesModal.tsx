@@ -31,93 +31,98 @@ import {
 } from '@/components/ui/accordion';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { Separator } from '@/components/ui/separator';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
-const rules = [
-  {
-    id: 'earning',
-    icon: Coins,
-    title: 'Earning Rules',
-    color: 'text-green-500',
-    bgColor: 'bg-green-100 dark:bg-green-950/50',
-    items: [
-      { rule: 'Maximum 2,000 EduCoins can be earned per month', icon: Target },
-      { rule: 'Mastery test coins vary by attempt (100/50/25/10)', icon: CheckCircle },
-      { rule: 'Daily practice of 45+ minutes earns 15 coins', icon: Clock },
-      { rule: 'Streak bonuses are awarded at 3, 7, and 30 day milestones', icon: Calendar },
-      { rule: 'Module mastery requires minimum score thresholds (85%/90%/95%)', icon: Shield },
-      { rule: 'Daily challenges are limited to once per day', icon: XCircle },
-    ]
-  },
-  {
-    id: 'redemption',
-    icon: Gift,
-    title: 'Redemption Rules',
-    color: 'text-purple-500',
-    bgColor: 'bg-purple-100 dark:bg-purple-950/50',
-    items: [
-      { rule: 'Minimum redemption: 500 EduCoins', icon: CheckCircle },
-      { rule: 'Maximum 3 redemptions per month', icon: Target },
-      { rule: 'Redemption amounts must be in multiples of 100', icon: Coins },
-      { rule: 'Conversion rate: 100 coins = ₹10', icon: Gift },
-      { rule: 'Vouchers delivered within 24-48 hours to registered email', icon: Clock },
-      { rule: 'Redemptions are non-refundable once processed', icon: Shield },
-    ]
-  },
-  {
-    id: 'expiry',
-    icon: Clock,
-    title: 'Expiry Rules',
-    color: 'text-orange-500',
-    bgColor: 'bg-orange-100 dark:bg-orange-950/50',
-    items: [
-      { rule: 'EduCoins expire 6 months from the date earned', icon: Calendar },
-      { rule: 'First-earned coins are used first (FIFO)', icon: CheckCircle },
-      { rule: 'Expiring coins cannot be recovered once expired', icon: XCircle },
-      { rule: 'You will receive notifications before coins expire', icon: AlertTriangle },
-    ]
-  }
-];
-
-const faqs = [
-  {
-    question: 'How do I earn EduCoins?',
-    answer: 'You can earn EduCoins by completing mastery tests (up to 100 coins per test), maintaining daily practice streaks (15 coins/day), achieving module mastery (75-500 coins), and completing daily challenges (20-30 coins).'
-  },
-  {
-    question: 'When do my EduCoins expire?',
-    answer: 'EduCoins expire 6 months from the date they were earned. We follow a First-In-First-Out (FIFO) policy, meaning older coins are used first when you redeem. You\'ll receive notifications before your coins expire.'
-  },
-  {
-    question: 'What is the minimum amount to redeem?',
-    answer: 'The minimum redemption amount is 500 EduCoins, which equals a voucher worth ₹50. You can redeem in multiples of 100 coins.'
-  },
-  {
-    question: 'How many times can I redeem per month?',
-    answer: 'You can redeem up to 3 times per month. This limit resets on the 1st of each month.'
-  },
-  {
-    question: 'What happens if I miss a day in my streak?',
-    answer: 'Missing a day of practice (less than 45 minutes) will reset your streak to zero. You\'ll need to start building your streak again from day 1.'
-  },
-  {
-    question: 'How long does it take to receive my voucher?',
-    answer: 'Voucher codes are typically delivered to your registered email within 24-48 hours of redemption. In some cases, it may take up to 72 hours during peak times.'
-  },
-  {
-    question: 'Can I cancel a redemption?',
-    answer: 'Once a redemption is processed, it cannot be cancelled or refunded. Please ensure you\'ve selected the correct voucher and amount before confirming.'
-  },
-  {
-    question: 'Why is there a monthly earning limit?',
-    answer: 'The 2,000 EduCoins monthly limit ensures fair distribution of rewards and maintains the sustainability of our rewards program. It also encourages consistent learning throughout the month.'
-  }
-];
+// Rules and FAQs are now defined inside the component to use dynamic currency
 
 interface EduCoinsRulesModalProps {
   trigger?: React.ReactNode;
 }
 
 export const EduCoinsRulesModal: React.FC<EduCoinsRulesModalProps> = ({ trigger }) => {
+  const { convertPrice } = useCurrency();
+
+  const rules = [
+    {
+      id: 'earning',
+      icon: Coins,
+      title: 'Earning Rules',
+      color: 'text-green-500',
+      bgColor: 'bg-green-100 dark:bg-green-950/50',
+      items: [
+        { rule: 'Maximum 2,000 EduCoins can be earned per month', icon: Target },
+        { rule: 'Mastery test coins vary by attempt (100/50/25/10)', icon: CheckCircle },
+        { rule: 'Daily practice of 45+ minutes earns 15 coins', icon: Clock },
+        { rule: 'Streak bonuses are awarded at 3, 7, and 30 day milestones', icon: Calendar },
+        { rule: 'Module mastery requires minimum score thresholds (85%/90%/95%)', icon: Shield },
+        { rule: 'Daily challenges are limited to once per day', icon: XCircle },
+      ]
+    },
+    {
+      id: 'redemption',
+      icon: Gift,
+      title: 'Redemption Rules',
+      color: 'text-purple-500',
+      bgColor: 'bg-purple-100 dark:bg-purple-950/50',
+      items: [
+        { rule: 'Minimum redemption: 500 EduCoins', icon: CheckCircle },
+        { rule: 'Maximum 3 redemptions per month', icon: Target },
+        { rule: 'Redemption amounts must be in multiples of 100', icon: Coins },
+        { rule: `Conversion rate: 100 coins = ${convertPrice(10)}`, icon: Gift },
+        { rule: 'Vouchers delivered within 24-48 hours to registered email', icon: Clock },
+        { rule: 'Redemptions are non-refundable once processed', icon: Shield },
+      ]
+    },
+    {
+      id: 'expiry',
+      icon: Clock,
+      title: 'Expiry Rules',
+      color: 'text-orange-500',
+      bgColor: 'bg-orange-100 dark:bg-orange-950/50',
+      items: [
+        { rule: 'EduCoins expire 6 months from the date earned', icon: Calendar },
+        { rule: 'First-earned coins are used first (FIFO)', icon: CheckCircle },
+        { rule: 'Expiring coins cannot be recovered once expired', icon: XCircle },
+        { rule: 'You will receive notifications before coins expire', icon: AlertTriangle },
+      ]
+    }
+  ];
+
+  const faqs = [
+    {
+      question: 'How do I earn EduCoins?',
+      answer: 'You can earn EduCoins by completing mastery tests (up to 100 coins per test), maintaining daily practice streaks (15 coins/day), achieving module mastery (75-500 coins), and completing daily challenges (20-30 coins).'
+    },
+    {
+      question: 'When do my EduCoins expire?',
+      answer: 'EduCoins expire 6 months from the date they were earned. We follow a First-In-First-Out (FIFO) policy, meaning older coins are used first when you redeem. You\'ll receive notifications before your coins expire.'
+    },
+    {
+      question: 'What is the minimum amount to redeem?',
+      answer: `The minimum redemption amount is 500 EduCoins, which equals a voucher worth ${convertPrice(50)}. You can redeem in multiples of 100 coins.`
+    },
+    {
+      question: 'How many times can I redeem per month?',
+      answer: 'You can redeem up to 3 times per month. This limit resets on the 1st of each month.'
+    },
+    {
+      question: 'What happens if I miss a day in my streak?',
+      answer: 'Missing a day of practice (less than 45 minutes) will reset your streak to zero. You\'ll need to start building your streak again from day 1.'
+    },
+    {
+      question: 'How long does it take to receive my voucher?',
+      answer: 'Voucher codes are typically delivered to your registered email within 24-48 hours of redemption. In some cases, it may take up to 72 hours during peak times.'
+    },
+    {
+      question: 'Can I cancel a redemption?',
+      answer: 'Once a redemption is processed, it cannot be cancelled or refunded. Please ensure you\'ve selected the correct voucher and amount before confirming.'
+    },
+    {
+      question: 'Why is there a monthly earning limit?',
+      answer: 'The 2,000 EduCoins monthly limit ensures fair distribution of rewards and maintains the sustainability of our rewards program. It also encourages consistent learning throughout the month.'
+    }
+  ];
+
   return (
     <Dialog>
       <DialogTrigger asChild>

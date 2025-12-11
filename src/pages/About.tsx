@@ -4,10 +4,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Footer } from "@/components/shared/Footer";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 export default function About() {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { convertPrice } = useCurrency();
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
@@ -49,7 +51,7 @@ export default function About() {
               {t('about.story.title') || 'Our Story'}
             </h2>
             <p className="text-foreground/80 leading-relaxed mb-4">
-              {t('about.story.paragraph1') || 'LearnAI was born from a simple observation: private tutors cost ₹15,000-₹20,000 per month in India, and even more in developed countries. This puts quality education out of reach for millions of families.'}
+              {t('about.story.paragraph1') || `LearnAI was born from a simple observation: private tutors cost ${convertPrice(15000)}-${convertPrice(20000)} per month in India, and even more in developed countries. This puts quality education out of reach for millions of families.`}
             </p>
             <p className="text-foreground/80 leading-relaxed mb-4">
               {t('about.story.paragraph2') || 'We saw students copying answers from ChatGPT without learning, getting lost in generic YouTube videos, and parents having no visibility into their child\'s progress. Traditional tutoring platforms were expensive and didn\'t solve these fundamental problems.'}

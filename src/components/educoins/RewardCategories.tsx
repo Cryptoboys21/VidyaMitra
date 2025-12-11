@@ -2,6 +2,7 @@ import { motion } from "framer-motion";
 import { ShoppingBag, UtensilsCrossed, Tv, Smartphone, Coins, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 const categories = [
   {
@@ -91,6 +92,8 @@ const categories = [
 ];
 
 export const RewardCategories = () => {
+  const { convertPrice } = useCurrency();
+  
   return (
     <section className="py-24 bg-gradient-to-b from-muted/30 via-background to-muted/30 relative overflow-hidden">
       {/* Background decorations */}
@@ -209,7 +212,7 @@ export const RewardCategories = () => {
                       </span>
                     </div>
                     <p className="text-xs text-muted-foreground text-center mt-1">
-                      Up to ₹{Math.round(category.maxCoins / 10)} value
+                      Up to {convertPrice(Math.round(category.maxCoins / 10))} value
                     </p>
                   </div>
                 </CardContent>

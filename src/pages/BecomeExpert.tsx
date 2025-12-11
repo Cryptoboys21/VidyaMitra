@@ -16,16 +16,18 @@ import {
   TrendingUp,
   Award
 } from "lucide-react";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 export default function BecomeExpert() {
   const navigate = useNavigate();
   const [showApplication, setShowApplication] = useState(false);
+  const { convertPrice } = useCurrency();
 
   const benefits = [
     {
       icon: <IndianRupee className="h-6 w-6" />,
       title: "Competitive Compensation",
-      description: "₹100-150 per evaluation reviewed. Flexible payment schedule with monthly payouts."
+      description: `${convertPrice(100)}-${convertPrice(150)} per evaluation reviewed. Flexible payment schedule with monthly payouts.`
     },
     {
       icon: <Clock className="h-6 w-6" />,
@@ -112,7 +114,7 @@ export default function BecomeExpert() {
             </h1>
             <p className="text-xl text-muted-foreground mb-8">
               Join our expert network and help thousands of aspirants achieve their civil services dreams. 
-              Earn ₹100-150 per review while working from home on your schedule.
+              Earn {convertPrice(100)}-{convertPrice(150)} per review while working from home on your schedule.
             </p>
             <Button size="lg" onClick={handleApply} className="mr-4">
               <GraduationCap className="mr-2 h-5 w-5" />
@@ -194,7 +196,7 @@ export default function BecomeExpert() {
                   <CardTitle className="text-center">Per Review</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-4xl font-bold text-center text-primary mb-2">₹100-150</div>
+                  <div className="text-4xl font-bold text-center text-primary mb-2">{convertPrice(100)}-{convertPrice(150)}</div>
                   <p className="text-center text-sm text-muted-foreground">
                     Based on complexity and quality
                   </p>
@@ -206,7 +208,7 @@ export default function BecomeExpert() {
                   <CardTitle className="text-center">Weekly Potential</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-4xl font-bold text-center text-primary mb-2">₹5,000+</div>
+                  <div className="text-4xl font-bold text-center text-primary mb-2">{convertPrice(5000)}+</div>
                   <p className="text-center text-sm text-muted-foreground">
                     For 10-15 hours/week
                   </p>
@@ -218,7 +220,7 @@ export default function BecomeExpert() {
                   <CardTitle className="text-center">Monthly Earning</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-4xl font-bold text-center text-primary mb-2">₹20,000+</div>
+                  <div className="text-4xl font-bold text-center text-primary mb-2">{convertPrice(20000)}+</div>
                   <p className="text-center text-sm text-muted-foreground">
                     Consistent reviewing
                   </p>
