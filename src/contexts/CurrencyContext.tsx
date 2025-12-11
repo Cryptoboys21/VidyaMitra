@@ -60,13 +60,14 @@ export const CurrencyProvider: React.FC<CurrencyProviderProps> = ({ children }) 
       if (session?.user) {
         const { data: profile } = await supabase
           .from('profiles')
-          .select('preferred_currency')
+          .select('*')
           .eq('id', session.user.id)
           .single();
 
-        if (profile?.preferred_currency && currencies.some(c => c.code === profile.preferred_currency)) {
-          setCurrencyCode(profile.preferred_currency as CurrencyCode);
-          localStorage.setItem('preferred_currency', profile.preferred_currency);
+        const preferredCurrency = (profile as any)?.preferred_currency;
+        if (preferredCurrency && currencies.some(c => c.code === preferredCurrency)) {
+          setCurrencyCode(preferredCurrency as CurrencyCode);
+          localStorage.setItem('preferred_currency', preferredCurrency);
         }
       }
     } catch (error) {
@@ -89,7 +90,7 @@ export const CurrencyProvider: React.FC<CurrencyProviderProps> = ({ children }) 
       if (session?.user) {
         await supabase
           .from('profiles')
-          .update({ preferred_currency: code })
+          .update({ preferred_currency: code } as any)
           .eq('id', session.user.id);
       }
     } catch (error) {

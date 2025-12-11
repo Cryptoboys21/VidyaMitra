@@ -2444,6 +2444,7 @@ export type Database = {
           grade: number | null
           id: string
           medium: string | null
+          preferred_currency: string | null
           preferred_language: string | null
           preferred_services: string[] | null
           referral_bonus_claimed: boolean | null
@@ -2470,6 +2471,7 @@ export type Database = {
           grade?: number | null
           id: string
           medium?: string | null
+          preferred_currency?: string | null
           preferred_language?: string | null
           preferred_services?: string[] | null
           referral_bonus_claimed?: boolean | null
@@ -2496,6 +2498,7 @@ export type Database = {
           grade?: number | null
           id?: string
           medium?: string | null
+          preferred_currency?: string | null
           preferred_language?: string | null
           preferred_services?: string[] | null
           referral_bonus_claimed?: boolean | null
