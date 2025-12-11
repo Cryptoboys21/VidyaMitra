@@ -11,65 +11,70 @@ import {
 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
-const rules = [
-  {
-    icon: Target,
-    title: "Monthly Earning Cap",
-    value: "2,000",
-    unit: "coins/month",
-    description: "Maximum coins you can earn in a calendar month. Resets on the 1st.",
-    color: "from-emerald-500 to-green-500",
-    bgColor: "bg-emerald-500/10"
-  },
-  {
-    icon: Coins,
-    title: "Minimum Redemption",
-    value: "500",
-    unit: "coins",
-    description: "The minimum balance required to redeem for vouchers (= ₹50).",
-    color: "from-amber-500 to-orange-500",
-    bgColor: "bg-amber-500/10"
-  },
-  {
-    icon: Repeat,
-    title: "Maximum Redemptions",
-    value: "3",
-    unit: "per month",
-    description: "You can redeem up to 3 times per month. Plan your redemptions!",
-    color: "from-purple-500 to-pink-500",
-    bgColor: "bg-purple-500/10"
-  },
-  {
-    icon: Clock,
-    title: "Coin Validity",
-    value: "6",
-    unit: "months",
-    description: "Coins expire 6 months after earning. First earned = First used (FIFO).",
-    color: "from-blue-500 to-cyan-500",
-    bgColor: "bg-blue-500/10"
-  },
-  {
-    icon: Calculator,
-    title: "Conversion Rate",
-    value: "100",
-    unit: "coins = ₹10",
-    description: "Fixed exchange rate. 1000 coins = ₹100 voucher value.",
-    color: "from-rose-500 to-red-500",
-    bgColor: "bg-rose-500/10"
-  },
-  {
-    icon: Gift,
-    title: "Voucher Delivery",
-    value: "24-48",
-    unit: "hours",
-    description: "Vouchers delivered to your registered email. Check spam folder!",
-    color: "from-indigo-500 to-violet-500",
-    bgColor: "bg-indigo-500/10"
-  }
-];
+// Rules are now defined inside the component to use dynamic currency
 
 export const ImportantRules = () => {
+  const { convertPrice } = useCurrency();
+  
+  const rules = [
+    {
+      icon: Target,
+      title: "Monthly Earning Cap",
+      value: "2,000",
+      unit: "coins/month",
+      description: "Maximum coins you can earn in a calendar month. Resets on the 1st.",
+      color: "from-emerald-500 to-green-500",
+      bgColor: "bg-emerald-500/10"
+    },
+    {
+      icon: Coins,
+      title: "Minimum Redemption",
+      value: "500",
+      unit: "coins",
+      description: `The minimum balance required to redeem for vouchers (= ${convertPrice(50)}).`,
+      color: "from-amber-500 to-orange-500",
+      bgColor: "bg-amber-500/10"
+    },
+    {
+      icon: Repeat,
+      title: "Maximum Redemptions",
+      value: "3",
+      unit: "per month",
+      description: "You can redeem up to 3 times per month. Plan your redemptions!",
+      color: "from-purple-500 to-pink-500",
+      bgColor: "bg-purple-500/10"
+    },
+    {
+      icon: Clock,
+      title: "Coin Validity",
+      value: "6",
+      unit: "months",
+      description: "Coins expire 6 months after earning. First earned = First used (FIFO).",
+      color: "from-blue-500 to-cyan-500",
+      bgColor: "bg-blue-500/10"
+    },
+    {
+      icon: Calculator,
+      title: "Conversion Rate",
+      value: "100",
+      unit: `coins = ${convertPrice(10)}`,
+      description: `Fixed exchange rate. 1000 coins = ${convertPrice(100)} voucher value.`,
+      color: "from-rose-500 to-red-500",
+      bgColor: "bg-rose-500/10"
+    },
+    {
+      icon: Gift,
+      title: "Voucher Delivery",
+      value: "24-48",
+      unit: "hours",
+      description: "Vouchers delivered to your registered email. Check spam folder!",
+      color: "from-indigo-500 to-violet-500",
+      bgColor: "bg-indigo-500/10"
+    }
+  ];
+
   return (
     <section className="py-20 bg-gradient-to-br from-amber-500/5 via-background to-orange-500/5">
       <div className="container mx-auto px-4">
@@ -139,8 +144,8 @@ export const ImportantRules = () => {
                 <div className="text-center sm:text-left">
                   <h4 className="font-bold text-lg">Quick Math</h4>
                   <p className="text-sm text-muted-foreground">
-                    At maximum earning: <strong className="text-amber-600 dark:text-amber-400">2,000 coins/month = ₹200</strong> in vouchers. 
-                    That's <strong className="text-emerald-600 dark:text-emerald-400">₹2,400/year</strong> just for learning!
+                    At maximum earning: <strong className="text-amber-600 dark:text-amber-400">2,000 coins/month = {convertPrice(200)}</strong> in vouchers. 
+                    That's <strong className="text-emerald-600 dark:text-emerald-400">{convertPrice(2400)}/year</strong> just for learning!
                   </p>
                 </div>
               </div>

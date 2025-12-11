@@ -10,52 +10,54 @@ import {
 } from "@/components/ui/accordion";
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-
-const faqs = [
-  {
-    question: "How do I earn EduCoins?",
-    answer: "You can earn EduCoins through 4 main activities: (1) Mastery Tests - up to 100 coins per test on first attempt, (2) Daily Practice Streaks - 15 coins/day plus streak bonuses at 3, 7, and 30 days, (3) Module Mastery - 75-500 coins for achieving high averages in topics/chapters/subjects, and (4) Daily Challenges - 20-30 coins for completing practice sessions."
-  },
-  {
-    question: "When do my EduCoins expire?",
-    answer: "EduCoins expire 6 months from the date they were earned. We follow a First-In-First-Out (FIFO) policy, meaning your oldest coins are used first when you redeem. You'll receive email notifications before your coins expire so you can redeem them in time."
-  },
-  {
-    question: "What is the minimum amount to redeem?",
-    answer: "The minimum redemption amount is 500 EduCoins, which equals a voucher worth ₹50. You can only redeem in multiples of 100 coins (e.g., 500, 600, 700 coins etc.)."
-  },
-  {
-    question: "How many times can I redeem per month?",
-    answer: "You can redeem up to 3 times per month. This limit resets on the 1st of each calendar month. Plan your redemptions wisely - some users prefer to save up and redeem larger amounts!"
-  },
-  {
-    question: "What happens if I miss a day in my streak?",
-    answer: "Missing a day of practice (less than 45 minutes of active learning) will reset your streak to zero. You'll need to start building your streak again from day 1. We recommend setting daily reminders to maintain your streak!"
-  },
-  {
-    question: "How long does it take to receive my voucher?",
-    answer: "Voucher codes are typically delivered to your registered email within 24-48 hours of redemption. During peak times (month-end, festivals), it may take up to 72 hours. Always check your spam/junk folder if you don't see the email."
-  },
-  {
-    question: "Can I cancel or refund a redemption?",
-    answer: "Once a redemption is processed, it cannot be cancelled or refunded. This is because we immediately purchase the voucher from our partners. Please double-check your selection and coin amount before confirming redemption."
-  },
-  {
-    question: "Why is there a monthly earning limit?",
-    answer: "The 2,000 EduCoins monthly limit ensures fair distribution of rewards across all students and maintains the sustainability of our rewards program. It also encourages consistent learning throughout the month rather than cramming."
-  },
-  {
-    question: "What brands can I redeem vouchers for?",
-    answer: "We offer vouchers from 50+ popular brands including Amazon, Flipkart, Swiggy, Zomato, Netflix, Spotify, BookMyShow, Myntra, and many more across categories like Shopping, Food, Entertainment, and Education."
-  },
-  {
-    question: "Can I transfer EduCoins to another user?",
-    answer: "No, EduCoins are non-transferable and tied to your account. Each student earns and redeems their own coins. This prevents any misuse of the rewards system."
-  }
-];
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 export const EduCoinsFAQ = () => {
   const navigate = useNavigate();
+  const { convertPrice } = useCurrency();
+
+  const faqs = [
+    {
+      question: "How do I earn EduCoins?",
+      answer: "You can earn EduCoins through 4 main activities: (1) Mastery Tests - up to 100 coins per test on first attempt, (2) Daily Practice Streaks - 15 coins/day plus streak bonuses at 3, 7, and 30 days, (3) Module Mastery - 75-500 coins for achieving high averages in topics/chapters/subjects, and (4) Daily Challenges - 20-30 coins for completing practice sessions."
+    },
+    {
+      question: "When do my EduCoins expire?",
+      answer: "EduCoins expire 6 months from the date they were earned. We follow a First-In-First-Out (FIFO) policy, meaning your oldest coins are used first when you redeem. You'll receive email notifications before your coins expire so you can redeem them in time."
+    },
+    {
+      question: "What is the minimum amount to redeem?",
+      answer: `The minimum redemption amount is 500 EduCoins, which equals a voucher worth ${convertPrice(50)}. You can only redeem in multiples of 100 coins (e.g., 500, 600, 700 coins etc.).`
+    },
+    {
+      question: "How many times can I redeem per month?",
+      answer: "You can redeem up to 3 times per month. This limit resets on the 1st of each calendar month. Plan your redemptions wisely - some users prefer to save up and redeem larger amounts!"
+    },
+    {
+      question: "What happens if I miss a day in my streak?",
+      answer: "Missing a day of practice (less than 45 minutes of active learning) will reset your streak to zero. You'll need to start building your streak again from day 1. We recommend setting daily reminders to maintain your streak!"
+    },
+    {
+      question: "How long does it take to receive my voucher?",
+      answer: "Voucher codes are typically delivered to your registered email within 24-48 hours of redemption. During peak times (month-end, festivals), it may take up to 72 hours. Always check your spam/junk folder if you don't see the email."
+    },
+    {
+      question: "Can I cancel or refund a redemption?",
+      answer: "Once a redemption is processed, it cannot be cancelled or refunded. This is because we immediately purchase the voucher from our partners. Please double-check your selection and coin amount before confirming redemption."
+    },
+    {
+      question: "Why is there a monthly earning limit?",
+      answer: "The 2,000 EduCoins monthly limit ensures fair distribution of rewards across all students and maintains the sustainability of our rewards program. It also encourages consistent learning throughout the month rather than cramming."
+    },
+    {
+      question: "What brands can I redeem vouchers for?",
+      answer: "We offer vouchers from 50+ popular brands including Amazon, Flipkart, Swiggy, Zomato, Netflix, Spotify, BookMyShow, Myntra, and many more across categories like Shopping, Food, Entertainment, and Education."
+    },
+    {
+      question: "Can I transfer EduCoins to another user?",
+      answer: "No, EduCoins are non-transferable and tied to your account. Each student earns and redeems their own coins. This prevents any misuse of the rewards system."
+    }
+  ];
 
   return (
     <section className="py-20">

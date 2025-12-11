@@ -24,6 +24,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
+import { useCurrency } from '@/contexts/CurrencyContext';
 
 interface WalletData {
   balance: number;
@@ -98,6 +99,7 @@ const CountUpAnimation = ({ value, duration = 1000 }: { value: number; duration?
 };
 
 export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeemClick }) => {
+  const { convertPrice } = useCurrency();
   const [wallet, setWallet] = useState<WalletData | null>(null);
   const [transactions, setTransactions] = useState<Transaction[]>([]);
   const [loading, setLoading] = useState(true);
@@ -237,7 +239,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
                 <span className="text-xl font-semibold text-white/80">EduCoins</span>
               </motion.div>
               <p className="text-white/70 text-sm mt-1">
-                ≈ ₹{((wallet?.balance || 0) / 10).toLocaleString()} value
+                ≈ {convertPrice((wallet?.balance || 0) / 10)} value
               </p>
             </div>
             <motion.div
@@ -432,7 +434,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
                   <div>
                     <p className="font-semibold">Ready to Redeem!</p>
                     <p className="text-sm text-muted-foreground">
-                      You have enough coins for a ₹{Math.floor((wallet?.balance || 0) / 100) * 10} voucher
+                      You have enough coins for a {convertPrice(Math.floor((wallet?.balance || 0) / 100) * 10)} voucher
                     </p>
                   </div>
                 </div>
