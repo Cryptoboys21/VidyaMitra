@@ -442,6 +442,18 @@ Remember: Your goal is to make anatomy understandable, memorable, and clinically
       })
       .eq('id', sessionData.id);
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-anatomy',
+      subject: 'Anatomy',
+      topic: 'General Anatomy',
+      userMessage: message,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: false,
+      academicLevel: 'medical'
+    });
+
     return new Response(
       JSON.stringify({
         tutorResponse: tutorResponse,

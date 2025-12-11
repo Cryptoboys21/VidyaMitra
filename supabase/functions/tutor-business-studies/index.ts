@@ -450,6 +450,18 @@ Remember: Make them think like business leaders who can create value, lead teams
       console.error('Learning path update failed (non-critical):', lpError);
     }
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-business-studies',
+      subject: 'Business Studies',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: !!imageUrl,
+      academicLevel
+    });
+
     return new Response(
       JSON.stringify({
         conversationId: sessionData.id,

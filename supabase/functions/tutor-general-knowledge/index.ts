@@ -308,6 +308,18 @@ ${imageContext ? `\n[Student has shared an image related to their question]` : '
       console.error('Learning path update failed (non-critical):', lpError);
     }
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-general-knowledge',
+      subject: 'General Knowledge',
+      topic: topic || 'General GK',
+      userMessage: question,
+      sessionId: sessionId,
+      messageCount: updatedMessages.length,
+      hasImage: false,
+      academicLevel: academicLevel || 'general'
+    });
+
     return new Response(JSON.stringify({
       tutorResponse: tutorResponse,
       conversationId: sessionId,

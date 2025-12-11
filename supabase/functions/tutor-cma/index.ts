@@ -475,6 +475,18 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
       })
       .eq('id', sessionData.id);
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-cma',
+      subject: 'CMA',
+      topic: 'CMA Exam Prep',
+      userMessage: message,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: false,
+      academicLevel: 'professional'
+    });
+
     return new Response(
       JSON.stringify({
         tutorResponse: tutorResponse,
