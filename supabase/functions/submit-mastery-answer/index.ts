@@ -32,13 +32,24 @@ serve(async (req) => {
       throw new Error('Unauthorized');
     }
 
-    const { testSessionId, questionId, questionText, studentAnswer, expectedKeywords, difficulty } = await req.json();
+    const { 
+      testSessionId, 
+      questionId, 
+      questionText, 
+      studentAnswer, 
+      expectedKeywords, 
+      difficulty,
+      // Phase 2: Response time tracking
+      responseTimeSeconds,
+      expectedTimeSeconds
+    } = await req.json();
 
     if (!testSessionId || !questionId || !questionText || !studentAnswer) {
       throw new Error('Missing required fields');
     }
 
-    console.log(`Verifying answer for test session ${testSessionId}, question ${questionId}`);
+    console.log(`[submit-mastery-answer] Verifying answer for session ${testSessionId}, question ${questionId}`);
+    console.log(`[submit-mastery-answer] Response time: ${responseTimeSeconds}s (expected: ${expectedTimeSeconds}s)`);
 
     // Check rate limit for submissions (prevent spam/concurrent submissions)
     const rateLimitResult = await checkRateLimit(supabase, user.id, 'submit-mastery-answer');
@@ -86,12 +97,13 @@ serve(async (req) => {
       throw new Error('This question has already been answered. Please move to the next question.');
     }
 
-    // Verify answer using AI
+    // Verify answer using AI with enhanced error detection
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
+    // Phase 2: Enhanced verification prompt with error type detection
     const verificationPrompt = `You are an expert ${testSession.subject} teacher verifying a student's answer.
 
 Question: ${questionText}
@@ -100,15 +112,27 @@ Expected key concepts: ${expectedKeywords ? expectedKeywords.join(', ') : 'N/A'}
 
 Student's Answer: ${studentAnswer}
 
-Analyze the student's answer and determine:
+Analyze the student's answer thoroughly and determine:
 1. Is the answer correct? (true/false)
 2. Provide constructive feedback (2-3 sentences)
+3. If incorrect, identify the ERROR TYPE from these categories:
+   - "calculation" - arithmetic or computational errors
+   - "conceptual" - misunderstanding of the core concept
+   - "procedural" - wrong steps or method used
+   - "misread" - misunderstood the question
+   - "prerequisite" - missing foundational knowledge
+   - "notation" - symbol or notation confusion
+   - "vocabulary" - terminology confusion
+   - "incomplete" - partial answer, missing key points
+   - "none" - if correct or error type unclear
 
 Return in this exact JSON format:
 {
   "is_correct": true or false,
   "feedback": "Your detailed feedback here...",
-  "score": 1 or 0
+  "score": 1 or 0,
+  "error_type": "none" or one of the error types above,
+  "error_severity": "low", "medium", or "high"
 }
 
 Be fair but thorough. Give credit for partially correct answers if they demonstrate understanding of key concepts.`;
@@ -122,7 +146,7 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
       body: JSON.stringify({
         model: 'google/gemini-2.5-flash',
         messages: [
-          { role: 'system', content: 'You are an expert teacher evaluating student answers.' },
+          { role: 'system', content: 'You are an expert teacher evaluating student answers with detailed error analysis.' },
           { role: 'user', content: verificationPrompt }
         ],
         temperature: 0.3,
@@ -165,13 +189,17 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         verificationResult = {
           is_correct: false,
           feedback: 'Unable to verify answer automatically. Please contact your tutor for manual review.',
-          score: 0
+          score: 0,
+          error_type: 'none',
+          error_severity: 'low'
         };
       }
     }
 
     const isCorrect = verificationResult.is_correct || false;
     const feedback = verificationResult.feedback || 'Answer reviewed.';
+    const errorType = verificationResult.error_type || 'none';
+    const errorSeverity = verificationResult.error_severity || 'medium';
 
     // Use atomic database function to handle all operations in a single transaction
     // This prevents data corruption if any operation fails partway through
@@ -203,7 +231,54 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
       throw new Error(dbResult.error_message || 'Failed to save your answer.');
     }
 
-    console.log(`Answer verified: ${isCorrect}, Progress: ${dbResult.answered}/${dbResult.total}`);
+    console.log(`Answer verified: ${isCorrect}, Progress: ${dbResult.answered}/${dbResult.total}, Error type: ${errorType}`);
+
+    // ============= PHASE 2: Response Time DNA Tracking =============
+    if (responseTimeSeconds !== undefined && expectedTimeSeconds !== undefined) {
+      try {
+        console.log('[submit-mastery-answer] Tracking response_time DNA event');
+        await updateDNAFromEvent(supabase, user.id, {
+          event_type: 'response_time',
+          event_source: 'mastery_test',
+          subject: testSession.subject,
+          topic: testSession.topic,
+          event_data: {
+            response_time_seconds: responseTimeSeconds,
+            expected_time_seconds: expectedTimeSeconds,
+            is_correct: isCorrect,
+            difficulty: difficulty || 'medium',
+            question_index: dbResult.answered,
+            time_ratio: responseTimeSeconds / expectedTimeSeconds
+          }
+        });
+        console.log('[submit-mastery-answer] Response time DNA tracked');
+      } catch (rtError) {
+        console.error('[submit-mastery-answer] Response time tracking failed (non-critical):', rtError);
+      }
+    }
+
+    // ============= PHASE 2: Error Pattern DNA Tracking =============
+    if (!isCorrect && errorType !== 'none') {
+      try {
+        console.log(`[submit-mastery-answer] Tracking error_pattern DNA event: ${errorType}`);
+        await updateDNAFromEvent(supabase, user.id, {
+          event_type: 'error_pattern',
+          event_source: 'mastery_test',
+          subject: testSession.subject,
+          topic: testSession.topic,
+          event_data: {
+            error_type: errorType,
+            severity: errorSeverity,
+            is_recurring: false, // Could be enhanced to check history
+            difficulty: difficulty || 'medium',
+            question_text_preview: questionText.substring(0, 100)
+          }
+        });
+        console.log('[submit-mastery-answer] Error pattern DNA tracked');
+      } catch (epError) {
+        console.error('[submit-mastery-answer] Error pattern tracking failed (non-critical):', epError);
+      }
+    }
 
     // ============= DNA UPDATE: Track mastery answer performance =============
     try {
@@ -218,12 +293,14 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         is_correct: isCorrect,
         is_mastery_test: true,
         question_index: dbResult.answered,
-        total_questions: dbResult.total
+        total_questions: dbResult.total,
+        error_type: errorType,
+        response_time_seconds: responseTimeSeconds
       };
       
       // Track performance patterns
       if (isCorrect) {
-        dnaEventData.quick_correct = true;
+        dnaEventData.quick_correct = responseTimeSeconds < expectedTimeSeconds;
         if (difficulty === 'hard') {
           dnaEventData.mastered_hard = true;
         }
@@ -304,6 +381,7 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         success: true,
         is_correct: isCorrect,
         feedback,
+        error_type: errorType,
         progress: {
           answered: dbResult.answered,
           total: dbResult.total,
