@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 
 const corsHeaders = {
@@ -17,6 +18,44 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY not configured');
+    }
+
+    // Initialize Supabase client
+    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // Try to get authenticated user (optional - DNA works only for authenticated users)
+    let userId: string | null = null;
+    let dnaPrompt = '';
+    
+    const authHeader = req.headers.get('authorization');
+    if (authHeader) {
+      const token = authHeader.replace('Bearer ', '');
+      const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+      if (!authError && user) {
+        userId = user.id;
+        console.log('🔐 Authenticated user for DNA:', userId);
+        
+        // Initialize DNA context for personalized teaching
+        try {
+          const dnaResult = await initializeDNAContext(supabase, userId);
+          dnaPrompt = dnaResult.dnaPrompt;
+          if (dnaPrompt) {
+            console.log('🧬 DNA context loaded for UPSC Ethics tutor');
+          }
+        } catch (dnaError) {
+          console.error('🧬 DNA initialization failed (non-critical):', dnaError);
+        }
+      }
+    }
+
+    const lastUserMessage = messages.filter((m: any) => m.role === 'user').pop()?.content || '';
+
+    // Build context with DNA adaptations
+    let contextInfo = '';
+    if (dnaPrompt) {
+      contextInfo = `\n\n# 🧬 PERSONALIZED TEACHING ADAPTATIONS\n${dnaPrompt}`;
     }
 
     const systemPrompt = `You are an expert UPSC Ethics, Integrity, and Aptitude tutor specializing in GS4 paper. Your teaching focuses on developing moral reasoning and applying ethical principles to real-world governance dilemmas.
@@ -95,8 +134,22 @@ serve(async (req) => {
 - Encourage multi-perspective thinking: "Consider the politician's compulsion too"
 - Reference thinkers: "What would Gandhi advise in this situation?"
 - Teach structured thinking: "Let's map stakeholders first, then analyze ethically"
+${contextInfo}
 
 Your goal: Develop moral reasoning and ethical decision-making skills for civil services.`;
+
+    // Track DNA interaction before streaming (fire-and-forget)
+    if (userId) {
+      trackDNAInteraction(supabase, userId, {
+        tutorType: 'tutor-upsc-ethics',
+        subject: 'UPSC Ethics',
+        topic: 'Ethics, Integrity & Aptitude',
+        userMessage: lastUserMessage,
+        sessionId: `upsc-ethics-${Date.now()}`,
+        messageCount: messages.length,
+        academicLevel: 'competitive-exam'
+      }).catch(err => console.error('DNA tracking failed:', err));
+    }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
