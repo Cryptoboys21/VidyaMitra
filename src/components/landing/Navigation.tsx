@@ -1,8 +1,10 @@
 import { Button } from "@/components/ui/button";
-import { GraduationCap, Menu, Sparkles, Globe, X, Coins } from "lucide-react";
+import { GraduationCap, Menu, Globe, Coins } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useCurrency } from "@/contexts/CurrencyContext";
+import { currencies, CurrencyCode } from "@/lib/currencyUtils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,22 +20,11 @@ import {
 } from "@/components/ui/sheet";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 
-const currencies = [
-  { code: "INR", symbol: "₹", flag: "🇮🇳", name: "India" },
-  { code: "USD", symbol: "$", flag: "🇺🇸", name: "United States" },
-  { code: "PHP", symbol: "₱", flag: "🇵🇭", name: "Philippines" },
-  { code: "EUR", symbol: "€", flag: "🇪🇺", name: "Europe" },
-  { code: "GBP", symbol: "£", flag: "🇬🇧", name: "United Kingdom" },
-  { code: "AUD", symbol: "A$", flag: "🇦🇺", name: "Australia" },
-  { code: "CAD", symbol: "C$", flag: "🇨🇦", name: "Canada" },
-  { code: "SGD", symbol: "S$", flag: "🇸🇬", name: "Singapore" },
-];
-
 export const Navigation = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { currency, setCurrency } = useCurrency();
   const [scrolled, setScrolled] = useState(false);
-  const [selectedCurrency, setSelectedCurrency] = useState(currencies[0]);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
@@ -112,19 +103,19 @@ export const Navigation = () => {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="sm" className="gap-1 hover:bg-muted h-8 px-2">
-                    <span className="text-sm">{selectedCurrency.flag}</span>
-                    <span className="text-xs font-medium">{selectedCurrency.symbol}</span>
+                    <span className="text-sm">{currency.flag}</span>
+                    <span className="text-xs font-medium">{currency.symbol}</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end" className="w-48 glass-effect">
-                  {currencies.map((currency) => (
+                  {currencies.map((curr) => (
                     <DropdownMenuItem 
-                      key={currency.code}
-                      onClick={() => setSelectedCurrency(currency)}
+                      key={curr.code}
+                      onClick={() => setCurrency(curr.code as CurrencyCode)}
                       className="cursor-pointer"
                     >
-                      <span className="text-lg mr-2">{currency.flag}</span>
-                      <span className="text-sm">{currency.symbol} {currency.name}</span>
+                      <span className="text-lg mr-2">{curr.flag}</span>
+                      <span className="text-sm">{curr.symbol} {curr.name}</span>
                     </DropdownMenuItem>
                   ))}
                 </DropdownMenuContent>
@@ -214,25 +205,25 @@ export const Navigation = () => {
                       <DropdownMenuTrigger asChild>
                         <Button variant="outline" className="w-full justify-between">
                           <span className="flex items-center gap-2">
-                            <span>{selectedCurrency.flag}</span>
-                            <span>{selectedCurrency.code}</span>
+                            <span>{currency.flag}</span>
+                            <span>{currency.code}</span>
                           </span>
                           <Globe className="h-4 w-4" />
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent className="w-full bg-background border shadow-lg z-50">
-                        {currencies.map((currency) => (
+                        {currencies.map((curr) => (
                           <DropdownMenuItem
-                            key={currency.code}
+                            key={curr.code}
                             onClick={() => {
-                              setSelectedCurrency(currency);
+                              setCurrency(curr.code as CurrencyCode);
                               setMobileMenuOpen(false);
                             }}
                             className="cursor-pointer"
                           >
-                            <span className="mr-2">{currency.flag}</span>
-                            <span className="flex-1">{currency.name}</span>
-                            <span className="text-muted-foreground">{currency.symbol}</span>
+                            <span className="mr-2">{curr.flag}</span>
+                            <span className="flex-1">{curr.name}</span>
+                            <span className="text-muted-foreground">{curr.symbol}</span>
                           </DropdownMenuItem>
                         ))}
                       </DropdownMenuContent>
