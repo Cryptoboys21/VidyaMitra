@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Textarea } from "@/components/ui/textarea";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { CheckCircle2, XCircle, Loader2, Trophy, RefreshCw, AlertCircle, Coins } from "lucide-react";
+import { CheckCircle2, XCircle, Loader2, Trophy, RefreshCw, AlertCircle, Coins, SkipForward } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
@@ -77,15 +77,58 @@ export default function MasteryTestInterface({
   const [reportReason, setReportReason] = useState("");
   const [isReporting, setIsReporting] = useState(false);
   const [eduCoinsAwarded, setEduCoinsAwarded] = useState<number | null>(null);
+  const [skippedQuestions, setSkippedQuestions] = useState<Set<string>>(new Set());
+  const [retryCount, setRetryCount] = useState<Record<string, number>>({});
 
   // Phase 2: Response time tracking
   const questionStartTimeRef = useRef<number>(Date.now());
   const [responseTimesMs, setResponseTimesMs] = useState<number[]>([]);
+  const sessionStartTimeRef = useRef<number>(Date.now());
 
   // Reset question start time when question changes
   useEffect(() => {
     questionStartTimeRef.current = Date.now();
   }, [currentQuestionIndex]);
+
+  // Track session start on mount
+  useEffect(() => {
+    sessionStartTimeRef.current = Date.now();
+    trackDNAEvent('session_start', {
+      session_id: testSessionId,
+      total_questions: questions.length,
+      started_at: new Date().toISOString()
+    });
+    
+    // Cleanup: track session end on unmount
+    return () => {
+      const durationMinutes = Math.round((Date.now() - sessionStartTimeRef.current) / 60000);
+      trackDNAEvent('session_end', {
+        session_id: testSessionId,
+        duration_minutes: durationMinutes,
+        ended_at: new Date().toISOString()
+      });
+    };
+  }, []);
+
+  const trackDNAEvent = async (eventType: string, eventData: Record<string, any>) => {
+    try {
+      await supabase.functions.invoke('learning-dna-engine', {
+        body: {
+          action: 'update',
+          event: {
+            event_type: eventType,
+            event_source: 'mastery_test',
+            subject,
+            topic,
+            event_data: eventData
+          }
+        }
+      });
+      console.log(`[MasteryTest] DNA ${eventType} tracked`);
+    } catch (err) {
+      console.error(`[MasteryTest] DNA tracking failed (non-critical):`, err);
+    }
+  };
 
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
@@ -210,6 +253,57 @@ export default function MasteryTestInterface({
       setShowFeedback(false);
       setCurrentFeedback(null);
     }
+  };
+
+  // DNA: Track skip event when user skips a question
+  const handleSkipQuestion = async () => {
+    const questionId = currentQuestion.id;
+    setSkippedQuestions(prev => new Set(prev).add(questionId));
+    
+    // Track skip event in DNA
+    await trackDNAEvent('skip', {
+      question_id: questionId,
+      question_index: currentQuestionIndex + 1,
+      total_questions: questions.length,
+      time_on_question_seconds: Math.round((Date.now() - questionStartTimeRef.current) / 1000),
+      difficulty: currentQuestion.difficulty,
+      frustration_indicator: true
+    });
+
+    toast.info("Question skipped. You can come back to it later.");
+    
+    // Move to next question
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+      setAnswer("");
+      setShowFeedback(false);
+      setCurrentFeedback(null);
+    }
+  };
+
+  // DNA: Track retry event when user retries after incorrect answer
+  const handleRetryQuestion = async () => {
+    const questionId = currentQuestion.id;
+    const newRetryCount = (retryCount[questionId] || 0) + 1;
+    setRetryCount(prev => ({ ...prev, [questionId]: newRetryCount }));
+    
+    // Track retry event in DNA
+    await trackDNAEvent('retry', {
+      question_id: questionId,
+      question_index: currentQuestionIndex + 1,
+      retry_attempt: newRetryCount,
+      difficulty: currentQuestion.difficulty,
+      persistence_indicator: true,
+      previous_answer_was_correct: false
+    });
+
+    // Reset for retry
+    setAnswer("");
+    setShowFeedback(false);
+    setCurrentFeedback(null);
+    questionStartTimeRef.current = Date.now();
+    
+    toast.info(`Retry attempt #${newRetryCount}. Try again!`);
   };
 
   const handleReportIssue = async () => {
@@ -409,21 +503,36 @@ export default function MasteryTestInterface({
               />
             </div>
 
-            <Button
-              onClick={handleSubmitAnswer}
-              disabled={isSubmitting || !answer.trim()}
-              className="w-full"
-              size="lg"
-            >
-              {isSubmitting ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Verifying Answer...
-                </>
-              ) : (
-                "Submit Answer"
+            <div className="flex gap-3">
+              <Button
+                onClick={handleSubmitAnswer}
+                disabled={isSubmitting || !answer.trim()}
+                className="flex-1"
+                size="lg"
+              >
+                {isSubmitting ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Verifying Answer...
+                  </>
+                ) : (
+                  "Submit Answer"
+                )}
+              </Button>
+              
+              {/* Skip button - tracks frustration in DNA */}
+              {currentQuestionIndex < questions.length - 1 && (
+                <Button
+                  onClick={handleSkipQuestion}
+                  disabled={isSubmitting}
+                  variant="outline"
+                  size="lg"
+                >
+                  <SkipForward className="mr-2 h-4 w-4" />
+                  Skip
+                </Button>
               )}
-            </Button>
+            </div>
           </>
         ) : (
           <>
@@ -453,17 +562,32 @@ export default function MasteryTestInterface({
               <p className="text-sm"><span className="font-semibold">Your answer:</span> {answer}</p>
             </div>
 
-            <Button
-              onClick={handleNextQuestion}
-              className="w-full"
-              size="lg"
-            >
-              {currentQuestionIndex < questions.length - 1 ? (
-                "Next Question →"
-              ) : (
-                "View Results"
+            <div className="flex gap-3">
+              {/* Retry button for incorrect answers - tracks persistence in DNA */}
+              {!currentFeedback?.isCorrect && (retryCount[currentQuestion.id] || 0) < 2 && (
+                <Button
+                  onClick={handleRetryQuestion}
+                  variant="outline"
+                  size="lg"
+                  className="flex-1"
+                >
+                  <RefreshCw className="mr-2 h-4 w-4" />
+                  Retry ({2 - (retryCount[currentQuestion.id] || 0)} left)
+                </Button>
               )}
-            </Button>
+              
+              <Button
+                onClick={handleNextQuestion}
+                className="flex-1"
+                size="lg"
+              >
+                {currentQuestionIndex < questions.length - 1 ? (
+                  "Next Question →"
+                ) : (
+                  "View Results"
+                )}
+              </Button>
+            </div>
           </>
         )}
       </CardContent>

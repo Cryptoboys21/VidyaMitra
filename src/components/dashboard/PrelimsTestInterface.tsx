@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -55,10 +55,66 @@ export const PrelimsTestInterface = ({ testId, onComplete }: PrelimsTestInterfac
   const [showResults, setShowResults] = useState(false);
   const [testResults, setTestResults] = useState<any>(null);
   const { toast } = useToast();
+  
+  // DNA tracking refs
+  const sessionStartTimeRef = useRef<number>(Date.now());
+  const dnaSessionStarted = useRef<boolean>(false);
+
+  // DNA tracking helper
+  const trackDNAEvent = async (eventType: string, eventData: Record<string, any>) => {
+    try {
+      await supabase.functions.invoke('learning-dna-engine', {
+        body: {
+          action: 'update',
+          event: {
+            event_type: eventType,
+            event_source: 'prelims_test',
+            subject: test?.subjects?.join(', ') || 'UPSC',
+            topic: test?.test_type || 'Prelims',
+            event_data: eventData
+          }
+        }
+      });
+      console.log(`[PrelimsTest] DNA ${eventType} tracked`);
+    } catch (err) {
+      console.error(`[PrelimsTest] DNA tracking failed (non-critical):`, err);
+    }
+  };
 
   useEffect(() => {
     loadTest();
   }, [testId]);
+
+  // Track session start when test loads
+  useEffect(() => {
+    if (test && !dnaSessionStarted.current && !showResults) {
+      dnaSessionStarted.current = true;
+      sessionStartTimeRef.current = Date.now();
+      trackDNAEvent('session_start', {
+        test_id: testId,
+        exam_type: test.exam_type,
+        test_type: test.test_type,
+        total_questions: test.total_questions,
+        duration_minutes: test.duration_minutes,
+        started_at: new Date().toISOString()
+      });
+    }
+  }, [test, showResults]);
+
+  // Cleanup: track session end on unmount
+  useEffect(() => {
+    return () => {
+      if (dnaSessionStarted.current && !showResults) {
+        const durationMinutes = Math.round((Date.now() - sessionStartTimeRef.current) / 60000);
+        trackDNAEvent('session_end', {
+          test_id: testId,
+          duration_minutes: durationMinutes,
+          ended_at: new Date().toISOString(),
+          was_completed: false
+        });
+      }
+    };
+  }, [showResults]);
 
   // Timer effect
   useEffect(() => {
@@ -157,6 +213,7 @@ export const PrelimsTestInterface = ({ testId, onComplete }: PrelimsTestInterfac
     setIsSubmitting(true);
     try {
       const timeTaken = (test.duration_minutes * 60) - timeRemaining;
+      const durationMinutes = Math.round(timeTaken / 60);
       
       const { data, error } = await supabase.functions.invoke('submit-prelims-test', {
         body: {
@@ -170,6 +227,33 @@ export const PrelimsTestInterface = ({ testId, onComplete }: PrelimsTestInterfac
 
       setShowResults(true);
       setTestResults(data);
+      
+      // Track session end on completion
+      await trackDNAEvent('session_end', {
+        test_id: testId,
+        duration_minutes: durationMinutes,
+        ended_at: new Date().toISOString(),
+        was_completed: true
+      });
+
+      // Track practice_session with detailed metrics
+      const subjectsCovered = [...new Set(questions.map(q => q.subject))];
+      await trackDNAEvent('practice_session', {
+        test_id: testId,
+        exam_type: test.exam_type,
+        test_type: test.test_type,
+        duration_minutes: durationMinutes,
+        questions_attempted: data.summary.attempted,
+        questions_correct: data.summary.correct,
+        questions_incorrect: data.summary.incorrect,
+        unanswered: data.summary.unanswered,
+        accuracy_rate: data.summary.accuracy / 100,
+        score: data.summary.score,
+        percentage: data.summary.percentage,
+        subjects_covered: subjectsCovered,
+        interleaved: subjectsCovered.length > 1,
+        completed: true
+      });
       
       toast({
         title: 'Test Submitted',
