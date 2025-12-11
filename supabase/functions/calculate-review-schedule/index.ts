@@ -1,20 +1,77 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
-import { updateDNAFromEvent } from '../_shared/learningDNA.ts';
+import { updateDNAFromEvent, getStudentDNA, extractTop5Patterns } from '../_shared/learningDNA.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
-// SM-2 Algorithm intervals (in days)
+// SM-2 Algorithm intervals (in days) - base intervals
 const SM2_INTERVALS = [1, 3, 7, 14, 30, 60, 120];
+
+// 🧬 DNA-based interval adjustment
+function getDNAIntervalMultiplier(top5Patterns: any[]): {
+  multiplier: number;
+  reason: string;
+} {
+  let multiplier = 1.0;
+  let reasons: string[] = [];
+
+  if (!top5Patterns || top5Patterns.length === 0) {
+    return { multiplier: 1.0, reason: 'default' };
+  }
+
+  for (const pattern of top5Patterns) {
+    const patternName = pattern.pattern_name?.toLowerCase() || '';
+    const confidence = pattern.confidence || 0.5;
+
+    // Rapid forgetting pattern - shorter intervals needed
+    if (patternName.includes('rapid_forgetting') && confidence > 0.6) {
+      multiplier *= 0.7; // 30% shorter intervals
+      reasons.push('rapid_forgetting');
+    }
+
+    // Spaced rep resistance - needs more frequent reviews
+    if (patternName.includes('spaced_rep_resistance') && confidence > 0.6) {
+      multiplier *= 0.8; // 20% shorter intervals
+      reasons.push('spaced_rep_resistance');
+    }
+
+    // Strong retention - can have longer intervals
+    if (patternName.includes('strong_retention') && confidence > 0.6) {
+      multiplier *= 1.2; // 20% longer intervals
+      reasons.push('strong_retention');
+    }
+
+    // Good at self-testing - slightly longer intervals
+    if (patternName.includes('self_testing') && confidence > 0.6) {
+      multiplier *= 1.1;
+      reasons.push('self_testing');
+    }
+
+    // Inconsistent practice - shorter intervals to maintain habit
+    if (patternName.includes('inconsistent') && confidence > 0.6) {
+      multiplier *= 0.85;
+      reasons.push('inconsistent_practice');
+    }
+  }
+
+  // Clamp multiplier between 0.5 and 1.5
+  multiplier = Math.max(0.5, Math.min(1.5, multiplier));
+
+  return {
+    multiplier,
+    reason: reasons.length > 0 ? reasons.join(', ') : 'no_patterns'
+  };
+}
 
 function calculateNextReviewDate(
   lastReviewDate: Date,
   performanceRating: number, // 0-5 scale
-  currentInterval: number
+  currentInterval: number,
+  dnaMultiplier: number = 1.0
 ): { nextDate: Date; newInterval: number; easeFactor: number } {
   let easeFactor = 2.5 + (0.1 - (5 - performanceRating) * (0.08 + (5 - performanceRating) * 0.02));
   easeFactor = Math.max(1.3, easeFactor);
@@ -22,16 +79,21 @@ function calculateNextReviewDate(
   let newInterval: number;
   
   if (performanceRating < 3) {
-    // Failed - reset to beginning
-    newInterval = 1;
+    // Failed - reset to beginning, but DNA multiplier still applies
+    newInterval = Math.max(1, Math.round(1 * dnaMultiplier));
   } else {
     const intervalIndex = SM2_INTERVALS.indexOf(currentInterval);
     if (intervalIndex === -1 || intervalIndex >= SM2_INTERVALS.length - 1) {
-      newInterval = Math.round(currentInterval * easeFactor);
+      // Apply DNA multiplier to calculated interval
+      newInterval = Math.round(currentInterval * easeFactor * dnaMultiplier);
     } else {
-      newInterval = SM2_INTERVALS[intervalIndex + 1];
+      // Apply DNA multiplier to standard SM-2 interval
+      newInterval = Math.round(SM2_INTERVALS[intervalIndex + 1] * dnaMultiplier);
     }
   }
+  
+  // Ensure minimum of 1 day
+  newInterval = Math.max(1, newInterval);
   
   const nextDate = new Date(lastReviewDate);
   nextDate.setDate(nextDate.getDate() + newInterval);
@@ -66,6 +128,24 @@ serve(async (req) => {
 
     console.log('[calculate-review-schedule] Action:', action, 'User:', user.id.substring(0, 8));
 
+    // 🧬 LEARNING DNA: Fetch student's DNA for interval adjustments
+    let dnaMultiplier = 1.0;
+    let dnaReason = 'default';
+    let top5Patterns: any[] = [];
+
+    try {
+      const studentDNA = await getStudentDNA(supabaseClient, user.id);
+      if (studentDNA) {
+        top5Patterns = extractTop5Patterns(studentDNA);
+        const dnaAdjustment = getDNAIntervalMultiplier(top5Patterns);
+        dnaMultiplier = dnaAdjustment.multiplier;
+        dnaReason = dnaAdjustment.reason;
+        console.log('[calculate-review-schedule] DNA multiplier:', dnaMultiplier, 'Reason:', dnaReason);
+      }
+    } catch (dnaError) {
+      console.error('[calculate-review-schedule] DNA fetch failed (using defaults):', dnaError);
+    }
+
     if (action === 'get-due-reviews') {
       // Get topics due for review
       const today = new Date().toISOString().split('T')[0];
@@ -98,7 +178,10 @@ serve(async (req) => {
       return new Response(JSON.stringify({
         dueReviews: dueReviews || [],
         upcomingReviews: upcomingReviews || [],
-        totalDue: dueReviews?.length || 0
+        totalDue: dueReviews?.length || 0,
+        dnaApplied: dnaMultiplier !== 1.0,
+        dnaMultiplier,
+        dnaReason
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -122,12 +205,20 @@ serve(async (req) => {
       
       if (scheduleError) throw scheduleError;
       
-      // Calculate next review using SM-2
+      // 🧬 Calculate next review using SM-2 WITH DNA ADJUSTMENT
       const { nextDate, newInterval, easeFactor } = calculateNextReviewDate(
         new Date(),
         performanceRating,
-        currentSchedule.current_interval_days
+        currentSchedule.current_interval_days,
+        dnaMultiplier // Apply DNA-based multiplier
       );
+
+      console.log('[calculate-review-schedule] DNA-adjusted interval:', {
+        originalInterval: currentSchedule.current_interval_days,
+        newInterval,
+        dnaMultiplier,
+        dnaReason
+      });
       
       // Update schedule
       const { data: updatedSchedule, error: updateError } = await supabaseClient
@@ -147,7 +238,7 @@ serve(async (req) => {
       
       if (updateError) throw updateError;
       
-      // Log review history
+      // Log review history with DNA info
       await supabaseClient
         .from('review_history')
         .insert({
@@ -180,7 +271,10 @@ serve(async (req) => {
             interval_after: newInterval,
             ease_factor: easeFactor,
             passed: performanceRating >= 3,
-            on_schedule: true // They reviewed when scheduled
+            on_schedule: true,
+            // DNA adjustment info
+            dna_multiplier_applied: dnaMultiplier,
+            dna_adjustment_reason: dnaReason
           }
         });
         
@@ -192,7 +286,10 @@ serve(async (req) => {
       return new Response(JSON.stringify({
         success: true,
         schedule: updatedSchedule,
-        nextReviewDate: nextDate.toISOString().split('T')[0]
+        nextReviewDate: nextDate.toISOString().split('T')[0],
+        dnaApplied: dnaMultiplier !== 1.0,
+        dnaMultiplier,
+        dnaReason
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -226,8 +323,11 @@ serve(async (req) => {
         });
       }
       
+      // 🧬 Apply DNA multiplier to initial interval
+      const initialInterval = Math.max(1, Math.round(1 * dnaMultiplier));
+      
       const tomorrow = new Date();
-      tomorrow.setDate(tomorrow.getDate() + 1);
+      tomorrow.setDate(tomorrow.getDate() + initialInterval);
       
       const { data: newSchedule, error: insertError } = await supabaseClient
         .from('spaced_repetition_schedule')
@@ -236,7 +336,7 @@ serve(async (req) => {
           topic: topicName,
           subject: topicSubject,
           next_review_date: tomorrow.toISOString().split('T')[0],
-          current_interval_days: 1,
+          current_interval_days: initialInterval,
           ease_factor: 2.5,
           review_count: 0,
           streak: 0,
@@ -246,10 +346,14 @@ serve(async (req) => {
         .single();
       
       if (insertError) throw insertError;
+
+      console.log('[calculate-review-schedule] Added topic with DNA-adjusted initial interval:', initialInterval);
       
       return new Response(JSON.stringify({
         success: true,
-        schedule: newSchedule
+        schedule: newSchedule,
+        dnaApplied: dnaMultiplier !== 1.0,
+        dnaMultiplier
       }), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -273,7 +377,12 @@ serve(async (req) => {
         avgStreak: schedules?.length 
           ? Math.round(schedules.reduce((acc, s) => acc + s.streak, 0) / schedules.length)
           : 0,
-        masteredTopics: schedules?.filter(s => s.current_interval_days >= 30).length || 0
+        masteredTopics: schedules?.filter(s => s.current_interval_days >= 30).length || 0,
+        // 🧬 Include DNA info in stats
+        dnaApplied: dnaMultiplier !== 1.0,
+        dnaMultiplier,
+        dnaReason,
+        dnaPatterns: top5Patterns.slice(0, 3).map(p => p.pattern_name)
       };
       
       return new Response(JSON.stringify(stats), {

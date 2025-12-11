@@ -14,7 +14,8 @@ import {
   RefreshCw,
   Star,
   TrendingUp,
-  BookOpen
+  BookOpen,
+  Dna
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -36,6 +37,11 @@ interface ReviewStats {
   totalReviews: number;
   avgStreak: number;
   masteredTopics: number;
+  // DNA-related stats
+  dnaApplied?: boolean;
+  dnaMultiplier?: number;
+  dnaReason?: string;
+  dnaPatterns?: string[];
 }
 
 export const SpacedRepetitionDashboard = () => {
@@ -221,62 +227,94 @@ export const SpacedRepetitionDashboard = () => {
     <div className="space-y-6">
       {/* Stats Cards */}
       {stats && (
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2">
-                <Brain className="h-5 w-5 text-primary" />
-                <div>
-                  <p className="text-2xl font-bold">{stats.totalTopics}</p>
-                  <p className="text-xs text-muted-foreground">Topics</p>
+        <div className="space-y-4">
+          {/* DNA Status Banner */}
+          {stats.dnaApplied && (
+            <Card className="border-primary/30 bg-primary/5">
+              <CardContent className="py-3">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2">
+                    <Dna className="h-5 w-5 text-primary" />
+                    <span className="font-medium text-sm">Learning DNA Active</span>
+                    <Badge variant="secondary" className="text-xs">
+                      {stats.dnaMultiplier && stats.dnaMultiplier < 1 
+                        ? `${Math.round((1 - stats.dnaMultiplier) * 100)}% shorter intervals`
+                        : stats.dnaMultiplier && stats.dnaMultiplier > 1
+                        ? `${Math.round((stats.dnaMultiplier - 1) * 100)}% longer intervals`
+                        : 'Optimized'}
+                    </Badge>
+                  </div>
+                  {stats.dnaPatterns && stats.dnaPatterns.length > 0 && (
+                    <div className="flex items-center gap-1">
+                      {stats.dnaPatterns.slice(0, 2).map((pattern, i) => (
+                        <Badge key={i} variant="outline" className="text-xs capitalize">
+                          {pattern.replace(/_/g, ' ')}
+                        </Badge>
+                      ))}
+                    </div>
+                  )}
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card className={stats.dueToday > 0 ? 'border-orange-500' : ''}>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2">
-                <AlertCircle className={`h-5 w-5 ${stats.dueToday > 0 ? 'text-orange-500' : 'text-muted-foreground'}`} />
-                <div>
-                  <p className="text-2xl font-bold">{stats.dueToday}</p>
-                  <p className="text-xs text-muted-foreground">Due Today</p>
+              </CardContent>
+            </Card>
+          )}
+
+          <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2">
+                  <Brain className="h-5 w-5 text-primary" />
+                  <div>
+                    <p className="text-2xl font-bold">{stats.totalTopics}</p>
+                    <p className="text-xs text-muted-foreground">Topics</p>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2">
-                <CheckCircle2 className="h-5 w-5 text-green-500" />
-                <div>
-                  <p className="text-2xl font-bold">{stats.totalReviews}</p>
-                  <p className="text-xs text-muted-foreground">Reviews</p>
+              </CardContent>
+            </Card>
+            <Card className={stats.dueToday > 0 ? 'border-orange-500' : ''}>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2">
+                  <AlertCircle className={`h-5 w-5 ${stats.dueToday > 0 ? 'text-orange-500' : 'text-muted-foreground'}`} />
+                  <div>
+                    <p className="text-2xl font-bold">{stats.dueToday}</p>
+                    <p className="text-xs text-muted-foreground">Due Today</p>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2">
-                <Flame className="h-5 w-5 text-orange-500" />
-                <div>
-                  <p className="text-2xl font-bold">{stats.avgStreak}</p>
-                  <p className="text-xs text-muted-foreground">Avg Streak</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2">
+                  <CheckCircle2 className="h-5 w-5 text-green-500" />
+                  <div>
+                    <p className="text-2xl font-bold">{stats.totalReviews}</p>
+                    <p className="text-xs text-muted-foreground">Reviews</p>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2">
-                <Star className="h-5 w-5 text-yellow-500" />
-                <div>
-                  <p className="text-2xl font-bold">{stats.masteredTopics}</p>
-                  <p className="text-xs text-muted-foreground">Mastered</p>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2">
+                  <Flame className="h-5 w-5 text-orange-500" />
+                  <div>
+                    <p className="text-2xl font-bold">{stats.avgStreak}</p>
+                    <p className="text-xs text-muted-foreground">Avg Streak</p>
+                  </div>
                 </div>
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2">
+                  <Star className="h-5 w-5 text-yellow-500" />
+                  <div>
+                    <p className="text-2xl font-bold">{stats.masteredTopics}</p>
+                    <p className="text-xs text-muted-foreground">Mastered</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       )}
 
