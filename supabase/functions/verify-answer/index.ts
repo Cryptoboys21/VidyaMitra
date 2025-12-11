@@ -238,7 +238,7 @@ Verify this answer and provide detailed feedback. Rate your confidence (0-1) in 
               type: 'function',
               function: {
                 name: 'verify_answer',
-                description: 'Verify student answer and provide feedback',
+                description: 'Verify student answer and provide feedback with error analysis',
                 parameters: {
                   type: 'object',
                   properties: {
@@ -265,9 +265,19 @@ Verify this answer and provide detailed feedback. Rate your confidence (0-1) in 
                       type: 'array',
                       items: { type: 'string' },
                       description: 'Areas to improve without giving away answer (2-3 items)'
+                    },
+                    error_type: {
+                      type: 'string',
+                      enum: ['none', 'calculation', 'conceptual', 'procedural', 'misread', 'prerequisite', 'notation', 'vocabulary', 'incomplete'],
+                      description: 'Type of error if answer is incorrect. Use "none" if correct.'
+                    },
+                    error_severity: {
+                      type: 'string',
+                      enum: ['low', 'medium', 'high'],
+                      description: 'Severity of the error. Low=minor mistake, High=fundamental misunderstanding'
                     }
                   },
-                  required: ['is_correct', 'confidence', 'feedback']
+                  required: ['is_correct', 'confidence', 'feedback', 'error_type', 'error_severity']
                 }
               }
             }
@@ -386,6 +396,12 @@ Verify this answer and provide detailed feedback. Rate your confidence (0-1) in 
     }
 
     // ============= DNA UPDATE: Track answer verification =============
+    // Get error type from AI verification if available
+    const errorType = !isCorrect ? (verificationMethod === 'ai_only' || verificationMethod.startsWith('hybrid_') 
+      ? 'conceptual' // Default if AI didn't provide specific type
+      : 'none') : 'none';
+    const errorSeverity = !isCorrect ? 'medium' : 'low';
+
     try {
       const dnaEventType = isCorrect ? 'question_answered' : 'concept_struggle';
       
@@ -406,12 +422,36 @@ Verify this answer and provide detailed feedback. Rate your confidence (0-1) in 
           // Track if partial credit
           partial_match: verificationMethod.includes('partial'),
           // Track if student got close but not quite
-          close_but_wrong: !isCorrect && levDistance !== null && levDistance < 10
+          close_but_wrong: !isCorrect && levDistance !== null && levDistance < 10,
+          error_type: errorType
         }
       });
       console.log(`DNA updated for answer verification: ${dnaEventType}`);
     } catch (dnaError) {
       console.error('Error updating DNA (non-critical):', dnaError);
+    }
+
+    // ============= PHASE 2: Error Pattern DNA Tracking =============
+    if (!isCorrect && errorType !== 'none') {
+      try {
+        console.log(`[verify-answer] Tracking error_pattern DNA event: ${errorType}`);
+        await updateDNAFromEvent(supabase, user.id, {
+          event_type: 'error_pattern',
+          event_source: 'verify_answer',
+          subject: subject,
+          topic: topic,
+          event_data: {
+            error_type: errorType,
+            severity: errorSeverity,
+            is_recurring: false,
+            verification_method: verificationMethod,
+            confidence: confidence
+          }
+        });
+        console.log('[verify-answer] Error pattern DNA tracked');
+      } catch (epError) {
+        console.error('[verify-answer] Error pattern tracking failed (non-critical):', epError);
+      }
     }
 
     // Calculate historical AI accuracy for transparency

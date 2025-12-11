@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
@@ -36,6 +36,9 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
   const [timeLeft, setTimeLeft] = useState(3600); // 60 minutes
   const [isStarted, setIsStarted] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState<string>("Math");
+  
+  // Phase 2: Practice session tracking
+  const sessionStartTimeRef = useRef<number>(0);
 
   // Timer countdown
   useEffect(() => {
@@ -98,6 +101,32 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
 
       setQuestions(questionsData.questions);
       setIsStarted(true);
+      sessionStartTimeRef.current = Date.now();
+      
+      // Phase 2: Track practice session start via DNA
+      try {
+        await supabase.functions.invoke('learning-dna-engine', {
+          body: {
+            action: 'update',
+            event: {
+              event_type: 'session_start',
+              event_source: 'practice_test',
+              subject: selectedSubject,
+              topic: 'Practice Test',
+              event_data: {
+                session_id: session.id,
+                questions_count: 10,
+                started_at: new Date().toISOString(),
+                academic_level: `Grade ${profile.grade}`
+              }
+            }
+          }
+        });
+        console.log('[PracticeTest] DNA session_start tracked');
+      } catch (dnaErr) {
+        console.error('[PracticeTest] DNA tracking failed (non-critical):', dnaErr);
+      }
+      
       toast.success("Test started! Good luck!");
     } catch (error: any) {
       console.error("Error starting test:", error);
@@ -171,6 +200,57 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
       setScore(correctCount);
       setShowResults(true);
       toast.success(`Test completed! Score: ${correctCount}/${questions.length}`);
+
+      // Phase 2: Track practice session completion via DNA
+      const durationMinutes = Math.round((Date.now() - sessionStartTimeRef.current) / 60000);
+      const topicsCovered = [...new Set(questions.map(q => q.topic))];
+      
+      try {
+        // Track session end
+        await supabase.functions.invoke('learning-dna-engine', {
+          body: {
+            action: 'update',
+            event: {
+              event_type: 'session_end',
+              event_source: 'practice_test',
+              subject: selectedSubject,
+              topic: 'Practice Test',
+              event_data: {
+                session_id: sessionId,
+                duration_minutes: durationMinutes,
+                ended_at: new Date().toISOString()
+              }
+            }
+          }
+        });
+        
+        // Track practice_session event with detailed metrics
+        await supabase.functions.invoke('learning-dna-engine', {
+          body: {
+            action: 'update',
+            event: {
+              event_type: 'practice_session',
+              event_source: 'practice_test',
+              subject: selectedSubject,
+              topic: 'Practice Test',
+              event_data: {
+                session_id: sessionId,
+                duration_minutes: durationMinutes,
+                questions_attempted: questions.length,
+                questions_correct: correctCount,
+                accuracy_rate: correctCount / questions.length,
+                topics_covered: topicsCovered,
+                interleaved: topicsCovered.length > 1,
+                completed: true,
+                academic_level: `Grade ${profile.grade}`
+              }
+            }
+          }
+        });
+        console.log('[PracticeTest] DNA practice_session tracked');
+      } catch (dnaErr) {
+        console.error('[PracticeTest] DNA tracking failed (non-critical):', dnaErr);
+      }
 
       // Callback to parent
       onComplete(sessionId, correctCount, questions.length);

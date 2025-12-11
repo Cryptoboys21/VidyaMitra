@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
@@ -78,6 +78,15 @@ export default function MasteryTestInterface({
   const [isReporting, setIsReporting] = useState(false);
   const [eduCoinsAwarded, setEduCoinsAwarded] = useState<number | null>(null);
 
+  // Phase 2: Response time tracking
+  const questionStartTimeRef = useRef<number>(Date.now());
+  const [responseTimesMs, setResponseTimesMs] = useState<number[]>([]);
+
+  // Reset question start time when question changes
+  useEffect(() => {
+    questionStartTimeRef.current = Date.now();
+  }, [currentQuestionIndex]);
+
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
   const correctAnswers = results.filter(r => r.isCorrect).length;
@@ -87,6 +96,18 @@ export default function MasteryTestInterface({
       toast.error("Please provide an answer");
       return;
     }
+
+    // Phase 2: Calculate response time
+    const responseTimeMs = Date.now() - questionStartTimeRef.current;
+    const responseTimeSeconds = Math.round(responseTimeMs / 1000);
+    
+    // Expected time based on difficulty (in seconds)
+    const expectedTimeByDifficulty: Record<string, number> = {
+      easy: 60,
+      medium: 120,
+      hard: 180
+    };
+    const expectedTimeSeconds = expectedTimeByDifficulty[currentQuestion.difficulty] || 120;
 
     setIsSubmitting(true);
 
@@ -99,8 +120,14 @@ export default function MasteryTestInterface({
           studentAnswer: answer,
           expectedKeywords: currentQuestion.expected_answer_keywords,
           difficulty: currentQuestion.difficulty,
+          // Phase 2: Include response time data
+          responseTimeSeconds,
+          expectedTimeSeconds,
         }
       });
+
+      // Track response time for stats
+      setResponseTimesMs(prev => [...prev, responseTimeMs]);
 
       if (error) throw error;
 
