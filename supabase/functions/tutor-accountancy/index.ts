@@ -394,6 +394,18 @@ Remember: Accountancy is logical - help them see the pattern behind the numbers!
       console.error('Learning path update failed (non-critical):', lpError);
     }
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-accountancy',
+      subject: 'Accountancy',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: !!imageUrl,
+      academicLevel
+    });
+
     return new Response(
       JSON.stringify({
         conversationId: sessionData.id,

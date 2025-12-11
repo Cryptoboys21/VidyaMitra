@@ -458,6 +458,18 @@ Remember: Make English enjoyable! Show them that language is a tool for expressi
       console.error('Learning path update failed (non-critical):', lpError);
     }
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-english',
+      subject: 'English',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: !!imageUrl,
+      academicLevel
+    });
+
     return new Response(
       JSON.stringify({
         conversationId: sessionData.id,

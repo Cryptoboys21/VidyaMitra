@@ -298,6 +298,18 @@ ${imageContext ? `\n[छात्र ने एक तस्वीर share क�
       console.error('Learning path update failed (non-critical):', lpError);
     }
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-hindi',
+      subject: 'Hindi',
+      topic: topic || 'General Hindi',
+      userMessage: question,
+      sessionId: sessionId,
+      messageCount: updatedMessages.length,
+      hasImage: false,
+      academicLevel: 'general'
+    });
+
     return new Response(JSON.stringify({
       tutorResponse: tutorResponse,
       conversationId: sessionId,

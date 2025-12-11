@@ -442,6 +442,18 @@ Remember: Help them see the world not just as it is, but understand WHY it is th
       console.error('Learning path update failed (non-critical):', lpError);
     }
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-geography',
+      subject: 'Geography',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: !!imageUrl,
+      academicLevel
+    });
+
     return new Response(
       JSON.stringify({
         conversationId: sessionData.id,

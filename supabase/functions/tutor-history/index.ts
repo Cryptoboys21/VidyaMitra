@@ -451,6 +451,18 @@ Remember: Make them curious about the past so they understand the present and sh
       console.error('Learning path update failed (non-critical):', lpError);
     }
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-history',
+      subject: 'History',
+      topic: topic || 'General',
+      userMessage: userPrompt,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: !!imageUrl,
+      academicLevel
+    });
+
     return new Response(
       JSON.stringify({
         conversationId: sessionData.id,

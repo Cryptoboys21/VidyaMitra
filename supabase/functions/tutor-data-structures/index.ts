@@ -340,6 +340,18 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
       })
       .eq('id', sessionData.id);
 
+    // 🧬 LEARNINGDNA: Track this interaction
+    await trackDNAInteraction(supabase, user.id, {
+      tutorType: 'tutor-data-structures',
+      subject: 'Data Structures',
+      topic: 'General DSA',
+      userMessage: message,
+      sessionId: sessionData.id,
+      messageCount: updatedMessages.length,
+      hasImage: false,
+      academicLevel: 'computer-science'
+    });
+
     return new Response(
       JSON.stringify({
         tutorResponse: tutorResponse,
