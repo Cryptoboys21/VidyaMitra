@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Progress } from "@/components/ui/progress";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 interface DemoLimitWarningProps {
   questionsUsed: number;
@@ -13,6 +14,7 @@ interface DemoLimitWarningProps {
 export default function DemoLimitWarning({ questionsUsed, questionsLimit }: DemoLimitWarningProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { convertPrice } = useCurrency();
   const percentage = (questionsUsed / questionsLimit) * 100;
   const remaining = questionsLimit - questionsUsed;
 
@@ -94,7 +96,7 @@ export default function DemoLimitWarning({ questionsUsed, questionsLimit }: Demo
                 onClick={() => navigate('/pricing')}
                 className="flex-1 bg-gradient-primary hover:opacity-90"
               >
-                {t('demo.cta.viewPlans') || 'View Plans - Starting ₹49/month'}
+                {t('demo.cta.viewPlans') || `View Plans - Starting ${convertPrice(49)}/month`}
               </Button>
               <Button 
                 onClick={() => navigate('/auth')}

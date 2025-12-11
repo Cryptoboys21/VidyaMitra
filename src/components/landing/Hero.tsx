@@ -4,10 +4,12 @@ import { Upload, Clock, ArrowRight } from "lucide-react";
 import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 export const Hero = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { convertPrice } = useCurrency();
   const [mousePosition, setMousePosition] = useState({ x: 0, y: 0 });
   
   useEffect(() => {
@@ -101,18 +103,18 @@ export const Hero = () => {
                 <p className="text-sm text-muted-foreground font-semibold">{t('hero.savingsLabel')}</p>
                 <div className="flex items-center justify-center gap-8">
                   <div className="text-center">
-                    <p className="text-4xl font-bold text-muted-foreground line-through">{t('hero.oldPrice')}</p>
+                    <p className="text-4xl font-bold text-muted-foreground line-through">{convertPrice(15000)}</p>
                     <p className="text-sm text-muted-foreground">{t('hero.privateTutor')}</p>
                   </div>
                   <ArrowRight className="h-8 w-8 text-primary" />
                   <div className="text-center">
-                    <p className="text-5xl font-bold text-gradient">{t('hero.newPrice')}</p>
+                    <p className="text-5xl font-bold text-gradient">{convertPrice(49)}</p>
                     <p className="text-sm text-foreground font-semibold">{t('hero.learnaiPrice')}</p>
                     <p className="text-xs text-muted-foreground">{t('hero.mostChoose')}</p>
                   </div>
                 </div>
                 <p className="text-lg text-muted-foreground">
-                  {t('hero.yearlySavings')}: <span className="text-primary font-bold">{t('hero.yearlySavingsAmount')}</span>
+                  {t('hero.yearlySavings')}: <span className="text-primary font-bold">{convertPrice(178800)}</span>
                 </p>
               </div>
             </Card>

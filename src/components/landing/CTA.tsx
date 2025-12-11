@@ -3,10 +3,12 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Upload, ArrowRight, Clock } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 export const CTA = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { convertPrice } = useCurrency();
   
   return (
     <section className="py-32 relative overflow-hidden bg-gradient-to-b from-background to-muted/30">
@@ -35,13 +37,13 @@ export const CTA = () => {
                 <div className="flex flex-col md:flex-row items-center gap-6">
                   <div className="text-center md:text-left">
                     <p className="text-sm text-muted-foreground mb-1">{t('cta.payLabel')}</p>
-                    <p className="text-5xl font-bold text-gradient">{t('hero.newPrice')}</p>
+                    <p className="text-5xl font-bold text-gradient">{convertPrice(49)}</p>
                     <p className="text-sm text-muted-foreground">{t('cta.perMonth')}</p>
                   </div>
                   <div className="hidden md:block h-16 w-px bg-border" />
                   <div className="text-center md:text-left">
                     <p className="text-sm text-muted-foreground mb-1">{t('cta.othersLabel')}</p>
-                    <p className="text-4xl font-bold text-destructive line-through">₹15,000</p>
+                    <p className="text-4xl font-bold text-destructive line-through">{convertPrice(15000)}</p>
                     <p className="text-sm text-muted-foreground">{t('cta.privateTutors')}</p>
                   </div>
                   <div className="hidden md:block h-16 w-px bg-border" />
