@@ -1,7 +1,7 @@
 // Currency conversion utilities
 // Base currency is INR
 
-export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP' | 'AUD' | 'CAD' | 'SGD' | 'PHP' | 'PKR' | 'BDT' | 'NGN';
+export type CurrencyCode = 'INR' | 'USD' | 'EUR' | 'GBP' | 'AUD' | 'CAD' | 'SGD' | 'PHP' | 'NGN';
 
 export interface Currency {
   code: CurrencyCode;
@@ -20,8 +20,6 @@ export const exchangeRates: Record<CurrencyCode, number> = {
   CAD: 0.016,
   SGD: 0.016,
   PHP: 0.67,
-  PKR: 3.35,
-  BDT: 1.32,
   NGN: 18.5,
 };
 
@@ -34,8 +32,6 @@ export const currencies: Currency[] = [
   { code: 'CAD', symbol: 'C$', flag: '🇨🇦', name: 'Canada' },
   { code: 'SGD', symbol: 'S$', flag: '🇸🇬', name: 'Singapore' },
   { code: 'PHP', symbol: '₱', flag: '🇵🇭', name: 'Philippines' },
-  { code: 'PKR', symbol: 'Rs', flag: '🇵🇰', name: 'Pakistan' },
-  { code: 'BDT', symbol: '৳', flag: '🇧🇩', name: 'Bangladesh' },
   { code: 'NGN', symbol: '₦', flag: '🇳🇬', name: 'Nigeria' },
 ];
 
