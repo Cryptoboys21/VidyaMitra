@@ -18,7 +18,9 @@ import {
   Brain,
   Zap,
   RefreshCw,
-  Loader2
+  Loader2,
+  Dna,
+  Sparkles
 } from 'lucide-react';
 import { supabase } from '@/integrations/supabase/client';
 import { toast } from 'sonner';
@@ -35,6 +37,16 @@ interface StudentContext {
   totalWeak: number;
   daysUntilExam: number;
   weeksUntilExam: number;
+  // DNA insights
+  dnaInsights?: {
+    preferredLearningStyle: string;
+    optimalSessionLength: string;
+    recommendedTimeOfDay: string;
+    paceAdjustment: string;
+    revisionFrequency: string;
+    specialConsiderations: string[];
+  };
+  top5Patterns?: { name: string; confidence: number }[];
 }
 
 interface WeekPlan {
@@ -60,6 +72,7 @@ interface RoadmapData {
     evening: { activity: string; duration_hours: number };
   };
   practice_tests: { week: number; test_type: string; topics_covered: string[] }[];
+  dna_adaptations?: string[];
   recommendations: string[];
 }
 
@@ -248,56 +261,135 @@ export const AdaptiveRoadmapDashboard = ({ studentId, defaultSubject }: Adaptive
 
       {/* Student Context Summary */}
       {studentContext && (
-        <div className="grid gap-4 md:grid-cols-5">
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-                <TrendingUp className="h-4 w-4" />
-                Learning Velocity
-              </div>
-              <div className="text-2xl font-bold">{studentContext.avgVelocity}%</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-                <Target className="h-4 w-4" />
-                Consistency
-              </div>
-              <div className="text-2xl font-bold">{studentContext.consistencyScore}%</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-                <CheckCircle2 className="h-4 w-4 text-green-500" />
-                Topics Mastered
-              </div>
-              <div className="text-2xl font-bold text-green-600">{studentContext.totalMastered}</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-                <AlertCircle className="h-4 w-4 text-orange-500" />
-                Weak Areas
-              </div>
-              <div className="text-2xl font-bold text-orange-600">{studentContext.totalWeak}</div>
-            </CardContent>
-          </Card>
-          
-          <Card>
-            <CardContent className="pt-4">
-              <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
-                <Calendar className="h-4 w-4" />
-                Days Left
-              </div>
-              <div className="text-2xl font-bold">{studentContext.daysUntilExam}</div>
-            </CardContent>
-          </Card>
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-5">
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                  <TrendingUp className="h-4 w-4" />
+                  Learning Velocity
+                </div>
+                <div className="text-2xl font-bold">{studentContext.avgVelocity}%</div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                  <Target className="h-4 w-4" />
+                  Consistency
+                </div>
+                <div className="text-2xl font-bold">{studentContext.consistencyScore}%</div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                  <CheckCircle2 className="h-4 w-4 text-green-500" />
+                  Topics Mastered
+                </div>
+                <div className="text-2xl font-bold text-green-600">{studentContext.totalMastered}</div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                  <AlertCircle className="h-4 w-4 text-orange-500" />
+                  Weak Areas
+                </div>
+                <div className="text-2xl font-bold text-orange-600">{studentContext.totalWeak}</div>
+              </CardContent>
+            </Card>
+            
+            <Card>
+              <CardContent className="pt-4">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                  <Calendar className="h-4 w-4" />
+                  Days Left
+                </div>
+                <div className="text-2xl font-bold">{studentContext.daysUntilExam}</div>
+              </CardContent>
+            </Card>
+          </div>
+
+          {/* DNA Insights Panel */}
+          {studentContext.dnaInsights && (
+            <Card className="border-primary/30 bg-gradient-to-r from-primary/5 to-primary/10">
+              <CardHeader className="pb-2">
+                <CardTitle className="text-base flex items-center gap-2">
+                  <Dna className="h-5 w-5 text-primary" />
+                  Learning DNA Insights
+                  <Badge variant="secondary" className="ml-auto">Personalized</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
+                  <div className="space-y-1">
+                    <div className="text-xs text-muted-foreground">Learning Style</div>
+                    <div className="font-medium text-sm capitalize">
+                      {studentContext.dnaInsights.preferredLearningStyle}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs text-muted-foreground">Optimal Session</div>
+                    <div className="font-medium text-sm">
+                      {studentContext.dnaInsights.optimalSessionLength}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs text-muted-foreground">Best Time</div>
+                    <div className="font-medium text-sm capitalize">
+                      {studentContext.dnaInsights.recommendedTimeOfDay}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs text-muted-foreground">Pace</div>
+                    <div className="font-medium text-sm capitalize">
+                      {studentContext.dnaInsights.paceAdjustment}
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <div className="text-xs text-muted-foreground">Revision</div>
+                    <div className="font-medium text-sm capitalize">
+                      {studentContext.dnaInsights.revisionFrequency}
+                    </div>
+                  </div>
+                  {studentContext.top5Patterns && studentContext.top5Patterns.length > 0 && (
+                    <div className="space-y-1">
+                      <div className="text-xs text-muted-foreground">Top Patterns</div>
+                      <div className="flex flex-wrap gap-1">
+                        {studentContext.top5Patterns.slice(0, 2).map((p, i) => (
+                          <Badge key={i} variant="outline" className="text-xs capitalize">
+                            {p.name?.replace(/_/g, ' ')} ({p.confidence}%)
+                          </Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+                
+                {studentContext.dnaInsights.specialConsiderations && 
+                 studentContext.dnaInsights.specialConsiderations.length > 0 && (
+                  <div className="mt-3 pt-3 border-t">
+                    <div className="text-xs text-muted-foreground mb-2 flex items-center gap-1">
+                      <Sparkles className="h-3 w-3" />
+                      AI Recommendations Based on Your DNA
+                    </div>
+                    <ul className="text-xs space-y-1">
+                      {studentContext.dnaInsights.specialConsiderations.slice(0, 3).map((c, i) => (
+                        <li key={i} className="flex items-start gap-2">
+                          <CheckCircle2 className="h-3 w-3 text-primary mt-0.5 flex-shrink-0" />
+                          <span>{c}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
         </div>
       )}
 

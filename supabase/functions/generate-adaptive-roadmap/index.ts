@@ -1,11 +1,123 @@
 import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { getStudentDNA, extractTop5Patterns } from '../_shared/learningDNA.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
+
+// Helper function to interpret DNA patterns for roadmap planning
+function interpretDNAForRoadmap(top5Patterns: any[]): {
+  preferredLearningStyle: string;
+  optimalSessionLength: string;
+  recommendedTimeOfDay: string;
+  paceAdjustment: string;
+  revisionFrequency: string;
+  specialConsiderations: string[];
+} {
+  const result = {
+    preferredLearningStyle: 'balanced',
+    optimalSessionLength: 'medium (45-60 mins)',
+    recommendedTimeOfDay: 'any time',
+    paceAdjustment: 'normal',
+    revisionFrequency: 'standard',
+    specialConsiderations: [] as string[]
+  };
+
+  if (!top5Patterns || top5Patterns.length === 0) {
+    return result;
+  }
+
+  for (const pattern of top5Patterns) {
+    const patternName = pattern.pattern_name?.toLowerCase() || '';
+    const confidence = pattern.confidence || 0.5;
+
+    // Cognitive patterns
+    if (patternName.includes('visual') && confidence > 0.6) {
+      result.preferredLearningStyle = 'visual-first (diagrams, charts, mind maps)';
+      result.specialConsiderations.push('Include visual aids and diagrams in study materials');
+    }
+    if (patternName.includes('example') && confidence > 0.6) {
+      result.preferredLearningStyle = 'example-based (practical examples before theory)';
+      result.specialConsiderations.push('Start each topic with concrete examples');
+    }
+    if (patternName.includes('analogy') && confidence > 0.6) {
+      result.specialConsiderations.push('Use analogies to connect new concepts to familiar ones');
+    }
+    if (patternName.includes('step_by_step') && confidence > 0.6) {
+      result.specialConsiderations.push('Break complex topics into sequential steps');
+    }
+
+    // Behavioral patterns - session length
+    if (patternName.includes('short_session') && confidence > 0.6) {
+      result.optimalSessionLength = 'short (25-30 mins with breaks)';
+      result.specialConsiderations.push('Use Pomodoro technique - 25 min study, 5 min break');
+    }
+    if (patternName.includes('long_session') && confidence > 0.6) {
+      result.optimalSessionLength = 'long (90-120 mins deep work)';
+      result.specialConsiderations.push('Schedule longer uninterrupted study blocks');
+    }
+
+    // Behavioral patterns - time preference
+    if (patternName.includes('morning') && confidence > 0.6) {
+      result.recommendedTimeOfDay = 'morning (6am-12pm)';
+      result.specialConsiderations.push('Schedule difficult topics for morning sessions');
+    }
+    if (patternName.includes('evening') && confidence > 0.6) {
+      result.recommendedTimeOfDay = 'evening (6pm-10pm)';
+      result.specialConsiderations.push('Plan most challenging work for evening hours');
+    }
+    if (patternName.includes('night') && confidence > 0.6) {
+      result.recommendedTimeOfDay = 'late night (after 10pm)';
+      result.specialConsiderations.push('Allow flexibility for late-night study sessions');
+    }
+
+    // Error mastery patterns
+    if (patternName.includes('rapid_forgetting') && confidence > 0.6) {
+      result.revisionFrequency = 'high (daily micro-revisions)';
+      result.specialConsiderations.push('Add daily 10-minute revision blocks');
+    }
+    if (patternName.includes('calculation_error') && confidence > 0.6) {
+      result.specialConsiderations.push('Include extra practice problems for numerical topics');
+    }
+    if (patternName.includes('conceptual_confusion') && confidence > 0.6) {
+      result.specialConsiderations.push('Emphasize conceptual clarity before moving to next topic');
+    }
+
+    // Performance patterns
+    if (patternName.includes('slow_starter') && confidence > 0.6) {
+      result.paceAdjustment = 'gentle start (more time on foundations)';
+      result.specialConsiderations.push('Allocate extra time for initial topics');
+    }
+    if (patternName.includes('fast_finisher') && confidence > 0.6) {
+      result.paceAdjustment = 'accelerated end (faster pace after foundations)';
+      result.specialConsiderations.push('Plan for acceleration in later weeks');
+    }
+    if (patternName.includes('consistent_performer') && confidence > 0.6) {
+      result.paceAdjustment = 'steady (consistent daily progress)';
+    }
+
+    // Meta-cognitive patterns
+    if (patternName.includes('self_aware') && confidence > 0.6) {
+      result.specialConsiderations.push('Include self-assessment checkpoints');
+    }
+    if (patternName.includes('needs_structure') && confidence > 0.6) {
+      result.specialConsiderations.push('Provide detailed daily schedules and checklists');
+    }
+
+    // Affective patterns
+    if (patternName.includes('anxiety') && confidence > 0.6) {
+      result.specialConsiderations.push('Build in buffer time and avoid cramming');
+    }
+    if (patternName.includes('motivation_dip') && confidence > 0.6) {
+      result.specialConsiderations.push('Place easier/favorite topics in middle of week');
+    }
+  }
+
+  return result;
+}
 
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -22,12 +134,46 @@ serve(async (req) => {
       global: { headers: { Authorization: authHeader } }
     });
 
+    // Also create service role client for DNA access
+    const supabaseService = createClient(
+      supabaseUrl,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    );
+
     const { data: { user }, error: userError } = await supabase.auth.getUser();
     if (userError || !user) throw new Error('Unauthorized');
 
     const { subject, examDate, targetGrade } = await req.json();
 
-    console.log('Generating adaptive roadmap:', { subject, examDate, targetGrade, userId: user.id });
+    console.log('[generate-adaptive-roadmap] Starting:', { subject, examDate, targetGrade, userId: user.id.substring(0, 8) });
+
+    // 🧬 LEARNING DNA: Fetch student's DNA patterns for personalization
+    let dnaInsights = {
+      preferredLearningStyle: 'balanced',
+      optimalSessionLength: 'medium (45-60 mins)',
+      recommendedTimeOfDay: 'any time',
+      paceAdjustment: 'normal',
+      revisionFrequency: 'standard',
+      specialConsiderations: [] as string[]
+    };
+    let top5Patterns: any[] = [];
+
+    try {
+      console.log('[generate-adaptive-roadmap] Fetching Learning DNA...');
+      const studentDNA = await getStudentDNA(supabaseService, user.id);
+      
+      if (studentDNA) {
+        top5Patterns = extractTop5Patterns(studentDNA);
+        console.log('[generate-adaptive-roadmap] Top 5 patterns:', top5Patterns);
+        
+        if (top5Patterns.length > 0) {
+          dnaInsights = interpretDNAForRoadmap(top5Patterns);
+          console.log('[generate-adaptive-roadmap] DNA insights:', dnaInsights);
+        }
+      }
+    } catch (dnaError) {
+      console.error('[generate-adaptive-roadmap] DNA fetch failed (continuing without):', dnaError);
+    }
 
     // Fetch student's learning profile
     const { data: profile } = await supabase
@@ -80,7 +226,7 @@ serve(async (req) => {
     const daysUntilExam = Math.ceil((exam.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
     const weeksUntilExam = Math.ceil(daysUntilExam / 7);
 
-    // Prepare context for AI
+    // Prepare context for AI - now includes DNA insights
     const studentContext = {
       learningPace,
       avgVelocity: Math.round(avgVelocity),
@@ -92,12 +238,26 @@ serve(async (req) => {
       totalWeak: weakAreas?.length || 0,
       daysUntilExam,
       weeksUntilExam,
+      // 🧬 DNA-based insights
+      dnaInsights: {
+        preferredLearningStyle: dnaInsights.preferredLearningStyle,
+        optimalSessionLength: dnaInsights.optimalSessionLength,
+        recommendedTimeOfDay: dnaInsights.recommendedTimeOfDay,
+        paceAdjustment: dnaInsights.paceAdjustment,
+        revisionFrequency: dnaInsights.revisionFrequency,
+        specialConsiderations: dnaInsights.specialConsiderations
+      },
+      top5Patterns: top5Patterns.map(p => ({
+        name: p.pattern_name,
+        confidence: Math.round((p.confidence || 0.5) * 100)
+      }))
     };
 
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) throw new Error('LOVABLE_API_KEY not configured');
 
-    const systemPrompt = `You are an expert educational planner creating personalized, adaptive study roadmaps.
+    // Enhanced system prompt with DNA insights
+    const systemPrompt = `You are an expert educational planner creating personalized, adaptive study roadmaps that adapt to each student's unique learning DNA.
 
 STUDENT PROFILE:
 - Learning Pace: ${studentContext.learningPace}
@@ -106,6 +266,16 @@ STUDENT PROFILE:
 - Difficulty Comfort Level: ${studentContext.difficultyLevel}%
 - Topics Mastered: ${studentContext.totalMastered}
 - Weak Areas: ${studentContext.totalWeak}
+
+🧬 LEARNING DNA INSIGHTS (IMPORTANT - personalize based on these):
+- Preferred Learning Style: ${dnaInsights.preferredLearningStyle}
+- Optimal Session Length: ${dnaInsights.optimalSessionLength}
+- Best Time to Study: ${dnaInsights.recommendedTimeOfDay}
+- Pace Adjustment: ${dnaInsights.paceAdjustment}
+- Revision Frequency: ${dnaInsights.revisionFrequency}
+${dnaInsights.specialConsiderations.length > 0 ? `- Special Considerations:\n  ${dnaInsights.specialConsiderations.map(c => `• ${c}`).join('\n  ')}` : ''}
+
+${top5Patterns.length > 0 ? `TOP LEARNING PATTERNS:\n${top5Patterns.map((p, i) => `${i+1}. ${p.pattern_name} (${Math.round((p.confidence || 0.5) * 100)}% confidence)`).join('\n')}` : ''}
 
 WEAK AREAS (Need Priority):
 ${studentContext.weakAreas.map(w => `- ${w.topic}: ${w.score}%`).join('\n') || 'None identified'}
@@ -117,13 +287,16 @@ TIME AVAILABLE:
 - Days until exam: ${studentContext.daysUntilExam}
 - Weeks until exam: ${studentContext.weeksUntilExam}
 
-INSTRUCTIONS:
+INSTRUCTIONS (CRITICAL - Use DNA insights):
 1. Create a week-by-week study plan prioritizing weak areas
-2. Adjust study intensity based on learning velocity (lower velocity = more practice time)
-3. Include revision blocks proportional to consistency score
-4. Add buffer weeks for slower learners
-5. Balance new learning with revision of mastered topics
-6. Include practice tests every 2-3 weeks
+2. **ADAPT session lengths based on DNA optimal session length** - if short sessions preferred, plan 25-30 min blocks with breaks
+3. **SCHEDULE study times based on DNA time preference** - morning/evening/night
+4. **ADJUST pace based on DNA pace adjustment** - slower start or faster finish
+5. **SET revision frequency based on DNA** - daily micro-revisions if rapid_forgetting pattern detected
+6. Include DNA-specific recommendations in daily schedule
+7. Add buffer weeks for slower learners
+8. Balance new learning with revision of mastered topics
+9. Include practice tests every 2-3 weeks
 
 Return JSON format:
 {
@@ -131,7 +304,7 @@ Return JSON format:
     "total_weeks": number,
     "daily_hours": number,
     "focus_areas": ["topic1", "topic2"],
-    "strategy": "description of overall approach"
+    "strategy": "description of overall approach incorporating DNA insights"
   },
   "weeks": [
     {
@@ -139,22 +312,25 @@ Return JSON format:
       "theme": "Week focus theme",
       "primary_topics": ["topic1", "topic2"],
       "activities": [
-        { "day": "Mon", "focus": "Topic", "hours": 2, "type": "learn|practice|revise|test" }
+        { "day": "Mon", "focus": "Topic", "hours": 2, "type": "learn|practice|revise|test", "time_of_day": "morning|afternoon|evening" }
       ],
       "milestone": "What to achieve by end of week",
       "is_revision_week": boolean
     }
   ],
   "daily_schedule": {
-    "morning": { "activity": "description", "duration_hours": number },
+    "morning": { "activity": "description based on DNA preference", "duration_hours": number },
     "afternoon": { "activity": "description", "duration_hours": number },
     "evening": { "activity": "description", "duration_hours": number }
   },
   "practice_tests": [
     { "week": number, "test_type": "Full/Topic", "topics_covered": ["topic"] }
   ],
+  "dna_adaptations": [
+    "Specific adaptation made based on DNA pattern"
+  ],
   "recommendations": [
-    "Personalized tip based on student profile"
+    "Personalized tip based on student profile and DNA"
   ]
 }`;
 
@@ -165,7 +341,9 @@ Exam Date: ${examDate}
 
 Focus especially on weak areas: ${studentContext.weakAreas.map(w => w.topic).join(', ') || 'general improvement'}
 
-Consider the student's ${learningPace} learning pace and ${avgVelocity}% velocity when planning.`;
+IMPORTANT: This student's DNA shows they learn best with ${dnaInsights.preferredLearningStyle} approach, prefer ${dnaInsights.optimalSessionLength} study sessions, and study best during ${dnaInsights.recommendedTimeOfDay}. Their pace adjustment is "${dnaInsights.paceAdjustment}" and revision frequency should be "${dnaInsights.revisionFrequency}".
+
+Consider their ${learningPace} learning pace and ${avgVelocity}% velocity when planning.`;
 
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
@@ -211,7 +389,7 @@ Consider the student's ${learningPace} learning pace and ${avgVelocity}% velocit
       throw new Error('Failed to parse roadmap data');
     }
 
-    // Store the adaptive roadmap
+    // Store the adaptive roadmap with DNA context
     const { data: savedRoadmap, error: saveError } = await supabase
       .from('adaptive_study_roadmaps')
       .upsert({
@@ -220,7 +398,7 @@ Consider the student's ${learningPace} learning pace and ${avgVelocity}% velocit
         exam_date: examDate,
         target_grade: targetGrade || 'A',
         roadmap_data: roadmapPlan,
-        student_context: studentContext,
+        student_context: studentContext, // Now includes DNA insights
         generated_at: new Date().toISOString(),
         is_active: true,
       }, {
@@ -231,12 +409,14 @@ Consider the student's ${learningPace} learning pace and ${avgVelocity}% velocit
 
     if (saveError) {
       console.error('Error saving roadmap:', saveError);
-      // Continue even if save fails - return the generated roadmap
     }
+
+    console.log('[generate-adaptive-roadmap] Successfully generated DNA-adapted roadmap');
 
     return new Response(JSON.stringify({ 
       roadmap: roadmapPlan,
       studentContext,
+      dnaApplied: top5Patterns.length > 0,
       saved: !saveError
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' },
