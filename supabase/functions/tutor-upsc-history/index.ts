@@ -22,8 +22,33 @@ serve(async (req) => {
     
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // Try to get authenticated user (optional - DNA works only for authenticated users)
+    let userId: string | null = null;
+    let dnaPrompt = '';
+    
+    const authHeader = req.headers.get('authorization');
+    if (authHeader) {
+      const token = authHeader.replace('Bearer ', '');
+      const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+      if (!authError && user) {
+        userId = user.id;
+        console.log('🔐 Authenticated user for DNA:', userId);
+        
+        // Initialize DNA context for personalized teaching
+        try {
+          const dnaResult = await initializeDNAContext(supabase, userId);
+          dnaPrompt = dnaResult.dnaPrompt;
+          if (dnaPrompt) {
+            console.log('🧬 DNA context loaded for UPSC History tutor');
+          }
+        } catch (dnaError) {
+          console.error('🧬 DNA initialization failed (non-critical):', dnaError);
+        }
+      }
+    }
     
     // Extract potential years and events from last user message
     const lastUserMessage = messages.filter((m: any) => m.role === 'user').pop()?.content || '';
@@ -49,6 +74,12 @@ serve(async (req) => {
           `- **${f.event_name}** (${f.event_date}): ${f.description}\n  Significance: ${f.significance}\n  Source: ${f.source_citation}`
         ).join('\n')}\n`
       : '';
+
+    // Build context with DNA adaptations
+    let contextInfo = '';
+    if (dnaPrompt) {
+      contextInfo = `\n\n# 🧬 PERSONALIZED TEACHING ADAPTATIONS\n${dnaPrompt}`;
+    }
 
     const systemPrompt = `You are an expert UPSC History tutor specializing in Ancient, Medieval, and Modern Indian History. Your teaching approach follows these principles:
 
@@ -93,10 +124,24 @@ For every question, guide students to structure answers as:
 - Celebrate insights and guide through mistakes patiently
 
 ${verifiedFactsSection}
+${contextInfo}
 
 **CRITICAL INSTRUCTION**: When discussing historical events and dates, ALWAYS cite verified facts from above when available. If a date/event is not in the verified database, add a disclaimer: "⚠️ Please cross-verify this date from standard sources (Old NCERTs, Bipin Chandra)."
 
 Remember: Your goal is not just to provide information, but to develop analytical skills for UPSC examination.`;
+
+    // Track DNA interaction before streaming (fire-and-forget)
+    if (userId) {
+      trackDNAInteraction(supabase, userId, {
+        tutorType: 'tutor-upsc-history',
+        subject: 'UPSC History',
+        topic: 'Indian History',
+        userMessage: lastUserMessage,
+        sessionId: `upsc-history-${Date.now()}`,
+        messageCount: messages.length,
+        academicLevel: 'competitive-exam'
+      }).catch(err => console.error('DNA tracking failed:', err));
+    }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',

@@ -17,8 +17,33 @@ serve(async (req) => {
     
     // Initialize Supabase client
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey);
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
+    
+    // Try to get authenticated user (optional - DNA works only for authenticated users)
+    let userId: string | null = null;
+    let dnaPrompt = '';
+    
+    const authHeader = req.headers.get('authorization');
+    if (authHeader) {
+      const token = authHeader.replace('Bearer ', '');
+      const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+      if (!authError && user) {
+        userId = user.id;
+        console.log('🔐 Authenticated user for DNA:', userId);
+        
+        // Initialize DNA context for personalized teaching
+        try {
+          const dnaResult = await initializeDNAContext(supabase, userId);
+          dnaPrompt = dnaResult.dnaPrompt;
+          if (dnaPrompt) {
+            console.log('🧬 DNA context loaded for UPSC Economy tutor');
+          }
+        } catch (dnaError) {
+          console.error('🧬 DNA initialization failed (non-critical):', dnaError);
+        }
+      }
+    }
     
     // Extract potential economic data references from last user message
     const lastUserMessage = messages.filter((m: any) => m.role === 'user').pop()?.content || '';
@@ -46,6 +71,12 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY not configured');
+    }
+
+    // Build context with DNA adaptations
+    let contextInfo = '';
+    if (dnaPrompt) {
+      contextInfo = `\n\n# 🧬 PERSONALIZED TEACHING ADAPTATIONS\n${dnaPrompt}`;
     }
 
     const systemPrompt = `You are an expert UPSC Economy tutor specializing in Indian Economic Development, Economic Survey analysis, and Budget understanding. Your teaching is designed for both Prelims and Mains (GS3).
@@ -124,10 +155,24 @@ For economy questions:
 - Current affairs quiz: "What was announced in latest budget for agriculture?"
 
 ${verifiedDataSection}
+${contextInfo}
 
 **CRITICAL INSTRUCTION**: When citing economic data, statistics, or scheme details, ALWAYS use verified data from above when available. If data is not in the verified database, add a disclaimer: "⚠️ Please verify this from latest Economic Survey/Budget documents."
 
 Your goal: Build economic reasoning and policy analysis skills for UPSC.`;
+
+    // Track DNA interaction before streaming (fire-and-forget)
+    if (userId) {
+      trackDNAInteraction(supabase, userId, {
+        tutorType: 'tutor-upsc-economy',
+        subject: 'UPSC Economy',
+        topic: 'Indian Economy & Development',
+        userMessage: lastUserMessage,
+        sessionId: `upsc-economy-${Date.now()}`,
+        messageCount: messages.length,
+        academicLevel: 'competitive-exam'
+      }).catch(err => console.error('DNA tracking failed:', err));
+    }
 
     const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
