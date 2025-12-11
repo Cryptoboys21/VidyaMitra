@@ -255,6 +255,34 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
       } catch (rtError) {
         console.error('[submit-mastery-answer] Response time tracking failed (non-critical):', rtError);
       }
+      
+      // ============= PHASE 2: Time Taken Long Event =============
+      // Track when response time exceeds 1.5x expected time (indicates struggle)
+      const timeRatio = responseTimeSeconds / expectedTimeSeconds;
+      if (timeRatio > 1.5) {
+        try {
+          console.log(`[submit-mastery-answer] Tracking time_taken_long DNA event (ratio: ${timeRatio.toFixed(2)})`);
+          await updateDNAFromEvent(supabase, user.id, {
+            event_type: 'time_taken_long',
+            event_source: 'mastery_test',
+            subject: testSession.subject,
+            topic: testSession.topic,
+            event_data: {
+              response_time_seconds: responseTimeSeconds,
+              expected_time_seconds: expectedTimeSeconds,
+              time_ratio: timeRatio,
+              is_correct: isCorrect,
+              difficulty: difficulty || 'medium',
+              question_index: dbResult.answered,
+              struggle_indicator: true,
+              overtime_severity: timeRatio > 2.5 ? 'high' : timeRatio > 2.0 ? 'medium' : 'low'
+            }
+          });
+          console.log('[submit-mastery-answer] Time taken long DNA tracked');
+        } catch (ttlError) {
+          console.error('[submit-mastery-answer] Time taken long tracking failed (non-critical):', ttlError);
+        }
+      }
     }
 
     // ============= PHASE 2: Error Pattern DNA Tracking =============
