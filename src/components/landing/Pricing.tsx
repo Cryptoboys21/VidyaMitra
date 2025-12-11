@@ -1,8 +1,9 @@
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Check, Globe, TrendingDown } from "lucide-react";
+import { Check } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useCurrency } from "@/contexts/CurrencyContext";
 import { translations } from "@/lib/translations";
 
 const pricingTiers = [
@@ -79,9 +80,13 @@ const regions = [
   { country: "Bangladesh", priceStarter: "৳200", priceStandard: "৳400", pricePremium: "৳800", flag: "🇧🇩" }
 ];
 
+// Price tiers in INR (base currency)
+const basePrices = [49, 99, 199];
+
 export const Pricing = () => {
   const navigate = useNavigate();
   const { t, currentLanguage } = useTranslation();
+  const { convertPrice, currencyCode } = useCurrency();
   
   const languageMap: Record<string, string> = {
     'English': 'en', 'Hindi': 'hi', 'Marathi': 'mr', 'Tamil': 'ta', 'Telugu': 'te', 'Bengali': 'bn',
@@ -143,15 +148,22 @@ export const Pricing = () => {
                   <div className="space-y-2">
                     <div className="flex items-baseline gap-2">
                       <p className={`text-5xl font-bold ${tier.popular ? 'text-gradient' : 'text-foreground'}`}>
-                        ₹{index === 0 ? '49' : index === 1 ? '99' : '199'}
+                        {convertPrice(basePrices[index])}
                       </p>
                       <p className="text-muted-foreground">{t('pricing.perMonth')}</p>
                     </div>
-                    <p className="text-xs text-muted-foreground">
-                      ${index === 0 ? '1.99' : index === 1 ? '3.99' : '7.99'} {t('pricing.globalPricing')} • {t('pricing.cancelAnytime')}
-                    </p>
+                    {currencyCode !== 'INR' && (
+                      <p className="text-xs text-muted-foreground">
+                        ₹{basePrices[index]} INR • {t('pricing.cancelAnytime')}
+                      </p>
+                    )}
+                    {currencyCode === 'INR' && (
+                      <p className="text-xs text-muted-foreground">
+                        {t('pricing.cancelAnytime')}
+                      </p>
+                    )}
                     <div className={`inline-block px-3 py-1 rounded-full text-xs font-semibold ${
-                      tier.popular 
+                      tier.popular
                         ? 'bg-primary/20 text-primary' 
                         : 'bg-muted text-muted-foreground'
                     }`}>

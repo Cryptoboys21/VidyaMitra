@@ -1,8 +1,8 @@
 import { useNavigate } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Check } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 // This is a simplified version that works with current translation system
 // Can be expanded once full translation data structure is finalized
@@ -10,22 +10,23 @@ import { useTranslation } from "@/hooks/useTranslation";
 export const SimplePricing = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
+  const { convertPrice } = useCurrency();
   
   const pricingTiers = [
     {
       name: "Starter",
-      priceIndia: "₹49",
+      priceINR: 49,
       questionLimit: "20 questions/day",
     },
     {
       name: "Standard",
-      priceIndia: "₹99",
+      priceINR: 99,
       questionLimit: "50 questions/day",
       popular: true,
     },
     {
       name: "Premium",
-      priceIndia: "₹199",
+      priceINR: 199,
       questionLimit: "100 questions/day",
     },
   ];
@@ -70,7 +71,7 @@ export const SimplePricing = () => {
                   <div className="space-y-2">
                     <div className="flex items-baseline gap-2">
                       <p className={`text-5xl font-bold ${tier.popular ? 'text-gradient' : 'text-foreground'}`}>
-                        {tier.priceIndia}
+                        {convertPrice(tier.priceINR)}
                       </p>
                       <p className="text-muted-foreground">/month</p>
                     </div>

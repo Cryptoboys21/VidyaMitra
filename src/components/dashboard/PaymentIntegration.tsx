@@ -4,7 +4,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { CreditCard, Check, Loader2, Sparkles } from "lucide-react";
+import { CreditCard, Check, Loader2, Sparkles, Info } from "lucide-react";
+import { useCurrency } from "@/contexts/CurrencyContext";
 
 interface PaymentIntegrationProps {
   profile: any;
@@ -65,6 +66,7 @@ export default function PaymentIntegration({
   onSuccess,
 }: PaymentIntegrationProps) {
   const [loading, setLoading] = useState<string | null>(null);
+  const { convertPrice, currencyCode } = useCurrency();
 
   const handleSubscribe = async (planId: string, amount: number) => {
     setLoading(planId);
@@ -195,10 +197,15 @@ export default function PaymentIntegration({
               <CardDescription>
                 <div className="mt-4">
                   <span className="text-4xl font-bold text-foreground">
-                    ₹{plan.price}
+                    {convertPrice(plan.price)}
                   </span>
                   <span className="text-muted-foreground">/month</span>
                 </div>
+                {currencyCode !== 'INR' && (
+                  <p className="text-xs text-muted-foreground mt-1">
+                    ₹{plan.price} INR
+                  </p>
+                )}
               </CardDescription>
             </CardHeader>
 
@@ -249,6 +256,12 @@ export default function PaymentIntegration({
 
       <Card className="bg-muted/30">
         <CardContent className="pt-6">
+          {currencyCode !== 'INR' && (
+            <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground mb-4 pb-4 border-b">
+              <Info className="h-3 w-3" />
+              <span>Payment will be processed in INR (Indian Rupees)</span>
+            </div>
+          )}
           <div className="flex items-center justify-center gap-4 text-sm text-muted-foreground">
             <div className="flex items-center gap-2">
               <Check className="h-4 w-4" />
