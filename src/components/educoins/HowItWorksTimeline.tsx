@@ -58,10 +58,10 @@ export const HowItWorksTimeline = () => {
         <div className="max-w-6xl mx-auto">
           {/* Desktop Timeline */}
           <div className="hidden lg:block relative">
-            {/* Timeline Line */}
-            <div className="absolute top-1/2 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-amber-500 via-emerald-500 to-purple-500 -translate-y-1/2 rounded-full" />
+            {/* Timeline Line - positioned at circle level */}
+            <div className="absolute top-6 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-amber-500 via-emerald-500 to-purple-500 rounded-full z-0" />
             
-            <div className="grid grid-cols-4 gap-6 relative">
+            <div className="grid grid-cols-4 gap-8 relative">
               {steps.map((step, index) => (
                 <motion.div
                   key={index}
@@ -69,26 +69,26 @@ export const HowItWorksTimeline = () => {
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: index * 0.15 }}
-                  className="relative"
+                  className="relative pt-14"
                 >
+                  {/* Step Number Circle - OUTSIDE the card */}
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20">
+                    <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${step.color} flex items-center justify-center shadow-lg border-4 border-background`}>
+                      <span className="text-white font-bold">{step.step}</span>
+                    </div>
+                  </div>
+                  
                   {/* Connector Arrow */}
                   {index < steps.length - 1 && (
-                    <div className="absolute top-1/2 -right-3 z-20">
-                      <ArrowRight className="w-6 h-6 text-muted-foreground/50" />
+                    <div className="absolute top-5 -right-4 z-30">
+                      <ArrowRight className="w-6 h-6 text-muted-foreground/60" />
                     </div>
                   )}
                   
-                  <Card className="relative overflow-hidden group hover:shadow-xl transition-all duration-300 h-full border-2 border-transparent hover:border-amber-500/30">
-                    <div className={`absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r ${step.color}`} />
+                  <Card className="relative group hover:shadow-xl transition-all duration-300 h-full border-2 border-transparent hover:border-amber-500/30 z-10">
+                    <div className={`absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r ${step.color} rounded-t-lg`} />
                     
-                    {/* Step Number Circle */}
-                    <div className="absolute -top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 z-10">
-                      <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${step.color} flex items-center justify-center shadow-lg`}>
-                        <span className="text-white font-bold">{step.step}</span>
-                      </div>
-                    </div>
-                    
-                    <CardContent className="pt-10 pb-6 px-4 text-center">
+                    <CardContent className="pt-6 pb-6 px-4 text-center">
                       <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${step.color} flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-110 transition-transform`}>
                         <step.icon className="w-7 h-7 text-white" />
                       </div>
