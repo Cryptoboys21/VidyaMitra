@@ -8,6 +8,7 @@ import { LanguageProvider } from "./contexts/LanguageContext";
 import { CurrencyProvider } from "./contexts/CurrencyContext";
 import CookieConsent from "./components/shared/CookieConsent";
 import FeedbackButton from "./components/shared/FeedbackButton";
+import ErrorBoundary from "./components/ErrorBoundary";
 import { usePageTracking } from "./hooks/useAnalytics";
 import Index from "./pages/Index";
 import Features from "./pages/Features";
@@ -26,7 +27,17 @@ import NotFound from "./pages/NotFound";
 import BecomeExpert from "./pages/BecomeExpert";
 import EduCoins from "./pages/EduCoins";
 
-const queryClient = new QueryClient();
+const queryClient = new QueryClient({
+  defaultOptions: {
+    queries: {
+      retry: 2,
+      staleTime: 5 * 60 * 1000, // 5 minutes
+    },
+    mutations: {
+      retry: 1,
+    },
+  },
+});
 
 const AppContent = () => {
   usePageTracking();
@@ -39,8 +50,16 @@ const AppContent = () => {
         <Route path="/pricing" element={<Pricing />} />
         <Route path="/faq" element={<FAQ />} />
         <Route path="/auth" element={<Auth />} />
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/demo" element={<Demo />} />
+        <Route path="/dashboard" element={
+          <ErrorBoundary componentName="Dashboard">
+            <Dashboard />
+          </ErrorBoundary>
+        } />
+        <Route path="/demo" element={
+          <ErrorBoundary componentName="Demo">
+            <Demo />
+          </ErrorBoundary>
+        } />
         <Route path="/about" element={<About />} />
         <Route path="/blog" element={<Blog />} />
         <Route path="/contact" element={<Contact />} />
@@ -58,19 +77,21 @@ const AppContent = () => {
 };
 
 const App = () => (
-  <LanguageProvider>
-    <CurrencyProvider>
-      <QueryClientProvider client={queryClient}>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <AppContent />
-          </BrowserRouter>
-        </TooltipProvider>
-      </QueryClientProvider>
-    </CurrencyProvider>
-  </LanguageProvider>
+  <ErrorBoundary componentName="App">
+    <LanguageProvider>
+      <CurrencyProvider>
+        <QueryClientProvider client={queryClient}>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <AppContent />
+            </BrowserRouter>
+          </TooltipProvider>
+        </QueryClientProvider>
+      </CurrencyProvider>
+    </LanguageProvider>
+  </ErrorBoundary>
 );
 
 export default App;
