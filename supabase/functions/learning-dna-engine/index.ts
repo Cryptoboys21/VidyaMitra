@@ -41,7 +41,58 @@ serve(async (req) => {
       }
     }
 
-    const { action, student_id, event, next_action } = await req.json();
+    const body = await req.json();
+    const { action, student_id, event, next_action, errors } = body;
+    
+    // =====================================================
+    // LOG ERRORS - Handle error logging (doesn't require student ID)
+    // =====================================================
+    if (action === 'log_errors') {
+      if (!errors || !Array.isArray(errors)) {
+        return new Response(
+          JSON.stringify({ error: 'Errors array required' }),
+          { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+
+      // Insert errors into a dedicated table or log them
+      console.log('[LearningDNA] Logging', errors.length, 'errors');
+      
+      const errorLogs = errors.map((err: any) => ({
+        user_id: err.user_id || userId,
+        error_type: err.error_type || 'unknown',
+        error_message: err.error_message?.substring(0, 1000) || 'No message',
+        error_stack: err.error_stack?.substring(0, 5000),
+        component: err.component,
+        action: err.action,
+        additional_context: err.additional_context || {},
+        url: err.url,
+        user_agent: err.user_agent,
+        error_id: err.error_id,
+        logged_at: new Date().toISOString()
+      }));
+
+      // Log to dna_update_events as error events for tracking
+      for (const errorLog of errorLogs) {
+        try {
+          await supabase.from('dna_update_events').insert({
+            student_id: errorLog.user_id || '00000000-0000-0000-0000-000000000000',
+            event_type: 'error_logged',
+            event_source: errorLog.component || 'frontend',
+            event_data: errorLog,
+            patterns_changed: {},
+            confidence_after: {}
+          });
+        } catch (insertError) {
+          console.error('[LearningDNA] Failed to insert error log:', insertError);
+        }
+      }
+
+      return new Response(
+        JSON.stringify({ success: true, logged: errors.length }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
     
     // Use provided student_id or fall back to authenticated user
     const targetStudentId = student_id || userId;
@@ -308,7 +359,8 @@ serve(async (req) => {
             error: 'Invalid action',
             valid_actions: [
               'get_dna', 'get_top_5', 'get_context', 'generate_prompt',
-              'update', 'recalculate_top_5', 'get_adaptations', 'get_history', 'get_stats'
+              'update', 'recalculate_top_5', 'get_adaptations', 'get_history', 
+              'get_stats', 'log_errors'
             ]
           }),
           { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
