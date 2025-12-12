@@ -65,25 +65,25 @@ export const Navigation = () => {
           
           {/* Navigation Links - Center */}
           <div className="hidden lg:flex items-center justify-center flex-1">
-            <div className="flex items-center gap-1">
-              <Link to="/features" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+            <div className="flex items-center gap-2">
+              <Link to="/features" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
                 {t('nav.features')}
               </Link>
-              <Link to="/pricing" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+              <Link to="/pricing" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
                 {t('nav.pricing')}
               </Link>
-              <Link to="/auth?redirect=/demo" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+              <Link to="/auth?redirect=/demo" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
                 {t('nav.tryDemo')}
               </Link>
-              <Link to="/how-it-works" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+              <Link to="/how-it-works" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
                 {t('nav.howItWorks')}
               </Link>
-              <Link to="/faq" className="nav-link px-3 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
+              <Link to="/faq" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
                 {t('nav.faq')}
               </Link>
               
               {/* Separator */}
-              <div className="w-px h-5 bg-border mx-1" />
+              <div className="w-px h-5 bg-border mx-2" />
               
               {/* EduCoins - Special Item */}
               <Link 
