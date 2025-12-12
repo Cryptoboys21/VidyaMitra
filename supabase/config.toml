@@ -350,3 +350,6 @@ verify_jwt = true
 
 [functions.learning-dna-engine]
 verify_jwt = true
+
+[functions.decay-dna-patterns]
+verify_jwt = false
