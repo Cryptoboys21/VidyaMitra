@@ -378,6 +378,89 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         console.error('Error updating DNA for completion (non-critical):', dnaError);
       }
       
+      // ============= PHASE 3: SPACED REPETITION SEEDING =============
+      // Add topic to spaced repetition schedule based on mastery test result
+      try {
+        // Calculate initial interval based on score:
+        // - High score (>=80%): 3 days
+        // - Medium score (>=60%): 2 days
+        // - Low score (<60%): 1 day (needs more practice)
+        const score = dbResult.final_score;
+        let initialInterval = 1;
+        let initialEaseFactor = 2.5;
+        
+        if (score >= 80) {
+          initialInterval = 3;
+          initialEaseFactor = 2.7;
+        } else if (score >= 60) {
+          initialInterval = 2;
+          initialEaseFactor = 2.5;
+        } else {
+          initialInterval = 1;
+          initialEaseFactor = 2.3;
+        }
+        
+        const nextReviewDate = new Date();
+        nextReviewDate.setDate(nextReviewDate.getDate() + initialInterval);
+        
+        // Check if topic already exists in schedule
+        const { data: existingSchedule } = await supabase
+          .from('spaced_repetition_schedule')
+          .select('id, review_count, streak')
+          .eq('student_id', user.id)
+          .eq('subject', testSession.subject)
+          .eq('topic', testSession.topic)
+          .maybeSingle();
+        
+        if (existingSchedule) {
+          // Update existing schedule
+          const newStreak = dbResult.passed ? (existingSchedule.streak || 0) + 1 : 0;
+          const { error: updateError } = await supabase
+            .from('spaced_repetition_schedule')
+            .update({
+              next_review_date: nextReviewDate.toISOString().split('T')[0],
+              last_reviewed_at: new Date().toISOString(),
+              current_interval_days: initialInterval,
+              ease_factor: initialEaseFactor,
+              review_count: (existingSchedule.review_count || 0) + 1,
+              streak: newStreak,
+              is_active: true,
+              updated_at: new Date().toISOString()
+            })
+            .eq('id', existingSchedule.id);
+          
+          if (updateError) {
+            console.error('Error updating spaced repetition schedule:', updateError);
+          } else {
+            console.log(`[submit-mastery-answer] Updated spaced repetition for ${testSession.topic}: next review in ${initialInterval} days, streak: ${newStreak}`);
+          }
+        } else {
+          // Create new schedule entry
+          const { error: insertError } = await supabase
+            .from('spaced_repetition_schedule')
+            .insert({
+              student_id: user.id,
+              topic: testSession.topic,
+              subject: testSession.subject,
+              next_review_date: nextReviewDate.toISOString().split('T')[0],
+              last_reviewed_at: new Date().toISOString(),
+              current_interval_days: initialInterval,
+              ease_factor: initialEaseFactor,
+              review_count: 1,
+              streak: dbResult.passed ? 1 : 0,
+              is_active: true
+            });
+          
+          if (insertError) {
+            console.error('Error creating spaced repetition schedule:', insertError);
+          } else {
+            console.log(`[submit-mastery-answer] Created spaced repetition for ${testSession.topic}: next review in ${initialInterval} days`);
+          }
+        }
+      } catch (srError) {
+        console.error('Error seeding spaced repetition (non-critical):', srError);
+      }
+      
       // Trigger difficulty update asynchronously (don't block the response)
       // This updates the student's learning profile based on their performance
       try {
