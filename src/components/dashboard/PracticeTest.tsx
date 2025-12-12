@@ -24,6 +24,12 @@ interface Question {
   topic: string;
 }
 
+interface QuestionResponseTime {
+  questionId: string;
+  responseTimeMs: number;
+  difficulty: string;
+}
+
 export default function PracticeTest({ profile, onComplete }: PracticeTestProps) {
   const { t } = useTranslation();
   const [loading, setLoading] = useState(false);
@@ -37,8 +43,17 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
   const [isStarted, setIsStarted] = useState(false);
   const [selectedSubject, setSelectedSubject] = useState<string>("Math");
   
-  // Phase 2: Practice session tracking
+  // Phase 2: Enhanced tracking
   const sessionStartTimeRef = useRef<number>(0);
+  const questionStartTimeRef = useRef<number>(0);
+  const [questionResponseTimes, setQuestionResponseTimes] = useState<QuestionResponseTime[]>([]);
+
+  // Reset question timer when question changes
+  useEffect(() => {
+    if (isStarted && questions.length > 0) {
+      questionStartTimeRef.current = Date.now();
+    }
+  }, [currentQuestionIndex, isStarted, questions.length]);
 
   // Timer countdown
   useEffect(() => {
@@ -148,6 +163,19 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
   };
 
   const handleAnswerSelect = (questionId: string, answer: string) => {
+    // Calculate response time for this question
+    const responseTimeMs = Date.now() - questionStartTimeRef.current;
+    const currentQ = questions.find(q => q.id === questionId);
+    
+    // Store response time (only first answer per question)
+    if (!questionResponseTimes.find(rt => rt.questionId === questionId)) {
+      setQuestionResponseTimes(prev => [...prev, {
+        questionId,
+        responseTimeMs,
+        difficulty: currentQ?.difficulty || 'medium'
+      }]);
+    }
+    
     setSelectedAnswers((prev) => ({
       ...prev,
       [questionId]: answer,
@@ -201,9 +229,17 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
       setShowResults(true);
       toast.success(`Test completed! Score: ${correctCount}/${questions.length}`);
 
-      // Phase 2: Track practice session completion via DNA
+      // Phase 2: Enhanced DNA tracking with response times
       const durationMinutes = Math.round((Date.now() - sessionStartTimeRef.current) / 60000);
       const topicsCovered = [...new Set(questions.map(q => q.topic))];
+      
+      // Calculate response time stats
+      const avgResponseTimeMs = questionResponseTimes.length > 0
+        ? questionResponseTimes.reduce((sum, rt) => sum + rt.responseTimeMs, 0) / questionResponseTimes.length
+        : 0;
+      
+      const fastResponses = questionResponseTimes.filter(rt => rt.responseTimeMs < 30000).length;
+      const slowResponses = questionResponseTimes.filter(rt => rt.responseTimeMs > 120000).length;
       
       try {
         // Track session end
@@ -224,7 +260,7 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
           }
         });
         
-        // Track practice_session event with detailed metrics
+        // Track practice_session event with detailed metrics including response times
         await supabase.functions.invoke('learning-dna-engine', {
           body: {
             action: 'update',
@@ -242,12 +278,21 @@ export default function PracticeTest({ profile, onComplete }: PracticeTestProps)
                 topics_covered: topicsCovered,
                 interleaved: topicsCovered.length > 1,
                 completed: true,
-                academic_level: `Grade ${profile.grade}`
+                academic_level: `Grade ${profile.grade}`,
+                // Phase 2: Response time analytics
+                avg_response_time_seconds: Math.round(avgResponseTimeMs / 1000),
+                fast_responses: fastResponses,
+                slow_responses: slowResponses,
+                response_time_data: questionResponseTimes.map(rt => ({
+                  question_id: rt.questionId,
+                  response_time_seconds: Math.round(rt.responseTimeMs / 1000),
+                  difficulty: rt.difficulty
+                }))
               }
             }
           }
         });
-        console.log('[PracticeTest] DNA practice_session tracked');
+        console.log('[PracticeTest] DNA practice_session tracked with response times');
       } catch (dnaErr) {
         console.error('[PracticeTest] DNA tracking failed (non-critical):', dnaErr);
       }

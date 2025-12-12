@@ -6,7 +6,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { supabase } from '@/integrations/supabase/client';
-import { Brain, Sparkles, Target, TrendingUp, RefreshCw, Lightbulb, AlertCircle } from 'lucide-react';
+import { Brain, Sparkles, Target, TrendingUp, RefreshCw, Lightbulb, AlertCircle, Clock, MessageSquare, BookOpen, Activity } from 'lucide-react';
 import { toast } from 'sonner';
 
 interface PatternData {
@@ -53,6 +53,10 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
   meta_cognitive: <Lightbulb className="h-4 w-4" />,
   performance: <AlertCircle className="h-4 w-4" />
 };
+
+// Minimum interactions needed to start building patterns
+const MIN_INTERACTIONS_FOR_PATTERNS = 5;
+const MIN_INTERACTIONS_FOR_RELIABLE_PATTERNS = 20;
 
 export function LearningDNADashboard() {
   const [loading, setLoading] = useState(true);
@@ -140,18 +144,43 @@ export function LearningDNADashboard() {
     ).join(' ');
   };
 
+  // Calculate DNA building progress
+  const getDNABuildProgress = () => {
+    const interactions = stats?.total_interactions || 0;
+    if (interactions >= MIN_INTERACTIONS_FOR_RELIABLE_PATTERNS) return 100;
+    return Math.round((interactions / MIN_INTERACTIONS_FOR_RELIABLE_PATTERNS) * 100);
+  };
+
+  const getPatternReliabilityLabel = () => {
+    const interactions = stats?.total_interactions || 0;
+    if (interactions >= MIN_INTERACTIONS_FOR_RELIABLE_PATTERNS) return 'Reliable';
+    if (interactions >= MIN_INTERACTIONS_FOR_PATTERNS) return 'Building';
+    return 'Collecting Data';
+  };
+
+  const formatDuration = (minutes: number) => {
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    const remainingMins = minutes % 60;
+    return remainingMins > 0 ? `${hours}h ${remainingMins}m` : `${hours}h`;
+  };
+
   if (loading) {
     return (
       <div className="space-y-4">
         <Skeleton className="h-8 w-48" />
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-          {[1, 2, 3].map(i => (
-            <Skeleton key={i} className="h-32" />
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+          {[1, 2, 3, 4].map(i => (
+            <Skeleton key={i} className="h-24" />
           ))}
         </div>
+        <Skeleton className="h-64" />
       </div>
     );
   }
+
+  const hasMinimumData = (stats?.total_interactions || 0) >= MIN_INTERACTIONS_FOR_PATTERNS;
+  const hasReliableData = (stats?.total_interactions || 0) >= MIN_INTERACTIONS_FOR_RELIABLE_PATTERNS;
 
   return (
     <div className="space-y-6">
@@ -169,12 +198,95 @@ export function LearningDNADashboard() {
           variant="outline" 
           size="sm" 
           onClick={recalculatePatterns}
-          disabled={refreshing}
+          disabled={refreshing || !hasMinimumData}
         >
           <RefreshCw className={`h-4 w-4 mr-2 ${refreshing ? 'animate-spin' : ''}`} />
           Refresh
         </Button>
       </div>
+
+      {/* Stats Overview Cards */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-full bg-primary/10">
+                <Activity className="h-5 w-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{stats?.total_interactions || 0}</p>
+                <p className="text-xs text-muted-foreground">Total Interactions</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-full bg-blue-500/10">
+                <MessageSquare className="h-5 w-5 text-blue-500" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{stats?.total_questions || 0}</p>
+                <p className="text-xs text-muted-foreground">Questions Answered</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-full bg-green-500/10">
+                <BookOpen className="h-5 w-5 text-green-500" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{stats?.total_sessions || 0}</p>
+                <p className="text-xs text-muted-foreground">Learning Sessions</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="pt-4">
+            <div className="flex items-center gap-3">
+              <div className="p-2 rounded-full bg-orange-500/10">
+                <Clock className="h-5 w-5 text-orange-500" />
+              </div>
+              <div>
+                <p className="text-2xl font-bold">{formatDuration(stats?.total_study_minutes || 0)}</p>
+                <p className="text-xs text-muted-foreground">Time Spent Learning</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* DNA Building Progress */}
+      {!hasReliableData && (
+        <Card className="border-dashed border-2">
+          <CardContent className="pt-4">
+            <div className="flex items-center justify-between mb-2">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-5 w-5 text-primary animate-pulse" />
+                <span className="font-medium">Building Your Learning DNA</span>
+              </div>
+              <Badge variant={hasMinimumData ? "secondary" : "outline"}>
+                {getPatternReliabilityLabel()}
+              </Badge>
+            </div>
+            <Progress value={getDNABuildProgress()} className="h-2 mb-2" />
+            <p className="text-sm text-muted-foreground">
+              {hasMinimumData 
+                ? `${MIN_INTERACTIONS_FOR_RELIABLE_PATTERNS - (stats?.total_interactions || 0)} more interactions for reliable patterns`
+                : `Complete ${MIN_INTERACTIONS_FOR_PATTERNS - (stats?.total_interactions || 0)} more interactions to start seeing patterns`
+              }
+            </p>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Top 5 Patterns */}
       <Card>
@@ -184,7 +296,10 @@ export function LearningDNADashboard() {
             Your Top Learning Patterns
           </CardTitle>
           <CardDescription>
-            These patterns shape how your AI tutors teach you
+            {hasMinimumData 
+              ? "These patterns shape how your AI tutors teach you"
+              : "Patterns will appear as you interact with tutors and complete tests"
+            }
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -203,6 +318,11 @@ export function LearningDNADashboard() {
                       <Badge variant="secondary" className="text-xs">
                         {CATEGORY_LABELS[pattern.category] || pattern.category}
                       </Badge>
+                      {!hasReliableData && (
+                        <Badge variant="outline" className="text-xs">
+                          Preliminary
+                        </Badge>
+                      )}
                     </div>
                     <span className="text-sm font-medium">
                       {Math.round(pattern.confidence * 100)}%
@@ -216,10 +336,30 @@ export function LearningDNADashboard() {
               ))}
             </div>
           ) : (
-            <div className="text-center py-8 text-muted-foreground">
-              <Brain className="h-12 w-12 mx-auto mb-4 opacity-50" />
-              <p>Start learning to build your DNA profile!</p>
-              <p className="text-sm">Your patterns will appear after a few interactions.</p>
+            <div className="text-center py-8">
+              <Brain className="h-16 w-16 mx-auto mb-4 text-muted-foreground/30" />
+              <h3 className="text-lg font-semibold mb-2">Start Building Your Learning DNA</h3>
+              <p className="text-muted-foreground mb-4 max-w-md mx-auto">
+                Your unique learning patterns will emerge as you interact with the platform. 
+                Here's how to get started:
+              </p>
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-2xl mx-auto">
+                <div className="p-3 rounded-lg bg-secondary/30">
+                  <MessageSquare className="h-5 w-5 text-primary mb-2" />
+                  <p className="text-sm font-medium">Ask Questions</p>
+                  <p className="text-xs text-muted-foreground">Chat with AI tutors about your subjects</p>
+                </div>
+                <div className="p-3 rounded-lg bg-secondary/30">
+                  <Target className="h-5 w-5 text-primary mb-2" />
+                  <p className="text-sm font-medium">Take Tests</p>
+                  <p className="text-xs text-muted-foreground">Complete mastery tests to unlock topics</p>
+                </div>
+                <div className="p-3 rounded-lg bg-secondary/30">
+                  <BookOpen className="h-5 w-5 text-primary mb-2" />
+                  <p className="text-sm font-medium">Practice Regularly</p>
+                  <p className="text-xs text-muted-foreground">Consistent practice builds accurate patterns</p>
+                </div>
+              </div>
             </div>
           )}
         </CardContent>
@@ -259,8 +399,15 @@ export function LearningDNADashboard() {
             ))
           ) : (
             <Card>
-              <CardContent className="py-8 text-center text-muted-foreground">
-                <p>No specific adaptations yet. Keep learning!</p>
+              <CardContent className="py-8 text-center">
+                <Lightbulb className="h-12 w-12 mx-auto mb-4 text-muted-foreground/30" />
+                <p className="font-medium mb-1">No Teaching Adaptations Yet</p>
+                <p className="text-sm text-muted-foreground">
+                  {hasMinimumData 
+                    ? "Continue learning to unlock personalized teaching strategies"
+                    : "Complete more interactions to enable adaptive teaching"
+                  }
+                </p>
               </CardContent>
             </Card>
           )}
@@ -301,7 +448,9 @@ export function LearningDNADashboard() {
                         </div>
                       ))}
                     {(!patterns || Object.values(patterns).every(v => v <= 0.3)) && (
-                      <p className="text-xs text-muted-foreground">No strong patterns yet</p>
+                      <p className="text-xs text-muted-foreground">
+                        {hasMinimumData ? "No strong patterns yet" : "Collecting data..."}
+                      </p>
                     )}
                   </div>
                 </CardContent>
@@ -310,6 +459,13 @@ export function LearningDNADashboard() {
           </div>
         </TabsContent>
       </Tabs>
+
+      {/* Last Updated */}
+      {stats?.last_updated && (
+        <p className="text-xs text-muted-foreground text-center">
+          Last updated: {new Date(stats.last_updated).toLocaleString()}
+        </p>
+      )}
     </div>
   );
 }
