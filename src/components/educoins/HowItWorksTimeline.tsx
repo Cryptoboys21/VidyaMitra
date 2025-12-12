@@ -1,5 +1,5 @@
 import { motion } from "framer-motion";
-import { BookOpen, Coins, Wallet, Gift, ArrowRight } from "lucide-react";
+import { BookOpen, Coins, Wallet, Gift } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 
 const steps = [
@@ -58,46 +58,39 @@ export const HowItWorksTimeline = () => {
         <div className="max-w-6xl mx-auto">
           {/* Desktop Timeline */}
           <div className="hidden lg:block relative">
-            {/* Timeline Line - positioned at circle level */}
-            <div className="absolute top-6 left-0 right-0 h-1 bg-gradient-to-r from-blue-500 via-amber-500 via-emerald-500 to-purple-500 rounded-full z-0" />
+            {/* Timeline Line - centered through step circles */}
+            <div className="absolute top-[22px] left-[12%] right-[12%] h-1 bg-gradient-to-r from-blue-500 via-amber-500 via-emerald-500 to-purple-500 rounded-full" />
             
-            <div className="grid grid-cols-4 gap-8 relative">
+            <div className="grid grid-cols-4 gap-6 relative">
               {steps.map((step, index) => (
                 <motion.div
                   key={index}
-                  initial={{ opacity: 0, y: 30 }}
+                  initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
-                  transition={{ delay: index * 0.15 }}
+                  transition={{ delay: index * 0.1 }}
                   className="relative pt-14"
                 >
-                  {/* Step Number Circle - OUTSIDE the card */}
-                  <div className="absolute top-0 left-1/2 -translate-x-1/2 z-20">
-                    <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${step.color} flex items-center justify-center shadow-lg border-4 border-background`}>
-                      <span className="text-white font-bold">{step.step}</span>
+                  {/* Step Number Circle */}
+                  <div className="absolute top-0 left-1/2 -translate-x-1/2 z-10">
+                    <div className={`w-11 h-11 rounded-full bg-gradient-to-br ${step.color} flex items-center justify-center shadow-lg border-4 border-background`}>
+                      <span className="text-white font-bold text-sm">{step.step}</span>
                     </div>
                   </div>
                   
-                  {/* Connector Arrow */}
-                  {index < steps.length - 1 && (
-                    <div className="absolute top-5 -right-4 z-30">
-                      <ArrowRight className="w-6 h-6 text-muted-foreground/60" />
-                    </div>
-                  )}
-                  
-                  <Card className="relative group hover:shadow-xl transition-all duration-300 h-full border-2 border-transparent hover:border-amber-500/30 z-10">
-                    <div className={`absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r ${step.color} rounded-t-lg`} />
+                  <Card className="relative group hover:shadow-lg transition-all duration-300 h-full border border-border/50 hover:border-primary/30 bg-card">
+                    <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${step.color} rounded-t-lg`} />
                     
-                    <CardContent className="pt-6 pb-6 px-4 text-center">
-                      <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${step.color} flex items-center justify-center mx-auto mb-4 shadow-lg group-hover:scale-110 transition-transform`}>
-                        <step.icon className="w-7 h-7 text-white" />
+                    <CardContent className="pt-5 pb-5 px-4 text-center">
+                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${step.color} flex items-center justify-center mx-auto mb-3 shadow-md group-hover:scale-105 transition-transform`}>
+                        <step.icon className="w-6 h-6 text-white" />
                       </div>
-                      <h3 className="text-lg font-semibold mb-2">{step.title}</h3>
-                      <p className="text-sm text-muted-foreground mb-4">{step.description}</p>
+                      <h3 className="text-base font-semibold mb-2">{step.title}</h3>
+                      <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{step.description}</p>
                       
-                      <div className="flex flex-wrap gap-1.5 justify-center">
+                      <div className="flex flex-wrap gap-1 justify-center">
                         {step.details.map((detail, i) => (
-                          <span key={i} className="text-xs bg-muted px-2 py-1 rounded-full">
+                          <span key={i} className="text-xs bg-muted/80 text-muted-foreground px-2 py-0.5 rounded-full">
                             {detail}
                           </span>
                         ))}
