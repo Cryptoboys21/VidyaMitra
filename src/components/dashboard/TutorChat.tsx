@@ -17,6 +17,7 @@ import LiveProgressIndicator from "./LiveProgressIndicator";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { useLiveProgress } from "@/hooks/useLiveProgress";
 import { useSessionAutoSave } from "@/hooks/useSessionAutoSave";
+import { useDNASessionTracking } from "@/hooks/useDNASessionTracking";
 import { useAchievements } from "./AchievementToast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -105,6 +106,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
   // Live progress hook
   const liveProgress = useLiveProgress(studentId, tutorType);
+
+  // 🧬 DNA Session Tracking hook - automatically tracks session start/end
+  const dnaTracking = useDNASessionTracking({
+    enabled: !!studentId,
+    sessionId: conversationId,
+    eventSource: 'tutor_chat',
+    subject: tutorType.replace('tutor-', '').replace(/-/g, ' '),
+    topic: topic,
+    academicLevel: academicLevel
+  });
 
   // Auto-save hook
   const autoSave = useSessionAutoSave({
@@ -509,6 +520,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
       // Update live progress
       liveProgress.incrementQuestions();
+
+      // 🧬 DNA: Track question asked with cognitive preferences
+      const lowerMessage = messageToSend.toLowerCase();
+      dnaTracking.trackQuestionAsked({
+        messageCount: messages.length + 2, // +2 for user msg and tutor response
+        prefersVisual: lowerMessage.includes('diagram') || lowerMessage.includes('draw') || lowerMessage.includes('show me'),
+        prefersExample: lowerMessage.includes('example') || lowerMessage.includes('for instance'),
+        prefersStepByStep: lowerMessage.includes('step by step') || lowerMessage.includes('step-by-step'),
+        hasImage: false
+      });
 
     } catch (error: any) {
       console.error('Error sending message:', {
@@ -967,6 +988,8 @@ After you finish re-teaching, I want to try the mastery test again on this same 
               onClick={() => {
                 setShowComprehensionButtons(false);
                 setWaitingForComprehension(false);
+                // 🧬 DNA: Track understanding confirmation
+                dnaTracking.trackUnderstanding(masteryTestTopic || topic, 'high');
                 handleStartMasteryTest(); // DIRECTLY start test - no AI round-trip
               }}
               className="gap-2 bg-green-600 hover:bg-green-700"
@@ -978,6 +1001,8 @@ After you finish re-teaching, I want to try the mastery test again on this same 
             <Button
               onClick={() => {
                 setShowComprehensionButtons(false);
+                // 🧬 DNA: Track confusion/need for more help
+                dnaTracking.trackConfusion(masteryTestTopic || topic, messages.length);
                 sendMessage("I have doubts about this topic. Can you ask me what specific part I'm confused about so you can help me better?");
               }}
               variant="outline"
