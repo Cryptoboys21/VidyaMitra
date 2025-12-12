@@ -49,14 +49,28 @@ export function useDNASessionTracking({
   const sessionStartTimeRef = useRef<number | null>(null);
   const hasTrackedStartRef = useRef<boolean>(false);
   const sessionIdRef = useRef<string | null>(sessionId);
+  const authTokenRef = useRef<string | null>(null);
 
   // Keep sessionId ref updated
   useEffect(() => {
     sessionIdRef.current = sessionId;
   }, [sessionId]);
 
+  // Get and cache auth token for unmount tracking
+  useEffect(() => {
+    const getToken = async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (session?.access_token) {
+        authTokenRef.current = session.access_token;
+      }
+    };
+    if (enabled) {
+      getToken();
+    }
+  }, [enabled]);
+
   /**
-   * Track a DNA event
+   * Track a DNA event using supabase.functions.invoke (includes auth automatically)
    */
   const trackDNAEvent = useCallback(async (
     eventType: string,
@@ -198,47 +212,79 @@ export function useDNASessionTracking({
     }
   }, [enabled, sessionId, trackSessionStart]);
 
-  // Auto-track session end on unmount
+  // Auto-track session end on unmount using fetch with keepalive (NOT sendBeacon)
   useEffect(() => {
+    // Store refs locally for cleanup
+    const capturedEnabled = enabled;
+    const capturedEventSource = eventSource;
+    const capturedSubject = subject;
+    const capturedTopic = topic;
+    const capturedAcademicLevel = academicLevel;
+    
     return () => {
-      if (enabled && hasTrackedStartRef.current && sessionStartTimeRef.current) {
-        // Fire and forget - component is unmounting
-        const durationMinutes = Math.round((Date.now() - sessionStartTimeRef.current) / 60000);
-        
-        // Use navigator.sendBeacon for reliable unmount tracking
-        const eventPayload = {
-          action: 'update',
-          event: {
-            event_type: 'session_end',
-            event_source: eventSource,
-            subject,
-            topic,
-            event_data: {
-              session_id: sessionIdRef.current,
-              academic_level: academicLevel,
-              duration_minutes: durationMinutes,
-              ended_at: new Date().toISOString(),
-              ended_via: 'component_unmount'
-            }
-          }
-        };
-
-        // Try sendBeacon first for reliable delivery during page unload
-        const beaconUrl = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/learning-dna-engine`;
-        const blob = new Blob([JSON.stringify(eventPayload)], { type: 'application/json' });
-        
-        if (navigator.sendBeacon) {
-          navigator.sendBeacon(beaconUrl, blob);
-          console.log('[DNA] Session end tracked via sendBeacon');
-        } else {
-          // Fallback to fetch (may not complete during unload)
-          supabase.functions.invoke('learning-dna-engine', { body: eventPayload })
-            .then(() => console.log('[DNA] Session end tracked via fetch'))
-            .catch(err => console.error('[DNA] Session end tracking failed:', err));
-        }
+      if (!capturedEnabled || !hasTrackedStartRef.current || !sessionStartTimeRef.current) {
+        return;
       }
+      
+      const durationMinutes = Math.round((Date.now() - sessionStartTimeRef.current) / 60000);
+      const token = authTokenRef.current;
+      
+      if (!token) {
+        console.warn('[DNA] No auth token available for session end tracking');
+        return;
+      }
+      
+      const eventPayload = {
+        action: 'update',
+        event: {
+          event_type: 'session_end',
+          event_source: capturedEventSource,
+          subject: capturedSubject,
+          topic: capturedTopic,
+          event_data: {
+            session_id: sessionIdRef.current,
+            academic_level: capturedAcademicLevel,
+            duration_minutes: durationMinutes,
+            ended_at: new Date().toISOString(),
+            ended_via: 'component_unmount'
+          }
+        }
+      };
+
+      // Use fetch with keepalive: true for reliable delivery during page unload
+      // This is better than sendBeacon because it allows sending Authorization headers
+      const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+      const supabaseAnonKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
+      
+      if (!supabaseUrl || !supabaseAnonKey) {
+        console.error('[DNA] Missing Supabase URL or anon key');
+        return;
+      }
+      
+      const url = `${supabaseUrl}/functions/v1/learning-dna-engine`;
+      
+      // Fire and forget with keepalive for page unload scenarios
+      fetch(url, {
+        method: 'POST',
+        keepalive: true, // Ensures request completes even if page unloads
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+          'apikey': supabaseAnonKey
+        },
+        body: JSON.stringify(eventPayload)
+      }).then(response => {
+        if (response.ok) {
+          console.log('[DNA] Session end tracked successfully via keepalive fetch');
+        } else {
+          console.error('[DNA] Session end tracking failed:', response.status);
+        }
+      }).catch(err => {
+        // Errors during unload are expected sometimes, log but don't crash
+        console.warn('[DNA] Session end tracking error (may be expected during unload):', err);
+      });
     };
-  }, []); // Empty deps - only run on unmount
+  }, [enabled, eventSource, subject, topic, academicLevel]);
 
   return {
     trackDNAEvent,

@@ -177,7 +177,8 @@ export function extractTop5Patterns(dna: StudentDNA): PatternData[] {
   // Helper to add patterns from a category
   const addPatterns = (patterns: Record<string, number>, category: string) => {
     for (const [name, confidence] of Object.entries(patterns)) {
-      if (confidence > 0.5) { // Only above neutral
+      // Include patterns at or above neutral (0.5) to allow first interactions to register
+      if (confidence >= 0.5) {
         allPatterns.push({
           pattern_name: name,
           confidence: confidence,
