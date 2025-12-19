@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Menu, Coins, X } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 
 const navLinks = [
   { label: "Features", href: "/features" },
@@ -86,7 +87,9 @@ export const Navigation = () => {
             </div>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              
               <Button
                 onClick={() => navigate("/auth")}
                 size="sm"

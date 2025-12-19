@@ -2,6 +2,8 @@ import { Link } from "react-router-dom";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { currencies, CurrencyCode } from "@/lib/currencyUtils";
+import { useTheme } from "next-themes";
+import { Moon, Sun, Monitor } from "lucide-react";
 
 const productLinks = [
   { label: "Features", href: "/features" },
@@ -29,9 +31,16 @@ const languages = [
   { code: "mr", label: "मराठी" },
 ];
 
+const themes = [
+  { value: "light", label: "Light", icon: Sun },
+  { value: "dark", label: "Dark", icon: Moon },
+  { value: "system", label: "System", icon: Monitor },
+];
+
 export const Footer = () => {
   const { currency, setCurrency } = useCurrency();
   const { currentLanguage, setLanguage } = useLanguage();
+  const { theme, setTheme } = useTheme();
 
   return (
     <footer className="border-t border-border bg-muted/30">
@@ -143,6 +152,22 @@ export const Footer = () => {
                   {currencies.map((curr) => (
                     <option key={curr.code} value={curr.code}>
                       {curr.flag} {curr.code}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              {/* Theme Selector */}
+              <div>
+                <label className="text-xs text-muted-foreground mb-1 block">Theme</label>
+                <select
+                  value={theme}
+                  onChange={(e) => setTheme(e.target.value)}
+                  className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
+                >
+                  {themes.map((t) => (
+                    <option key={t.value} value={t.value}>
+                      {t.label}
                     </option>
                   ))}
                 </select>
