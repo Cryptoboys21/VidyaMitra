@@ -249,445 +249,444 @@ export default function Auth() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-background via-secondary/5 to-primary/5 p-4">
-      <Card className="w-full max-w-2xl">
-        <CardHeader>
-          <CardTitle className="text-2xl">{t('auth.title')}</CardTitle>
-          <CardDescription>{t('auth.subtitle')}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Tabs value={mode} onValueChange={(v) => setMode(v as 'login' | 'signup')}>
-            <TabsList className="grid w-full grid-cols-2">
-              <TabsTrigger value="login">{t('auth.login')}</TabsTrigger>
-              <TabsTrigger value="signup">{t('auth.signup')}</TabsTrigger>
-            </TabsList>
+    <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      {/* Subtle background pattern */}
+      <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent pointer-events-none" />
+      
+      <div className="w-full max-w-md relative z-10">
+        {/* Logo/Brand */}
+        <div className="text-center mb-8">
+          <h1 className="text-2xl font-bold text-foreground">VidyaMitra</h1>
+          <p className="text-muted-foreground text-sm mt-1">AI-powered learning platform</p>
+        </div>
 
-            <TabsContent value="login">
-              <form onSubmit={handleLogin} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="email">{t('auth.email')}</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="password">{t('auth.password')}</Label>
-                  <Input
-                    id="password"
-                    type="password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    required
-                  />
-                </div>
-                <Button type="submit" className="w-full" disabled={loading}>
-                  {loading ? t('auth.loggingIn') : t('auth.login')}
-                </Button>
-              </form>
-            </TabsContent>
+        <Card variant="default" className="border-border/50">
+          <CardHeader className="space-y-1 pb-4">
+            <CardTitle className="text-xl font-semibold text-center">
+              {mode === 'login' ? t('auth.login') : t('auth.signup')}
+            </CardTitle>
+            <CardDescription className="text-center">
+              {mode === 'login' 
+                ? 'Welcome back! Enter your credentials.' 
+                : `Step ${signupStep} of 4`}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {/* Mode Toggle */}
+            <Tabs value={mode} onValueChange={(v) => { setMode(v as 'login' | 'signup'); setSignupStep(1); }} className="w-full">
+              <TabsList className="grid w-full grid-cols-2 mb-6 bg-muted/50">
+                <TabsTrigger value="login" className="data-[state=active]:bg-card data-[state=active]:shadow-sm">
+                  {t('auth.login')}
+                </TabsTrigger>
+                <TabsTrigger value="signup" className="data-[state=active]:bg-card data-[state=active]:shadow-sm">
+                  {t('auth.signup')}
+                </TabsTrigger>
+              </TabsList>
 
-            <TabsContent value="signup">
-              <form onSubmit={handleSignup} className="space-y-6">
-                {/* Step Indicator */}
-                <div className="flex justify-between mb-6">
-                  {[1, 2, 3, 4].map((step) => (
-                    <div key={step} className="flex items-center flex-1">
-                      <div className={`w-8 h-8 rounded-full flex items-center justify-center font-medium transition-colors ${
-                        signupStep >= step ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'
-                      }`}>
-                        {step}
+              <TabsContent value="login" className="mt-0">
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="email" className="text-sm font-medium">{t('auth.email')}</Label>
+                    <Input
+                      id="email"
+                      type="email"
+                      placeholder="you@example.com"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="h-11"
+                      required
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="password" className="text-sm font-medium">{t('auth.password')}</Label>
+                    <Input
+                      id="password"
+                      type="password"
+                      placeholder="••••••••"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="h-11"
+                      required
+                    />
+                  </div>
+                  <Button type="submit" className="w-full h-11" disabled={loading}>
+                    {loading ? t('auth.loggingIn') : t('auth.login')}
+                  </Button>
+                </form>
+              </TabsContent>
+
+              <TabsContent value="signup" className="mt-0">
+                <form onSubmit={handleSignup} className="space-y-6">
+                  {/* Minimal Step Indicator */}
+                  <div className="flex justify-center gap-2 mb-4">
+                    {[1, 2, 3, 4].map((step) => (
+                      <div
+                        key={step}
+                        className={`h-1.5 rounded-full transition-all duration-300 ${
+                          signupStep >= step 
+                            ? 'w-8 bg-primary' 
+                            : 'w-4 bg-muted'
+                        }`}
+                      />
+                    ))}
+                  </div>
+
+                  {/* Step 1: Basic Info */}
+                  {signupStep === 1 && (
+                    <div className="space-y-4 animate-in">
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-name" className="text-sm font-medium">{t('auth.fullName')}</Label>
+                        <Input
+                          id="signup-name"
+                          type="text"
+                          placeholder="Your full name"
+                          value={fullName}
+                          onChange={(e) => setFullName(e.target.value)}
+                          className="h-11"
+                          required
+                        />
                       </div>
-                      {step < 4 && <div className={`flex-1 h-0.5 mx-2 transition-colors ${signupStep > step ? 'bg-primary' : 'bg-muted'}`} />}
-                    </div>
-                  ))}
-                </div>
-
-                {/* Step 1: Basic Info */}
-                {signupStep === 1 && (
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">{t('auth.basicInfo')}</h3>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-name">{t('auth.fullName')}</Label>
-                      <Input
-                        id="signup-name"
-                        type="text"
-                        placeholder={t('auth.fullNamePlaceholder')}
-                        value={fullName}
-                        onChange={(e) => setFullName(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-email">{t('auth.email')}</Label>
-                      <Input
-                        id="signup-email"
-                        type="email"
-                        placeholder={t('auth.emailPlaceholder')}
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="signup-password">{t('auth.password')}</Label>
-                      <Input
-                        id="signup-password"
-                        type="password"
-                        placeholder={t('auth.passwordPlaceholder')}
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={6}
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="role">{t('auth.role')}</Label>
-                      <Select value={role} onValueChange={(v) => setRole(v as 'student' | 'parent')}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="student">{t('auth.student')}</SelectItem>
-                          <SelectItem value="parent">{t('auth.parent')}</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                )}
-
-                {/* Step 2: Country & Education Level */}
-                {signupStep === 2 && (
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">{t('auth.locationEducation')}</h3>
-                    <div className="space-y-2">
-                      <Label htmlFor="country">{t('auth.country')}</Label>
-                      <Select value={country} onValueChange={setCountry}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="India">🇮🇳 India</SelectItem>
-                          <SelectItem value="USA">🇺🇸 United States</SelectItem>
-                          <SelectItem value="UK">🇬🇧 United Kingdom</SelectItem>
-                          <SelectItem value="Australia">🇦🇺 Australia</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                    <div className="space-y-2">
-                      <Label htmlFor="education-level">{t('auth.educationLevel')}</Label>
-                      <Select value={educationLevel} onValueChange={(v: any) => setEducationLevel(v)}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="school">{t('auth.school')}</SelectItem>
-                          <SelectItem value="undergraduate">{t('auth.undergraduate')}</SelectItem>
-                          <SelectItem value="postgraduate">{t('auth.postgraduate')}</SelectItem>
-                          <SelectItem value="professional">{t('auth.professional')}</SelectItem>
-                          <SelectItem value="competitive_exam">🏛️ Civil Services (UPSC/MPSC)</SelectItem>
-                        </SelectContent>
-                      </Select>
-                    </div>
-                  </div>
-                )}
-
-                {/* Step 3: Context-specific fields */}
-                {signupStep === 3 && (
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">
-                      {educationLevel === 'competitive_exam' ? 'Competitive Exam Details' : 
-                       educationLevel === 'school' ? t('auth.academicDetails') : t('auth.programDetails')}
-                    </h3>
-                    
-                    {educationLevel === 'competitive_exam' ? (
-                      <>
-                        <div className="space-y-2">
-                          <Label htmlFor="examType">Exam Type</Label>
-                          <Select value={examType} onValueChange={setExamType}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select exam type" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="UPSC">UPSC (Union Public Service Commission)</SelectItem>
-                              <SelectItem value="MPSC">MPSC (Maharashtra Public Service Commission)</SelectItem>
-                              <SelectItem value="UPSC+MPSC">Both UPSC & MPSC</SelectItem>
-                            </SelectContent>
-                          </Select>
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-email" className="text-sm font-medium">{t('auth.email')}</Label>
+                        <Input
+                          id="signup-email"
+                          type="email"
+                          placeholder="you@example.com"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          className="h-11"
+                          required
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="signup-password" className="text-sm font-medium">{t('auth.password')}</Label>
+                        <Input
+                          id="signup-password"
+                          type="password"
+                          placeholder="At least 6 characters"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          className="h-11"
+                          required
+                          minLength={6}
+                        />
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="role" className="text-sm font-medium">{t('auth.role')}</Label>
+                        <div className="grid grid-cols-2 gap-3">
+                          {['student', 'parent'].map((r) => (
+                            <button
+                              key={r}
+                              type="button"
+                              onClick={() => setRole(r as 'student' | 'parent')}
+                              className={`p-3 rounded-lg border text-sm font-medium transition-all ${
+                                role === r 
+                                  ? 'border-primary bg-primary/10 text-primary' 
+                                  : 'border-border bg-transparent text-muted-foreground hover:border-primary/50'
+                              }`}
+                            >
+                              {r === 'student' ? '🎓 ' : '👨‍👩‍👧 '}{t(`auth.${r}`)}
+                            </button>
+                          ))}
                         </div>
+                      </div>
+                    </div>
+                  )}
 
-                        <div className="space-y-2">
-                          <Label htmlFor="prepStage">Preparation Stage</Label>
-                          <Select value={prepStage} onValueChange={setPrepStage}>
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select preparation stage" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="beginner">Beginner - Just Starting</SelectItem>
-                              <SelectItem value="prelims">Preparing for Prelims</SelectItem>
-                              <SelectItem value="mains">Preparing for Mains</SelectItem>
-                              <SelectItem value="interview">Preparing for Interview</SelectItem>
-                            </SelectContent>
-                          </Select>
+                  {/* Step 2: Country & Education Level */}
+                  {signupStep === 2 && (
+                    <div className="space-y-4 animate-in">
+                      <div className="space-y-2">
+                        <Label htmlFor="country" className="text-sm font-medium">{t('auth.country')}</Label>
+                        <Select value={country} onValueChange={setCountry}>
+                          <SelectTrigger className="h-11">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="India">🇮🇳 India</SelectItem>
+                            <SelectItem value="USA">🇺🇸 United States</SelectItem>
+                            <SelectItem value="UK">🇬🇧 United Kingdom</SelectItem>
+                            <SelectItem value="Australia">🇦🇺 Australia</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="space-y-2">
+                        <Label htmlFor="education-level" className="text-sm font-medium">{t('auth.educationLevel')}</Label>
+                        <div className="grid grid-cols-1 gap-2">
+                          {[
+                            { value: 'school', label: t('auth.school'), icon: '📚' },
+                            { value: 'undergraduate', label: t('auth.undergraduate'), icon: '🎓' },
+                            { value: 'postgraduate', label: t('auth.postgraduate'), icon: '📖' },
+                            { value: 'professional', label: t('auth.professional'), icon: '💼' },
+                            { value: 'competitive_exam', label: 'Civil Services', icon: '🏛️' },
+                          ].map((level) => (
+                            <button
+                              key={level.value}
+                              type="button"
+                              onClick={() => setEducationLevel(level.value as any)}
+                              className={`p-3 rounded-lg border text-left text-sm font-medium transition-all flex items-center gap-3 ${
+                                educationLevel === level.value 
+                                  ? 'border-primary bg-primary/10 text-primary' 
+                                  : 'border-border bg-transparent text-muted-foreground hover:border-primary/50'
+                              }`}
+                            >
+                              <span className="text-lg">{level.icon}</span>
+                              {level.label}
+                            </button>
+                          ))}
                         </div>
+                      </div>
+                    </div>
+                  )}
 
-                        <div className="space-y-2">
-                          <Label htmlFor="targetYear">Target Exam Year</Label>
-                          <Input
-                            id="targetYear"
-                            type="number"
-                            placeholder="e.g., 2025"
-                            min={new Date().getFullYear()}
-                            max={new Date().getFullYear() + 5}
-                            value={targetYear || ''}
-                            onChange={(e) => setTargetYear(parseInt(e.target.value) || undefined)}
-                          />
-                        </div>
-
-                        <div className="space-y-2">
-                          <Label htmlFor="preferredServices">Preferred Services (Optional)</Label>
-                          <Select 
-                            value={preferredServices[0] || ''} 
-                            onValueChange={(value) => {
-                              if (value && !preferredServices.includes(value)) {
-                                setPreferredServices([...preferredServices, value]);
-                              }
-                            }}
-                          >
-                            <SelectTrigger>
-                              <SelectValue placeholder="Select services" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="IAS">IAS - Indian Administrative Service</SelectItem>
-                              <SelectItem value="IPS">IPS - Indian Police Service</SelectItem>
-                              <SelectItem value="IFS">IFS - Indian Foreign Service</SelectItem>
-                              <SelectItem value="IRS">IRS - Indian Revenue Service</SelectItem>
-                              <SelectItem value="Other">Other Services</SelectItem>
-                            </SelectContent>
-                          </Select>
-                          {preferredServices.length > 0 && (
-                            <div className="flex flex-wrap gap-2 mt-2">
-                              {preferredServices.map((service) => (
-                                <span key={service} className="px-2 py-1 bg-primary/10 text-primary rounded-md text-sm flex items-center gap-1">
-                                  {service}
-                                  <button 
-                                    type="button"
-                                    onClick={() => setPreferredServices(preferredServices.filter(s => s !== service))}
-                                    className="ml-1 hover:text-destructive"
-                                  >
-                                    ×
-                                  </button>
-                                </span>
-                              ))}
-                            </div>
-                          )}
-                        </div>
-                      </>
-                    ) : educationLevel === 'school' ? (
-                      <>
-                        <div className="space-y-2">
-                          <Label htmlFor="grade">{t('auth.grade')}</Label>
-                          <Select value={grade} onValueChange={setGrade}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {country === 'India' ? (
-                                [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
-                                  <SelectItem key={g} value={g.toString()}>Class {g}</SelectItem>
-                                ))
-                              ) : (
-                                [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
-                                  <SelectItem key={g} value={g.toString()}>Year {g} (Grade {g})</SelectItem>
-                                ))
-                              )}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="board">{t('auth.curriculum')}</Label>
-                          <Select value={board} onValueChange={setBoard}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {country === 'India' && (
-                                <>
-                                  <SelectItem value="CBSE">CBSE</SelectItem>
-                                  <SelectItem value="ICSE">ICSE</SelectItem>
-                                  <SelectItem value="IB">IB (International Baccalaureate)</SelectItem>
-                                  <SelectItem value="State Board">State Board</SelectItem>
-                                </>
-                              )}
-                              {country === 'USA' && (
-                                <>
-                                  <SelectItem value="Common Core">Common Core</SelectItem>
-                                  <SelectItem value="State Standards">State Standards</SelectItem>
-                                  <SelectItem value="IB">IB</SelectItem>
-                                  <SelectItem value="AP">AP (Advanced Placement)</SelectItem>
-                                </>
-                              )}
-                              {country === 'UK' && (
-                                <>
-                                  <SelectItem value="National Curriculum">National Curriculum</SelectItem>
-                                  <SelectItem value="GCSE">GCSE</SelectItem>
-                                  <SelectItem value="A-Levels">A-Levels</SelectItem>
-                                  <SelectItem value="IB">IB</SelectItem>
-                                </>
-                              )}
-                              {country === 'Australia' && (
-                                <>
-                                  <SelectItem value="Australian Curriculum">Australian Curriculum</SelectItem>
-                                  <SelectItem value="VCE">VCE (Victoria)</SelectItem>
-                                  <SelectItem value="HSC">HSC (NSW)</SelectItem>
-                                  <SelectItem value="IB">IB</SelectItem>
-                                </>
-                              )}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        {country === 'India' && board === 'State Board' && (
+                  {/* Step 3: Context-specific fields */}
+                  {signupStep === 3 && (
+                    <div className="space-y-4 animate-in">
+                      {educationLevel === 'competitive_exam' ? (
+                        <>
                           <div className="space-y-2">
-                            <Label htmlFor="state">{t('auth.state')}</Label>
-                            <Select value={state} onValueChange={setState}>
-                              <SelectTrigger>
-                                <SelectValue placeholder={t('auth.selectState')} />
+                            <Label htmlFor="examType" className="text-sm font-medium">Exam Type</Label>
+                            <Select value={examType} onValueChange={setExamType}>
+                              <SelectTrigger className="h-11">
+                                <SelectValue placeholder="Select exam type" />
                               </SelectTrigger>
-                              <SelectContent className="max-h-[300px]">
-                                {/* Grouped by region for better UX */}
-                                {Object.entries(getStatesGroupedByRegion()).map(([region, states]) => (
-                                  <SelectGroup key={region}>
-                                    <SelectLabel className="font-semibold text-primary">{region}</SelectLabel>
-                                    {states.map((stateInfo) => (
-                                      <SelectItem key={stateInfo.code} value={stateInfo.name}>
-                                        {stateInfo.name} ({stateInfo.officialName})
-                                      </SelectItem>
-                                    ))}
-                                  </SelectGroup>
-                                ))}
+                              <SelectContent>
+                                <SelectItem value="UPSC">UPSC</SelectItem>
+                                <SelectItem value="MPSC">MPSC</SelectItem>
+                                <SelectItem value="UPSC+MPSC">Both UPSC & MPSC</SelectItem>
                               </SelectContent>
                             </Select>
-                            {state && (
-                              <p className="text-xs text-muted-foreground">
-                                Board: {getStateBoardName(state)}
-                              </p>
-                            )}
                           </div>
-                        )}
-                      </>
-                    ) : (
-                      <>
-                        <div className="space-y-2">
-                          <Label htmlFor="degree-program">{t('auth.degreeProgram')}</Label>
-                          <Input
-                            id="degree-program"
-                            placeholder={t('auth.degreePlaceholder')}
-                            value={degreeProgram}
-                            onChange={(e) => setDegreeProgram(e.target.value)}
-                            required
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="specialization">{t('auth.specialization')}</Label>
-                          <Input
-                            id="specialization"
-                            placeholder={t('auth.specializationPlaceholder')}
-                            value={specialization}
-                            onChange={(e) => setSpecialization(e.target.value)}
-                          />
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="year-of-study">{t('auth.yearOfStudy')}</Label>
-                          <Select value={yearOfStudy} onValueChange={setYearOfStudy}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {educationLevel === 'professional' ? (
-                                <>
-                                  <SelectItem value="1">Level 1 / Foundation</SelectItem>
-                                  <SelectItem value="2">Level 2 / Intermediate</SelectItem>
-                                  <SelectItem value="3">Level 3 / Final</SelectItem>
-                                </>
-                              ) : (
-                                [1, 2, 3, 4, 5, 6].map((y) => (
-                                  <SelectItem key={y} value={y.toString()}>Year {y}</SelectItem>
-                                ))
+                          <div className="space-y-2">
+                            <Label htmlFor="prepStage" className="text-sm font-medium">Preparation Stage</Label>
+                            <Select value={prepStage} onValueChange={setPrepStage}>
+                              <SelectTrigger className="h-11">
+                                <SelectValue placeholder="Select stage" />
+                              </SelectTrigger>
+                              <SelectContent>
+                                <SelectItem value="beginner">Beginner</SelectItem>
+                                <SelectItem value="prelims">Prelims Prep</SelectItem>
+                                <SelectItem value="mains">Mains Prep</SelectItem>
+                                <SelectItem value="interview">Interview Prep</SelectItem>
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="targetYear" className="text-sm font-medium">Target Year</Label>
+                            <Input
+                              id="targetYear"
+                              type="number"
+                              placeholder="e.g., 2025"
+                              min={new Date().getFullYear()}
+                              max={new Date().getFullYear() + 5}
+                              value={targetYear || ''}
+                              onChange={(e) => setTargetYear(parseInt(e.target.value) || undefined)}
+                              className="h-11"
+                            />
+                          </div>
+                        </>
+                      ) : educationLevel === 'school' ? (
+                        <>
+                          <div className="space-y-2">
+                            <Label htmlFor="grade" className="text-sm font-medium">{t('auth.grade')}</Label>
+                            <Select value={grade} onValueChange={setGrade}>
+                              <SelectTrigger className="h-11">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {country === 'India' 
+                                  ? [3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
+                                      <SelectItem key={g} value={g.toString()}>Class {g}</SelectItem>
+                                    ))
+                                  : [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((g) => (
+                                      <SelectItem key={g} value={g.toString()}>Year {g}</SelectItem>
+                                    ))
+                                }
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="board" className="text-sm font-medium">{t('auth.curriculum')}</Label>
+                            <Select value={board} onValueChange={setBoard}>
+                              <SelectTrigger className="h-11">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {country === 'India' && (
+                                  <>
+                                    <SelectItem value="CBSE">CBSE</SelectItem>
+                                    <SelectItem value="ICSE">ICSE</SelectItem>
+                                    <SelectItem value="IB">IB</SelectItem>
+                                    <SelectItem value="State Board">State Board</SelectItem>
+                                  </>
+                                )}
+                                {country === 'USA' && (
+                                  <>
+                                    <SelectItem value="Common Core">Common Core</SelectItem>
+                                    <SelectItem value="State Standards">State Standards</SelectItem>
+                                    <SelectItem value="IB">IB</SelectItem>
+                                    <SelectItem value="AP">AP</SelectItem>
+                                  </>
+                                )}
+                                {country === 'UK' && (
+                                  <>
+                                    <SelectItem value="National Curriculum">National Curriculum</SelectItem>
+                                    <SelectItem value="GCSE">GCSE</SelectItem>
+                                    <SelectItem value="A-Levels">A-Levels</SelectItem>
+                                    <SelectItem value="IB">IB</SelectItem>
+                                  </>
+                                )}
+                                {country === 'Australia' && (
+                                  <>
+                                    <SelectItem value="Australian Curriculum">Australian Curriculum</SelectItem>
+                                    <SelectItem value="VCE">VCE</SelectItem>
+                                    <SelectItem value="HSC">HSC</SelectItem>
+                                    <SelectItem value="IB">IB</SelectItem>
+                                  </>
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                          {country === 'India' && board === 'State Board' && (
+                            <div className="space-y-2">
+                              <Label htmlFor="state" className="text-sm font-medium">{t('auth.state')}</Label>
+                              <Select value={state} onValueChange={setState}>
+                                <SelectTrigger className="h-11">
+                                  <SelectValue placeholder={t('auth.selectState')} />
+                                </SelectTrigger>
+                                <SelectContent className="max-h-[300px]">
+                                  {Object.entries(getStatesGroupedByRegion()).map(([region, states]) => (
+                                    <SelectGroup key={region}>
+                                      <SelectLabel className="font-semibold text-primary">{region}</SelectLabel>
+                                      {states.map((stateInfo) => (
+                                        <SelectItem key={stateInfo.code} value={stateInfo.name}>
+                                          {stateInfo.name}
+                                        </SelectItem>
+                                      ))}
+                                    </SelectGroup>
+                                  ))}
+                                </SelectContent>
+                              </Select>
+                              {state && (
+                                <p className="text-xs text-muted-foreground">
+                                  Board: {getStateBoardName(state)}
+                                </p>
                               )}
-                            </SelectContent>
-                          </Select>
-                        </div>
-                        <div className="space-y-2">
-                          <Label htmlFor="university">{t('auth.university')}</Label>
-                          <Input
-                            id="university"
-                            placeholder={t('auth.universityPlaceholder')}
-                            value={university}
-                            onChange={(e) => setUniversity(e.target.value)}
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
-                )}
-
-                {/* Step 4: Preferences */}
-                {signupStep === 4 && (
-                  <div className="space-y-4">
-                    <h3 className="font-semibold text-lg">{t('auth.preferences')}</h3>
-                    <div className="space-y-2">
-                      <Label htmlFor="medium">{t('auth.mediumOfInstruction')}</Label>
-                      <Select value={medium} onValueChange={setMedium}>
-                        <SelectTrigger>
-                          <SelectValue />
-                        </SelectTrigger>
-                        <SelectContent>
-                          <SelectItem value="English">English</SelectItem>
-                          {country === 'India' && (
-                            <>
-                              <SelectItem value="Hindi">Hindi</SelectItem>
-                              <SelectItem value="Regional">Regional Language</SelectItem>
-                            </>
+                            </div>
                           )}
-                        </SelectContent>
-                      </Select>
+                        </>
+                      ) : (
+                        <>
+                          <div className="space-y-2">
+                            <Label htmlFor="degree-program" className="text-sm font-medium">{t('auth.degreeProgram')}</Label>
+                            <Input
+                              id="degree-program"
+                              placeholder="e.g., B.Tech, B.Com, MBBS"
+                              value={degreeProgram}
+                              onChange={(e) => setDegreeProgram(e.target.value)}
+                              className="h-11"
+                              required
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="specialization" className="text-sm font-medium">{t('auth.specialization')}</Label>
+                            <Input
+                              id="specialization"
+                              placeholder="Optional"
+                              value={specialization}
+                              onChange={(e) => setSpecialization(e.target.value)}
+                              className="h-11"
+                            />
+                          </div>
+                          <div className="space-y-2">
+                            <Label htmlFor="year-of-study" className="text-sm font-medium">{t('auth.yearOfStudy')}</Label>
+                            <Select value={yearOfStudy} onValueChange={setYearOfStudy}>
+                              <SelectTrigger className="h-11">
+                                <SelectValue />
+                              </SelectTrigger>
+                              <SelectContent>
+                                {educationLevel === 'professional' ? (
+                                  <>
+                                    <SelectItem value="1">Level 1</SelectItem>
+                                    <SelectItem value="2">Level 2</SelectItem>
+                                    <SelectItem value="3">Level 3</SelectItem>
+                                  </>
+                                ) : (
+                                  [1, 2, 3, 4, 5, 6].map((y) => (
+                                    <SelectItem key={y} value={y.toString()}>Year {y}</SelectItem>
+                                  ))
+                                )}
+                              </SelectContent>
+                            </Select>
+                          </div>
+                        </>
+                      )}
                     </div>
-                    <div className="p-4 bg-muted rounded-lg space-y-2">
-                      <p className="font-medium">{t('auth.readyMessage')}</p>
-                      <p className="text-sm text-muted-foreground">
-                        {t('auth.readySubtext')} {country} {
-                          educationLevel === 'school' ? `Class ${grade}` : degreeProgram
-                        }.
-                      </p>
-                    </div>
-                  </div>
-                )}
-
-                {/* Navigation Buttons */}
-                <div className="flex gap-2">
-                  {signupStep > 1 && (
-                    <Button
-                      type="button"
-                      variant="outline"
-                      onClick={() => setSignupStep(signupStep - 1)}
-                      className="flex-1"
-                      disabled={loading}
-                    >
-                      {t('auth.back')}
-                    </Button>
                   )}
-                  <Button type="submit" className="flex-1" disabled={loading}>
-                    {loading ? t('auth.creatingAccount') : signupStep === 4 ? t('auth.createAccount') : t('auth.next')}
-                  </Button>
-                </div>
-              </form>
-            </TabsContent>
-          </Tabs>
-        </CardContent>
-      </Card>
+
+                  {/* Step 4: Preferences */}
+                  {signupStep === 4 && (
+                    <div className="space-y-4 animate-in">
+                      <div className="space-y-2">
+                        <Label htmlFor="medium" className="text-sm font-medium">{t('auth.mediumOfInstruction')}</Label>
+                        <Select value={medium} onValueChange={setMedium}>
+                          <SelectTrigger className="h-11">
+                            <SelectValue />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="English">English</SelectItem>
+                            {country === 'India' && (
+                              <>
+                                <SelectItem value="Hindi">Hindi</SelectItem>
+                                <SelectItem value="Regional">Regional Language</SelectItem>
+                              </>
+                            )}
+                          </SelectContent>
+                        </Select>
+                      </div>
+                      <div className="p-4 bg-success/10 border border-success/20 rounded-lg">
+                        <p className="font-medium text-success text-sm">✓ {t('auth.readyMessage')}</p>
+                        <p className="text-xs text-muted-foreground mt-1">
+                          {educationLevel === 'school' ? `Class ${grade}` : degreeProgram} • {country}
+                        </p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Navigation Buttons */}
+                  <div className="flex gap-3 pt-2">
+                    {signupStep > 1 && (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        onClick={() => setSignupStep(signupStep - 1)}
+                        className="flex-1 h-11"
+                        disabled={loading}
+                      >
+                        {t('auth.back')}
+                      </Button>
+                    )}
+                    <Button type="submit" className="flex-1 h-11" disabled={loading}>
+                      {loading ? t('auth.creatingAccount') : signupStep === 4 ? t('auth.createAccount') : t('auth.next')}
+                    </Button>
+                  </div>
+                </form>
+              </TabsContent>
+            </Tabs>
+          </CardContent>
+        </Card>
+
+        {/* Footer link */}
+        <p className="text-center text-sm text-muted-foreground mt-6">
+          {mode === 'login' ? "Don't have an account? " : "Already have an account? "}
+          <button 
+            onClick={() => { setMode(mode === 'login' ? 'signup' : 'login'); setSignupStep(1); }}
+            className="text-primary hover:underline font-medium"
+          >
+            {mode === 'login' ? 'Sign up' : 'Log in'}
+          </button>
+        </p>
+      </div>
     </div>
   );
 }
