@@ -12,9 +12,14 @@ const cardVariants = cva(
         elevated: "bg-card shadow-md hover:shadow-lg",
         interactive: "border border-border bg-card shadow-sm hover:shadow-md hover:border-primary/20 hover:-translate-y-0.5 cursor-pointer",
         muted: "bg-muted/50 border border-border",
-        // Legacy variants for backward compatibility
-        glass: "border border-border/50 bg-card/80 backdrop-blur-sm shadow-sm",
-        gradient: "border border-primary/20 bg-card shadow-sm",
+        glass: "border border-border/50 bg-card/60 backdrop-blur-md shadow-sm",
+        gradient: "border border-primary/20 bg-gradient-to-br from-card to-muted/30 shadow-sm",
+        // New refined variants
+        outline: "border border-border bg-transparent",
+        ghost: "bg-transparent border-none",
+        accent: "border border-accent/30 bg-accent/5",
+        success: "border border-success/30 bg-success/5",
+        subtle: "bg-muted/30 border-none",
       },
     },
     defaultVariants: {
