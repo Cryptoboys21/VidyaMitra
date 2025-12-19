@@ -2,9 +2,9 @@
 @tailwind components;
 @tailwind utilities;
 
-/* VidyaMitra Design System v2.0
+/* VidyaMitra Design System v3.0
    Notion-inspired, Premium EdTech Design
-   Dark mode first, minimal, powerful */
+   Reactive, Clean, Theme-Consistent */
 
 @layer base {
   :root {
@@ -38,6 +38,14 @@
     --success: 160 60% 45%;
     --success-foreground: 0 0% 100%;
 
+    /* Warning */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    /* Info */
+    --info: 210 100% 50%;
+    --info-foreground: 0 0% 100%;
+
     /* Destructive */
     --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
@@ -46,6 +54,12 @@
     --border: 220 13% 91%;
     --input: 220 13% 91%;
     --ring: 263 70% 50%;
+
+    /* Interaction States - Light Mode */
+    --hover-bg: 220 14% 94%;
+    --active-bg: 220 14% 90%;
+    --selected-bg: 263 70% 97%;
+    --highlight-border: 263 70% 50%;
 
     --radius: 0.75rem;
 
@@ -56,16 +70,20 @@
     --shadow-lg: 0 10px 15px -3px hsl(220 10% 6% / 0.08), 0 4px 6px -4px hsl(220 10% 6% / 0.05);
     --shadow-xl: 0 20px 25px -5px hsl(220 10% 6% / 0.1), 0 8px 10px -6px hsl(220 10% 6% / 0.05);
 
-    /* Subtle focus shadow for primary */
+    /* Glow shadows for interactive elements */
     --shadow-primary: 0 0 0 3px hsl(263 70% 50% / 0.15);
+    --shadow-glow: 0 0 20px hsl(263 70% 50% / 0.15);
+    --shadow-hover: 0 8px 25px -5px hsl(220 10% 6% / 0.1);
 
     /* Clean gradients - minimal use */
     --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(220 14% 98%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(263 70% 50%) 0%, hsl(263 70% 60%) 100%);
 
     /* Smooth transitions */
     --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
     --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
     --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-spring: 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
 
   .dark {
@@ -99,6 +117,14 @@
     --success: 160 60% 45%;
     --success-foreground: 0 0% 100%;
 
+    /* Warning */
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+
+    /* Info */
+    --info: 210 100% 60%;
+    --info-foreground: 0 0% 100%;
+
     /* Destructive */
     --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
@@ -108,6 +134,12 @@
     --input: 240 5% 18%;
     --ring: 263 70% 58%;
 
+    /* Interaction States - Dark Mode */
+    --hover-bg: 240 5% 12%;
+    --active-bg: 240 5% 16%;
+    --selected-bg: 263 50% 15%;
+    --highlight-border: 263 70% 58%;
+
     /* Dark mode shadows */
     --shadow-xs: 0 1px 2px 0 hsl(0 0% 0% / 0.2);
     --shadow-sm: 0 1px 3px 0 hsl(0 0% 0% / 0.3), 0 1px 2px -1px hsl(0 0% 0% / 0.2);
@@ -116,8 +148,11 @@
     --shadow-xl: 0 20px 25px -5px hsl(0 0% 0% / 0.4), 0 8px 10px -6px hsl(0 0% 0% / 0.2);
 
     --shadow-primary: 0 0 0 3px hsl(263 70% 58% / 0.25);
+    --shadow-glow: 0 0 20px hsl(263 70% 58% / 0.2);
+    --shadow-hover: 0 8px 25px -5px hsl(0 0% 0% / 0.4);
 
-    --gradient-subtle: linear-gradient(180deg, hsl(240 6% 6%) 0%, hsl(240 6% 8%) 100%);
+    --gradient-subtle: linear-gradient(180deg, hsl(240 6% 9%) 0%, hsl(240 6% 7%) 100%);
+    --gradient-primary: linear-gradient(135deg, hsl(263 70% 58%) 0%, hsl(263 70% 68%) 100%);
   }
 }
 
@@ -137,8 +172,8 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  /* Apply dark mode by default */
-  html {
+  /* Apply color scheme based on theme */
+  html.dark {
     color-scheme: dark;
   }
 
@@ -148,45 +183,125 @@
 }
 
 @layer components {
+  /* ========================================
+     NOTION-STYLE REACTIVE COMPONENTS
+     ======================================== */
+
   /* Notion-style block hover effect */
   .notion-block {
-    @apply relative rounded-lg transition-colors duration-200;
+    @apply relative rounded-lg transition-all duration-200;
   }
 
   .notion-block:hover {
-    @apply bg-muted/50;
+    background-color: hsl(var(--hover-bg));
   }
+
+  /* Notion-style hover background */
+  .notion-hover {
+    @apply transition-all duration-200 rounded-md;
+  }
+
+  .notion-hover:hover {
+    background-color: hsl(var(--hover-bg));
+  }
+
+  /* Notion-style active/pressed state */
+  .notion-active {
+    @apply transition-all duration-150;
+  }
+
+  .notion-active:active {
+    background-color: hsl(var(--active-bg));
+    transform: scale(0.98);
+  }
+
+  /* Notion-style focus state */
+  .notion-focus {
+    @apply outline-none transition-shadow duration-200;
+  }
+
+  .notion-focus:focus-visible {
+    box-shadow: var(--shadow-primary);
+  }
+
+  /* ========================================
+     REACTIVE CARD COMPONENTS
+     ======================================== */
 
   /* Clean card style */
   .card-clean {
-    @apply bg-card border border-border rounded-xl shadow-sm transition-shadow duration-200;
+    @apply bg-card border border-border rounded-xl shadow-sm transition-all duration-200;
   }
 
   .card-clean:hover {
     @apply shadow-md;
   }
 
-  /* Interactive card */
+  /* Interactive card with lift effect */
   .card-interactive {
     @apply bg-card border border-border rounded-xl shadow-sm transition-all duration-200 cursor-pointer;
   }
 
   .card-interactive:hover {
-    @apply shadow-lg border-primary/20 -translate-y-0.5;
+    @apply shadow-lg -translate-y-1;
+    border-color: hsl(var(--highlight-border) / 0.3);
   }
+
+  .card-interactive:active {
+    @apply -translate-y-0.5;
+    transform: scale(0.99);
+  }
+
+  /* Reactive card - full Notion-style interactivity */
+  .card-reactive {
+    @apply bg-card border border-border rounded-xl transition-all duration-200 cursor-pointer;
+    box-shadow: var(--shadow-sm);
+  }
+
+  .card-reactive:hover {
+    border-color: hsl(var(--highlight-border) / 0.4);
+    box-shadow: var(--shadow-hover);
+    transform: translateY(-2px);
+  }
+
+  .card-reactive:active {
+    transform: translateY(0) scale(0.99);
+  }
+
+  /* Subtle card - minimal decoration */
+  .card-subtle {
+    @apply bg-card/50 border border-border/50 rounded-xl transition-all duration-200;
+  }
+
+  .card-subtle:hover {
+    @apply bg-card border-border;
+  }
+
+  /* ========================================
+     BUTTON & INTERACTIVE ELEMENTS
+     ======================================== */
 
   /* Feature pill - compact feature indicator */
   .feature-pill {
-    @apply inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted text-sm font-medium text-foreground transition-colors duration-200;
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted text-sm font-medium text-foreground transition-all duration-200;
   }
 
   .feature-pill:hover {
-    @apply bg-muted/80;
+    background-color: hsl(var(--hover-bg));
+    transform: translateY(-1px);
+  }
+
+  .feature-pill:active {
+    transform: translateY(0) scale(0.98);
   }
 
   /* Streak badge */
   .streak-badge {
-    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold;
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold transition-all duration-200;
+  }
+
+  .streak-badge:hover {
+    transform: scale(1.02);
   }
 
   /* Progress indicator */
@@ -200,8 +315,18 @@
   }
 
   .quick-action:hover {
-    @apply bg-muted border-primary/30 shadow-sm;
+    background-color: hsl(var(--hover-bg));
+    border-color: hsl(var(--highlight-border) / 0.3);
+    @apply shadow-sm -translate-y-0.5;
   }
+
+  .quick-action:active {
+    transform: translateY(0) scale(0.98);
+  }
+
+  /* ========================================
+     TYPOGRAPHY & SECTION ELEMENTS
+     ======================================== */
 
   /* Section heading */
   .section-heading {
@@ -212,23 +337,113 @@
   .divider {
     @apply h-px bg-border w-full;
   }
+
+  /* ========================================
+     DROPDOWN & MENU STYLES
+     ======================================== */
+
+  /* Ensure dropdowns have proper background and z-index */
+  .dropdown-content {
+    @apply bg-popover border border-border rounded-lg shadow-lg z-50;
+  }
+
+  /* Menu item hover state */
+  .menu-item {
+    @apply px-3 py-2 rounded-md transition-all duration-150 cursor-pointer;
+  }
+
+  .menu-item:hover {
+    background-color: hsl(var(--hover-bg));
+  }
+
+  .menu-item:active {
+    background-color: hsl(var(--active-bg));
+  }
+
+  /* ========================================
+     ICON BUTTON STYLES
+     ======================================== */
+
+  .icon-button {
+    @apply p-2 rounded-lg transition-all duration-200 text-muted-foreground;
+  }
+
+  .icon-button:hover {
+    background-color: hsl(var(--hover-bg));
+    @apply text-foreground;
+  }
+
+  .icon-button:active {
+    background-color: hsl(var(--active-bg));
+    transform: scale(0.95);
+  }
+
+  /* ========================================
+     SIDEBAR STYLES
+     ======================================== */
+
+  .sidebar-item {
+    @apply flex items-center gap-3 px-3 py-2 rounded-lg transition-all duration-200 text-muted-foreground;
+  }
+
+  .sidebar-item:hover {
+    background-color: hsl(var(--hover-bg));
+    @apply text-foreground;
+  }
+
+  .sidebar-item.active {
+    background-color: hsl(var(--selected-bg));
+    @apply text-primary font-medium;
+  }
 }
 
 @layer utilities {
-  /* Text gradient - use sparingly */
-  .text-gradient {
-    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent;
+  /* ========================================
+     ANIMATION UTILITIES
+     ======================================== */
+
+  /* Press animation for buttons */
+  .press-effect {
+    @apply transition-transform duration-150;
+  }
+
+  .press-effect:active {
+    transform: scale(0.97);
   }
 
   /* Subtle hover lift */
   .hover-lift {
-    @apply transition-transform duration-200 hover:-translate-y-0.5;
+    @apply transition-all duration-200;
+  }
+
+  .hover-lift:hover {
+    transform: translateY(-2px);
+    box-shadow: var(--shadow-hover);
+  }
+
+  /* Glow effect on hover */
+  .hover-glow {
+    @apply transition-all duration-300;
+  }
+
+  .hover-glow:hover {
+    box-shadow: var(--shadow-glow);
+  }
+
+  /* Text gradient - use sparingly */
+  .text-gradient {
+    @apply bg-clip-text text-transparent;
+    background-image: var(--gradient-primary);
   }
 
   /* Focus ring */
   .focus-ring {
     @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
   }
+
+  /* ========================================
+     FADE & SLIDE ANIMATIONS
+     ======================================== */
 
   /* Smooth fade in animation */
   .animate-in {
@@ -240,12 +455,32 @@
     animation: slideUp 0.4s ease-out;
   }
 
-  /* Staggered children animation delay helper */
+  /* Slide down animation */
+  .animate-slide-down {
+    animation: slideDown 0.4s ease-out;
+  }
+
+  /* Scale in animation */
+  .animate-scale-in {
+    animation: scaleIn 0.2s ease-out;
+  }
+
+  /* ========================================
+     STAGGERED ANIMATION DELAYS
+     ======================================== */
+
   .stagger-1 { animation-delay: 50ms; }
   .stagger-2 { animation-delay: 100ms; }
   .stagger-3 { animation-delay: 150ms; }
   .stagger-4 { animation-delay: 200ms; }
   .stagger-5 { animation-delay: 250ms; }
+  .stagger-6 { animation-delay: 300ms; }
+  .stagger-7 { animation-delay: 350ms; }
+  .stagger-8 { animation-delay: 400ms; }
+
+  /* ========================================
+     SCROLLBAR UTILITIES
+     ======================================== */
 
   /* Hide scrollbar but keep functionality */
   .scrollbar-hide {
@@ -260,7 +495,7 @@
   /* Custom scrollbar for visible areas */
   .scrollbar-thin {
     scrollbar-width: thin;
-    scrollbar-color: hsl(var(--muted)) transparent;
+    scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
   }
 
   .scrollbar-thin::-webkit-scrollbar {
@@ -280,7 +515,23 @@
   .scrollbar-thin::-webkit-scrollbar-thumb:hover {
     background: hsl(var(--muted-foreground) / 0.5);
   }
+
+  /* ========================================
+     SELECTION & HIGHLIGHT UTILITIES
+     ======================================== */
+
+  .selection-primary ::selection {
+    background-color: hsl(var(--primary) / 0.2);
+  }
+
+  .selection-accent ::selection {
+    background-color: hsl(var(--accent) / 0.2);
+  }
 }
+
+/* ========================================
+   KEYFRAME ANIMATIONS
+   ======================================== */
 
 @keyframes fadeIn {
   from {
@@ -302,11 +553,51 @@
   }
 }
 
+@keyframes slideDown {
+  from {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scaleIn {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
 @keyframes pulse-soft {
   0%, 100% {
     opacity: 1;
   }
   50% {
     opacity: 0.7;
+  }
+}
+
+@keyframes glow {
+  0%, 100% {
+    box-shadow: var(--shadow-sm);
+  }
+  50% {
+    box-shadow: var(--shadow-glow);
+  }
+}
+
+@keyframes float {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-5px);
   }
 }
