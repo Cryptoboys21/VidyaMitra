@@ -2,199 +2,123 @@
 @tailwind components;
 @tailwind utilities;
 
-/* Definition of the design system. All colors, gradients, fonts, etc should be defined here. 
-All colors MUST be HSL.
-*/
+/* VidyaMitra Design System v2.0
+   Notion-inspired, Premium EdTech Design
+   Dark mode first, minimal, powerful */
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
-    --foreground: 240 10% 3.9%;
+    /* Core Colors - Light Mode */
+    --background: 0 0% 98%;
+    --foreground: 240 10% 6%;
 
     --card: 0 0% 100%;
-    --card-foreground: 240 10% 3.9%;
+    --card-foreground: 240 10% 6%;
 
     --popover: 0 0% 100%;
-    --popover-foreground: 240 10% 3.9%;
+    --popover-foreground: 240 10% 6%;
 
-    --primary: 246 92% 56%;
+    /* Primary - Deep Violet (sophisticated, not flashy) */
+    --primary: 263 70% 50%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 226 92% 50%;
-    --secondary-foreground: 0 0% 100%;
+    /* Secondary - Slate for UI elements */
+    --secondary: 220 14% 96%;
+    --secondary-foreground: 220 14% 20%;
 
-    --muted: 240 4.8% 95.9%;
-    --muted-foreground: 240 3.8% 46.1%;
+    /* Muted - Subtle backgrounds */
+    --muted: 220 14% 96%;
+    --muted-foreground: 220 10% 46%;
 
-    --accent: 200 92% 50%;
+    /* Accent - Warm Amber (EduCoins, rewards, highlights) */
+    --accent: 38 92% 50%;
     --accent-foreground: 0 0% 100%;
 
-    --success: 142 76% 36%;
+    /* Success - Calm Green */
+    --success: 160 60% 45%;
     --success-foreground: 0 0% 100%;
 
-    --destructive: 0 84.2% 60.2%;
+    /* Destructive */
+    --destructive: 0 72% 51%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 240 5.9% 90%;
-    --input: 240 5.9% 90%;
-    --ring: 246 92% 56%;
+    /* UI Elements */
+    --border: 220 13% 91%;
+    --input: 220 13% 91%;
+    --ring: 263 70% 50%;
 
-    --radius: 1rem;
+    --radius: 0.75rem;
 
-    /* Enhanced gradients */
-    --gradient-primary: linear-gradient(135deg, hsl(246 92% 56%) 0%, hsl(226 92% 50%) 50%, hsl(200 92% 50%) 100%);
-    --gradient-secondary: linear-gradient(120deg, hsl(246 92% 56% / 0.1) 0%, hsl(226 92% 50% / 0.1) 100%);
-    --gradient-glow: radial-gradient(circle at 50% 50%, hsl(246 92% 56% / 0.15), transparent 70%);
-    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(240 4.8% 98%) 100%);
-    
-    /* Enhanced shadow system with elevation levels */
-    --shadow-xs: 0 1px 2px 0 hsl(240 10% 3.9% / 0.05);
-    --shadow-sm: 0 1px 3px 0 hsl(240 10% 3.9% / 0.1), 0 1px 2px -1px hsl(240 10% 3.9% / 0.1);
-    --shadow-soft: 0 4px 6px -1px hsl(246 92% 56% / 0.1), 0 2px 4px -2px hsl(246 92% 56% / 0.1);
-    --shadow-md: 0 4px 6px -1px hsl(240 10% 3.9% / 0.1), 0 2px 4px -2px hsl(240 10% 3.9% / 0.1);
-    --shadow-lg: 0 10px 15px -3px hsl(246 92% 56% / 0.2), 0 4px 6px -4px hsl(246 92% 56% / 0.1);
-    --shadow-xl: 0 20px 25px -5px hsl(246 92% 56% / 0.25), 0 8px 10px -6px hsl(246 92% 56% / 0.1);
-    --shadow-2xl: 0 25px 50px -12px hsl(246 92% 56% / 0.35);
-    --shadow-glow: 0 0 40px hsl(246 92% 56% / 0.5);
-    --shadow-inner: inset 0 2px 4px 0 hsl(240 10% 3.9% / 0.05);
+    /* Minimal Shadows - Elevation System */
+    --shadow-xs: 0 1px 2px 0 hsl(220 10% 6% / 0.03);
+    --shadow-sm: 0 1px 3px 0 hsl(220 10% 6% / 0.05), 0 1px 2px -1px hsl(220 10% 6% / 0.05);
+    --shadow-md: 0 4px 6px -1px hsl(220 10% 6% / 0.07), 0 2px 4px -2px hsl(220 10% 6% / 0.05);
+    --shadow-lg: 0 10px 15px -3px hsl(220 10% 6% / 0.08), 0 4px 6px -4px hsl(220 10% 6% / 0.05);
+    --shadow-xl: 0 20px 25px -5px hsl(220 10% 6% / 0.1), 0 8px 10px -6px hsl(220 10% 6% / 0.05);
 
-    /* Glass morphism variables */
-    --glass-bg: rgba(255, 255, 255, 0.7);
-    --glass-border: rgba(255, 255, 255, 0.2);
-    --blur-sm: 8px;
-    --blur-md: 16px;
-    --blur-lg: 24px;
-    --blur-xl: 40px;
+    /* Subtle focus shadow for primary */
+    --shadow-primary: 0 0 0 3px hsl(263 70% 50% / 0.15);
 
-    /* Elevation system */
-    --elevation-1: 0 2px 8px rgba(0, 0, 0, 0.08);
-    --elevation-2: 0 4px 16px rgba(0, 0, 0, 0.12);
-    --elevation-3: 0 8px 24px rgba(0, 0, 0, 0.15);
-    --elevation-4: 0 12px 32px rgba(0, 0, 0, 0.18);
-    --elevation-5: 0 16px 48px rgba(0, 0, 0, 0.22);
+    /* Clean gradients - minimal use */
+    --gradient-subtle: linear-gradient(180deg, hsl(0 0% 100%) 0%, hsl(220 14% 98%) 100%);
 
-    /* Enhanced transitions */
-    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-    --transition-bounce: all 0.6s cubic-bezier(0.68, -0.55, 0.265, 1.55);
-    --transition-spring: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    /* Smooth transitions */
+    --transition-fast: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-base: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-slow: 300ms cubic-bezier(0.4, 0, 0.2, 1);
   }
 
   .dark {
-    --background: 240 10% 3.9%;
-    --foreground: 0 0% 98%;
+    /* Core Colors - Dark Mode (Default) */
+    --background: 240 6% 6%;
+    --foreground: 0 0% 95%;
 
-    --card: 240 10% 6%;
-    --card-foreground: 0 0% 98%;
+    --card: 240 6% 9%;
+    --card-foreground: 0 0% 95%;
 
-    --popover: 240 10% 6%;
-    --popover-foreground: 0 0% 98%;
+    --popover: 240 6% 9%;
+    --popover-foreground: 0 0% 95%;
 
-    --primary: 246 92% 56%;
+    /* Primary - Deep Violet */
+    --primary: 263 70% 58%;
     --primary-foreground: 0 0% 100%;
 
-    --secondary: 226 92% 50%;
-    --secondary-foreground: 0 0% 100%;
+    /* Secondary */
+    --secondary: 240 5% 15%;
+    --secondary-foreground: 0 0% 90%;
 
-    --muted: 240 3.7% 15.9%;
-    --muted-foreground: 240 5% 64.9%;
+    /* Muted */
+    --muted: 240 5% 15%;
+    --muted-foreground: 240 5% 55%;
 
-    --accent: 200 92% 50%;
+    /* Accent - Warm Amber */
+    --accent: 38 92% 50%;
     --accent-foreground: 0 0% 100%;
 
-    --success: 142 76% 36%;
+    /* Success */
+    --success: 160 60% 45%;
     --success-foreground: 0 0% 100%;
 
-    --destructive: 0 62.8% 30.6%;
+    /* Destructive */
+    --destructive: 0 62% 45%;
     --destructive-foreground: 0 0% 100%;
 
-    --border: 240 3.7% 15.9%;
-    --input: 240 3.7% 15.9%;
-    --ring: 246 92% 56%;
+    /* UI Elements */
+    --border: 240 5% 18%;
+    --input: 240 5% 18%;
+    --ring: 263 70% 58%;
 
-    --gradient-primary: linear-gradient(135deg, hsl(246 92% 56%) 0%, hsl(226 92% 50%) 50%, hsl(200 92% 50%) 100%);
-    --gradient-secondary: linear-gradient(120deg, hsl(246 92% 56% / 0.2) 0%, hsl(226 92% 50% / 0.2) 100%);
-    --gradient-glow: radial-gradient(circle at 50% 50%, hsl(246 92% 56% / 0.25), transparent 70%);
-    --gradient-subtle: linear-gradient(180deg, hsl(240 10% 3.9%) 0%, hsl(240 10% 5%) 100%);
-    
-    --shadow-xs: 0 1px 2px 0 hsl(0 0% 0% / 0.1);
-    --shadow-sm: 0 1px 3px 0 hsl(0 0% 0% / 0.2), 0 1px 2px -1px hsl(0 0% 0% / 0.2);
-    --shadow-soft: 0 4px 6px -1px hsl(246 92% 56% / 0.2), 0 2px 4px -2px hsl(246 92% 56% / 0.2);
-    --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.2), 0 2px 4px -2px hsl(0 0% 0% / 0.2);
-    --shadow-lg: 0 10px 15px -3px hsl(246 92% 56% / 0.3), 0 4px 6px -4px hsl(246 92% 56% / 0.2);
-    --shadow-xl: 0 20px 25px -5px hsl(246 92% 56% / 0.4), 0 8px 10px -6px hsl(246 92% 56% / 0.2);
-    --shadow-2xl: 0 25px 50px -12px hsl(246 92% 56% / 0.5);
-    --shadow-glow: 0 0 40px hsl(246 92% 56% / 0.7);
-    --shadow-inner: inset 0 2px 4px 0 hsl(0 0% 0% / 0.1);
+    /* Dark mode shadows */
+    --shadow-xs: 0 1px 2px 0 hsl(0 0% 0% / 0.2);
+    --shadow-sm: 0 1px 3px 0 hsl(0 0% 0% / 0.3), 0 1px 2px -1px hsl(0 0% 0% / 0.2);
+    --shadow-md: 0 4px 6px -1px hsl(0 0% 0% / 0.3), 0 2px 4px -2px hsl(0 0% 0% / 0.2);
+    --shadow-lg: 0 10px 15px -3px hsl(0 0% 0% / 0.35), 0 4px 6px -4px hsl(0 0% 0% / 0.2);
+    --shadow-xl: 0 20px 25px -5px hsl(0 0% 0% / 0.4), 0 8px 10px -6px hsl(0 0% 0% / 0.2);
 
-    --glass-bg: rgba(15, 23, 42, 0.7);
-    --glass-border: rgba(255, 255, 255, 0.1);
+    --shadow-primary: 0 0 0 3px hsl(263 70% 58% / 0.25);
+
+    --gradient-subtle: linear-gradient(180deg, hsl(240 6% 6%) 0%, hsl(240 6% 8%) 100%);
   }
-}
-
-@layer utilities {
-  .animate-float {
-    animation: float 6s ease-in-out infinite;
-  }
-  
-  .animate-glow {
-    animation: glow 3s ease-in-out infinite;
-  }
-
-  .glass-effect {
-    background: var(--glass-bg);
-    backdrop-filter: blur(var(--blur-md));
-    border: 1px solid var(--glass-border);
-  }
-
-  .text-gradient {
-    @apply bg-gradient-primary bg-clip-text text-transparent;
-  }
-
-  .hover-lift {
-    @apply transition-all duration-300 hover:-translate-y-1 hover:shadow-lg;
-  }
-
-  .hover-glow {
-    @apply transition-all duration-300 hover:shadow-glow;
-  }
-
-  .click-scale {
-    @apply active:scale-95 transition-transform duration-150;
-  }
-
-  .smooth-bounce {
-    transition: var(--transition-bounce);
-  }
-
-  .elevation-1 {
-    box-shadow: var(--elevation-1);
-  }
-
-  .elevation-2 {
-    box-shadow: var(--elevation-2);
-  }
-
-  .elevation-3 {
-    box-shadow: var(--elevation-3);
-  }
-
-  .elevation-4 {
-    box-shadow: var(--elevation-4);
-  }
-
-  .elevation-5 {
-    box-shadow: var(--elevation-5);
-  }
-}
-
-@keyframes float {
-  0%, 100% { transform: translateY(0px); }
-  50% { transform: translateY(-20px); }
-}
-
-@keyframes glow {
-  0%, 100% { opacity: 0.5; }
-  50% { opacity: 1; }
 }
 
 @layer base {
@@ -202,7 +126,187 @@ All colors MUST be HSL.
     @apply border-border;
   }
 
+  html {
+    @apply scroll-smooth antialiased;
+  }
+
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-foreground font-sans;
+    font-feature-settings: "cv11", "ss01";
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Apply dark mode by default */
+  html {
+    color-scheme: dark;
+  }
+
+  html:not(.dark) {
+    color-scheme: light;
+  }
+}
+
+@layer components {
+  /* Notion-style block hover effect */
+  .notion-block {
+    @apply relative rounded-lg transition-colors duration-200;
+  }
+
+  .notion-block:hover {
+    @apply bg-muted/50;
+  }
+
+  /* Clean card style */
+  .card-clean {
+    @apply bg-card border border-border rounded-xl shadow-sm transition-shadow duration-200;
+  }
+
+  .card-clean:hover {
+    @apply shadow-md;
+  }
+
+  /* Interactive card */
+  .card-interactive {
+    @apply bg-card border border-border rounded-xl shadow-sm transition-all duration-200 cursor-pointer;
+  }
+
+  .card-interactive:hover {
+    @apply shadow-lg border-primary/20 -translate-y-0.5;
+  }
+
+  /* Feature pill - compact feature indicator */
+  .feature-pill {
+    @apply inline-flex items-center gap-2 px-4 py-2 rounded-full bg-muted text-sm font-medium text-foreground transition-colors duration-200;
+  }
+
+  .feature-pill:hover {
+    @apply bg-muted/80;
+  }
+
+  /* Streak badge */
+  .streak-badge {
+    @apply inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-semibold;
+  }
+
+  /* Progress indicator */
+  .progress-ring {
+    @apply relative inline-flex items-center justify-center;
+  }
+
+  /* Quick action button */
+  .quick-action {
+    @apply flex flex-col items-center justify-center gap-2 p-4 rounded-xl bg-muted/50 border border-border text-center transition-all duration-200 cursor-pointer;
+  }
+
+  .quick-action:hover {
+    @apply bg-muted border-primary/30 shadow-sm;
+  }
+
+  /* Section heading */
+  .section-heading {
+    @apply text-sm font-medium text-muted-foreground uppercase tracking-wider;
+  }
+
+  /* Minimal divider */
+  .divider {
+    @apply h-px bg-border w-full;
+  }
+}
+
+@layer utilities {
+  /* Text gradient - use sparingly */
+  .text-gradient {
+    @apply bg-clip-text text-transparent bg-gradient-to-r from-primary to-accent;
+  }
+
+  /* Subtle hover lift */
+  .hover-lift {
+    @apply transition-transform duration-200 hover:-translate-y-0.5;
+  }
+
+  /* Focus ring */
+  .focus-ring {
+    @apply focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background;
+  }
+
+  /* Smooth fade in animation */
+  .animate-in {
+    animation: fadeIn 0.3s ease-out;
+  }
+
+  /* Slide up animation */
+  .animate-slide-up {
+    animation: slideUp 0.4s ease-out;
+  }
+
+  /* Staggered children animation delay helper */
+  .stagger-1 { animation-delay: 50ms; }
+  .stagger-2 { animation-delay: 100ms; }
+  .stagger-3 { animation-delay: 150ms; }
+  .stagger-4 { animation-delay: 200ms; }
+  .stagger-5 { animation-delay: 250ms; }
+
+  /* Hide scrollbar but keep functionality */
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Custom scrollbar for visible areas */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: hsl(var(--muted)) transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: hsl(var(--muted-foreground) / 0.3);
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: hsl(var(--muted-foreground) / 0.5);
+  }
+}
+
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes pulse-soft {
+  0%, 100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.7;
   }
 }
