@@ -9,13 +9,13 @@ import { UPSCDashboard } from "@/components/dashboard/UPSCDashboard";
 import { AdminDashboard } from "@/components/dashboard/AdminDashboard";
 import { ExpertOnboardingFlow } from "@/components/dashboard/ExpertOnboardingFlow";
 import { ExpertReviewDashboard } from "@/components/dashboard/ExpertReviewDashboard";
-import { StudentAnalyticsDashboard } from "@/components/dashboard/StudentAnalyticsDashboard";
+import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 import { useTranslation } from '@/hooks/useTranslation';
-import { LayoutDashboard, UserCog, FileCheck } from "lucide-react";
+import { LayoutDashboard, FileCheck } from "lucide-react";
 
 export default function Dashboard() {
   const { t } = useTranslation();
@@ -184,16 +184,52 @@ export default function Dashboard() {
     );
   }
 
+  // Use new sidebar layout for students by default
+  if (profile?.role === 'student' && profile?.account_type !== 'demo') {
+    // Check if using legacy view
+    if (view === 'student' || view === 'legacy') {
+      return (
+        <div className="min-h-screen bg-background">
+          <header className="border-b bg-card">
+            <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+              <h1 className="text-2xl font-bold">{t('dashboard.title')}</h1>
+              <div className="flex items-center gap-3">
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setSearchParams({})}
+                >
+                  New Dashboard
+                </Button>
+                <LanguageSwitcher variant="minimal" />
+                <Button onClick={handleLogout} variant="outline" size="sm">
+                  {t('dashboard.logout')}
+                </Button>
+              </div>
+            </div>
+          </header>
+          <main className="container mx-auto px-4 py-8">
+            <StudentDashboard profile={profile} />
+          </main>
+        </div>
+      );
+    }
+    
+    // New sidebar-based dashboard
+    return <DashboardLayout profile={profile} />;
+  }
+
+  // Parent and demo dashboards
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-secondary/5 to-primary/5">
-      <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-          <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-card">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
           <h1 className="text-2xl font-bold">{t('dashboard.title')}</h1>
           <div className="flex items-center gap-3">
-            {/* Role-based navigation */}
             {profile?.role === 'admin' && (
               <Button 
                 variant="outline" 
+                size="sm"
                 onClick={() => setSearchParams({ view: 'admin' })}
               >
                 <LayoutDashboard className="h-4 w-4 mr-2" />
@@ -203,6 +239,7 @@ export default function Dashboard() {
             {(profile?.role === 'reviewer' || profile?.role === 'admin') && (
               <Button 
                 variant="outline" 
+                size="sm"
                 onClick={() => setSearchParams({ view: 'expert-review' })}
               >
                 <FileCheck className="h-4 w-4 mr-2" />
@@ -210,7 +247,7 @@ export default function Dashboard() {
               </Button>
             )}
             <LanguageSwitcher variant="minimal" />
-            <Button onClick={handleLogout} variant="outline">
+            <Button onClick={handleLogout} variant="outline" size="sm">
               {t('dashboard.logout')}
             </Button>
           </div>
@@ -220,8 +257,6 @@ export default function Dashboard() {
       <main className="container mx-auto px-4 py-8">
         {profile?.account_type === 'demo' ? (
           <DemoDashboard profile={profile} onUpgrade={handleUpgrade} />
-        ) : profile?.role === 'student' ? (
-          <StudentDashboard profile={profile} />
         ) : (
           <ParentDashboard profile={profile} />
         )}
