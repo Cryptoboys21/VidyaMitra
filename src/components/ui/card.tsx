@@ -4,14 +4,17 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const cardVariants = cva(
-  "rounded-lg text-card-foreground transition-all duration-300",
+  "rounded-xl text-card-foreground transition-all duration-200",
   {
     variants: {
       variant: {
-        default: "border bg-card shadow-sm",
-        glass: "border border-white/10 bg-card/80 backdrop-blur-md shadow-soft",
-        elevated: "border-0 bg-card shadow-xl hover:shadow-2xl",
-        gradient: "border-0 bg-gradient-to-br from-primary/10 via-secondary/10 to-accent/10 shadow-lg",
+        default: "border border-border bg-card shadow-sm",
+        elevated: "bg-card shadow-md hover:shadow-lg",
+        interactive: "border border-border bg-card shadow-sm hover:shadow-md hover:border-primary/20 hover:-translate-y-0.5 cursor-pointer",
+        muted: "bg-muted/50 border border-border",
+        // Legacy variants for backward compatibility
+        glass: "border border-border/50 bg-card/80 backdrop-blur-sm shadow-sm",
+        gradient: "border border-primary/20 bg-card shadow-sm",
       },
     },
     defaultVariants: {
@@ -44,7 +47,7 @@ CardHeader.displayName = "CardHeader";
 
 const CardTitle = React.forwardRef<HTMLParagraphElement, React.HTMLAttributes<HTMLHeadingElement>>(
   ({ className, ...props }, ref) => (
-    <h3 ref={ref} className={cn("text-2xl font-semibold leading-none tracking-tight", className)} {...props} />
+    <h3 ref={ref} className={cn("text-lg font-semibold leading-none tracking-tight", className)} {...props} />
   ),
 );
 CardTitle.displayName = "CardTitle";
