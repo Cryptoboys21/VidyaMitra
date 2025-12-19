@@ -52,6 +52,14 @@ export default {
           DEFAULT: "hsl(var(--success))",
           foreground: "hsl(var(--success-foreground))",
         },
+        warning: {
+          DEFAULT: "hsl(var(--warning))",
+          foreground: "hsl(var(--warning-foreground))",
+        },
+        info: {
+          DEFAULT: "hsl(var(--info))",
+          foreground: "hsl(var(--info-foreground))",
+        },
         popover: {
           DEFAULT: "hsl(var(--popover))",
           foreground: "hsl(var(--popover-foreground))",
@@ -59,6 +67,19 @@ export default {
         card: {
           DEFAULT: "hsl(var(--card))",
           foreground: "hsl(var(--card-foreground))",
+        },
+        // Interactive state colors
+        hover: {
+          bg: "hsl(var(--hover-bg))",
+        },
+        active: {
+          bg: "hsl(var(--active-bg))",
+        },
+        selected: {
+          bg: "hsl(var(--selected-bg))",
+        },
+        highlight: {
+          border: "hsl(var(--highlight-border))",
         },
       },
       boxShadow: {
@@ -68,6 +89,8 @@ export default {
         lg: "var(--shadow-lg)",
         xl: "var(--shadow-xl)",
         primary: "var(--shadow-primary)",
+        glow: "var(--shadow-glow)",
+        hover: "var(--shadow-hover)",
       },
       fontSize: {
         xs: ["0.75rem", { lineHeight: "1rem" }],
@@ -100,10 +123,12 @@ export default {
         fast: "150ms",
         base: "200ms",
         slow: "300ms",
+        spring: "300ms",
       },
       transitionTimingFunction: {
         smooth: "cubic-bezier(0.4, 0, 0.2, 1)",
         bounce: "cubic-bezier(0.68, -0.55, 0.265, 1.55)",
+        spring: "cubic-bezier(0.34, 1.56, 0.64, 1)",
       },
       keyframes: {
         "accordion-down": {
@@ -118,6 +143,10 @@ export default {
           from: { opacity: "0" },
           to: { opacity: "1" },
         },
+        fadeOut: {
+          from: { opacity: "1" },
+          to: { opacity: "0" },
+        },
         slideUp: {
           from: { opacity: "0", transform: "translateY(10px)" },
           to: { opacity: "1", transform: "translateY(0)" },
@@ -126,23 +155,64 @@ export default {
           from: { opacity: "0", transform: "translateY(-10px)" },
           to: { opacity: "1", transform: "translateY(0)" },
         },
+        slideLeft: {
+          from: { opacity: "0", transform: "translateX(10px)" },
+          to: { opacity: "1", transform: "translateX(0)" },
+        },
+        slideRight: {
+          from: { opacity: "0", transform: "translateX(-10px)" },
+          to: { opacity: "1", transform: "translateX(0)" },
+        },
         scaleIn: {
           from: { opacity: "0", transform: "scale(0.95)" },
           to: { opacity: "1", transform: "scale(1)" },
         },
+        scaleOut: {
+          from: { opacity: "1", transform: "scale(1)" },
+          to: { opacity: "0", transform: "scale(0.95)" },
+        },
         shimmer: {
           from: { backgroundPosition: "200% 0" },
           to: { backgroundPosition: "-200% 0" },
+        },
+        pulse: {
+          "0%, 100%": { opacity: "1" },
+          "50%": { opacity: "0.7" },
+        },
+        glow: {
+          "0%, 100%": { boxShadow: "var(--shadow-sm)" },
+          "50%": { boxShadow: "var(--shadow-glow)" },
+        },
+        float: {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-5px)" },
+        },
+        press: {
+          from: { transform: "scale(1)" },
+          to: { transform: "scale(0.97)" },
+        },
+        spin: {
+          from: { transform: "rotate(0deg)" },
+          to: { transform: "rotate(360deg)" },
         },
       },
       animation: {
         "accordion-down": "accordion-down 0.2s ease-out",
         "accordion-up": "accordion-up 0.2s ease-out",
         "fade-in": "fadeIn 0.3s ease-out",
+        "fade-out": "fadeOut 0.3s ease-out",
         "slide-up": "slideUp 0.4s ease-out",
         "slide-down": "slideDown 0.4s ease-out",
+        "slide-left": "slideLeft 0.3s ease-out",
+        "slide-right": "slideRight 0.3s ease-out",
         "scale-in": "scaleIn 0.2s ease-out",
+        "scale-out": "scaleOut 0.2s ease-out",
         shimmer: "shimmer 2s linear infinite",
+        pulse: "pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite",
+        glow: "glow 2s ease-in-out infinite",
+        float: "float 3s ease-in-out infinite",
+        press: "press 0.15s ease-out",
+        spin: "spin 1s linear infinite",
       },
     },
   },
