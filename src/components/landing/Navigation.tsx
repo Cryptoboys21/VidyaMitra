@@ -1,240 +1,180 @@
 import { Button } from "@/components/ui/button";
-import { GraduationCap, Menu, Globe, Coins } from "lucide-react";
-import { useEffect, useState } from "react";
+import { Menu, Coins, X } from "lucide-react";
+import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useTranslation } from "@/hooks/useTranslation";
-import { useCurrency } from "@/contexts/CurrencyContext";
-import { currencies, CurrencyCode } from "@/lib/currencyUtils";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import {
-  Sheet,
-  SheetContent,
-  SheetHeader,
-  SheetTitle,
-  SheetTrigger,
-} from "@/components/ui/sheet";
-import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
+
+const navLinks = [
+  { label: "Features", href: "/features" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Demo", href: "/demo" },
+  { label: "How it Works", href: "/how-it-works" },
+];
 
 export const Navigation = () => {
   const navigate = useNavigate();
-  const { t } = useTranslation();
-  const { currency, setCurrency } = useCurrency();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   useEffect(() => {
     const handleScroll = () => {
-      setScrolled(window.scrollY > 50);
+      setScrolled(window.scrollY > 20);
     };
     window.addEventListener("scroll", handleScroll);
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  // Close mobile menu on escape
+  useEffect(() => {
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setMobileMenuOpen(false);
+    };
+    document.addEventListener("keydown", handleEscape);
+    return () => document.removeEventListener("keydown", handleEscape);
+  }, []);
+
+  // Prevent body scroll when menu open
+  useEffect(() => {
+    if (mobileMenuOpen) {
+      document.body.style.overflow = "hidden";
+    } else {
+      document.body.style.overflow = "";
+    }
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, [mobileMenuOpen]);
+
   return (
-    <nav 
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled 
-          ? "bg-background/80 backdrop-blur-xl border-b shadow-xl border-border/30" 
-          : "bg-transparent"
-      }`}
-    >
-      <div className="container mx-auto px-4 md:px-6">
-        <div className="flex items-center justify-between h-16 gap-4">
-          {/* Logo - Left */}
-          <Link to="/" className="flex items-center gap-2.5 group cursor-pointer flex-shrink-0">
-            <div className="relative">
-              <div className="absolute inset-0 bg-gradient-primary rounded-xl blur-md opacity-0 group-hover:opacity-100 transition-all duration-500" />
-              <div className="relative p-2 bg-gradient-primary rounded-xl shadow-lg group-hover:shadow-glow transition-all duration-300">
-                <GraduationCap className="h-5 w-5 text-primary-foreground" />
+    <>
+      <nav
+        className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+          scrolled
+            ? "bg-background/95 backdrop-blur-md border-b border-border shadow-sm"
+            : "bg-transparent"
+        }`}
+      >
+        <div className="container mx-auto px-4">
+          <div className="flex items-center justify-between h-16">
+            {/* Logo */}
+            <Link to="/" className="flex items-center gap-2 group">
+              <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+                <span className="text-primary-foreground font-bold text-sm">V</span>
               </div>
-            </div>
-            <div className="flex flex-col">
-              <span className="text-base font-bold font-display text-gradient group-hover:tracking-wide transition-all duration-300">
-                VidyaMitra
-              </span>
-              <span className="text-[8px] -mt-0.5 text-muted-foreground font-medium tracking-wider">
-                Your AI Companion for Learning
-              </span>
-            </div>
-          </Link>
-          
-          {/* Navigation Links - Center */}
-          <div className="hidden lg:flex items-center justify-center flex-1">
-            <div className="flex items-center gap-2">
-              <Link to="/features" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
-                {t('nav.features')}
-              </Link>
-              <Link to="/pricing" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
-                {t('nav.pricing')}
-              </Link>
-              <Link to="/auth?redirect=/demo" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
-                {t('nav.tryDemo')}
-              </Link>
-              <Link to="/how-it-works" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
-                {t('nav.howItWorks')}
-              </Link>
-              <Link to="/faq" className="nav-link whitespace-nowrap px-4 py-2 rounded-full hover:bg-muted transition-all duration-300 font-medium text-sm text-foreground/80 hover:text-foreground">
-                {t('nav.faq')}
-              </Link>
+              <span className="font-semibold text-lg">VidyaMitra</span>
+            </Link>
+
+            {/* Desktop Navigation */}
+            <div className="hidden md:flex items-center gap-1">
+              {navLinks.map((link) => (
+                <Link
+                  key={link.href}
+                  to={link.href}
+                  className="px-4 py-2 text-sm font-medium text-muted-foreground hover:text-foreground transition-colors rounded-lg hover:bg-muted"
+                >
+                  {link.label}
+                </Link>
+              ))}
               
-              {/* Separator */}
-              <div className="w-px h-5 bg-border mx-2" />
-              
-              {/* EduCoins - Special Item */}
-              <Link 
-                to="/educoins" 
-                className="nav-link px-3 py-1.5 rounded-full bg-amber-500/10 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 transition-all duration-300 font-semibold text-sm flex items-center gap-1.5 border border-amber-500/20"
+              {/* EduCoins - Highlighted */}
+              <Link
+                to="/educoins"
+                className="ml-1 px-3 py-1.5 text-sm font-medium rounded-full bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5"
               >
                 <Coins className="w-3.5 h-3.5" />
-                {t('nav.eduCoins')}
+                EduCoins
               </Link>
             </div>
-          </div>
-          
-          {/* Actions - Right */}
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="hidden md:flex items-center gap-1">
-              <LanguageSwitcher variant="minimal" />
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="sm" className="gap-1 hover:bg-muted h-8 px-2">
-                    <span className="text-sm">{currency.flag}</span>
-                    <span className="text-xs font-medium">{currency.symbol}</span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-48 glass-effect">
-                  {currencies.map((curr) => (
-                    <DropdownMenuItem 
-                      key={curr.code}
-                      onClick={() => setCurrency(curr.code as CurrencyCode)}
-                      className="cursor-pointer"
-                    >
-                      <span className="text-lg mr-2">{curr.flag}</span>
-                      <span className="text-sm">{curr.symbol} {curr.name}</span>
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
+
+            {/* Right Actions */}
+            <div className="flex items-center gap-3">
+              <Button
+                onClick={() => navigate("/auth")}
+                size="sm"
+                className="hidden sm:flex"
+              >
+                Get Started
+              </Button>
+
+              {/* Mobile Menu Button */}
+              <Button
+                variant="ghost"
+                size="icon"
+                className="md:hidden"
+                onClick={() => setMobileMenuOpen(true)}
+              >
+                <Menu className="h-5 w-5" />
+              </Button>
             </div>
-            
-            <Button 
-              onClick={() => navigate('/auth')}
-              size="sm"
-              variant="gradient"
-              className="shadow-soft hover:shadow-lg h-8 px-4 text-sm"
-            >
-              {t('nav.getStarted')}
-            </Button>
-            
-            {/* Mobile Menu */}
-            <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
-              <SheetTrigger asChild>
-                <Button 
-                  variant="ghost" 
-                  size="icon" 
-                  className="lg:hidden hover:bg-muted h-8 w-8"
-                >
-                  <Menu className="h-5 w-5" />
-                </Button>
-              </SheetTrigger>
-              <SheetContent side="right" className="w-[300px] sm:w-[350px]">
-                <SheetHeader>
-                  <SheetTitle className="flex items-center gap-2">
-                    <GraduationCap className="h-5 w-5 text-primary" />
-                    <span className="text-gradient">VidyaMitra</span>
-                  </SheetTitle>
-                </SheetHeader>
-                <div className="flex flex-col gap-2 mt-8">
-                  <Link 
-                    to="/features" 
-                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {t('nav.features')}
-                  </Link>
-                  <Link 
-                    to="/pricing" 
-                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {t('nav.pricing')}
-                  </Link>
-                  <Link 
-                    to="/auth?redirect=/demo" 
-                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {t('nav.tryDemo')}
-                  </Link>
-                  <Link 
-                    to="/how-it-works" 
-                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {t('nav.howItWorks')}
-                  </Link>
-                  <Link 
-                    to="/faq" 
-                    className="text-base font-medium hover:text-primary transition-colors py-2.5 px-3 rounded-lg hover:bg-muted"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    {t('nav.faq')}
-                  </Link>
-                  <Link 
-                    to="/educoins" 
-                    className="text-base font-medium py-2.5 px-3 flex items-center gap-2 rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400 border border-amber-500/20"
-                    onClick={() => setMobileMenuOpen(false)}
-                  >
-                    <Coins className="w-4 h-4" />
-                    {t('nav.eduCoins')}
-                  </Link>
-
-                  <div className="border-t pt-4 mt-4">
-                    <p className="text-sm text-muted-foreground mb-3">{t('nav.selectLanguage')}</p>
-                    <LanguageSwitcher variant="default" />
-                  </div>
-
-                  <div className="border-t pt-4 mt-2">
-                    <p className="text-sm text-muted-foreground mb-3">{t('nav.selectCurrency')}</p>
-                    <DropdownMenu>
-                      <DropdownMenuTrigger asChild>
-                        <Button variant="outline" className="w-full justify-between">
-                          <span className="flex items-center gap-2">
-                            <span>{currency.flag}</span>
-                            <span>{currency.code}</span>
-                          </span>
-                          <Globe className="h-4 w-4" />
-                        </Button>
-                      </DropdownMenuTrigger>
-                      <DropdownMenuContent className="w-full bg-background border shadow-lg z-50">
-                        {currencies.map((curr) => (
-                          <DropdownMenuItem
-                            key={curr.code}
-                            onClick={() => {
-                              setCurrency(curr.code as CurrencyCode);
-                              setMobileMenuOpen(false);
-                            }}
-                            className="cursor-pointer"
-                          >
-                            <span className="mr-2">{curr.flag}</span>
-                            <span className="flex-1">{curr.name}</span>
-                            <span className="text-muted-foreground">{curr.symbol}</span>
-                          </DropdownMenuItem>
-                        ))}
-                      </DropdownMenuContent>
-                    </DropdownMenu>
-                  </div>
-                </div>
-              </SheetContent>
-            </Sheet>
           </div>
         </div>
-      </div>
-    </nav>
+      </nav>
+
+      {/* Mobile Menu Overlay */}
+      {mobileMenuOpen && (
+        <div className="fixed inset-0 z-50 md:hidden">
+          {/* Backdrop */}
+          <div
+            className="absolute inset-0 bg-background/80 backdrop-blur-sm"
+            onClick={() => setMobileMenuOpen(false)}
+          />
+
+          {/* Menu Panel */}
+          <div className="absolute right-0 top-0 bottom-0 w-full max-w-sm bg-background border-l border-border shadow-xl animate-slide-up">
+            <div className="flex flex-col h-full">
+              {/* Header */}
+              <div className="flex items-center justify-between p-4 border-b border-border">
+                <span className="font-semibold">Menu</span>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setMobileMenuOpen(false)}
+                >
+                  <X className="h-5 w-5" />
+                </Button>
+              </div>
+
+              {/* Links */}
+              <div className="flex-1 overflow-y-auto p-4">
+                <div className="space-y-1">
+                  {navLinks.map((link) => (
+                    <Link
+                      key={link.href}
+                      to={link.href}
+                      onClick={() => setMobileMenuOpen(false)}
+                      className="block px-4 py-3 text-base font-medium rounded-lg hover:bg-muted transition-colors"
+                    >
+                      {link.label}
+                    </Link>
+                  ))}
+
+                  <Link
+                    to="/educoins"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="flex items-center gap-2 px-4 py-3 text-base font-medium rounded-lg bg-accent/10 text-accent mt-2"
+                  >
+                    <Coins className="w-4 h-4" />
+                    EduCoins
+                  </Link>
+                </div>
+              </div>
+
+              {/* Footer CTA */}
+              <div className="p-4 border-t border-border">
+                <Button
+                  onClick={() => {
+                    navigate("/auth");
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full"
+                  size="lg"
+                >
+                  Get Started Free
+                </Button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+    </>
   );
 };
