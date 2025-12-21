@@ -8,7 +8,9 @@ const steps = [
     title: "Learn & Achieve",
     description: "Complete mastery tests, maintain daily practice streaks, and master modules",
     icon: BookOpen,
-    color: "from-blue-500 to-cyan-500",
+    color: "text-blue-500",
+    bgColor: "bg-blue-500/10",
+    borderColor: "border-blue-500/30",
     details: ["Pass tests", "Build streaks", "Master topics"]
   },
   {
@@ -16,7 +18,9 @@ const steps = [
     title: "Earn Coins Instantly",
     description: "Get EduCoins automatically credited to your wallet after each achievement",
     icon: Coins,
-    color: "from-amber-500 to-orange-500",
+    color: "text-amber-500",
+    bgColor: "bg-amber-500/10",
+    borderColor: "border-amber-500/30",
     details: ["Instant credit", "No waiting", "Track earnings"]
   },
   {
@@ -24,7 +28,9 @@ const steps = [
     title: "Track Your Wallet",
     description: "Monitor your balance, view transaction history, and check expiry dates",
     icon: Wallet,
-    color: "from-emerald-500 to-green-500",
+    color: "text-emerald-500",
+    bgColor: "bg-emerald-500/10",
+    borderColor: "border-emerald-500/30",
     details: ["View balance", "See history", "Check expiry"]
   },
   {
@@ -32,7 +38,9 @@ const steps = [
     title: "Redeem Rewards",
     description: "Exchange coins for vouchers from 50+ brands. Delivered in 24-48 hours!",
     icon: Gift,
-    color: "from-purple-500 to-pink-500",
+    color: "text-purple-500",
+    bgColor: "bg-purple-500/10",
+    borderColor: "border-purple-500/30",
     details: ["50+ brands", "Fast delivery", "Real value"]
   }
 ];
@@ -58,8 +66,8 @@ export const HowItWorksTimeline = () => {
         <div className="max-w-6xl mx-auto">
           {/* Desktop Timeline */}
           <div className="hidden lg:block relative">
-            {/* Timeline Line - centered through step circles */}
-            <div className="absolute top-[22px] left-[12%] right-[12%] h-1 bg-gradient-to-r from-blue-500 via-amber-500 via-emerald-500 to-purple-500 rounded-full" />
+            {/* Timeline Line */}
+            <div className="absolute top-[22px] left-[12%] right-[12%] h-1 bg-border rounded-full" />
             
             <div className="grid grid-cols-4 gap-6 relative">
               {steps.map((step, index) => (
@@ -73,24 +81,24 @@ export const HowItWorksTimeline = () => {
                 >
                   {/* Step Number Circle */}
                   <div className="absolute top-0 left-1/2 -translate-x-1/2 z-10">
-                    <div className={`w-11 h-11 rounded-full bg-gradient-to-br ${step.color} flex items-center justify-center shadow-lg border-4 border-background`}>
-                      <span className="text-white font-bold text-sm">{step.step}</span>
+                    <div className={`w-11 h-11 rounded-full ${step.bgColor} ${step.borderColor} border-2 flex items-center justify-center shadow-sm bg-card`}>
+                      <span className={`font-bold text-sm ${step.color}`}>{step.step}</span>
                     </div>
                   </div>
                   
-                  <Card className="relative group hover:shadow-lg transition-all duration-300 h-full border border-border/50 hover:border-primary/30 bg-card">
-                    <div className={`absolute top-0 left-0 w-full h-1 bg-gradient-to-r ${step.color} rounded-t-lg`} />
+                  <Card className="relative group hover:shadow-lg transition-all duration-300 h-full border border-border hover:border-primary/30 bg-card">
+                    <div className={`absolute top-0 left-0 w-full h-1 ${step.bgColor} rounded-t-lg`} />
                     
                     <CardContent className="pt-5 pb-5 px-4 text-center">
-                      <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${step.color} flex items-center justify-center mx-auto mb-3 shadow-md group-hover:scale-105 transition-transform`}>
-                        <step.icon className="w-6 h-6 text-white" />
+                      <div className={`w-12 h-12 rounded-xl ${step.bgColor} flex items-center justify-center mx-auto mb-3 shadow-sm group-hover:scale-105 transition-transform`}>
+                        <step.icon className={`w-6 h-6 ${step.color}`} />
                       </div>
                       <h3 className="text-base font-semibold mb-2">{step.title}</h3>
                       <p className="text-sm text-muted-foreground mb-3 leading-relaxed">{step.description}</p>
                       
                       <div className="flex flex-wrap gap-1 justify-center">
                         {step.details.map((detail, i) => (
-                          <span key={i} className="text-xs bg-muted/80 text-muted-foreground px-2 py-0.5 rounded-full">
+                          <span key={i} className="text-xs bg-muted text-muted-foreground px-2 py-0.5 rounded-full">
                             {detail}
                           </span>
                         ))}
@@ -113,14 +121,14 @@ export const HowItWorksTimeline = () => {
                 transition={{ delay: index * 0.1 }}
               >
                 <Card className="relative overflow-hidden">
-                  <div className={`absolute top-0 left-0 w-1.5 h-full bg-gradient-to-b ${step.color}`} />
+                  <div className={`absolute top-0 left-0 w-1.5 h-full ${step.bgColor}`} />
                   <CardContent className="p-6 pl-8 flex items-start gap-4">
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${step.color} flex items-center justify-center shrink-0 shadow-lg`}>
-                      <step.icon className="w-6 h-6 text-white" />
+                    <div className={`w-12 h-12 rounded-xl ${step.bgColor} flex items-center justify-center shrink-0 shadow-sm`}>
+                      <step.icon className={`w-6 h-6 ${step.color}`} />
                     </div>
                     <div>
                       <div className="flex items-center gap-2 mb-1">
-                        <span className={`text-xs font-bold bg-gradient-to-r ${step.color} bg-clip-text text-transparent`}>
+                        <span className={`text-xs font-bold ${step.color}`}>
                           STEP {step.step}
                         </span>
                       </div>

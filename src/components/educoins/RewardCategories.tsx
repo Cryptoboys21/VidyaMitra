@@ -19,12 +19,10 @@ const categories = [
     minCoins: 500,
     maxCoins: 5000,
     discount: "15%",
-    gradient: "from-orange-500 via-amber-500 to-yellow-500",
-    lightBg: "from-orange-50 to-amber-50/50",
-    darkBg: "from-orange-950/30 to-amber-950/20",
     accentColor: "orange",
-    borderHover: "hover:border-orange-400/50",
-    shadowHover: "hover:shadow-orange-500/20"
+    bgColor: "bg-orange-500/5",
+    borderColor: "border-orange-500/20",
+    textColor: "text-orange-500"
   },
   {
     name: "Food & Drinks",
@@ -40,12 +38,10 @@ const categories = [
     minCoins: 300,
     maxCoins: 2000,
     discount: "20%",
-    gradient: "from-red-500 via-pink-500 to-rose-500",
-    lightBg: "from-red-50 to-pink-50/50",
-    darkBg: "from-red-950/30 to-pink-950/20",
     accentColor: "red",
-    borderHover: "hover:border-red-400/50",
-    shadowHover: "hover:shadow-red-500/20"
+    bgColor: "bg-red-500/5",
+    borderColor: "border-red-500/20",
+    textColor: "text-red-500"
   },
   {
     name: "Entertainment",
@@ -61,12 +57,10 @@ const categories = [
     minCoins: 500,
     maxCoins: 3000,
     discount: "25%",
-    gradient: "from-purple-500 via-violet-500 to-indigo-500",
-    lightBg: "from-purple-50 to-violet-50/50",
-    darkBg: "from-purple-950/30 to-violet-950/20",
     accentColor: "purple",
-    borderHover: "hover:border-purple-400/50",
-    shadowHover: "hover:shadow-purple-500/20"
+    bgColor: "bg-purple-500/5",
+    borderColor: "border-purple-500/20",
+    textColor: "text-purple-500"
   },
   {
     name: "Mobile & Recharge",
@@ -82,12 +76,10 @@ const categories = [
     minCoins: 500,
     maxCoins: 2000,
     discount: "10%",
-    gradient: "from-blue-500 via-cyan-500 to-teal-500",
-    lightBg: "from-blue-50 to-cyan-50/50",
-    darkBg: "from-blue-950/30 to-cyan-950/20",
     accentColor: "blue",
-    borderHover: "hover:border-blue-400/50",
-    shadowHover: "hover:shadow-blue-500/20"
+    bgColor: "bg-blue-500/5",
+    borderColor: "border-blue-500/20",
+    textColor: "text-blue-500"
   }
 ];
 
@@ -95,7 +87,7 @@ export const RewardCategories = () => {
   const { convertPrice } = useCurrency();
   
   return (
-    <section className="py-24 bg-gradient-to-b from-muted/30 via-background to-muted/30 relative overflow-hidden">
+    <section className="py-24 bg-muted/30 relative overflow-hidden">
       {/* Background decorations */}
       <div className="absolute inset-0 pointer-events-none">
         <div className="absolute top-20 left-10 w-72 h-72 bg-primary/5 rounded-full blur-3xl" />
@@ -119,7 +111,7 @@ export const RewardCategories = () => {
             50+ Popular Brands
           </motion.div>
           
-          <h2 className="text-3xl md:text-5xl font-bold mb-4 bg-gradient-to-r from-foreground via-foreground to-foreground/70 bg-clip-text">
+          <h2 className="text-3xl md:text-5xl font-bold mb-4">
             Redeem for What You Love
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
@@ -137,18 +129,17 @@ export const RewardCategories = () => {
               transition={{ delay: index * 0.1, duration: 0.5 }}
             >
               <Card className={`h-full overflow-hidden group cursor-pointer 
-                bg-gradient-to-br ${category.lightBg} dark:${category.darkBg}
-                border-2 border-border/50 ${category.borderHover}
-                hover:shadow-2xl ${category.shadowHover}
-                transition-all duration-500 hover:-translate-y-2`}
+                ${category.bgColor} border-2 ${category.borderColor}
+                hover:shadow-lg hover:-translate-y-2
+                transition-all duration-300`}
               >
-                {/* Gradient Header */}
-                <div className={`h-24 bg-gradient-to-r ${category.gradient} 
+                {/* Header with Emoji */}
+                <div className={`h-24 ${category.bgColor} ${category.borderColor} border-b
                   flex items-center justify-center relative overflow-hidden`}
                 >
                   {/* Decorative circles */}
-                  <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/10 rounded-full" />
-                  <div className="absolute -left-4 -bottom-4 w-16 h-16 bg-white/10 rounded-full" />
+                  <div className="absolute -right-6 -top-6 w-24 h-24 bg-white/5 dark:bg-white/10 rounded-full" />
+                  <div className="absolute -left-4 -bottom-4 w-16 h-16 bg-white/5 dark:bg-white/10 rounded-full" />
                   
                   {/* Icon */}
                   <motion.div 
@@ -160,8 +151,8 @@ export const RewardCategories = () => {
                   </motion.div>
                   
                   {/* Discount badge */}
-                  <div className="absolute top-3 right-3 bg-white/90 dark:bg-black/70 
-                    text-xs font-bold px-2 py-1 rounded-full shadow-lg">
+                  <div className="absolute top-3 right-3 bg-card
+                    text-xs font-bold px-2 py-1 rounded-full shadow-sm border border-border">
                     Save {category.discount}
                   </div>
                 </div>
@@ -199,7 +190,7 @@ export const RewardCategories = () => {
                   </div>
 
                   {/* Coin Range */}
-                  <div className="pt-4 border-t border-border/50">
+                  <div className="pt-4 border-t border-border">
                     <div className="flex items-center justify-center gap-2">
                       <motion.div
                         animate={{ rotate: [0, 10, -10, 0] }}
@@ -207,7 +198,7 @@ export const RewardCategories = () => {
                       >
                         <Coins className="w-5 h-5 text-amber-500" />
                       </motion.div>
-                      <span className="text-lg font-bold bg-gradient-to-r from-amber-500 to-orange-500 bg-clip-text text-transparent">
+                      <span className="text-lg font-bold text-amber-500">
                         {category.minCoins}+ Coins
                       </span>
                     </div>

@@ -7,8 +7,8 @@ export const EduCoinsCTA = () => {
   const navigate = useNavigate();
 
   return (
-    <section className="py-20 bg-gradient-to-r from-amber-500 to-orange-600 relative overflow-hidden">
-      {/* Background Pattern */}
+    <section className="py-24 bg-amber-500 relative overflow-hidden">
+      {/* Subtle Background Pattern */}
       <div className="absolute inset-0 opacity-10">
         <div className="absolute inset-0" style={{
           backgroundImage: `radial-gradient(circle at 25% 25%, white 2px, transparent 2px),

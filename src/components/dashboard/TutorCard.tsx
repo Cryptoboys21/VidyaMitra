@@ -63,7 +63,7 @@ export default function TutorCard({ subject, isSelected, onClick }: TutorCardPro
 
   return (
     <Card 
-      variant={isSelected ? "gradient" : "glass"}
+      variant={isSelected ? "featured" : "glass"}
       className={`cursor-pointer transition-all duration-300 hover-lift click-scale group ${
         isSelected ? 'ring-2 ring-primary/50 shadow-lg' : 'hover:border-primary/30'
       }`}

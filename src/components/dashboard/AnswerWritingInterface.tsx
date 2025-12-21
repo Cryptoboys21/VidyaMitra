@@ -391,7 +391,7 @@ export default function AnswerWritingInterface({
       {evaluation && (
         <div className="space-y-4">
           {/* Score Overview */}
-          <Card variant="gradient" className="border-2">
+          <Card variant="featured" className="border-2">
             <CardHeader>
               <CardTitle className="flex items-center gap-2">
                 <Award className="w-5 h-5" />

@@ -8,8 +8,9 @@ const earningMethods = [
     id: "mastery-tests",
     title: "Mastery Tests",
     icon: Trophy,
-    gradient: "from-blue-500 to-cyan-500",
-    bgGradient: "from-blue-500/10 to-cyan-500/10",
+    color: "text-blue-500",
+    bgColor: "bg-blue-500/10",
+    borderColor: "border-blue-500/20",
     description: "Pass topic mastery tests to earn coins. First attempt rewards the most!",
     tiers: [
       { label: "1st Attempt Pass", coins: 100, highlight: true, icon: Star },
@@ -24,8 +25,9 @@ const earningMethods = [
     id: "streaks",
     title: "Learning Streaks",
     icon: Flame,
-    gradient: "from-orange-500 to-red-500",
-    bgGradient: "from-orange-500/10 to-red-500/10",
+    color: "text-orange-500",
+    bgColor: "bg-orange-500/10",
+    borderColor: "border-orange-500/20",
     description: "Maintain daily practice consistency for bonus coins and badges!",
     tiers: [
       { label: "Daily Practice (45+ mins)", coins: 15, icon: Clock },
@@ -41,8 +43,9 @@ const earningMethods = [
     id: "module-mastery",
     title: "Module Mastery",
     icon: Target,
-    gradient: "from-emerald-500 to-green-500",
-    bgGradient: "from-emerald-500/10 to-green-500/10",
+    color: "text-emerald-500",
+    bgColor: "bg-emerald-500/10",
+    borderColor: "border-emerald-500/20",
     description: "Achieve high average scores across topics, chapters, and subjects.",
     tiers: [
       { label: "Topic Mastery (85% avg)", coins: 75, icon: CheckCircle2 },
@@ -56,8 +59,9 @@ const earningMethods = [
     id: "daily-challenges",
     title: "Daily Challenges",
     icon: Zap,
-    gradient: "from-purple-500 to-pink-500",
-    bgGradient: "from-purple-500/10 to-pink-500/10",
+    color: "text-purple-500",
+    bgColor: "bg-purple-500/10",
+    borderColor: "border-purple-500/20",
     description: "Complete daily practice challenges for extra coins!",
     tiers: [
       { label: "10 Questions (90%+ accuracy)", coins: 20, icon: CheckCircle2 },
@@ -79,7 +83,7 @@ export const DetailedEarningMethods = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
         >
-          <Badge className="mb-4 bg-amber-500/10 text-amber-600 border-amber-500/30">
+          <Badge className="mb-4 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30">
             <Coins className="w-3 h-3 mr-1" />
             Detailed Breakdown
           </Badge>
@@ -100,13 +104,13 @@ export const DetailedEarningMethods = () => {
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
             >
-              <Card className="h-full hover:shadow-xl transition-all duration-300 overflow-hidden group border-2 border-transparent hover:border-amber-500/20">
+              <Card className="h-full hover:shadow-lg transition-all duration-300 overflow-hidden group border-2 border-transparent hover:border-primary/20">
                 {/* Header */}
-                <CardHeader className={`bg-gradient-to-r ${method.bgGradient} p-6 border-b`}>
+                <CardHeader className={`${method.bgColor} p-6 border-b ${method.borderColor}`}>
                   <div className="flex items-start justify-between">
                     <div className="flex items-center gap-4">
-                      <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${method.gradient} flex items-center justify-center shadow-lg group-hover:scale-110 transition-transform`}>
-                        <method.icon className="w-7 h-7 text-white" />
+                      <div className={`w-14 h-14 rounded-2xl ${method.bgColor} border ${method.borderColor} flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform`}>
+                        <method.icon className={`w-7 h-7 ${method.color}`} />
                       </div>
                       <div>
                         <h3 className="text-xl font-bold">{method.title}</h3>
@@ -128,7 +132,7 @@ export const DetailedEarningMethods = () => {
                         transition={{ delay: 0.3 + i * 0.1 }}
                         className={`flex items-center justify-between p-3 rounded-lg ${
                           tier.highlight 
-                            ? 'bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30' 
+                            ? 'bg-amber-500/10 border border-amber-500/30' 
                             : 'bg-muted/50'
                         }`}
                       >
