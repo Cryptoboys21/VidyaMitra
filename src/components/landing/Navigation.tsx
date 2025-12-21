@@ -1,8 +1,17 @@
 import { Button } from "@/components/ui/button";
-import { Menu, Coins, X } from "lucide-react";
+import { Menu, Coins, X, Globe, ChevronDown } from "lucide-react";
 import { useState, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
+import { useLanguage } from "@/contexts/LanguageContext";
+import { useCurrency } from "@/contexts/CurrencyContext";
+import { currencies, CurrencyCode } from "@/lib/currencyUtils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const navLinks = [
   { label: "Features", href: "/features" },
@@ -11,10 +20,23 @@ const navLinks = [
   { label: "How it Works", href: "/how-it-works" },
 ];
 
+const languages = [
+  { code: "English", name: "English", flag: "🇺🇸" },
+  { code: "Hindi", name: "हिंदी", flag: "🇮🇳" },
+  { code: "Tamil", name: "தமிழ்", flag: "🇮🇳" },
+  { code: "Telugu", name: "తెలుగు", flag: "🇮🇳" },
+  { code: "Kannada", name: "ಕನ್ನಡ", flag: "🇮🇳" },
+  { code: "Malayalam", name: "മലയാളം", flag: "🇮🇳" },
+  { code: "Marathi", name: "मराठी", flag: "🇮🇳" },
+  { code: "Bengali", name: "বাংলা", flag: "🇮🇳" },
+];
+
 export const Navigation = () => {
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const { currentLanguage, setLanguage } = useLanguage();
+  const { currencyCode, setCurrency, currency } = useCurrency();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -44,6 +66,8 @@ export const Navigation = () => {
       document.body.style.overflow = "";
     };
   }, [mobileMenuOpen]);
+
+  const currentLang = languages.find(l => l.code === currentLanguage) || languages[0];
 
   return (
     <>
@@ -87,13 +111,72 @@ export const Navigation = () => {
             </div>
 
             {/* Right Actions */}
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1">
+              {/* Language Dropdown - Desktop */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="hidden md:flex items-center gap-1.5 h-9 px-2.5 text-muted-foreground hover:text-foreground hover:bg-muted"
+                  >
+                    <Globe className="w-4 h-4" />
+                    <span className="text-xs font-medium">{currentLang.flag}</span>
+                    <ChevronDown className="w-3 h-3 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-44 bg-popover border-border">
+                  {languages.map((lang) => (
+                    <DropdownMenuItem
+                      key={lang.code}
+                      onClick={() => setLanguage(lang.code)}
+                      className={`flex items-center gap-2 cursor-pointer ${
+                        currentLanguage === lang.code ? "bg-muted" : ""
+                      }`}
+                    >
+                      <span>{lang.flag}</span>
+                      <span className="text-sm">{lang.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              {/* Currency Dropdown - Desktop */}
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="hidden md:flex items-center gap-1 h-9 px-2.5 text-muted-foreground hover:text-foreground hover:bg-muted"
+                  >
+                    <span className="text-sm font-medium">{currency.symbol}</span>
+                    <span className="text-xs">{currencyCode}</span>
+                    <ChevronDown className="w-3 h-3 opacity-50" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-48 bg-popover border-border">
+                  {currencies.map((curr) => (
+                    <DropdownMenuItem
+                      key={curr.code}
+                      onClick={() => setCurrency(curr.code as CurrencyCode)}
+                      className={`flex items-center gap-2 cursor-pointer ${
+                        currencyCode === curr.code ? "bg-muted" : ""
+                      }`}
+                    >
+                      <span>{curr.flag}</span>
+                      <span className="text-sm font-medium">{curr.symbol}</span>
+                      <span className="text-sm text-muted-foreground">{curr.name}</span>
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
               <ThemeToggle />
               
               <Button
                 onClick={() => navigate("/auth")}
                 size="sm"
-                className="hidden sm:flex"
+                className="hidden sm:flex ml-1"
               >
                 Get Started
               </Button>
@@ -122,7 +205,7 @@ export const Navigation = () => {
           />
 
           {/* Menu Panel */}
-          <div className="absolute right-0 top-0 bottom-0 w-full max-w-sm bg-background border-l border-border shadow-xl animate-slide-up">
+          <div className="absolute right-0 top-0 bottom-0 w-full max-w-sm bg-background border-l border-border shadow-xl animate-slide-in-right">
             <div className="flex flex-col h-full">
               {/* Header */}
               <div className="flex items-center justify-between p-4 border-b border-border">
@@ -134,6 +217,64 @@ export const Navigation = () => {
                 >
                   <X className="h-5 w-5" />
                 </Button>
+              </div>
+
+              {/* Language & Currency Row */}
+              <div className="flex items-center gap-2 p-4 border-b border-border">
+                {/* Language Selector */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="flex-1 justify-between">
+                      <span className="flex items-center gap-2">
+                        <Globe className="w-4 h-4" />
+                        <span>{currentLang.flag} {currentLang.name}</span>
+                      </span>
+                      <ChevronDown className="w-3 h-3 opacity-50" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-44 bg-popover border-border">
+                    {languages.map((lang) => (
+                      <DropdownMenuItem
+                        key={lang.code}
+                        onClick={() => setLanguage(lang.code)}
+                        className={`flex items-center gap-2 cursor-pointer ${
+                          currentLanguage === lang.code ? "bg-muted" : ""
+                        }`}
+                      >
+                        <span>{lang.flag}</span>
+                        <span className="text-sm">{lang.name}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+
+                {/* Currency Selector */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" size="sm" className="flex-1 justify-between">
+                      <span className="flex items-center gap-2">
+                        <span>{currency.flag}</span>
+                        <span>{currency.symbol} {currencyCode}</span>
+                      </span>
+                      <ChevronDown className="w-3 h-3 opacity-50" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent className="w-48 bg-popover border-border">
+                    {currencies.map((curr) => (
+                      <DropdownMenuItem
+                        key={curr.code}
+                        onClick={() => setCurrency(curr.code as CurrencyCode)}
+                        className={`flex items-center gap-2 cursor-pointer ${
+                          currencyCode === curr.code ? "bg-muted" : ""
+                        }`}
+                      >
+                        <span>{curr.flag}</span>
+                        <span className="text-sm font-medium">{curr.symbol}</span>
+                        <span className="text-sm text-muted-foreground">{curr.name}</span>
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
 
               {/* Links */}
