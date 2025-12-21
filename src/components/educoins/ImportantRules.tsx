@@ -13,8 +13,6 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { useCurrency } from "@/contexts/CurrencyContext";
 
-// Rules are now defined inside the component to use dynamic currency
-
 export const ImportantRules = () => {
   const { convertPrice } = useCurrency();
   
@@ -25,7 +23,7 @@ export const ImportantRules = () => {
       value: "2,000",
       unit: "coins/month",
       description: "Maximum coins you can earn in a calendar month. Resets on the 1st.",
-      color: "from-emerald-500 to-green-500",
+      color: "text-emerald-500",
       bgColor: "bg-emerald-500/10"
     },
     {
@@ -34,7 +32,7 @@ export const ImportantRules = () => {
       value: "500",
       unit: "coins",
       description: `The minimum balance required to redeem for vouchers (= ${convertPrice(50)}).`,
-      color: "from-amber-500 to-orange-500",
+      color: "text-amber-500",
       bgColor: "bg-amber-500/10"
     },
     {
@@ -43,7 +41,7 @@ export const ImportantRules = () => {
       value: "3",
       unit: "per month",
       description: "You can redeem up to 3 times per month. Plan your redemptions!",
-      color: "from-purple-500 to-pink-500",
+      color: "text-purple-500",
       bgColor: "bg-purple-500/10"
     },
     {
@@ -52,7 +50,7 @@ export const ImportantRules = () => {
       value: "6",
       unit: "months",
       description: "Coins expire 6 months after earning. First earned = First used (FIFO).",
-      color: "from-blue-500 to-cyan-500",
+      color: "text-blue-500",
       bgColor: "bg-blue-500/10"
     },
     {
@@ -61,7 +59,7 @@ export const ImportantRules = () => {
       value: "100",
       unit: `coins = ${convertPrice(10)}`,
       description: `Fixed exchange rate. 1000 coins = ${convertPrice(100)} voucher value.`,
-      color: "from-rose-500 to-red-500",
+      color: "text-rose-500",
       bgColor: "bg-rose-500/10"
     },
     {
@@ -70,13 +68,13 @@ export const ImportantRules = () => {
       value: "24-48",
       unit: "hours",
       description: "Vouchers delivered to your registered email. Check spam folder!",
-      color: "from-indigo-500 to-violet-500",
+      color: "text-indigo-500",
       bgColor: "bg-indigo-500/10"
     }
   ];
 
   return (
-    <section className="py-20 bg-gradient-to-br from-amber-500/5 via-background to-orange-500/5">
+    <section className="py-20 bg-muted/30">
       <div className="container mx-auto px-4">
         <motion.div
           className="text-center mb-16"
@@ -105,18 +103,18 @@ export const ImportantRules = () => {
               viewport={{ once: true }}
               transition={{ delay: index * 0.1 }}
             >
-              <Card className="h-full hover:shadow-lg transition-all duration-300 group overflow-hidden">
+              <Card className="h-full hover:shadow-lg transition-all duration-300 group overflow-hidden hover:-translate-y-1">
                 <CardContent className="p-6">
                   <div className="flex items-start gap-4">
-                    <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${rule.color} flex items-center justify-center shrink-0 shadow-lg group-hover:scale-110 transition-transform`}>
-                      <rule.icon className="w-6 h-6 text-white" />
+                    <div className={`w-12 h-12 rounded-xl ${rule.bgColor} flex items-center justify-center shrink-0 shadow-sm group-hover:scale-110 transition-transform`}>
+                      <rule.icon className={`w-6 h-6 ${rule.color}`} />
                     </div>
                     <div className="flex-1">
                       <h3 className="font-semibold text-sm text-muted-foreground mb-1">
                         {rule.title}
                       </h3>
                       <div className="flex items-baseline gap-2 mb-2">
-                        <span className={`text-3xl font-bold bg-gradient-to-r ${rule.color} bg-clip-text text-transparent`}>
+                        <span className={`text-3xl font-bold ${rule.color}`}>
                           {rule.value}
                         </span>
                         <span className="text-sm text-muted-foreground">{rule.unit}</span>
@@ -137,7 +135,7 @@ export const ImportantRules = () => {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
         >
-          <Card className="bg-gradient-to-r from-amber-500/10 via-yellow-500/10 to-orange-500/10 border-amber-500/30">
+          <Card className="bg-amber-500/10 border-amber-500/30">
             <CardContent className="p-6">
               <div className="flex items-center gap-4 flex-wrap justify-center">
                 <Shield className="w-8 h-8 text-amber-500" />

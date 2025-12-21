@@ -13,13 +13,16 @@ const cardVariants = cva(
         interactive: "border border-border bg-card shadow-sm hover:shadow-md hover:border-primary/20 hover:-translate-y-0.5 cursor-pointer",
         muted: "bg-muted/50 border border-border",
         glass: "border border-border/50 bg-card/60 backdrop-blur-md shadow-sm",
-        gradient: "border border-primary/20 bg-gradient-to-br from-card to-muted/30 shadow-sm",
-        // New refined variants
+        // Notion-style reactive card with subtle hover effects
+        reactive: "border border-border bg-card shadow-sm hover:shadow-md hover:border-highlight-border hover:-translate-y-0.5 transition-all duration-300",
+        // Clean outline and ghost variants
         outline: "border border-border bg-transparent",
         ghost: "bg-transparent border-none",
         accent: "border border-accent/30 bg-accent/5",
         success: "border border-success/30 bg-success/5",
         subtle: "bg-muted/30 border-none",
+        // Featured card for highlighted content
+        featured: "border-2 border-primary/30 bg-card shadow-md",
       },
     },
     defaultVariants: {

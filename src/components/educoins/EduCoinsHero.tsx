@@ -9,13 +9,12 @@ export const EduCoinsHero = () => {
 
   return (
     <section className="relative pt-24 pb-20 overflow-hidden">
-      {/* Animated Background */}
+      {/* Subtle Background */}
       <div className="absolute inset-0 overflow-hidden">
-        <div className="absolute top-20 left-10 w-72 h-72 bg-amber-500/10 rounded-full blur-3xl animate-pulse" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 bg-orange-500/10 rounded-full blur-3xl animate-pulse delay-1000" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-yellow-500/5 rounded-full blur-3xl" />
+        <div className="absolute top-20 left-10 w-72 h-72 bg-amber-500/5 rounded-full blur-3xl" />
+        <div className="absolute bottom-20 right-10 w-96 h-96 bg-orange-500/5 rounded-full blur-3xl" />
         
-        {/* Floating coins - positioned at edges only, subtle */}
+        {/* Floating coins - subtle */}
         {[
           { left: '3%', top: '25%' },
           { left: '6%', top: '70%' },
@@ -25,7 +24,7 @@ export const EduCoinsHero = () => {
         ].map((pos, i) => (
           <motion.div
             key={i}
-            className="absolute opacity-25 pointer-events-none"
+            className="absolute opacity-20 pointer-events-none"
             style={pos}
             animate={{
               y: [0, -15, 0],
@@ -37,7 +36,7 @@ export const EduCoinsHero = () => {
               delay: i * 0.3
             }}
           >
-            <div className="w-5 h-5 md:w-7 md:h-7 bg-gradient-to-br from-amber-400 via-yellow-500 to-orange-500 rounded-full shadow-md shadow-amber-500/15 flex items-center justify-center">
+            <div className="w-5 h-5 md:w-7 md:h-7 bg-amber-500 rounded-full shadow-sm flex items-center justify-center">
               <span className="text-white font-bold text-[9px] md:text-[11px]">₹</span>
             </div>
           </motion.div>
@@ -51,7 +50,7 @@ export const EduCoinsHero = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6 }}
           >
-            <Badge className="mb-6 bg-gradient-to-r from-amber-500/20 to-yellow-500/20 text-amber-600 dark:text-amber-400 border-amber-500/30 px-4 py-2 text-sm">
+            <Badge className="mb-6 bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-500/30 px-4 py-2 text-sm">
               <Sparkles className="w-4 h-4 mr-2 inline" />
               India's First Learning Rewards Program
             </Badge>
@@ -64,7 +63,7 @@ export const EduCoinsHero = () => {
             transition={{ duration: 0.6, delay: 0.1 }}
           >
             Turn Learning Into
-            <span className="block bg-gradient-to-r from-amber-500 via-yellow-500 to-orange-500 bg-clip-text text-transparent">
+            <span className="block text-amber-500">
               Real Rewards
             </span>
           </motion.h1>
@@ -86,8 +85,8 @@ export const EduCoinsHero = () => {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.6, delay: 0.25 }}
           >
-            <div className="flex items-center gap-3 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-full px-6 py-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-amber-400 to-orange-500 rounded-full flex items-center justify-center">
+            <div className="flex items-center gap-3 bg-amber-500/10 border border-amber-500/20 rounded-full px-6 py-3">
+              <div className="w-10 h-10 bg-amber-500 rounded-full flex items-center justify-center">
                 <Coins className="w-5 h-5 text-white" />
               </div>
               <div className="text-left">
@@ -95,8 +94,8 @@ export const EduCoinsHero = () => {
                 <p className="font-bold text-amber-600 dark:text-amber-400 text-lg">100 Coins = ₹10</p>
               </div>
             </div>
-            <div className="flex items-center gap-3 bg-gradient-to-r from-emerald-500/10 to-green-500/10 border border-emerald-500/30 rounded-full px-6 py-3">
-              <div className="w-10 h-10 bg-gradient-to-br from-emerald-400 to-green-500 rounded-full flex items-center justify-center">
+            <div className="flex items-center gap-3 bg-emerald-500/10 border border-emerald-500/20 rounded-full px-6 py-3">
+              <div className="w-10 h-10 bg-emerald-500 rounded-full flex items-center justify-center">
                 <TrendingUp className="w-5 h-5 text-white" />
               </div>
               <div className="text-left">
@@ -114,7 +113,7 @@ export const EduCoinsHero = () => {
           >
             <Button 
               size="lg" 
-              className="bg-gradient-to-r from-amber-500 to-orange-600 hover:from-amber-600 hover:to-orange-700 text-white shadow-lg shadow-amber-500/25 text-base px-8"
+              className="bg-amber-500 hover:bg-amber-600 text-white shadow-md text-base px-8"
               onClick={() => navigate("/auth")}
             >
               Start Earning Now
@@ -143,7 +142,7 @@ export const EduCoinsHero = () => {
               { value: "₹10L+", label: "Rewards Redeemed", icon: Gift },
               { value: "95%", label: "User Satisfaction", icon: Star }
             ].map((stat, index) => (
-              <div key={index} className="text-center p-4 rounded-xl bg-card/50 border border-border/50">
+              <div key={index} className="text-center p-4 rounded-xl bg-card border border-border">
                 <div className="flex items-center justify-center mb-2">
                   <stat.icon className="w-5 h-5 text-amber-500 mr-1" />
                   <span className="text-2xl md:text-3xl font-bold text-foreground">{stat.value}</span>
