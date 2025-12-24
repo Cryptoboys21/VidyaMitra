@@ -18,7 +18,7 @@ export const Comparison = () => {
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
             {t('comparison.title')}{" "}
-            <span className="text-gradient">{t('comparison.titleHighlight')}</span>
+            <span className="text-primary">{t('comparison.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
             {t('comparison.subtitle')}
@@ -132,7 +132,7 @@ export const Comparison = () => {
 
         {/* Bottom Message */}
         <div className="text-center mt-16 animate-fade-up" style={{ animationDelay: '0.6s' }}>
-          <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-success/10 border-2 border-primary/20">
+          <Card className="inline-block p-8 bg-primary/5 border-2 border-primary/20">
             <p className="text-2xl font-bold font-display mb-2">
               {t('comparison.bottomMessage')}
             </p>
