@@ -79,7 +79,7 @@ export const EduCoinsHeader: React.FC<EduCoinsHeaderProps> = ({ onClick }) => {
         variant="outline"
         size="sm"
         onClick={onClick}
-        className="gap-2 bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/30 dark:to-orange-950/30 border-amber-300 dark:border-amber-700 hover:border-amber-400 dark:hover:border-amber-600"
+        className="gap-2 bg-amber-50 dark:bg-amber-950/30 border-amber-300 dark:border-amber-700 hover:border-amber-400 dark:hover:border-amber-600"
       >
         <motion.div
           animate={{ rotate: [0, 10, -10, 0] }}

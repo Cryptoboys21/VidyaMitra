@@ -70,7 +70,7 @@ export default function TutorCard({ subject, isSelected, onClick }: TutorCardPro
       onClick={onClick}
     >
       <CardContent className="p-5 flex items-center gap-4">
-        <div className={`p-3 rounded-xl bg-gradient-to-br from-primary/10 to-secondary/10 ${tutorInfo.color} transition-all duration-300 ${isSelected ? 'scale-110 shadow-soft' : 'group-hover:scale-105'}`}>
+        <div className={`p-3 rounded-xl bg-primary/10 ${tutorInfo.color} transition-all duration-300 ${isSelected ? 'scale-110 shadow-soft' : 'group-hover:scale-105'}`}>
           <Icon className="w-7 h-7" />
         </div>
         <div className="flex-1">

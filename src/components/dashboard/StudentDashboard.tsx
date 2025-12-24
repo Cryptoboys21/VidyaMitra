@@ -788,43 +788,43 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         {/* Desktop: Scrollable tabs */}
         <ScrollArea className="hidden md:block w-full whitespace-nowrap">
           <TabsList className="inline-flex w-max h-auto p-1.5 glass-effect shadow-soft">
-            <TabsTrigger value="unlock" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="unlock" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Unlock className="h-4 w-4" />
               <span>{t('dashboard.tabUnlock')}</span>
             </TabsTrigger>
-            <TabsTrigger value="textbook" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="textbook" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <BookText className="h-4 w-4" />
               <span>{t('dashboard.tabTextbook')}</span>
             </TabsTrigger>
-            <TabsTrigger value="questions" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="questions" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <HelpCircle className="h-4 w-4" />
               <span>{t('dashboard.tabQuestions')}</span>
             </TabsTrigger>
-            <TabsTrigger value="history" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="history" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <History className="h-4 w-4" />
               <span>{t('dashboard.tabHistory')}</span>
             </TabsTrigger>
-            <TabsTrigger value="concepts" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="concepts" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Lightbulb className="h-4 w-4" />
               <span>{t('dashboard.tabConcepts')}</span>
             </TabsTrigger>
-            <TabsTrigger value="roadmap" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="roadmap" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <MapIcon className="h-4 w-4" />
               <span>{t('dashboard.tabRoadmap')}</span>
             </TabsTrigger>
-            <TabsTrigger value="analytics" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="analytics" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <BarChart3 className="h-4 w-4" />
               <span>{t('dashboard.tabAnalytics')}</span>
             </TabsTrigger>
-            <TabsTrigger value="grades" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="grades" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <GraduationCap className="h-4 w-4" />
               <span>{t('dashboard.tabGrades')}</span>
             </TabsTrigger>
-            <TabsTrigger value="progress" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="progress" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <TrendingUp className="h-4 w-4" />
               <span>{t('dashboard.tabProgressReports')}</span>
             </TabsTrigger>
-            <TabsTrigger value="community" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="community" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Users className="h-4 w-4" />
               <span>{t('dashboard.tabCommunity')}</span>
             </TabsTrigger>
