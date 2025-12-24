@@ -94,7 +94,7 @@ export default function DemoLimitWarning({ questionsUsed, questionsLimit }: Demo
             <div className="flex gap-2 pt-2">
               <Button 
                 onClick={() => navigate('/pricing')}
-                className="flex-1 bg-gradient-primary hover:opacity-90"
+                className="flex-1"
               >
                 {t('demo.cta.viewPlans') || `View Plans - Starting ${convertPrice(49)}/month`}
               </Button>

@@ -19,7 +19,7 @@ export const Testimonials = () => {
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
             {t('testimonials.title')}{" "}
-            <span className="text-gradient">{t('testimonials.titleHighlight')}</span>
+            <span className="text-primary">{t('testimonials.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
             {t('testimonials.subtitle')}
@@ -72,7 +72,7 @@ export const Testimonials = () => {
 
         {/* Bottom CTA */}
         <div className="text-center mt-16 animate-fade-up" style={{ animationDelay: '0.8s' }}>
-          <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
+          <Card className="inline-block p-8 bg-primary/5 border-2 border-primary/20">
             <p className="text-2xl font-bold font-display mb-2">
               {t('testimonials.bottomCta')}
             </p>

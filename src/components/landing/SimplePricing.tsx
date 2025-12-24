@@ -42,7 +42,7 @@ export const SimplePricing = () => {
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
             {t('pricing.title')}{" "}
-            <span className="text-gradient">{t('pricing.titleHighlight')}</span>
+            <span className="text-primary">{t('pricing.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
             {t('pricing.subtitle')}
@@ -56,7 +56,7 @@ export const SimplePricing = () => {
                 key={tier.name}
                 className={`p-8 relative overflow-hidden ${
                   tier.popular 
-                    ? 'bg-gradient-to-br from-primary/10 to-secondary/10 border-2 border-primary shadow-xl md:scale-105' 
+                    ? 'bg-primary/5 border-2 border-primary shadow-xl md:scale-105' 
                     : 'bg-card/80 backdrop-blur border-muted/50'
                 }`}
               >
@@ -70,7 +70,7 @@ export const SimplePricing = () => {
                   <h3 className="text-2xl font-bold font-display">{tier.name}</h3>
                   <div className="space-y-2">
                     <div className="flex items-baseline gap-2">
-                      <p className={`text-5xl font-bold ${tier.popular ? 'text-gradient' : 'text-foreground'}`}>
+                      <p className={`text-5xl font-bold ${tier.popular ? 'text-primary' : 'text-foreground'}`}>
                         {convertPrice(tier.priceINR)}
                       </p>
                       <p className="text-muted-foreground">/month</p>
@@ -93,7 +93,7 @@ export const SimplePricing = () => {
           </div>
 
           <div className="text-center">
-            <Card className="inline-block p-8 bg-gradient-to-r from-success/10 to-primary/10 border-2 border-success/20">
+            <Card className="inline-block p-8 bg-success/5 border-2 border-success/20">
               <div className="space-y-4">
                 <p className="text-3xl font-bold font-display">{t('pricing.guarantee.title')}</p>
                 <p className="text-lg text-muted-foreground max-w-2xl">

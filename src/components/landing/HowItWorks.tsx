@@ -3,10 +3,10 @@ import { Upload, Calendar, GraduationCap, Lock, Unlock, CheckCircle2, BarChart3,
 import { useTranslation } from "@/hooks/useTranslation";
 
 const stepIcons = [
-  { icon: <Camera className="h-8 w-8" />, color: "from-primary to-secondary", number: "01" },
-  { icon: <Calendar className="h-8 w-8" />, color: "from-secondary to-accent", number: "02" },
-  { icon: <GraduationCap className="h-8 w-8" />, color: "from-accent to-success", number: "03" },
-  { icon: <BarChart3 className="h-8 w-8" />, color: "from-success to-primary", number: "04" }
+  { icon: <Camera className="h-8 w-8" />, bgColor: "bg-primary", number: "01" },
+  { icon: <Calendar className="h-8 w-8" />, bgColor: "bg-secondary", number: "02" },
+  { icon: <GraduationCap className="h-8 w-8" />, bgColor: "bg-accent", number: "03" },
+  { icon: <BarChart3 className="h-8 w-8" />, bgColor: "bg-success", number: "04" }
 ];
 
 export const HowItWorks = () => {
@@ -25,7 +25,7 @@ export const HowItWorks = () => {
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
             {t('howItWorks.title')}{" "}
-            <span className="text-gradient">{t('howItWorks.titleHighlight')}</span>
+            <span className="text-primary">{t('howItWorks.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
             {t('howItWorks.subtitle')}
@@ -34,7 +34,7 @@ export const HowItWorks = () => {
         
         <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 relative max-w-7xl mx-auto">
           {/* Connection lines */}
-          <div className="hidden lg:block absolute top-1/2 left-0 right-0 h-0.5 bg-gradient-to-r from-primary via-secondary to-success opacity-20" style={{ transform: 'translateY(-50%)' }} />
+          <div className="hidden lg:block absolute top-1/2 left-0 right-0 h-0.5 bg-muted opacity-40" style={{ transform: 'translateY(-50%)' }} />
           
           {t('howItWorks.steps').map((step: any, index: number) => {
             const iconData = stepIcons[index];
@@ -48,11 +48,8 @@ export const HowItWorks = () => {
                   {iconData.number}
                 </div>
                 
-                {/* Gradient overlay */}
-                <div className={`absolute inset-0 bg-gradient-to-br ${iconData.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`} />
-                
                 <div className="relative space-y-6">
-                  <div className={`p-4 rounded-xl bg-gradient-to-br ${iconData.color} w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110`}>
+                  <div className={`p-4 rounded-xl ${iconData.bgColor} w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110`}>
                     <div className="text-primary-foreground">
                       {iconData.icon}
                     </div>
@@ -131,7 +128,7 @@ export const HowItWorks = () => {
 
         {/* Bottom CTA */}
         <div className="mt-16 text-center animate-fade-up" style={{ animationDelay: '0.8s' }}>
-          <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
+          <Card className="inline-block p-8 bg-primary/5 border-2 border-primary/20">
             <p className="text-2xl font-bold font-display mb-2">
               {t('howItWorks.bottomCta')}
             </p>
