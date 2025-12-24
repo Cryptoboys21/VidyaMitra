@@ -40,7 +40,7 @@ export default function RealWorldExamples({ subject, topic, academicLevel }: Rea
   if (loading || examples.length === 0) return null;
 
   return (
-    <Card className="bg-gradient-to-br from-primary/5 to-secondary/5 border-primary/20">
+    <Card className="bg-primary/5 border-primary/20">
       <CardHeader>
         <CardTitle className="flex items-center gap-2 text-lg">
           <Globe className="w-5 h-5" />

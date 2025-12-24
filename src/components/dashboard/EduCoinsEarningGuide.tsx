@@ -105,7 +105,7 @@ export const EduCoinsEarningGuide: React.FC = () => {
           initial={{ scale: 0 }}
           animate={{ scale: 1 }}
           transition={{ type: 'spring', duration: 0.6 }}
-          className="inline-flex items-center gap-2 bg-gradient-to-r from-amber-100 to-orange-100 dark:from-amber-950/50 dark:to-orange-950/50 rounded-full px-4 py-2 mb-4"
+          className="inline-flex items-center gap-2 bg-amber-100 dark:bg-amber-950/50 rounded-full px-4 py-2 mb-4"
         >
           <Sparkles className="w-5 h-5 text-amber-500" />
           <span className="font-semibold text-amber-700 dark:text-amber-400">How to Earn EduCoins</span>
@@ -125,19 +125,19 @@ export const EduCoinsEarningGuide: React.FC = () => {
         {earningCategories.map((category) => (
           <motion.div key={category.id} variants={itemVariants}>
             <Card className="h-full hover:shadow-lg transition-shadow duration-300 overflow-hidden">
-              {/* Gradient Header */}
-              <div className={`bg-gradient-to-r ${category.color} p-4`}>
-                <div className="flex items-center justify-between text-white">
+              {/* Header */}
+              <div className={`${category.bgColor} p-4 border-b border-border`}>
+                <div className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="bg-white/20 backdrop-blur-sm rounded-xl p-2">
-                      <category.icon className="w-6 h-6" />
+                    <div className={`${category.bgColor} rounded-xl p-2`}>
+                      <category.icon className={`w-6 h-6 ${category.iconColor}`} />
                     </div>
                     <div>
-                      <h3 className="font-bold text-lg">{category.title}</h3>
-                      <p className="text-white/80 text-sm">{category.description}</p>
+                      <h3 className="font-bold text-lg text-foreground">{category.title}</h3>
+                      <p className="text-muted-foreground text-sm">{category.description}</p>
                     </div>
                   </div>
-                  <Badge className="bg-white/20 text-white border-0">
+                  <Badge variant="secondary">
                     {category.percentage}
                   </Badge>
                 </div>
@@ -191,7 +191,7 @@ export const EduCoinsEarningGuide: React.FC = () => {
         animate={{ opacity: 1, y: 0 }}
         transition={{ delay: 0.5 }}
       >
-        <Card className="bg-gradient-to-r from-slate-50 to-slate-100 dark:from-slate-900 dark:to-slate-800 border-slate-200 dark:border-slate-700">
+        <Card className="bg-muted/50 border-border">
           <CardContent className="p-4">
             <div className="flex items-center gap-4">
               <div className="bg-slate-200 dark:bg-slate-700 rounded-full p-3">

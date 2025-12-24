@@ -45,7 +45,7 @@ export default function LiveSocialProof() {
   };
 
   return (
-    <div className="bg-gradient-to-r from-primary/10 via-secondary/10 to-primary/10 py-12 border-y">
+    <div className="bg-muted/40 py-12 border-y border-border">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-8">
           <div className="text-center space-y-2">
