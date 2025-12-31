@@ -20,7 +20,7 @@ export const FAQ = () => {
           </div>
           <h2 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
             {t('faq.title')}{" "}
-            <span className="text-gradient">{t('faq.titleHighlight')}</span>
+            <span className="text-primary">{t('faq.titleHighlight')}</span>
           </h2>
           <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{
           animationDelay: '0.2s'
@@ -50,7 +50,7 @@ export const FAQ = () => {
 
           {/* Still have questions CTA */}
           <div className="text-center mt-12">
-            <Card className="inline-block p-6 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
+            <Card className="inline-block p-6 bg-primary/5 border-2 border-primary/20">
               <p className="text-lg font-semibold mb-2">{t('faq.stillHaveQuestions')}</p>
               
               <div className="flex flex-wrap justify-center gap-4">

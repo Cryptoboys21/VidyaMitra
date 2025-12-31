@@ -431,7 +431,7 @@ export default function EssayWritingInterface() {
 
               {evaluation && (
                 <div className="space-y-4">
-                  <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
+                  <Card className="bg-muted/30">
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">
                         <span>Essay Evaluation</span>

@@ -248,7 +248,7 @@ export default function MockInterviewInterface() {
                     </Card>
                   )}
 
-                  <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
+                  <Card className="bg-muted/30">
                     <CardHeader>
                       <CardTitle className="text-lg">About the Mock Interview</CardTitle>
                     </CardHeader>
@@ -415,7 +415,7 @@ export default function MockInterviewInterface() {
 
               {evaluation && (
                 <div className="space-y-4">
-                  <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
+                  <Card className="bg-muted/30">
                     <CardHeader>
                       <CardTitle className="flex items-center justify-between">
                         <span className="flex items-center gap-2">

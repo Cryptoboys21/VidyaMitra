@@ -12,7 +12,7 @@ export default function About() {
   const { convertPrice } = useCurrency();
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+    <div className="min-h-screen bg-background">
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         <Button
           variant="ghost"
@@ -24,7 +24,7 @@ export default function About() {
         </Button>
 
         <Card className="p-8 md:p-12 shadow-lg">
-          <h1 className="text-4xl font-bold mb-4 text-gradient bg-gradient-primary bg-clip-text text-transparent">
+          <h1 className="text-4xl font-bold mb-4 text-primary">
             {t('about.title') || 'About LearnAI'}
           </h1>
           

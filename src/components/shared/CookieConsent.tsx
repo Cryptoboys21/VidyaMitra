@@ -45,7 +45,7 @@ export default function CookieConsent() {
             <div className="flex flex-wrap gap-2">
               <Button 
                 onClick={acceptCookies}
-                className="bg-gradient-primary hover:opacity-90"
+                className=""
               >
                 {t('cookies.accept') || 'Accept All'}
               </Button>
