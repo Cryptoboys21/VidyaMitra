@@ -12,9 +12,9 @@ const NotFound = () => {
   }, [location.pathname]);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-background via-secondary/5 to-primary/5">
+    <div className="flex min-h-screen items-center justify-center bg-background">
       <div className="text-center space-y-6 p-8">
-        <h1 className="text-6xl font-bold text-gradient">{t('notFound.title')}</h1>
+        <h1 className="text-6xl font-bold text-primary">{t('notFound.title')}</h1>
         <p className="text-xl text-muted-foreground">{t('notFound.description')}</p>
         <Button asChild className="mt-4">
           <a href="/">{t('notFound.button')}</a>

@@ -94,7 +94,7 @@ export default function Contact() {
 
         <div className="grid md:grid-cols-2 gap-8">
           <div>
-            <h1 className="text-4xl font-bold mb-4 text-gradient bg-gradient-primary bg-clip-text text-transparent">
+            <h1 className="text-4xl font-bold mb-4 text-primary">
               {t('contact.header.title') || 'Get In Touch'}
             </h1>
             <p className="text-lg text-muted-foreground mb-8">
@@ -221,7 +221,7 @@ export default function Contact() {
 
               <Button 
                 type="submit" 
-                className="w-full bg-gradient-primary hover:opacity-90"
+                className="w-full"
                 disabled={isSubmitting}
               >
                 {isSubmitting ? (

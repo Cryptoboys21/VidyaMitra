@@ -66,7 +66,7 @@ export default function Blog() {
         </Button>
 
         <div className="mb-12 text-center">
-          <h1 className="text-4xl md:text-5xl font-bold mb-4 text-gradient bg-gradient-primary bg-clip-text text-transparent">
+          <h1 className="text-4xl md:text-5xl font-bold mb-4 text-primary">
             {t('blog.header.title') || 'LearnAI Blog'}
           </h1>
           <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
@@ -126,7 +126,7 @@ export default function Blog() {
               placeholder={t('blog.newsletter.placeholder') || "Your email address"}
               className="flex-1 px-4 py-2 rounded-md border bg-background"
             />
-            <Button className="bg-gradient-primary hover:opacity-90">
+            <Button>
               {t('blog.newsletter.button') || 'Subscribe'}
             </Button>
           </div>

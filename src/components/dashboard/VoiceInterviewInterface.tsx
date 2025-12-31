@@ -155,7 +155,7 @@ export default function VoiceInterviewInterface() {
                 </Card>
               )}
 
-              <Card className="bg-gradient-to-br from-primary/10 to-primary/5">
+              <Card className="bg-muted/30">
                 <CardHeader>
                   <CardTitle className="text-lg">About Voice Interview</CardTitle>
                 </CardHeader>
@@ -196,7 +196,7 @@ export default function VoiceInterviewInterface() {
             </div>
           ) : (
             <div className="space-y-4">
-              <Card className="bg-gradient-to-r from-green-50 to-blue-50 dark:from-green-950/20 dark:to-blue-950/20">
+              <Card className="bg-muted/30">
                 <CardContent className="pt-6">
                   <div className="flex items-center justify-between">
                     <div className="flex items-center gap-3">

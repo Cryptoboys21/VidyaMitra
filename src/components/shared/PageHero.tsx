@@ -24,7 +24,7 @@ export const PageHero = ({
       </div>
       <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display animate-fade-up">
         {title}{" "}
-        <span className="text-gradient">{titleHighlight}</span>
+        <span className="text-primary">{titleHighlight}</span>
       </h1>
       <p className="text-xl text-muted-foreground animate-fade-up leading-relaxed" style={{ animationDelay: '0.2s' }}>
         {subtitle}

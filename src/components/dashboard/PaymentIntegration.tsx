@@ -185,7 +185,7 @@ export default function PaymentIntegration({
           >
             {plan.popular && (
               <div className="absolute -top-3 left-1/2 -translate-x-1/2">
-                <Badge className="bg-gradient-to-r from-primary to-secondary">
+                <Badge className="bg-primary text-primary-foreground">
                   <Sparkles className="w-3 h-3 mr-1" />
                   Most Popular
                 </Badge>
@@ -222,11 +222,7 @@ export default function PaymentIntegration({
               <Button
                 onClick={() => handleSubscribe(plan.id, plan.price)}
                 disabled={loading !== null || isCurrentPlan(plan.id)}
-                className={`w-full ${
-                  plan.popular
-                    ? "bg-gradient-to-r from-primary to-secondary"
-                    : ""
-                }`}
+                className="w-full"
                 variant={plan.popular ? "default" : "outline"}
               >
                 {loading === plan.id ? (

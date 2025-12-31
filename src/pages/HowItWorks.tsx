@@ -158,7 +158,7 @@ const HowItWorks = () => {
             {/* CTA to Pricing */}
             <div className="text-center">
               <Link to="/pricing">
-                <Button size="lg" className="bg-gradient-primary hover:shadow-glow transition-all duration-300 font-semibold hover:scale-105">
+                <Button size="lg" className="transition-all duration-300 font-semibold hover:scale-105">
                   {t('pricing.buttons.viewPlans')} →
                 </Button>
               </Link>

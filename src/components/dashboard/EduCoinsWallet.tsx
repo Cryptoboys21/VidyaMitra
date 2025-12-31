@@ -63,7 +63,7 @@ const AnimatedCoin = ({ delay = 0 }: { delay?: number }) => (
       top: `${Math.random() * 60 + 20}%`,
     }}
   >
-    <div className="w-6 h-6 bg-gradient-to-br from-amber-400 to-amber-600 rounded-full shadow-lg flex items-center justify-center text-xs font-bold text-amber-900">
+    <div className="w-6 h-6 bg-amber-500 rounded-full shadow-lg flex items-center justify-center text-xs font-bold text-white">
       E
     </div>
   </motion.div>
@@ -186,7 +186,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
 
   if (loading) {
     return (
-      <Card className="bg-gradient-to-br from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border-amber-200 dark:border-amber-800">
+      <Card className="bg-amber-50 dark:bg-amber-950/20 border-amber-200 dark:border-amber-800">
         <CardContent className="p-6">
           <div className="flex items-center justify-center h-48">
             <motion.div
@@ -206,7 +206,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
   return (
     <div className="space-y-4">
       {/* Main Balance Card */}
-      <Card className="relative overflow-hidden bg-gradient-to-br from-amber-400 via-orange-500 to-red-500 border-0 text-white">
+      <Card className="relative overflow-hidden bg-amber-500 border-0 text-white">
         {/* Animated Background */}
         <div className="absolute inset-0 opacity-20">
           <div className="absolute inset-0 bg-[radial-gradient(circle_at_30%_20%,rgba(255,255,255,0.3),transparent_50%)]" />
@@ -424,7 +424,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
         >
-          <Card className="bg-gradient-to-r from-primary/10 to-purple-500/10 border-primary/20">
+          <Card className="bg-primary/5 border-primary/20">
             <CardContent className="p-4">
               <div className="flex items-center justify-between">
                 <div className="flex items-center gap-3">
