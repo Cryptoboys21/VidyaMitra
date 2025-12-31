@@ -7,8 +7,8 @@ export const Hero = () => {
 
   return (
     <section className="relative min-h-[calc(100vh-80px)] flex items-center justify-center pt-20 pb-16">
-      {/* Subtle gradient background */}
-      <div className="absolute inset-0 bg-gradient-to-b from-primary/5 via-transparent to-transparent" />
+      {/* Subtle background */}
+      <div className="absolute inset-0 bg-muted/30" />
       
       <div className="container mx-auto px-4 relative z-10">
         <div className="max-w-4xl mx-auto">

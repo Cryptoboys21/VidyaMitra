@@ -72,7 +72,7 @@ export default function FeedbackButton() {
     <>
       <Button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-xl bg-gradient-primary hover:opacity-90 z-40"
+        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-xl z-40"
         size="icon"
       >
         <MessageSquare className="h-6 w-6" />
@@ -118,7 +118,7 @@ export default function FeedbackButton() {
                 <Button
                   onClick={handleSubmit}
                   disabled={isSubmitting || !feedback.trim()}
-                  className="flex-1 bg-gradient-primary hover:opacity-90"
+                  className="flex-1"
                 >
                   {isSubmitting ? (
                     t('feedback.sending') || 'Sending...'
