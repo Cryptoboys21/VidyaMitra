@@ -359,7 +359,7 @@ export default function MasteryTestInterface({
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="bg-secondary/20 p-4 rounded-lg">
+          <div className="bg-muted/30 p-4 rounded-lg">
             <div className="flex justify-between items-center mb-2">
               <span className="font-semibold">Correct Answers:</span>
               <Badge variant={passed ? "default" : "secondary"}>
@@ -380,7 +380,7 @@ export default function MasteryTestInterface({
               
               {/* EduCoins Reward Display */}
               {eduCoinsAwarded && (
-                <div className="mt-4 p-4 bg-gradient-to-r from-amber-500/10 to-orange-500/10 border border-amber-500/30 rounded-xl">
+                <div className="mt-4 p-4 bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 rounded-xl">
                   <div className="flex items-center justify-center gap-2">
                     <Coins className="w-6 h-6 text-amber-500" />
                     <span className="text-xl font-bold text-amber-600 dark:text-amber-400">
