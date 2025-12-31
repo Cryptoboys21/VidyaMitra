@@ -828,23 +828,23 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               <Users className="h-4 w-4" />
               <span>{t('dashboard.tabCommunity')}</span>
             </TabsTrigger>
-            <TabsTrigger value="settings" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="settings" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Settings className="h-4 w-4" />
               <span>{t('dashboard.tabSettings')}</span>
             </TabsTrigger>
-            <TabsTrigger value="upgrade" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-primary data-[state=active]:to-secondary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="upgrade" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Zap className="h-4 w-4" />
               <span>{t('dashboard.tabUpgrade')}</span>
             </TabsTrigger>
-            <TabsTrigger value="rewards" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-amber-500 data-[state=active]:to-orange-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="rewards" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-amber-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
               <Coins className="h-4 w-4" />
               <span>EduCoins</span>
             </TabsTrigger>
-            <TabsTrigger value="review" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-purple-500 data-[state=active]:to-indigo-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="review" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Brain className="h-4 w-4" />
               <span>Review</span>
             </TabsTrigger>
-            <TabsTrigger value="dna" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-gradient-to-r data-[state=active]:from-cyan-500 data-[state=active]:to-teal-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
+            <TabsTrigger value="dna" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Brain className="h-4 w-4" />
               <span>DNA</span>
             </TabsTrigger>

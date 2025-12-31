@@ -316,7 +316,7 @@ export const AdaptiveRoadmapDashboard = ({ studentId, defaultSubject }: Adaptive
 
           {/* DNA Insights Panel */}
           {studentContext.dnaInsights && (
-            <Card className="border-primary/30 bg-gradient-to-r from-primary/5 to-primary/10">
+            <Card className="border-primary/30 bg-primary/5">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base flex items-center gap-2">
                   <Dna className="h-5 w-5 text-primary" />
