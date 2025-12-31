@@ -210,7 +210,7 @@ export function LearningDNADashboard() {
         <Card>
           <CardContent className="pt-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-full bg-primary/10">
+              <div className="p-2 rounded-full bg-muted">
                 <Activity className="h-5 w-5 text-primary" />
               </div>
               <div>
@@ -224,7 +224,7 @@ export function LearningDNADashboard() {
         <Card>
           <CardContent className="pt-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-full bg-blue-500/10">
+              <div className="p-2 rounded-full bg-muted">
                 <MessageSquare className="h-5 w-5 text-blue-500" />
               </div>
               <div>
@@ -238,7 +238,7 @@ export function LearningDNADashboard() {
         <Card>
           <CardContent className="pt-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-full bg-green-500/10">
+              <div className="p-2 rounded-full bg-muted">
                 <BookOpen className="h-5 w-5 text-green-500" />
               </div>
               <div>
@@ -252,7 +252,7 @@ export function LearningDNADashboard() {
         <Card>
           <CardContent className="pt-4">
             <div className="flex items-center gap-3">
-              <div className="p-2 rounded-full bg-orange-500/10">
+              <div className="p-2 rounded-full bg-muted">
                 <Clock className="h-5 w-5 text-orange-500" />
               </div>
               <div>
@@ -344,17 +344,17 @@ export function LearningDNADashboard() {
                 Here's how to get started:
               </p>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-left max-w-2xl mx-auto">
-                <div className="p-3 rounded-lg bg-secondary/30">
+                <div className="p-3 rounded-lg bg-muted/50">
                   <MessageSquare className="h-5 w-5 text-primary mb-2" />
                   <p className="text-sm font-medium">Ask Questions</p>
                   <p className="text-xs text-muted-foreground">Chat with AI tutors about your subjects</p>
                 </div>
-                <div className="p-3 rounded-lg bg-secondary/30">
+                <div className="p-3 rounded-lg bg-muted/50">
                   <Target className="h-5 w-5 text-primary mb-2" />
                   <p className="text-sm font-medium">Take Tests</p>
                   <p className="text-xs text-muted-foreground">Complete mastery tests to unlock topics</p>
                 </div>
-                <div className="p-3 rounded-lg bg-secondary/30">
+                <div className="p-3 rounded-lg bg-muted/50">
                   <BookOpen className="h-5 w-5 text-primary mb-2" />
                   <p className="text-sm font-medium">Practice Regularly</p>
                   <p className="text-xs text-muted-foreground">Consistent practice builds accurate patterns</p>
@@ -377,7 +377,7 @@ export function LearningDNADashboard() {
               <Card key={index}>
                 <CardContent className="pt-4">
                   <div className="flex items-start gap-3">
-                    <div className="p-2 rounded-full bg-primary/10">
+                    <div className="p-2 rounded-full bg-muted">
                       <Lightbulb className="h-4 w-4 text-primary" />
                     </div>
                     <div className="flex-1">

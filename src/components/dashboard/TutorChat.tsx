@@ -1056,7 +1056,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
             <Button
               onClick={handleStartMasteryTest}
               disabled={startingMasteryTest}
-              className="w-full gap-2 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700"
+              className="w-full gap-2"
               size="lg"
             >
               {startingMasteryTest ? (
