@@ -182,11 +182,14 @@ export const ReferenceTopicUploader = ({ onComplete }: ReferenceTopicUploaderPro
 
         if (uploadError) throw uploadError;
 
-        const { data: { publicUrl } } = supabase.storage
+        // Use signed URL for private bucket access
+        const { data: signedData, error: signedError } = await supabase.storage
           .from('textbook-indices')
-          .getPublicUrl(filePath);
+          .createSignedUrl(filePath, 3600); // 1 hour expiry
 
-        uploadedUrls.push(publicUrl);
+        if (signedError) throw signedError;
+
+        uploadedUrls.push(signedData.signedUrl);
       }
 
       // Call AI to extract topics
