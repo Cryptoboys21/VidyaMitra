@@ -87,20 +87,7 @@ serve(async (req) => {
       };
     });
 
-    // Get subjects that have references
-    const subjectsWithReferences = referencesWithTopicCount.map(r => r.subject);
-
-    // Generic subjects list
-    const allSubjects = [
-      'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi',
-      'History', 'Geography', 'Economics', 'Computer Science', 
-      'Accountancy', 'Business Studies', 'Social Science',
-      'Environmental Studies', 'General Knowledge', 'Art Concepts'
-    ];
-
-    // Subjects without references
-    const genericSubjects = allSubjects.filter(s => !subjectsWithReferences.includes(s));
-
+    // Only return published references - no generic subjects
     return new Response(JSON.stringify({
       success: true,
       student: {
@@ -109,8 +96,7 @@ serve(async (req) => {
         state: profile.state,
         education_level: profile.education_level
       },
-      availableReferences: referencesWithTopicCount,
-      genericSubjects: genericSubjects
+      availableReferences: referencesWithTopicCount
     }), {
       headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     });
