@@ -86,12 +86,53 @@ serve(async (req) => {
       throw new Error(`No published reference found for ${subject}`);
     }
 
-    // Update index record with extracted chapters (from reference)
+    // Fetch topics from reference_chapter_topics table (the ACTUAL source of topics)
+    const { data: referenceTopics, error: topicsError } = await supabase
+      .from('reference_chapter_topics')
+      .select('*')
+      .eq('reference_textbook_id', reference.id)
+      .order('chapter_index', { ascending: true })
+      .order('topic_index', { ascending: true });
+
+    if (topicsError) {
+      console.error('Error fetching reference topics:', topicsError);
+    }
+
+    console.log(`Found ${referenceTopics?.length || 0} reference topics for textbook ${reference.id}`);
+
+    // Group topics by chapter
+    const topicsByChapter: Record<number, any[]> = {};
+    referenceTopics?.forEach((topic: any) => {
+      const chIdx = topic.chapter_index;
+      if (!topicsByChapter[chIdx]) {
+        topicsByChapter[chIdx] = [];
+      }
+      topicsByChapter[chIdx].push(topic);
+    });
+
+    // Enrich chapters with actual topics for display
+    const chapters = reference.chapters as any[];
+    const enrichedChapters = chapters.map((chapter: any, idx: number) => {
+      const chapterTopics = topicsByChapter[idx] || [];
+      return {
+        ...chapter,
+        topics: chapterTopics.map((t: any) => ({
+          name: t.topic_name,
+          topic_index: t.topic_index,
+          sub_topics: t.sub_topics || [],
+          learning_objectives: t.learning_objectives || [],
+          difficulty_level: t.difficulty_level || 'medium',
+          estimated_hours: t.estimated_hours || 1
+        }))
+      };
+    });
+
+    // Update index record with enriched chapters (now containing actual topics)
     await supabase
       .from('textbook_indices')
       .update({
         processing_status: 'completed',
-        extracted_chapters: reference.chapters
+        extracted_chapters: enrichedChapters
       })
       .eq('id', indexRecord.id);
 
@@ -130,37 +171,56 @@ serve(async (req) => {
       throw new Error('Failed to create student textbook');
     }
 
-    // Initialize chapter_topic_progress from reference
-    const chapters = reference.chapters as any[];
+    // Initialize chapter_topic_progress from reference_chapter_topics
     const progressRecords: any[] = [];
 
-    if (Array.isArray(chapters)) {
-      chapters.forEach((chapter: any, chapterIdx: number) => {
-        const topics = chapter.topics || [];
-        topics.forEach((topic: any, topicIdx: number) => {
-          const topicName = typeof topic === 'string' ? topic : topic.name || topic.title || `Topic ${topicIdx + 1}`;
-          progressRecords.push({
-            student_id: user.id,
-            student_textbook_id: studentTextbook.id,
-            chapter_index: chapterIdx + 1,
-            chapter_title: chapter.title || chapter.name || `Chapter ${chapterIdx + 1}`,
-            topic_index: topicIdx + 1,
-            topic_name: topicName,
-            mastery_status: chapterIdx === 0 && topicIdx === 0 ? 'unlocked' : 'locked',
-            mastery_score: 0,
-            attempts: 0
-          });
+    // Create progress records from actual reference topics
+    Object.entries(topicsByChapter).forEach(([chapterIdxStr, topics]) => {
+      const chapterIdx = parseInt(chapterIdxStr);
+      const chapterData = chapters[chapterIdx];
+      const chapterTitle = chapterData?.title || chapterData?.name || `Chapter ${chapterIdx + 1}`;
+      
+      topics.forEach((topic: any, localIdx: number) => {
+        progressRecords.push({
+          student_id: user.id,
+          student_textbook_id: studentTextbook.id,
+          chapter_index: chapterIdx,
+          chapter_title: chapterTitle,
+          topic_index: topic.topic_index,
+          topic_name: topic.topic_name,
+          mastery_status: chapterIdx === 0 && localIdx === 0 ? 'unlocked' : 'locked',
+          mastery_score: 0,
+          attempts: 0
         });
       });
+    });
 
-      if (progressRecords.length > 0) {
-        const { error: progressError } = await supabase
-          .from('chapter_topic_progress')
-          .insert(progressRecords);
+    // If no reference topics found, create placeholder entries from chapter data
+    if (progressRecords.length === 0 && Array.isArray(chapters)) {
+      chapters.forEach((chapter: any, chapterIdx: number) => {
+        progressRecords.push({
+          student_id: user.id,
+          student_textbook_id: studentTextbook.id,
+          chapter_index: chapterIdx,
+          chapter_title: chapter.title || chapter.name || `Chapter ${chapterIdx + 1}`,
+          topic_index: 0,
+          topic_name: 'Introduction',
+          mastery_status: chapterIdx === 0 ? 'unlocked' : 'locked',
+          mastery_score: 0,
+          attempts: 0
+        });
+      });
+    }
 
-        if (progressError) {
-          console.error('Error creating progress records:', progressError);
-        }
+    if (progressRecords.length > 0) {
+      const { error: progressError } = await supabase
+        .from('chapter_topic_progress')
+        .insert(progressRecords);
+
+      if (progressError) {
+        console.error('Error creating progress records:', progressError);
+      } else {
+        console.log(`Created ${progressRecords.length} topic progress records`);
       }
     }
 

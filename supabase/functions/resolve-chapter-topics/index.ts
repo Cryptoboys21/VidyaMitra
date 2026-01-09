@@ -53,22 +53,16 @@ serve(async (req) => {
 
     console.log(`Resolving topics for textbook ${studentTextbookId}, chapter ${chapterIndex}`);
 
-    // 1. Get student's textbook and extracted chapters
+    // 1. Get student's textbook with reference_textbook_id
     const { data: studentTextbook, error: textbookError } = await supabase
       .from('student_textbooks')
       .select(`
         id,
         subject,
+        reference_textbook_id,
         textbook_indices (
           id,
           extracted_chapters
-        ),
-        textbook_chapter_mapping (
-          student_chapter_index,
-          reference_chapter_number,
-          reference_textbook_id,
-          reference_topics,
-          ai_tutor_function
         )
       `)
       .eq('id', studentTextbookId)
@@ -90,33 +84,25 @@ serve(async (req) => {
     const extractedChapters = textbookIndex?.extracted_chapters || [];
     const currentChapter = extractedChapters[chapterIndex];
     
-    // Get student-extracted topics for this chapter
-    const studentTopics: string[] = currentChapter?.topics || [];
+    // Get student-extracted topics for this chapter (may be enriched with reference topics)
+    const studentTopics: string[] = (currentChapter?.topics || []).map((t: any) => 
+      typeof t === 'string' ? t : t.name || ''
+    ).filter(Boolean);
     console.log(`Found ${studentTopics.length} student-extracted topics`);
-
-    // 2. Find the chapter mapping
-    const mappings = Array.isArray(studentTextbook.textbook_chapter_mapping) 
-      ? studentTextbook.textbook_chapter_mapping 
-      : [];
-    
-    const chapterMapping = mappings.find(
-      (m: any) => m.student_chapter_index === chapterIndex
-    );
 
     let referenceTopics: TopicWithDetails[] = [];
     let aiTutorFunction: string | null = null;
-    let referenceTextbookId: string | null = null;
+    let referenceTextbookId: string | null = studentTextbook.reference_textbook_id;
 
-    if (chapterMapping) {
-      referenceTextbookId = chapterMapping.reference_textbook_id;
-      aiTutorFunction = chapterMapping.ai_tutor_function;
+    // 2. If we have a reference_textbook_id, fetch topics directly from reference_chapter_topics
+    if (referenceTextbookId) {
+      console.log(`Fetching topics from reference_chapter_topics for ref ${referenceTextbookId}, chapter ${chapterIndex}`);
       
-      // 3. Get detailed reference topics from reference_chapter_topics table
       const { data: refTopicsData, error: refTopicsError } = await supabase
         .from('reference_chapter_topics')
         .select('*')
         .eq('reference_textbook_id', referenceTextbookId)
-        .eq('chapter_index', chapterMapping.reference_chapter_number)
+        .eq('chapter_index', chapterIndex)
         .order('topic_index', { ascending: true });
 
       if (!refTopicsError && refTopicsData && refTopicsData.length > 0) {
@@ -135,36 +121,39 @@ serve(async (req) => {
           matched_to_student: false
         }));
       } else {
-        // Fallback: Check if mapping has reference_topics
-        const mappingTopics = chapterMapping.reference_topics || [];
-        if (mappingTopics.length > 0) {
-          console.log(`Using ${mappingTopics.length} topics from chapter mapping`);
-          referenceTopics = mappingTopics.map((topicName: string, index: number) => ({
-            name: topicName,
-            topic_index: index,
-            source: 'reference' as const,
-            sub_topics: [],
-            learning_objectives: [],
-            difficulty: 'medium',
-            prerequisites: [],
-            estimated_hours: 1,
-            ai_tutor_function: null,
-            matched_to_student: false
-          }));
+        console.log(`No topics in reference_chapter_topics, checking extracted_chapters`);
+        
+        // Fallback: Check if extracted_chapters has enriched topics
+        const chapterTopics = currentChapter?.topics || [];
+        if (chapterTopics.length > 0) {
+          referenceTopics = chapterTopics.map((topic: any, index: number) => {
+            const topicName = typeof topic === 'string' ? topic : topic.name || `Topic ${index + 1}`;
+            return {
+              name: topicName,
+              topic_index: typeof topic === 'object' ? (topic.topic_index ?? index) : index,
+              source: 'reference' as const,
+              sub_topics: typeof topic === 'object' ? (topic.sub_topics || []) : [],
+              learning_objectives: typeof topic === 'object' ? (topic.learning_objectives || []) : [],
+              difficulty: typeof topic === 'object' ? (topic.difficulty_level || 'medium') : 'medium',
+              prerequisites: [],
+              estimated_hours: typeof topic === 'object' ? (topic.estimated_hours || 1) : 1,
+              ai_tutor_function: null,
+              matched_to_student: false
+            };
+          });
+          console.log(`Using ${referenceTopics.length} topics from enriched extracted_chapters`);
         }
       }
 
-      // Get AI tutor from reference textbook if not set in mapping
-      if (!aiTutorFunction && referenceTextbookId) {
-        const { data: refTextbook } = await supabase
-          .from('curriculum_textbook_references')
-          .select('ai_tutor_function')
-          .eq('id', referenceTextbookId)
-          .single();
-        
-        if (refTextbook?.ai_tutor_function) {
-          aiTutorFunction = refTextbook.ai_tutor_function;
-        }
+      // Get AI tutor from reference textbook
+      const { data: refTextbook } = await supabase
+        .from('curriculum_textbook_references')
+        .select('ai_tutor_function')
+        .eq('id', referenceTextbookId)
+        .single();
+      
+      if (refTextbook?.ai_tutor_function) {
+        aiTutorFunction = refTextbook.ai_tutor_function;
       }
     }
 
