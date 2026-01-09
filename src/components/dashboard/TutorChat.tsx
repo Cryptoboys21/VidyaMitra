@@ -29,6 +29,7 @@ interface TutorChatProps {
   tutorName: string;
   topic: string;
   academicLevel: string;
+  studentName?: string;
   onClose: () => void;
 }
 
@@ -44,7 +45,7 @@ const QUICK_REPLIES = [
   { icon: Lightbulb, text: "Show example", message: "Can you show me a practical example?" },
 ];
 
-export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, onClose }: TutorChatProps) {
+export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, studentName, onClose }: TutorChatProps) {
   const { currentLanguage } = useLanguage();
   const { t } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -58,6 +59,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [showMasteryTestButton, setShowMasteryTestButton] = useState(false);
   const [masteryTestTopic, setMasteryTestTopic] = useState('');
   const [startingMasteryTest, setStartingMasteryTest] = useState(false);
+  const [isInitializingTeaching, setIsInitializingTeaching] = useState(false);
   
   // Inline mastery test states
   const [inMasteryTest, setInMasteryTest] = useState(false);
@@ -76,6 +78,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [showComprehensionButtons, setShowComprehensionButtons] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
+  const autoTeachingTriggeredRef = useRef(false);
 
   // Get language metadata for display
   const languages = [
@@ -161,11 +164,15 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         const parsedMessages = (data.messages as unknown as Message[]) || [];
         setMessages(parsedMessages);
       } else {
+        // NEW: Show personalized loading message instead of generic one
         setMessages([{
           role: 'assistant',
-          content: "Starting a new learning session with your tutor...",
+          content: `👋 Preparing your lesson on **${topic}**...\n\n_Your tutor is getting ready to teach you!_`,
           timestamp: new Date().toISOString()
         }]);
+        
+        // Set flag to auto-start teaching
+        setIsInitializingTeaching(true);
       }
 
     } catch (error: any) {
@@ -179,7 +186,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         toast.error("Failed to load conversation history. Starting fresh session.");
       }
     }
-  }, [questionId]);
+  }, [questionId, topic]);
 
   useEffect(() => {
     // Get student ID and load conversation
@@ -192,6 +199,27 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     };
     init();
   }, [loadConversation]);
+
+  // NEW: Auto-trigger teaching when initialization flag is set
+  useEffect(() => {
+    if (isInitializingTeaching && studentId && !loading && !autoTeachingTriggeredRef.current) {
+      autoTeachingTriggeredRef.current = true;
+      
+      const autoStartTeaching = async () => {
+        // Build auto-teaching request with student name
+        const teachRequest = studentName 
+          ? `START_TEACHING_TOPIC: ${topic} | STUDENT_NAME: ${studentName}`
+          : `START_TEACHING_TOPIC: ${topic}`;
+        
+        await sendMessage(teachRequest);
+        setIsInitializingTeaching(false);
+      };
+      
+      // Small delay to ensure UI is ready
+      const timer = setTimeout(autoStartTeaching, 500);
+      return () => clearTimeout(timer);
+    }
+  }, [isInitializingTeaching, studentId, loading, topic, studentName]);
 
   useEffect(() => {
     // Auto-scroll to bottom when new messages arrive
