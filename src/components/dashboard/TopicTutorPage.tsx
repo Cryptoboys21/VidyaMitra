@@ -475,6 +475,7 @@ export default function TopicTutorPage({
             tutorName={`${subject} Tutor`}
             topic={topicName}
             academicLevel={profile.education_level === 'professional' ? 'professional' : `grade-${profile.grade}`}
+            studentName={profile.full_name || profile.first_name || undefined}
             onClose={handleTutorClose}
           />
         </div>
