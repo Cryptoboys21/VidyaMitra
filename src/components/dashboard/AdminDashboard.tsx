@@ -1,4 +1,3 @@
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { SystemHealthDashboard } from "./SystemHealthDashboard";
 import { CalibrationMonitoringDashboard } from "./CalibrationMonitoringDashboard";
@@ -10,8 +9,7 @@ import { BulkDataImporter } from "./BulkDataImporter";
 import { DataExtractionTool } from "./DataExtractionTool";
 import { DataQualityDashboard } from "./DataQualityDashboard";
 import { FeedbackDashboard } from "./FeedbackDashboard";
-import ReferenceTextbookManager from "./ReferenceTextbookManager";
-import { ReferenceTopicManager } from "./ReferenceTopicManager";
+import { AdminReferenceWorkflow } from "./AdminReferenceWorkflow";
 import { DNAAnalyticsDashboard } from "./DNAAnalyticsDashboard";
 import { 
   LayoutDashboard, 
@@ -90,8 +88,7 @@ export const AdminDashboard = () => {
         </TabsContent>
 
         <TabsContent value="references" className="space-y-6">
-          <ReferenceTextbookManager />
-          <ReferenceTopicManager />
+          <AdminReferenceWorkflow />
         </TabsContent>
 
         <TabsContent value="ai-learning" className="space-y-6">

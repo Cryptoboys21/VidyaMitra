@@ -844,13 +844,16 @@ export type Database = {
           isbn: string | null
           popularity_score: number | null
           publication_year: number | null
+          published_at: string | null
           publisher: string | null
           reference_image_url: string | null
           search_vector: unknown
           state: string | null
+          status: string | null
           sub_subject: string | null
           sub_subjects: string[] | null
           subject: string
+          topics_complete: boolean | null
           total_chapters: number
           updated_at: string | null
           verified_at: string | null
@@ -870,13 +873,16 @@ export type Database = {
           isbn?: string | null
           popularity_score?: number | null
           publication_year?: number | null
+          published_at?: string | null
           publisher?: string | null
           reference_image_url?: string | null
           search_vector?: unknown
           state?: string | null
+          status?: string | null
           sub_subject?: string | null
           sub_subjects?: string[] | null
           subject: string
+          topics_complete?: boolean | null
           total_chapters: number
           updated_at?: string | null
           verified_at?: string | null
@@ -896,13 +902,16 @@ export type Database = {
           isbn?: string | null
           popularity_score?: number | null
           publication_year?: number | null
+          published_at?: string | null
           publisher?: string | null
           reference_image_url?: string | null
           search_vector?: unknown
           state?: string | null
+          status?: string | null
           sub_subject?: string | null
           sub_subjects?: string[] | null
           subject?: string
+          topics_complete?: boolean | null
           total_chapters?: number
           updated_at?: string | null
           verified_at?: string | null
@@ -3222,6 +3231,57 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_reference_mappings: {
+        Row: {
+          chapters_mapped: number | null
+          created_at: string | null
+          id: string
+          match_confidence: number | null
+          matched_at: string | null
+          reference_textbook_id: string | null
+          student_textbook_id: string | null
+          topics_populated: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          chapters_mapped?: number | null
+          created_at?: string | null
+          id?: string
+          match_confidence?: number | null
+          matched_at?: string | null
+          reference_textbook_id?: string | null
+          student_textbook_id?: string | null
+          topics_populated?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          chapters_mapped?: number | null
+          created_at?: string | null
+          id?: string
+          match_confidence?: number | null
+          matched_at?: string | null
+          reference_textbook_id?: string | null
+          student_textbook_id?: string | null
+          topics_populated?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_reference_mappings_reference_textbook_id_fkey"
+            columns: ["reference_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_textbook_references"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_reference_mappings_student_textbook_id_fkey"
+            columns: ["student_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "student_textbooks"
             referencedColumns: ["id"]
           },
         ]

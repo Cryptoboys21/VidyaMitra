@@ -359,3 +359,6 @@ verify_jwt = true
 
 [functions.decay-dna-patterns]
 verify_jwt = false
+
+[functions.extract-topic-details]
+verify_jwt = false
