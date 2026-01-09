@@ -5,13 +5,15 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, BookOpen, Loader2, CheckCircle2, Clock, AlertCircle, ChevronRight, Trash2, RotateCcw } from "lucide-react";
+import { Plus, BookOpen, Loader2, CheckCircle2, Clock, AlertCircle, ChevronRight, Trash2, RotateCcw, Sparkles, ImageIcon } from "lucide-react";
 import BookIndexUploaderWrapper from "./BookIndexUploaderWrapper";
 
 interface StudentTextbook {
   id: string;
   student_id: string;
-  textbook_index_id: string;
+  textbook_index_id: string | null;
+  reference_textbook_id: string | null;
+  source_type: 'upload' | 'reference';
   subject: string;
   is_active: boolean;
   total_chapters: number;
@@ -24,6 +26,13 @@ interface StudentTextbook {
     extracted_chapters: any;
     processing_status: string;
     image_url: string | null;
+  } | null;
+  curriculum_textbook_references: {
+    id: string;
+    subject: string;
+    book_title: string;
+    chapters: any;
+    status: string;
   } | null;
 }
 
@@ -60,7 +69,7 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
     try {
       setLoading(true);
       
-      // First get student_textbooks
+      // Get student_textbooks with source_type
       const { data: studentTextbooks, error: stError } = await supabase
         .from('student_textbooks')
         .select('*')
@@ -76,19 +85,48 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
         return;
       }
 
-      // Then get textbook_indices for these textbooks
-      const textbookIndexIds = studentTextbooks.map(t => t.textbook_index_id);
-      const { data: indices, error: indicesError } = await supabase
-        .from('textbook_indices')
-        .select('id, subject, extracted_chapters, processing_status, image_url')
-        .in('id', textbookIndexIds);
+      // Get textbook_indices for uploaded textbooks
+      const uploadedTextbooks = studentTextbooks.filter(t => t.textbook_index_id);
+      const textbookIndexIds = uploadedTextbooks.map(t => t.textbook_index_id).filter(Boolean);
+      
+      let indices: any[] = [];
+      if (textbookIndexIds.length > 0) {
+        const { data: indicesData, error: indicesError } = await supabase
+          .from('textbook_indices')
+          .select('id, subject, extracted_chapters, processing_status, image_url')
+          .in('id', textbookIndexIds);
+        
+        if (!indicesError) {
+          indices = indicesData || [];
+        }
+      }
 
-      if (indicesError) throw indicesError;
+      // Get reference textbooks for reference-based textbooks
+      const referenceTextbooks = studentTextbooks.filter(t => t.reference_textbook_id);
+      const referenceIds = referenceTextbooks.map(t => t.reference_textbook_id).filter(Boolean);
+      
+      let references: any[] = [];
+      if (referenceIds.length > 0) {
+        const { data: referencesData, error: referencesError } = await supabase
+          .from('curriculum_textbook_references')
+          .select('id, subject, book_title, chapters, status')
+          .in('id', referenceIds);
+        
+        if (!referencesError) {
+          references = referencesData || [];
+        }
+      }
 
       // Combine the data
       const combined = studentTextbooks.map(st => ({
         ...st,
-        textbook_indices: indices?.find(i => i.id === st.textbook_index_id) || null
+        source_type: (st.source_type || 'upload') as 'upload' | 'reference',
+        textbook_indices: st.textbook_index_id 
+          ? indices.find(i => i.id === st.textbook_index_id) || null 
+          : null,
+        curriculum_textbook_references: st.reference_textbook_id 
+          ? references.find(r => r.id === st.reference_textbook_id) || null 
+          : null
       }));
 
       setTextbooks(combined);
@@ -102,12 +140,13 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
 
   const handleUploadComplete = async (textbookIndexId: string, subject: string, chapters: any[]) => {
     try {
-      // Create student_textbook record
+      // Create student_textbook record for uploaded textbook
       const { data, error } = await supabase
         .from('student_textbooks')
         .insert({
           student_id: profile.id,
           textbook_index_id: textbookIndexId,
+          source_type: 'upload',
           subject: subject,
           total_chapters: chapters.length,
           completed_chapters: 0,
@@ -127,7 +166,7 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
           chapter_title: chapters[0].name || chapters[0].title || `Chapter 1`,
           topic_index: index,
           topic_name: typeof topic === 'string' ? topic : topic.name || topic.title || `Topic ${index + 1}`,
-          mastery_status: index === 0 ? 'unlocked' : 'locked' // First topic unlocked
+          mastery_status: index === 0 ? 'unlocked' : 'locked'
         }));
 
         const { error: progressError } = await supabase
@@ -146,6 +185,12 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
       console.error('Error adding textbook:', error);
       toast.error("Failed to add textbook");
     }
+  };
+
+  const handleReferenceSelected = () => {
+    // Reference is added via edge function, just reload
+    setShowUploadDialog(false);
+    loadTextbooks();
   };
 
   const handleDeleteTextbook = async (textbookId: string) => {
@@ -194,17 +239,73 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
     }
   };
 
-  const getStatusBadge = (status: string) => {
+  const getStatusBadge = (textbook: StudentTextbook) => {
+    // Reference-based textbooks are always ready
+    if (textbook.source_type === 'reference') {
+      return (
+        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
+          <Sparkles className="h-3 w-3 mr-1" /> Official
+        </Badge>
+      );
+    }
+    
+    // Uploaded textbooks depend on processing status
+    const status = textbook.textbook_indices?.processing_status || 'pending';
     switch (status) {
       case 'completed':
-        return <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30"><CheckCircle2 className="h-3 w-3 mr-1" /> Ready</Badge>;
+        return (
+          <Badge variant="outline" className="bg-green-500/10 text-green-600 border-green-500/30">
+            <CheckCircle2 className="h-3 w-3 mr-1" /> Ready
+          </Badge>
+        );
       case 'processing':
-        return <Badge variant="outline" className="bg-amber-500/10 text-amber-600 border-amber-500/30"><Clock className="h-3 w-3 mr-1" /> Processing</Badge>;
+        return (
+          <Badge variant="outline" className="bg-amber-500/10 text-amber-600 border-amber-500/30">
+            <Clock className="h-3 w-3 mr-1" /> Processing
+          </Badge>
+        );
       case 'failed':
-        return <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30"><AlertCircle className="h-3 w-3 mr-1" /> Failed</Badge>;
+        return (
+          <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/30">
+            <AlertCircle className="h-3 w-3 mr-1" /> Failed
+          </Badge>
+        );
       default:
-        return <Badge variant="outline"><Clock className="h-3 w-3 mr-1" /> Pending</Badge>;
+        return (
+          <Badge variant="outline">
+            <Clock className="h-3 w-3 mr-1" /> Pending
+          </Badge>
+        );
     }
+  };
+
+  const getSourceBadge = (textbook: StudentTextbook) => {
+    if (textbook.source_type === 'reference') {
+      return (
+        <Badge variant="secondary" className="text-xs">
+          <Sparkles className="h-2.5 w-2.5 mr-1" /> Official
+        </Badge>
+      );
+    }
+    return (
+      <Badge variant="outline" className="text-xs">
+        <ImageIcon className="h-2.5 w-2.5 mr-1" /> Uploaded
+      </Badge>
+    );
+  };
+
+  const isTextbookReady = (textbook: StudentTextbook) => {
+    if (textbook.source_type === 'reference') {
+      return true; // Reference-based textbooks are always ready
+    }
+    return textbook.textbook_indices?.processing_status === 'completed';
+  };
+
+  const isTextbookFailed = (textbook: StudentTextbook) => {
+    if (textbook.source_type === 'reference') {
+      return false;
+    }
+    return textbook.textbook_indices?.processing_status === 'failed';
   };
 
   const getSubjectIcon = (subject: string) => {
@@ -214,6 +315,13 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
   const getProgressPercentage = (completed: number, total: number) => {
     if (total === 0) return 0;
     return Math.round((completed / total) * 100);
+  };
+
+  const getBookTitle = (textbook: StudentTextbook) => {
+    if (textbook.source_type === 'reference' && textbook.curriculum_textbook_references) {
+      return textbook.curriculum_textbook_references.book_title;
+    }
+    return null;
   };
 
   if (loading) {
@@ -241,10 +349,11 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
           </DialogTrigger>
           <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
             <DialogHeader>
-              <DialogTitle>Upload Textbook Index</DialogTitle>
+              <DialogTitle>Add a Subject</DialogTitle>
             </DialogHeader>
             <BookIndexUploaderWrapper 
               onUploadComplete={handleUploadComplete}
+              onReferenceSelected={handleReferenceSelected}
               onClose={() => setShowUploadDialog(false)}
             />
           </DialogContent>
@@ -257,21 +366,21 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
             <BookOpen className="h-12 w-12 text-muted-foreground mb-4" />
             <h3 className="text-lg font-semibold mb-2">No Textbooks Yet</h3>
             <p className="text-muted-foreground text-center mb-4">
-              Upload your first textbook to start your learning journey
+              Add your first subject to start your learning journey
             </p>
             <Button onClick={() => setShowUploadDialog(true)}>
               <Plus className="h-4 w-4 mr-2" />
-              Add Your First Textbook
+              Add Your First Subject
             </Button>
           </CardContent>
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {textbooks.map((textbook) => {
-            const isReady = textbook.textbook_indices?.processing_status === 'completed';
-            const isFailed = textbook.textbook_indices?.processing_status === 'failed';
-            const chapters = textbook.textbook_indices?.extracted_chapters || [];
+            const isReady = isTextbookReady(textbook);
+            const isFailed = isTextbookFailed(textbook);
             const progress = getProgressPercentage(textbook.completed_chapters, textbook.total_chapters);
+            const bookTitle = getBookTitle(textbook);
             
             return (
               <Card 
@@ -285,13 +394,17 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
                       <div className="text-3xl">{getSubjectIcon(textbook.subject)}</div>
                       <div>
                         <CardTitle className="text-lg">{textbook.subject}</CardTitle>
-                        <CardDescription>
-                          {textbook.total_chapters} chapters
+                        <CardDescription className="flex items-center gap-2">
+                          {bookTitle ? (
+                            <span className="truncate max-w-[150px]" title={bookTitle}>{bookTitle}</span>
+                          ) : (
+                            <span>{textbook.total_chapters} chapters</span>
+                          )}
                         </CardDescription>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {getStatusBadge(textbook.textbook_indices?.processing_status || 'pending')}
+                      {getStatusBadge(textbook)}
                       <Button
                         variant="ghost"
                         size="icon"
@@ -313,15 +426,25 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
+                    {/* Source type badge */}
+                    <div className="flex items-center gap-2">
+                      {getSourceBadge(textbook)}
+                      {bookTitle && (
+                        <span className="text-xs text-muted-foreground truncate">
+                          {textbook.total_chapters} chapters
+                        </span>
+                      )}
+                    </div>
+
                     {/* Retry button for failed extractions */}
-                    {isFailed && (
+                    {isFailed && textbook.textbook_index_id && (
                       <Button
                         size="sm"
                         variant="outline"
                         className="w-full"
                         onClick={(e) => {
                           e.stopPropagation();
-                          handleRetryExtraction(textbook.textbook_index_id);
+                          handleRetryExtraction(textbook.textbook_index_id!);
                         }}
                       >
                         <RotateCcw className="h-4 w-4 mr-2" />
