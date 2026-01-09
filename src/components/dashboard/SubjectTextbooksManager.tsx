@@ -5,7 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Plus, BookOpen, Loader2, CheckCircle2, Clock, AlertCircle, ChevronRight, Trash2 } from "lucide-react";
+import { Plus, BookOpen, Loader2, CheckCircle2, Clock, AlertCircle, ChevronRight, Trash2, RotateCcw } from "lucide-react";
 import BookIndexUploaderWrapper from "./BookIndexUploaderWrapper";
 
 interface StudentTextbook {
@@ -169,6 +169,31 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
     }
   };
 
+  const handleRetryExtraction = async (textbookIndexId: string) => {
+    try {
+      toast.info("Retrying extraction...");
+      
+      // Reset status to processing
+      await supabase
+        .from('textbook_indices')
+        .update({ processing_status: 'processing' })
+        .eq('id', textbookIndexId);
+
+      // Re-invoke extraction
+      const { error } = await supabase.functions.invoke('extract-book-index', {
+        body: { textbookIndexId }
+      });
+
+      if (error) throw error;
+      
+      toast.success("Extraction started. Please wait...");
+      loadTextbooks();
+    } catch (error: any) {
+      console.error('Error retrying extraction:', error);
+      toast.error("Failed to retry extraction");
+    }
+  };
+
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'completed':
@@ -244,6 +269,7 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {textbooks.map((textbook) => {
             const isReady = textbook.textbook_indices?.processing_status === 'completed';
+            const isFailed = textbook.textbook_indices?.processing_status === 'failed';
             const chapters = textbook.textbook_indices?.extracted_chapters || [];
             const progress = getProgressPercentage(textbook.completed_chapters, textbook.total_chapters);
             
@@ -287,6 +313,22 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
                 </CardHeader>
                 <CardContent>
                   <div className="space-y-3">
+                    {/* Retry button for failed extractions */}
+                    {isFailed && (
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="w-full"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleRetryExtraction(textbook.textbook_index_id);
+                        }}
+                      >
+                        <RotateCcw className="h-4 w-4 mr-2" />
+                        Retry Extraction
+                      </Button>
+                    )}
+                    
                     {/* Progress bar */}
                     <div className="space-y-1">
                       <div className="flex justify-between text-sm">

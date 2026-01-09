@@ -96,7 +96,7 @@ export default function ChapterMasteryPage({
           attempts: tp.attempts || 0
         }));
       } else if (chapterTopics.length > 0) {
-        // Initialize progress for this chapter
+        // Initialize progress for this chapter using UPSERT to prevent duplicates
         const newProgress = chapterTopics.map((topic: any, index: number) => ({
           student_id: profile.id,
           student_textbook_id: studentTextbookId,
@@ -107,21 +107,45 @@ export default function ChapterMasteryPage({
           mastery_status: index === 0 ? 'unlocked' : 'locked'
         }));
 
+        // Use upsert to handle race conditions and prevent duplicates
         const { data: insertedProgress, error: insertError } = await supabase
           .from('chapter_topic_progress')
-          .insert(newProgress)
+          .upsert(newProgress, { 
+            onConflict: 'student_id,student_textbook_id,chapter_index,topic_index',
+            ignoreDuplicates: true 
+          })
           .select();
 
-        if (insertError) throw insertError;
-
-        topicsList = (insertedProgress || []).map((tp) => ({
-          id: tp.id,
-          topic_index: tp.topic_index,
-          topic_name: tp.topic_name,
-          mastery_status: tp.mastery_status as TopicProgress['mastery_status'],
-          mastery_score: Number(tp.mastery_score) || 0,
-          attempts: tp.attempts || 0
-        }));
+        if (insertError) {
+          console.error('Error upserting topic progress:', insertError);
+          // If upsert failed, try to fetch existing data
+          const { data: existingData } = await supabase
+            .from('chapter_topic_progress')
+            .select('*')
+            .eq('student_textbook_id', studentTextbookId)
+            .eq('chapter_index', chapterIndex)
+            .order('topic_index', { ascending: true });
+          
+          if (existingData && existingData.length > 0) {
+            topicsList = existingData.map((tp) => ({
+              id: tp.id,
+              topic_index: tp.topic_index,
+              topic_name: tp.topic_name,
+              mastery_status: tp.mastery_status as TopicProgress['mastery_status'],
+              mastery_score: Number(tp.mastery_score) || 0,
+              attempts: tp.attempts || 0
+            }));
+          }
+        } else {
+          topicsList = (insertedProgress || []).map((tp) => ({
+            id: tp.id,
+            topic_index: tp.topic_index,
+            topic_name: tp.topic_name,
+            mastery_status: tp.mastery_status as TopicProgress['mastery_status'],
+            mastery_score: Number(tp.mastery_score) || 0,
+            attempts: tp.attempts || 0
+          }));
+        }
       }
 
       // Recompute unlock status based on mastery
