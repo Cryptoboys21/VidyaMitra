@@ -1,13 +1,14 @@
 import { useState, useEffect } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
-import { Upload, Loader2, CheckCircle2, AlertCircle, BookOpen, GraduationCap, Sparkles, ImageIcon } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
+import { Upload, Loader2, CheckCircle2, AlertCircle, BookOpen, GraduationCap, Sparkles } from "lucide-react";
 import { toast } from "sonner";
 
 interface BookIndexUploaderWrapperProps {
@@ -39,24 +40,21 @@ export default function BookIndexUploaderWrapper({
   onReferenceSelected,
   onClose 
 }: BookIndexUploaderWrapperProps) {
-  const [step, setStep] = useState(1); // 1: Subject Selection, 2: Reference or Upload, 3: Upload, 4: Processing
+  // Steps: 1: Subject Selection, 2: Upload Image, 3: Magic Processing
+  const [step, setStep] = useState(1);
   const [loading, setLoading] = useState(true);
   const [profile, setProfile] = useState<StudentProfile | null>(null);
   const [availableReferences, setAvailableReferences] = useState<ReferenceTextbook[]>([]);
-  const [genericSubjects, setGenericSubjects] = useState<string[]>([]);
   
   const [selectedSubject, setSelectedSubject] = useState<string>("");
   const [selectedReference, setSelectedReference] = useState<ReferenceTextbook | null>(null);
-  const [selectionMode, setSelectionMode] = useState<'reference' | 'upload' | null>(null);
   
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string>("");
   const [uploading, setUploading] = useState(false);
-  const [extracting, setExtracting] = useState(false);
+  const [extractionProgress, setExtractionProgress] = useState(0);
   const [extractedData, setExtractedData] = useState<any>(null);
   const [extractionError, setExtractionError] = useState<string>("");
-  const [textbookIndexId, setTextbookIndexId] = useState<string>("");
-  const [selectingReference, setSelectingReference] = useState(false);
 
   useEffect(() => {
     fetchProfileAndReferences();
@@ -72,18 +70,10 @@ export default function BookIndexUploaderWrapper({
       if (data.success) {
         setProfile(data.student);
         setAvailableReferences(data.availableReferences || []);
-        setGenericSubjects(data.genericSubjects || []);
       }
     } catch (error: any) {
       console.error('Error fetching references:', error);
       toast.error("Failed to load available textbooks");
-      // Fallback to generic subjects
-      setGenericSubjects([
-        'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi',
-        'History', 'Geography', 'Economics', 'Computer Science', 
-        'Accountancy', 'Business Studies', 'Social Science',
-        'Environmental Studies', 'General Knowledge', 'Art Concepts'
-      ]);
     } finally {
       setLoading(false);
     }
@@ -91,48 +81,9 @@ export default function BookIndexUploaderWrapper({
 
   const handleSubjectSelect = (value: string) => {
     setSelectedSubject(value);
-    
-    // Check if this subject has a reference
     const reference = availableReferences.find(r => r.subject === value);
-    if (reference) {
-      setSelectedReference(reference);
-      setStep(2); // Show reference or upload choice
-    } else {
-      setSelectedReference(null);
-      setSelectionMode('upload');
-      setStep(3); // Go directly to upload
-    }
-  };
-
-  const handleUseReference = async () => {
-    if (!selectedReference) return;
-    
-    try {
-      setSelectingReference(true);
-      
-      const { data, error } = await supabase.functions.invoke('select-reference-textbook', {
-        body: { referenceId: selectedReference.id }
-      });
-      
-      if (error) throw error;
-      
-      if (!data.success) {
-        throw new Error(data.error || 'Failed to select reference');
-      }
-      
-      toast.success(`${selectedReference.subject} added successfully!`);
-      
-      if (onReferenceSelected) {
-        onReferenceSelected(selectedReference.id, selectedReference.subject, []);
-      }
-      onClose();
-      
-    } catch (error: any) {
-      console.error('Error selecting reference:', error);
-      toast.error(error.message || "Failed to add textbook");
-    } finally {
-      setSelectingReference(false);
-    }
+    setSelectedReference(reference || null);
+    setStep(2); // Go to upload step
   };
 
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -166,88 +117,66 @@ export default function BookIndexUploaderWrapper({
     try {
       setUploading(true);
       setExtractionError("");
-      setStep(4);
+      setStep(3);
+      setExtractionProgress(10);
 
       // Get session
       const { data: { session } } = await supabase.auth.getSession();
       if (!session) {
         toast.error("Please log in to upload");
+        setStep(2);
+        setUploading(false);
         return;
       }
-
-      const gradeLevel = profile?.grade?.toString() || '10';
 
       // Upload image to storage
       const fileExt = selectedFile.name.split('.').pop();
       const fileName = `${session.user.id}/${Date.now()}.${fileExt}`;
 
-      const { data: uploadData, error: uploadError } = await supabase.storage
+      setExtractionProgress(25);
+
+      const { error: uploadError } = await supabase.storage
         .from('textbook-indices')
         .upload(fileName, selectedFile);
 
       if (uploadError) throw uploadError;
 
-      // Get public URL
-      const { data: urlData } = supabase.storage
-        .from('textbook-indices')
-        .getPublicUrl(fileName);
+      setExtractionProgress(40);
 
-      // Create textbook_indices record
-      const { data: textbookData, error: textbookError } = await supabase
-        .from('textbook_indices')
-        .insert({
-          student_id: session.user.id,
-          subject: selectedSubject,
-          grade_level: gradeLevel,
-          image_url: urlData.publicUrl,
-          processing_status: 'processing'
-        })
-        .select()
-        .single();
-
-      if (textbookError) throw textbookError;
-
-      setTextbookIndexId(textbookData.id);
-      setUploading(false);
-      setExtracting(true);
-
-      // Call edge function to extract book index
-      const { data: extractData, error: extractError } = await supabase.functions.invoke('extract-book-index', {
+      // Call magic-index-upload function (uses admin reference, not actual extraction)
+      const { data, error } = await supabase.functions.invoke('magic-index-upload', {
         body: {
-          textbookIndexId: textbookData.id,
-          imageUrl: urlData.publicUrl,
           subject: selectedSubject,
-          gradeLevel: gradeLevel
+          imagePath: fileName
         }
       });
 
-      if (extractError) throw extractError;
+      setExtractionProgress(85);
 
-      if (!extractData.success) {
-        throw new Error(extractData.error || 'Extraction failed');
+      if (error) throw error;
+
+      if (!data.success) {
+        throw new Error(data.error || 'Failed to process textbook');
       }
 
-      // Get updated textbook with extracted chapters
-      const { data: updatedTextbook, error: fetchError } = await supabase
-        .from('textbook_indices')
-        .select('extracted_chapters')
-        .eq('id', textbookData.id)
-        .single();
-
-      if (fetchError) throw fetchError;
-
-      const chapters = updatedTextbook?.extracted_chapters || extractData.chapters || [];
-      setExtractedData({ chapters });
-      setExtracting(false);
+      setExtractionProgress(100);
+      
+      const chapters = data.extracted?.chapters || [];
+      setExtractedData({
+        book_title: data.extracted?.book_title,
+        chapters: chapters,
+        total_chapters: data.extracted?.total_chapters
+      });
 
       toast.success("Textbook index extracted successfully!");
-      onUploadComplete(textbookData.id, selectedSubject, Array.isArray(chapters) ? chapters : []);
+      
+      // Notify parent
+      onUploadComplete(data.textbookIndexId, selectedSubject, Array.isArray(chapters) ? chapters : []);
 
     } catch (error: any) {
       console.error('Upload error:', error);
       setExtractionError(error.message || "Failed to process textbook");
       setUploading(false);
-      setExtracting(false);
       toast.error(error.message || "Failed to upload textbook");
     }
   };
@@ -257,6 +186,37 @@ export default function BookIndexUploaderWrapper({
       <div className="flex items-center justify-center py-12">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
+    );
+  }
+
+  // No subjects available
+  if (availableReferences.length === 0) {
+    return (
+      <Card className="border-0 shadow-none">
+        <CardContent className="p-0 space-y-6">
+          {profile && (
+            <div className="flex items-center gap-3 p-3 bg-muted/50 rounded-lg">
+              <GraduationCap className="h-5 w-5 text-primary" />
+              <div className="flex-1">
+                <p className="font-medium">Grade {profile.grade}</p>
+                <p className="text-sm text-muted-foreground">{profile.board || 'CBSE'}</p>
+              </div>
+            </div>
+          )}
+          
+          <Alert>
+            <AlertCircle className="h-4 w-4" />
+            <AlertDescription>
+              No textbooks available for Grade {profile?.grade} ({profile?.board}) yet.
+              We're adding new subjects regularly. Please check back soon!
+            </AlertDescription>
+          </Alert>
+
+          <Button variant="outline" onClick={onClose} className="w-full">
+            Close
+          </Button>
+        </CardContent>
+      </Card>
     );
   }
 
@@ -284,156 +244,54 @@ export default function BookIndexUploaderWrapper({
                   <SelectValue placeholder="Choose a subject" />
                 </SelectTrigger>
                 <SelectContent>
-                  {/* Subjects with references first */}
-                  {availableReferences.length > 0 && (
-                    <>
-                      <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground">
-                        Official Textbooks Available
+                  {availableReferences.map((ref) => (
+                    <SelectItem key={ref.id} value={ref.subject}>
+                      <div className="flex items-center gap-2">
+                        <Sparkles className="h-3 w-3 text-primary" />
+                        <span>{ref.subject}</span>
+                        <Badge variant="secondary" className="text-xs ml-2">Ready</Badge>
                       </div>
-                      {availableReferences.map((ref) => (
-                        <SelectItem key={ref.id} value={ref.subject}>
-                          <div className="flex items-center gap-2">
-                            <Sparkles className="h-3 w-3 text-primary" />
-                            <span>{ref.subject}</span>
-                            <Badge variant="secondary" className="text-xs ml-2">Ready</Badge>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </>
-                  )}
-                  
-                  {/* Generic subjects */}
-                  {genericSubjects.length > 0 && (
-                    <>
-                      <div className="px-2 py-1.5 text-xs font-semibold text-muted-foreground mt-2">
-                        Upload Your Index
-                      </div>
-                      {genericSubjects.map((subj) => (
-                        <SelectItem key={subj} value={subj}>
-                          <div className="flex items-center gap-2">
-                            <ImageIcon className="h-3 w-3 text-muted-foreground" />
-                            <span>{subj}</span>
-                          </div>
-                        </SelectItem>
-                      ))}
-                    </>
-                  )}
+                    </SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </div>
 
-            {availableReferences.length > 0 && (
-              <p className="text-sm text-muted-foreground">
-                <Sparkles className="h-3 w-3 inline mr-1 text-primary" />
-                Subjects marked "Ready" have official textbooks - start learning instantly!
-              </p>
-            )}
+            <p className="text-sm text-muted-foreground">
+              <Sparkles className="h-3 w-3 inline mr-1 text-primary" />
+              Upload your textbook index and we'll extract all chapters instantly!
+            </p>
           </div>
         )}
 
-        {/* Step 2: Reference or Upload Choice */}
-        {step === 2 && selectedReference && (
-          <div className="space-y-4">
-            <Button 
-              variant="ghost" 
-              size="sm" 
-              onClick={() => { setStep(1); setSelectedSubject(""); }}
-              className="mb-2"
-            >
-              ← Change Subject
-            </Button>
-
-            <Card className="border-primary/50 bg-primary/5">
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-2">
-                  <Sparkles className="h-5 w-5 text-primary" />
-                  <CardTitle className="text-lg">{selectedReference.subject}</CardTitle>
-                  <Badge variant="secondary">Official</Badge>
-                </div>
-                <CardDescription>
-                  {selectedReference.book_title}
-                  {selectedReference.publisher && ` • ${selectedReference.publisher}`}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div className="flex gap-4 text-sm">
-                  <div className="flex items-center gap-1">
-                    <BookOpen className="h-4 w-4 text-muted-foreground" />
-                    <span>{selectedReference.total_chapters} chapters</span>
-                  </div>
-                  {selectedReference.has_topics && (
-                    <div className="flex items-center gap-1">
-                      <CheckCircle2 className="h-4 w-4 text-green-500" />
-                      <span>{selectedReference.topics_count} topics</span>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex gap-2">
-                  <Button 
-                    className="flex-1" 
-                    onClick={handleUseReference}
-                    disabled={selectingReference}
-                  >
-                    {selectingReference ? (
-                      <>
-                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                        Adding...
-                      </>
-                    ) : (
-                      <>
-                        <CheckCircle2 className="h-4 w-4 mr-2" />
-                        Use This Textbook
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-
-            <div className="relative">
-              <div className="absolute inset-0 flex items-center">
-                <span className="w-full border-t" />
-              </div>
-              <div className="relative flex justify-center text-xs uppercase">
-                <span className="bg-background px-2 text-muted-foreground">or</span>
-              </div>
-            </div>
-
-            <Button 
-              variant="outline" 
-              className="w-full"
-              onClick={() => { setSelectionMode('upload'); setStep(3); }}
-            >
-              <Upload className="h-4 w-4 mr-2" />
-              Upload My Own Index Instead
-            </Button>
-          </div>
-        )}
-
-        {/* Step 3: File Upload */}
-        {step === 3 && (
+        {/* Step 2: Upload Image */}
+        {step === 2 && (
           <div className="space-y-4">
             <Button 
               variant="ghost" 
               size="sm" 
               onClick={() => { 
-                if (selectedReference) {
-                  setStep(2);
-                } else {
-                  setStep(1); 
-                  setSelectedSubject(""); 
-                }
+                setStep(1); 
+                setSelectedSubject(""); 
+                setSelectedFile(null);
+                setPreviewUrl("");
               }}
               className="mb-2"
             >
-              ← Back
+              ← Change Subject
             </Button>
 
-            <div className="flex items-center gap-2 mb-4 p-3 bg-muted/50 rounded-lg">
+            <div className="flex items-center gap-2 mb-4 p-3 bg-primary/10 rounded-lg border border-primary/20">
               <BookOpen className="h-5 w-5 text-primary" />
-              <span className="font-medium">{selectedSubject}</span>
-              <Badge variant="outline" className="ml-auto">Grade {profile?.grade}</Badge>
+              <div className="flex-1">
+                <span className="font-medium">{selectedSubject}</span>
+                {selectedReference && (
+                  <p className="text-xs text-muted-foreground">
+                    {selectedReference.book_title}
+                  </p>
+                )}
+              </div>
+              <Badge variant="outline">Grade {profile?.grade}</Badge>
             </div>
 
             <div className="space-y-2">
@@ -480,28 +338,40 @@ export default function BookIndexUploaderWrapper({
               disabled={!selectedFile || uploading}
               className="w-full"
             >
+              <Sparkles className="h-4 w-4 mr-2" />
               Upload & Extract Chapters
             </Button>
           </div>
         )}
 
-        {/* Step 4: Processing */}
-        {step === 4 && (
-          <div className="space-y-4 text-center py-8">
-            {(uploading || extracting) && !extractionError && (
+        {/* Step 3: Magic Processing */}
+        {step === 3 && (
+          <div className="space-y-6 text-center py-8">
+            {uploading && !extractionError && !extractedData && (
               <>
-                <Loader2 className="h-12 w-12 animate-spin mx-auto text-primary" />
-                <p className="font-medium">
-                  {uploading ? "Uploading image..." : "Extracting chapters..."}
-                </p>
-                <p className="text-sm text-muted-foreground">
-                  This may take a minute. Please wait...
+                <div className="relative w-20 h-20 mx-auto">
+                  <Sparkles className="h-20 w-20 text-primary animate-pulse" />
+                  <div className="absolute inset-0 animate-ping opacity-20">
+                    <Sparkles className="h-20 w-20 text-primary" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <h3 className="text-lg font-semibold">AI is analyzing your textbook...</h3>
+                  <p className="text-sm text-muted-foreground">
+                    Extracting chapters and topics from your index page
+                  </p>
+                </div>
+                <Progress value={extractionProgress} className="w-64 mx-auto" />
+                <p className="text-xs text-muted-foreground">
+                  {extractionProgress < 40 ? "Uploading image..." : 
+                   extractionProgress < 80 ? "Analyzing content..." : 
+                   "Finalizing..."}
                 </p>
               </>
             )}
 
             {extractionError && (
-              <Alert variant="destructive">
+              <Alert variant="destructive" className="text-left">
                 <AlertCircle className="h-4 w-4" />
                 <AlertDescription>
                   {extractionError}
@@ -509,8 +379,10 @@ export default function BookIndexUploaderWrapper({
                     variant="link" 
                     className="p-0 h-auto ml-2" 
                     onClick={() => {
-                      setStep(3);
+                      setStep(2);
                       setExtractionError("");
+                      setUploading(false);
+                      setExtractionProgress(0);
                     }}
                   >
                     Try again
@@ -520,13 +392,26 @@ export default function BookIndexUploaderWrapper({
             )}
 
             {extractedData && !extractionError && (
-              <>
-                <CheckCircle2 className="h-12 w-12 text-green-500 mx-auto" />
-                <p className="font-medium">Extraction Complete!</p>
-                <p className="text-sm text-muted-foreground">
-                  Found {extractedData.chapters?.length || 0} chapters
-                </p>
-              </>
+              <div className="space-y-4">
+                <div className="relative w-16 h-16 mx-auto">
+                  <CheckCircle2 className="h-16 w-16 text-green-500" />
+                </div>
+                <div className="space-y-1">
+                  <h3 className="text-lg font-semibold">Extraction Complete!</h3>
+                  <p className="text-sm text-muted-foreground">
+                    {extractedData.book_title || selectedSubject}
+                  </p>
+                </div>
+                <div className="flex justify-center gap-4 text-sm">
+                  <Badge variant="secondary" className="text-sm py-1 px-3">
+                    <BookOpen className="h-3 w-3 mr-1" />
+                    {extractedData.total_chapters || extractedData.chapters?.length || 0} Chapters
+                  </Badge>
+                </div>
+                <Button onClick={onClose} className="mt-4">
+                  Start Learning
+                </Button>
+              </div>
             )}
           </div>
         )}

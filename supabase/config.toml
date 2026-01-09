@@ -368,3 +368,6 @@ verify_jwt = true
 
 [functions.select-reference-textbook]
 verify_jwt = true
+
+[functions.magic-index-upload]
+verify_jwt = true

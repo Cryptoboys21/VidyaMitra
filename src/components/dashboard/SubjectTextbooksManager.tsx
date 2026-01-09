@@ -139,52 +139,11 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
   };
 
   const handleUploadComplete = async (textbookIndexId: string, subject: string, chapters: any[]) => {
-    try {
-      // Create student_textbook record for uploaded textbook
-      const { data, error } = await supabase
-        .from('student_textbooks')
-        .insert({
-          student_id: profile.id,
-          textbook_index_id: textbookIndexId,
-          source_type: 'upload',
-          subject: subject,
-          total_chapters: chapters.length,
-          completed_chapters: 0,
-          current_chapter_index: 0
-        })
-        .select()
-        .single();
-
-      if (error) throw error;
-
-      // Initialize chapter_topic_progress for first chapter (unlocked)
-      if (chapters.length > 0 && chapters[0].topics) {
-        const topicProgress = chapters[0].topics.map((topic: any, index: number) => ({
-          student_id: profile.id,
-          student_textbook_id: data.id,
-          chapter_index: 0,
-          chapter_title: chapters[0].name || chapters[0].title || `Chapter 1`,
-          topic_index: index,
-          topic_name: typeof topic === 'string' ? topic : topic.name || topic.title || `Topic ${index + 1}`,
-          mastery_status: index === 0 ? 'unlocked' : 'locked'
-        }));
-
-        const { error: progressError } = await supabase
-          .from('chapter_topic_progress')
-          .insert(topicProgress);
-
-        if (progressError) {
-          console.error('Error creating topic progress:', progressError);
-        }
-      }
-
-      toast.success("Textbook added successfully!");
-      setShowUploadDialog(false);
-      loadTextbooks();
-    } catch (error: any) {
-      console.error('Error adding textbook:', error);
-      toast.error("Failed to add textbook");
-    }
+    // The magic-index-upload edge function already creates the student_textbook
+    // and chapter_topic_progress records, so we just need to reload
+    toast.success("Textbook added successfully!");
+    setShowUploadDialog(false);
+    loadTextbooks();
   };
 
   const handleReferenceSelected = () => {
@@ -240,14 +199,12 @@ export default function SubjectTextbooksManager({ profile, onNavigateToSubject }
   };
 
   const getStatusBadge = (textbook: StudentTextbook) => {
-    // Reference-based textbooks are always ready
-    if (textbook.source_type === 'reference') {
-      return (
-        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
-          <Sparkles className="h-3 w-3 mr-1" /> Official
-        </Badge>
-      );
-    }
+    // All textbooks now use reference data - show unified badge
+    return (
+      <Badge variant="outline" className="bg-primary/10 text-primary border-primary/30">
+        <Sparkles className="h-3 w-3 mr-1" /> Official
+      </Badge>
+    );
     
     // Uploaded textbooks depend on processing status
     const status = textbook.textbook_indices?.processing_status || 'pending';
