@@ -45,6 +45,10 @@ import { EduCoinsWallet } from "./EduCoinsWallet";
 import { AdaptiveRoadmapDashboard } from "./AdaptiveRoadmapDashboard";
 import { SpacedRepetitionDashboard } from "./SpacedRepetitionDashboard";
 import { LearningDNADashboard } from "./LearningDNADashboard";
+import SubjectTextbooksManager from "./SubjectTextbooksManager";
+import SubjectMasteryPage from "./SubjectMasteryPage";
+import ChapterMasteryPage from "./ChapterMasteryPage";
+import TopicTutorPage from "./TopicTutorPage";
 
 interface StudentDashboardProps {
   profile: any;
@@ -75,6 +79,15 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [hintsRequested, setHintsRequested] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [hasBaselineGrade, setHasBaselineGrade] = useState(false);
+  
+  // Textbook mastery navigation state
+  const [textbookView, setTextbookView] = useState<'list' | 'subject' | 'chapter' | 'topic'>('list');
+  const [selectedTextbookId, setSelectedTextbookId] = useState<string>("");
+  const [selectedSubjectName, setSelectedSubjectName] = useState<string>("");
+  const [selectedChapterIndex, setSelectedChapterIndex] = useState<number>(0);
+  const [selectedChapterTitle, setSelectedChapterTitle] = useState<string>("");
+  const [selectedTopicIndex, setSelectedTopicIndex] = useState<number>(0);
+  const [selectedTopicName, setSelectedTopicName] = useState<string>("");
 
   // Dynamic subjects based on education level and grade - ALL 28 TUTORS
   const getSubjectsByEducationLevel = (profile: any) => {
@@ -861,17 +874,65 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </TabsContent>
 
         <TabsContent value="textbook" className="space-y-6">
-          {hasTextbook && <TextbookMappingCard />}
-          
-          {!hasTextbook ? (
-            <BookIndexUploader onUploadComplete={checkTextbookStatus} />
-          ) : !hasTimeline ? (
-            <SetExamDate 
-              textbookIndexId={textbookIndexId}
-              onTimelineGenerated={checkTextbookStatus}
+          {/* Textbook Mastery Flow */}
+          {textbookView === 'list' && (
+            <SubjectTextbooksManager 
+              profile={profile}
+              onNavigateToSubject={(textbookId, subject) => {
+                setSelectedTextbookId(textbookId);
+                setSelectedSubjectName(subject);
+                setTextbookView('subject');
+              }}
             />
-          ) : (
-            <PersonalizedRoadmap textbookIndexId={textbookIndexId} />
+          )}
+          
+          {textbookView === 'subject' && (
+            <SubjectMasteryPage
+              profile={profile}
+              studentTextbookId={selectedTextbookId}
+              subject={selectedSubjectName}
+              onBack={() => setTextbookView('list')}
+              onNavigateToChapter={(chapterIndex, chapterTitle) => {
+                setSelectedChapterIndex(chapterIndex);
+                setSelectedChapterTitle(chapterTitle);
+                setTextbookView('chapter');
+              }}
+            />
+          )}
+          
+          {textbookView === 'chapter' && (
+            <ChapterMasteryPage
+              profile={profile}
+              studentTextbookId={selectedTextbookId}
+              subject={selectedSubjectName}
+              chapterIndex={selectedChapterIndex}
+              chapterTitle={selectedChapterTitle}
+              onBack={() => setTextbookView('subject')}
+              onNavigateToTopic={(topicIndex, topicName) => {
+                setSelectedTopicIndex(topicIndex);
+                setSelectedTopicName(topicName);
+                setTextbookView('topic');
+              }}
+            />
+          )}
+          
+          {textbookView === 'topic' && (
+            <TopicTutorPage
+              profile={profile}
+              studentTextbookId={selectedTextbookId}
+              subject={selectedSubjectName}
+              chapterIndex={selectedChapterIndex}
+              chapterTitle={selectedChapterTitle}
+              topicIndex={selectedTopicIndex}
+              topicName={selectedTopicName}
+              onBack={() => setTextbookView('chapter')}
+              onTopicComplete={(passed, score) => {
+                if (passed) {
+                  toast.success(`🎉 Topic mastered with ${score}%!`);
+                }
+                setTextbookView('chapter');
+              }}
+            />
           )}
         </TabsContent>
 
