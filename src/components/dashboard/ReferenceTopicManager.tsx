@@ -8,7 +8,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/accordion";
-import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { toast } from "sonner";
 import { 
   BookOpen, 
@@ -16,12 +17,13 @@ import {
   Trash2, 
   Edit, 
   Save, 
-  ChevronRight,
   Loader2,
   Sparkles,
-  Upload,
   CheckCircle,
-  AlertCircle
+  AlertCircle,
+  Globe,
+  FileEdit,
+  Clock
 } from "lucide-react";
 
 interface ReferenceTextbook {
@@ -32,6 +34,10 @@ interface ReferenceTextbook {
   curriculum_type: string;
   chapters: any;
   ai_tutor_function: string | null;
+  status: string | null;
+  topics_complete: boolean | null;
+  published_at: string | null;
+  total_chapters: number;
 }
 
 interface ReferenceTopic {
@@ -101,7 +107,7 @@ export const ReferenceTopicManager = () => {
     try {
       const { data, error } = await supabase
         .from('curriculum_textbook_references')
-        .select('id, book_title, subject, grade_level, curriculum_type, chapters, ai_tutor_function')
+        .select('id, book_title, subject, grade_level, curriculum_type, chapters, ai_tutor_function, status, topics_complete, published_at, total_chapters')
         .order('subject', { ascending: true });
 
       if (error) throw error;
@@ -396,11 +402,83 @@ export const ReferenceTopicManager = () => {
   };
 
   // Get topic count stats
-  const getTopicStats = (textbook: ReferenceTextbook) => {
-    const chapters = Array.isArray(textbook.chapters) ? textbook.chapters : [];
+  const getTopicStats = () => {
+    const totalTopics = chaptersWithTopics.reduce((sum, ch) => sum + ch.topics.length, 0);
     const chaptersWithTopicsCount = chaptersWithTopics.filter(c => c.topics.length > 0).length;
-    return `${chaptersWithTopicsCount}/${chapters.length} chapters have topics`;
+    return { totalTopics, chaptersWithTopicsCount, totalChapters: chaptersWithTopics.length };
   };
+
+  // Publish the reference textbook
+  const publishReference = async () => {
+    if (!selectedTextbook) return;
+    
+    try {
+      const { error } = await supabase
+        .from('curriculum_textbook_references')
+        .update({ 
+          status: 'published',
+          published_at: new Date().toISOString(),
+          topics_complete: true
+        })
+        .eq('id', selectedTextbook.id);
+
+      if (error) throw error;
+      
+      // Update local state
+      const updated = { ...selectedTextbook, status: 'published', published_at: new Date().toISOString(), topics_complete: true };
+      setSelectedTextbook(updated);
+      setTextbooks(prev => prev.map(t => t.id === selectedTextbook.id ? updated : t));
+      
+      toast.success("Reference textbook published successfully!");
+    } catch (e: any) {
+      toast.error("Failed to publish: " + e.message);
+    }
+  };
+
+  // Unpublish (revert to draft)
+  const unpublishReference = async () => {
+    if (!selectedTextbook) return;
+    
+    try {
+      const { error } = await supabase
+        .from('curriculum_textbook_references')
+        .update({ 
+          status: 'draft',
+          published_at: null
+        })
+        .eq('id', selectedTextbook.id);
+
+      if (error) throw error;
+      
+      // Update local state
+      const updated = { ...selectedTextbook, status: 'draft', published_at: null };
+      setSelectedTextbook(updated);
+      setTextbooks(prev => prev.map(t => t.id === selectedTextbook.id ? updated : t));
+      
+      toast.success("Reference textbook reverted to draft");
+    } catch (e: any) {
+      toast.error("Failed to unpublish: " + e.message);
+    }
+  };
+
+  // Check publish readiness
+  const getPublishReadiness = () => {
+    if (!selectedTextbook) return { ready: false, checks: [] };
+    
+    const stats = getTopicStats();
+    const checks = [
+      { label: `Has chapters extracted (${stats.totalChapters} chapters)`, passed: stats.totalChapters > 0 },
+      { label: `Has topics added (${stats.totalTopics} topics)`, passed: stats.totalTopics > 0 },
+      { label: `All chapters have topics (${stats.chaptersWithTopicsCount}/${stats.totalChapters})`, passed: stats.chaptersWithTopicsCount === stats.totalChapters && stats.totalChapters > 0 },
+      { label: 'AI tutor assigned', passed: !!selectedTextbook.ai_tutor_function }
+    ];
+    
+    const ready = checks.filter(c => c.passed).length >= 2; // At least chapters and some topics
+    return { ready, checks };
+  };
+
+  const isPublished = selectedTextbook?.status === 'published';
+  const { ready: canPublish, checks: readinessChecks } = getPublishReadiness();
 
   return (
     <div className="space-y-6">
@@ -458,6 +536,108 @@ export const ReferenceTopicManager = () => {
                 This tutor will be used for all topics in this textbook unless overridden per topic.
               </p>
             </div>
+          )}
+
+          {/* Publish Status Card */}
+          {selectedTextbook && (
+            <Card className={isPublished ? "border-green-500/50 bg-green-500/5" : "border-amber-500/50 bg-amber-500/5"}>
+              <CardHeader className="pb-3">
+                <div className="flex items-center justify-between">
+                  <CardTitle className="text-base flex items-center gap-2">
+                    {isPublished ? (
+                      <>
+                        <Globe className="h-4 w-4 text-green-600" />
+                        <span className="text-green-700 dark:text-green-400">Published</span>
+                      </>
+                    ) : (
+                      <>
+                        <FileEdit className="h-4 w-4 text-amber-600" />
+                        <span className="text-amber-700 dark:text-amber-400">Draft</span>
+                      </>
+                    )}
+                  </CardTitle>
+                  {isPublished && selectedTextbook.published_at && (
+                    <span className="text-xs text-muted-foreground flex items-center gap-1">
+                      <Clock className="h-3 w-3" />
+                      {new Date(selectedTextbook.published_at).toLocaleDateString()}
+                    </span>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                {/* Readiness Checklist */}
+                <div className="space-y-2">
+                  <p className="text-sm font-medium">Readiness Check:</p>
+                  {readinessChecks.map((check, idx) => (
+                    <div key={idx} className="flex items-center gap-2 text-sm">
+                      {check.passed ? (
+                        <CheckCircle className="h-4 w-4 text-green-600" />
+                      ) : (
+                        <div className="h-4 w-4 rounded-full border-2 border-muted-foreground/30" />
+                      )}
+                      <span className={check.passed ? "text-foreground" : "text-muted-foreground"}>
+                        {check.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Action Buttons */}
+                <div className="flex gap-2 pt-2 border-t">
+                  {isPublished ? (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button variant="outline" size="sm">
+                          <FileEdit className="h-4 w-4 mr-1" />
+                          Revert to Draft
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Revert to Draft?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will unpublish the reference textbook. Students using this reference may be affected.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={unpublishReference}>
+                            Revert to Draft
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  ) : (
+                    <AlertDialog>
+                      <AlertDialogTrigger asChild>
+                        <Button 
+                          size="sm" 
+                          disabled={!canPublish}
+                          className="bg-green-600 hover:bg-green-700"
+                        >
+                          <Globe className="h-4 w-4 mr-1" />
+                          Publish Reference
+                        </Button>
+                      </AlertDialogTrigger>
+                      <AlertDialogContent>
+                        <AlertDialogHeader>
+                          <AlertDialogTitle>Publish Reference?</AlertDialogTitle>
+                          <AlertDialogDescription>
+                            This will make the reference textbook available to students. The topics will automatically populate in student textbooks matching this reference.
+                          </AlertDialogDescription>
+                        </AlertDialogHeader>
+                        <AlertDialogFooter>
+                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                          <AlertDialogAction onClick={publishReference} className="bg-green-600 hover:bg-green-700">
+                            Publish
+                          </AlertDialogAction>
+                        </AlertDialogFooter>
+                      </AlertDialogContent>
+                    </AlertDialog>
+                  )}
+                </div>
+              </CardContent>
+            </Card>
           )}
 
           {/* Chapters and Topics */}
