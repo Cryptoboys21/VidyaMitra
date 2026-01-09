@@ -14,6 +14,9 @@ interface TopicProgress {
   mastery_status: 'locked' | 'unlocked' | 'in_progress' | 'mastered';
   mastery_score: number;
   attempts: number;
+  sub_topics?: string[];
+  difficulty?: string;
+  ai_tutor_function?: string | null;
 }
 
 interface ChapterMasteryPageProps {
@@ -23,7 +26,7 @@ interface ChapterMasteryPageProps {
   chapterIndex: number;
   chapterTitle: string;
   onBack: () => void;
-  onNavigateToTopic: (topicIndex: number, topicName: string) => void;
+  onNavigateToTopic: (topicIndex: number, topicName: string, aiTutor?: string) => void;
 }
 
 const MASTERY_THRESHOLD = 70; // 70% required to master a topic
@@ -40,6 +43,7 @@ export default function ChapterMasteryPage({
   const [loading, setLoading] = useState(true);
   const [topics, setTopics] = useState<TopicProgress[]>([]);
   const [extractedTopics, setExtractedTopics] = useState<any[]>([]);
+  const [aiTutorFunction, setAiTutorFunction] = useState<string>('chat-with-tutor');
 
   useEffect(() => {
     loadTopicProgress();
@@ -49,28 +53,59 @@ export default function ChapterMasteryPage({
     try {
       setLoading(true);
 
-      // Get student_textbook with textbook_index_id
-      const { data: studentTextbook, error: stError } = await supabase
-        .from('student_textbooks')
-        .select('textbook_index_id')
-        .eq('id', studentTextbookId)
-        .single();
+      // First try to get resolved topics from reference + student mapping
+      let resolvedTopics: any[] = [];
+      let topicSource = 'extracted';
+      
+      try {
+        const { data: resolvedData, error: resolveError } = await supabase
+          .functions.invoke('resolve-chapter-topics', {
+            body: { studentTextbookId, chapterIndex }
+          });
+        
+        if (!resolveError && resolvedData?.topics && resolvedData.topics.length > 0) {
+          resolvedTopics = resolvedData.topics;
+          topicSource = resolvedData.source || 'reference';
+          if (resolvedData.ai_tutor) {
+            setAiTutorFunction(resolvedData.ai_tutor);
+          }
+          console.log(`Loaded ${resolvedTopics.length} topics from ${topicSource}`);
+        }
+      } catch (e) {
+        console.log('Topic resolution fallback to extracted topics');
+      }
 
-      if (stError) throw stError;
+      // Fallback: Get extracted topics directly
+      if (resolvedTopics.length === 0) {
+        const { data: studentTextbook, error: stError } = await supabase
+          .from('student_textbooks')
+          .select('textbook_index_id')
+          .eq('id', studentTextbookId)
+          .single();
 
-      // Get textbook_indices for chapters
-      const { data: textbookIndex, error: tiError } = await supabase
-        .from('textbook_indices')
-        .select('extracted_chapters')
-        .eq('id', studentTextbook.textbook_index_id)
-        .single();
+        if (stError) throw stError;
 
-      if (tiError) throw tiError;
+        const { data: textbookIndex, error: tiError } = await supabase
+          .from('textbook_indices')
+          .select('extracted_chapters')
+          .eq('id', studentTextbook.textbook_index_id)
+          .single();
 
-      const chapters = textbookIndex?.extracted_chapters || [];
-      const currentChapter = chapters[chapterIndex];
-      const chapterTopics = currentChapter?.topics || [];
-      setExtractedTopics(chapterTopics);
+        if (tiError) throw tiError;
+
+        const chapters = textbookIndex?.extracted_chapters || [];
+        const currentChapter = chapters[chapterIndex];
+        const chapterTopics = currentChapter?.topics || [];
+        setExtractedTopics(chapterTopics);
+        
+        resolvedTopics = chapterTopics.map((t: any, idx: number) => ({
+          name: typeof t === 'string' ? t : t.name || t.title || `Topic ${idx + 1}`,
+          topic_index: idx,
+          source: 'extracted'
+        }));
+      }
+
+      const chapterTopics = resolvedTopics;
 
       // Get existing topic progress
       const { data: progressData, error: progressError } = await supabase
@@ -102,8 +137,8 @@ export default function ChapterMasteryPage({
           student_textbook_id: studentTextbookId,
           chapter_index: chapterIndex,
           chapter_title: chapterTitle,
-          topic_index: index,
-          topic_name: typeof topic === 'string' ? topic : topic.name || topic.title || `Topic ${index + 1}`,
+          topic_index: topic.topic_index ?? index,
+          topic_name: topic.name || (typeof topic === 'string' ? topic : topic.title || `Topic ${index + 1}`),
           mastery_status: index === 0 ? 'unlocked' : 'locked'
         }));
 
@@ -137,14 +172,20 @@ export default function ChapterMasteryPage({
             }));
           }
         } else {
-          topicsList = (insertedProgress || []).map((tp) => ({
-            id: tp.id,
-            topic_index: tp.topic_index,
-            topic_name: tp.topic_name,
-            mastery_status: tp.mastery_status as TopicProgress['mastery_status'],
-            mastery_score: Number(tp.mastery_score) || 0,
-            attempts: tp.attempts || 0
-          }));
+          topicsList = (insertedProgress || []).map((tp, idx) => {
+            const resolvedTopic = chapterTopics[idx];
+            return {
+              id: tp.id,
+              topic_index: tp.topic_index,
+              topic_name: tp.topic_name,
+              mastery_status: tp.mastery_status as TopicProgress['mastery_status'],
+              mastery_score: Number(tp.mastery_score) || 0,
+              attempts: tp.attempts || 0,
+              sub_topics: resolvedTopic?.sub_topics || [],
+              difficulty: resolvedTopic?.difficulty || 'medium',
+              ai_tutor_function: resolvedTopic?.ai_tutor_function || null
+            };
+          });
         }
       }
 
@@ -280,7 +321,7 @@ export default function ChapterMasteryPage({
                   ? 'hover:shadow-md cursor-pointer hover:border-primary/50' 
                   : 'opacity-60'
               }`}
-              onClick={() => canStartTopic(topic) && onNavigateToTopic(topic.topic_index, topic.topic_name)}
+              onClick={() => canStartTopic(topic) && onNavigateToTopic(topic.topic_index, topic.topic_name, topic.ai_tutor_function || aiTutorFunction)}
             >
               <CardContent className="py-4">
                 <div className="flex items-center gap-4">
@@ -319,7 +360,7 @@ export default function ChapterMasteryPage({
                       variant={topic.mastery_status === 'mastered' ? 'outline' : 'default'}
                       onClick={(e) => {
                         e.stopPropagation();
-                        onNavigateToTopic(topic.topic_index, topic.topic_name);
+                        onNavigateToTopic(topic.topic_index, topic.topic_name, topic.ai_tutor_function || aiTutorFunction);
                       }}
                     >
                       {topic.mastery_status === 'mastered' ? (
