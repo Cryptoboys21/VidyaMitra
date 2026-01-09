@@ -505,6 +505,72 @@ export type Database = {
         }
         Relationships: []
       }
+      chapter_topic_progress: {
+        Row: {
+          attempts: number | null
+          chapter_index: number
+          chapter_title: string
+          created_at: string | null
+          id: string
+          last_attempt_at: string | null
+          mastered_at: string | null
+          mastery_score: number | null
+          mastery_status: string | null
+          student_id: string
+          student_textbook_id: string
+          topic_index: number
+          topic_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          attempts?: number | null
+          chapter_index: number
+          chapter_title: string
+          created_at?: string | null
+          id?: string
+          last_attempt_at?: string | null
+          mastered_at?: string | null
+          mastery_score?: number | null
+          mastery_status?: string | null
+          student_id: string
+          student_textbook_id: string
+          topic_index: number
+          topic_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          attempts?: number | null
+          chapter_index?: number
+          chapter_title?: string
+          created_at?: string | null
+          id?: string
+          last_attempt_at?: string | null
+          mastered_at?: string | null
+          mastery_score?: number | null
+          mastery_status?: string | null
+          student_id?: string
+          student_textbook_id?: string
+          topic_index?: number
+          topic_name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "chapter_topic_progress_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chapter_topic_progress_student_textbook_id_fkey"
+            columns: ["student_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "student_textbooks"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       concept_explanations: {
         Row: {
           academic_level: string
@@ -3094,6 +3160,60 @@ export type Database = {
             columns: ["student_id"]
             isOneToOne: false
             referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      student_textbooks: {
+        Row: {
+          completed_chapters: number | null
+          created_at: string | null
+          current_chapter_index: number | null
+          id: string
+          is_active: boolean | null
+          student_id: string
+          subject: string
+          textbook_index_id: string
+          total_chapters: number | null
+          updated_at: string | null
+        }
+        Insert: {
+          completed_chapters?: number | null
+          created_at?: string | null
+          current_chapter_index?: number | null
+          id?: string
+          is_active?: boolean | null
+          student_id: string
+          subject: string
+          textbook_index_id: string
+          total_chapters?: number | null
+          updated_at?: string | null
+        }
+        Update: {
+          completed_chapters?: number | null
+          created_at?: string | null
+          current_chapter_index?: number | null
+          id?: string
+          is_active?: boolean | null
+          student_id?: string
+          subject?: string
+          textbook_index_id?: string
+          total_chapters?: number | null
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_textbooks_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "student_textbooks_textbook_index_id_fkey"
+            columns: ["textbook_index_id"]
+            isOneToOne: false
+            referencedRelation: "textbook_indices"
             referencedColumns: ["id"]
           },
         ]
