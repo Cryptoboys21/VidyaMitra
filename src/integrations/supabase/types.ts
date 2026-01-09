@@ -3293,6 +3293,8 @@ export type Database = {
           current_chapter_index: number | null
           id: string
           is_active: boolean | null
+          reference_textbook_id: string | null
+          source_type: string | null
           student_id: string
           subject: string
           textbook_index_id: string
@@ -3305,6 +3307,8 @@ export type Database = {
           current_chapter_index?: number | null
           id?: string
           is_active?: boolean | null
+          reference_textbook_id?: string | null
+          source_type?: string | null
           student_id: string
           subject: string
           textbook_index_id: string
@@ -3317,6 +3321,8 @@ export type Database = {
           current_chapter_index?: number | null
           id?: string
           is_active?: boolean | null
+          reference_textbook_id?: string | null
+          source_type?: string | null
           student_id?: string
           subject?: string
           textbook_index_id?: string
@@ -3324,6 +3330,13 @@ export type Database = {
           updated_at?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "student_textbooks_reference_textbook_id_fkey"
+            columns: ["reference_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_textbook_references"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "student_textbooks_student_id_fkey"
             columns: ["student_id"]
