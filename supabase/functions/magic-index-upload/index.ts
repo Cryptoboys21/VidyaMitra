@@ -118,8 +118,8 @@ serve(async (req) => {
         source_type: 'reference',
         subject: reference.subject,
         total_chapters: reference.total_chapters,
-        current_chapter: 1,
-        current_topic: 1,
+        current_chapter_index: 0,
+        completed_chapters: 0,
         is_active: true
       })
       .select()
