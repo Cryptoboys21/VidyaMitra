@@ -1,5 +1,11 @@
 project_id = "xjpimmssjqiqoogrzgpg"
 
+[functions.resolve-chapter-topics]
+verify_jwt = false
+
+[functions.generate-reference-topics]
+verify_jwt = false
+
 [functions.calculate-learning-velocity-cron]
 verify_jwt = false
 

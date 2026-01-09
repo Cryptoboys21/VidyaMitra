@@ -832,6 +832,7 @@ export type Database = {
       curriculum_textbook_references: {
         Row: {
           ai_analysis_data: Json | null
+          ai_tutor_function: string | null
           book_title: string
           chapters: Json
           created_at: string | null
@@ -857,6 +858,7 @@ export type Database = {
         }
         Insert: {
           ai_analysis_data?: Json | null
+          ai_tutor_function?: string | null
           book_title: string
           chapters?: Json
           created_at?: string | null
@@ -882,6 +884,7 @@ export type Database = {
         }
         Update: {
           ai_analysis_data?: Json | null
+          ai_tutor_function?: string | null
           book_title?: string
           chapters?: Json
           created_at?: string | null
@@ -2800,6 +2803,65 @@ export type Database = {
         }
         Relationships: []
       }
+      reference_chapter_topics: {
+        Row: {
+          ai_tutor_function: string | null
+          chapter_index: number
+          chapter_title: string
+          created_at: string | null
+          difficulty_level: string | null
+          estimated_hours: number | null
+          id: string
+          learning_objectives: Json | null
+          prerequisite_topics: string[] | null
+          reference_textbook_id: string | null
+          sub_topics: Json | null
+          topic_index: number
+          topic_name: string
+          updated_at: string | null
+        }
+        Insert: {
+          ai_tutor_function?: string | null
+          chapter_index: number
+          chapter_title: string
+          created_at?: string | null
+          difficulty_level?: string | null
+          estimated_hours?: number | null
+          id?: string
+          learning_objectives?: Json | null
+          prerequisite_topics?: string[] | null
+          reference_textbook_id?: string | null
+          sub_topics?: Json | null
+          topic_index: number
+          topic_name: string
+          updated_at?: string | null
+        }
+        Update: {
+          ai_tutor_function?: string | null
+          chapter_index?: number
+          chapter_title?: string
+          created_at?: string | null
+          difficulty_level?: string | null
+          estimated_hours?: number | null
+          id?: string
+          learning_objectives?: Json | null
+          prerequisite_topics?: string[] | null
+          reference_textbook_id?: string | null
+          sub_topics?: Json | null
+          topic_index?: number
+          topic_name?: string
+          updated_at?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "reference_chapter_topics_reference_textbook_id_fkey"
+            columns: ["reference_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_textbook_references"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       referral_codes: {
         Row: {
           bonus_questions_earned: number | null
@@ -3508,6 +3570,8 @@ export type Database = {
           reference_textbook_id: string | null
           student_id: string
           subject: string
+          topics_enhanced: boolean | null
+          topics_source: string | null
           updated_at: string
           user_confirmed: boolean | null
         }
@@ -3527,6 +3591,8 @@ export type Database = {
           reference_textbook_id?: string | null
           student_id: string
           subject: string
+          topics_enhanced?: boolean | null
+          topics_source?: string | null
           updated_at?: string
           user_confirmed?: boolean | null
         }
@@ -3546,6 +3612,8 @@ export type Database = {
           reference_textbook_id?: string | null
           student_id?: string
           subject?: string
+          topics_enhanced?: boolean | null
+          topics_source?: string | null
           updated_at?: string
           user_confirmed?: boolean | null
         }

@@ -11,6 +11,7 @@ import { DataExtractionTool } from "./DataExtractionTool";
 import { DataQualityDashboard } from "./DataQualityDashboard";
 import { FeedbackDashboard } from "./FeedbackDashboard";
 import ReferenceTextbookManager from "./ReferenceTextbookManager";
+import { ReferenceTopicManager } from "./ReferenceTopicManager";
 import { DNAAnalyticsDashboard } from "./DNAAnalyticsDashboard";
 import { 
   LayoutDashboard, 
@@ -88,8 +89,9 @@ export const AdminDashboard = () => {
           <SystemHealthDashboard />
         </TabsContent>
 
-        <TabsContent value="references" className="space-y-4">
+        <TabsContent value="references" className="space-y-6">
           <ReferenceTextbookManager />
+          <ReferenceTopicManager />
         </TabsContent>
 
         <TabsContent value="ai-learning" className="space-y-6">
