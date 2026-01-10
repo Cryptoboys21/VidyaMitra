@@ -333,15 +333,48 @@ ${imageUrl ? 'Note: Student has shared an image - analyze it carefully.' : ''}`;
       { role: "user", content: userContent }
     ];
 
+    // First AI call with increased token limit for complete teaching
     const aiData = await callAIWithRetry({
       url: 'https://ai.gateway.lovable.dev/v1/chat/completions',
       apiKey: lovableApiKey,
       model: 'google/gemini-2.5-flash',
       messages: messages,
       temperature: 0.7,
-      maxTokens: 1000
+      maxTokens: 3500 // Increased from 1000 to allow complete teaching with examples
     });
     let tutorResponse = aiData.choices[0].message.content;
+
+    // Check if response was truncated (missing lesson completion marker for initial teaching)
+    const isInitialTeaching = userPrompt.includes('START_TEACHING_TOPIC:') || 
+                              userPrompt.toLowerCase().includes('teach me about');
+    const lessonComplete = tutorResponse.includes('[[LESSON_COMPLETE]]');
+    
+    // Auto-continue if teaching was truncated
+    if (isInitialTeaching && !lessonComplete) {
+      console.log('Detected truncated teaching - auto-continuing...');
+      
+      const continueMessages = [
+        ...messages,
+        { role: 'assistant', content: tutorResponse },
+        { role: 'user', content: 'SYSTEM: Your previous response was cut off. Continue EXACTLY where you left off. Complete the remaining examples and end with the doubt check. Do NOT repeat what you already said. End with [[LESSON_COMPLETE]]' }
+      ];
+      
+      const continueData = await callAIWithRetry({
+        url: 'https://ai.gateway.lovable.dev/v1/chat/completions',
+        apiKey: lovableApiKey,
+        model: 'google/gemini-2.5-flash',
+        messages: continueMessages,
+        temperature: 0.7,
+        maxTokens: 2000
+      });
+      
+      const continuation = continueData.choices[0].message.content;
+      tutorResponse = tutorResponse + '\n\n' + continuation;
+      console.log('Teaching auto-continued successfully');
+    }
+    
+    // Remove the internal marker from final response (user shouldn't see it)
+    tutorResponse = tutorResponse.replace(/\[\[LESSON_COMPLETE\]\]/g, '').trim();
 
     // Language enforcement
     const languageValidation = await enforceLanguage(

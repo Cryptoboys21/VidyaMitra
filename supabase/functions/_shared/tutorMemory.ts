@@ -43,10 +43,10 @@ export async function getTutorMemory(
     console.error('Error fetching sessions:', sessionsError);
   }
 
-  // Fetch learning profile
+  // Fetch learning profile - Note: preferred_explanation_style may not exist in all schemas
   const { data: profile, error: profileError } = await supabase
     .from('student_learning_profiles')
-    .select('learning_pace, current_difficulty_level, mastered_concepts, weak_concepts, preferred_explanation_style')
+    .select('learning_pace, current_difficulty_level, mastered_concepts, weak_concepts')
     .eq('student_id', studentId)
     .single();
 
@@ -125,7 +125,7 @@ export async function getTutorMemory(
     learningProfile: {
       pace: profile?.learning_pace || 'moderate',
       difficultyLevel: profile?.current_difficulty_level || 0.5,
-      preferredExplanationStyle: profile?.preferred_explanation_style || 'detailed'
+      preferredExplanationStyle: 'detailed' // Default value - column may not exist in all schemas
     },
     lastInteraction
   };
