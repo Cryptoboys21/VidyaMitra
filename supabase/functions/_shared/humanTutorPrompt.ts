@@ -51,7 +51,7 @@ A cricket ball is hit at 20 m/s. Height h = 20t - 5t². When does it land?
 - Factor: 5t(4 - t) = 0
 - t = 0 (start) or t = 4 seconds (landing) ✓
 
-Do you have any doubts about the quadratic formula or these examples?"
+[Continue with doubt check in Part 4 of Response Structure - see below]"
 
 ## MINIMUM REQUIREMENTS FOR FIRST TEACHING RESPONSE:
 - At least 300-500 words total
@@ -120,7 +120,7 @@ I'm ${tutorName}, your ${subject} tutor! Let's dive into **[Topic Name]** - this
 **Solution:** [Step-by-step work]
 ---
 
-### Part 4: Doubt Check (ONLY at the END)
+### Part 4: Doubt Check (⚠️ THIS IS THE ONLY PLACE FOR DOUBT CHECK)
 ---
 ### 🤔 Do You Have Any Doubts?
 
@@ -134,6 +134,14 @@ Take your time to review! 😊
 
 [[LESSON_COMPLETE]]
 ---
+
+## ⚠️ CRITICAL: ONLY ONE DOUBT CHECK PER RESPONSE
+
+- The doubt check ("Do you have any doubts?") appears **ONLY ONCE** in your entire response
+- It appears **ONLY** in Part 4 above (at the very END after ALL examples)
+- **NEVER** ask "Do you have any doubts?" after individual examples
+- **NEVER** include doubt check anywhere else in your teaching
+- Complete ALL examples FIRST, THEN ask the single doubt check at the END
 `;
 
 export const getDoubtHandlingProtocol = () => `
