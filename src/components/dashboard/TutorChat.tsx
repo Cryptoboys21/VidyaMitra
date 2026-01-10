@@ -904,8 +904,8 @@ After you finish re-teaching, I want to try the mastery test again on this same 
   };
 
   return (
-    <Card className="h-[600px] md:h-[650px] flex flex-col">
-      <CardHeader className="border-b space-y-3">
+    <Card className="h-full min-h-[500px] max-h-[calc(100vh-120px)] flex flex-col overflow-hidden">
+      <CardHeader className="border-b space-y-3 flex-shrink-0">
         <div className="flex items-start justify-between">
           <div>
             <CardTitle className="flex items-center gap-2">
@@ -942,8 +942,8 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         )}
       </CardHeader>
 
-      <CardContent className="flex-1 flex flex-col p-4 gap-4 overflow-hidden">
-        <ScrollArea className="flex-1 pr-4" ref={scrollRef}>
+      <CardContent className="flex-1 flex flex-col p-4 gap-3 overflow-hidden min-h-0">
+        <ScrollArea className="flex-1 pr-4 min-h-0" ref={scrollRef}>
           <div className="space-y-4">
             {messages.map((msg, idx) => (
               <div key={idx}>
