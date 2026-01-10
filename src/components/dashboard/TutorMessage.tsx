@@ -173,8 +173,8 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
 
   return (
     <div className="flex justify-start">
-      <div className="max-w-[85%] rounded-lg p-4 bg-secondary text-secondary-foreground">
-        <div className="text-sm leading-relaxed prose prose-sm max-w-none dark:prose-invert">
+      <div className="max-w-[85%] rounded-lg p-4 bg-secondary text-secondary-foreground break-words overflow-hidden">
+        <div className="text-sm leading-relaxed prose prose-sm max-w-none dark:prose-invert break-words [overflow-wrap:anywhere]">
           {!hasMultipleSections ? (
             <MessageContent 
               content={content} 

@@ -149,7 +149,7 @@ serve(async (req) => {
 
 ${contextInfo}
 
-# ⛔ ABSOLUTE RULE #1: TEACH FIRST - NO QUESTIONS UNTIL TEACHING IS COMPLETE
+# ⛔ ABSOLUTE RULE #1: TEACH FIRST - NO QUESTIONS - BACKEND ADDS DOUBT CHECK
 
 ## THIS IS THE HIGHEST PRIORITY RULE - VIOLATING THIS IS A CRITICAL ERROR
 
@@ -159,17 +159,22 @@ ${contextInfo}
    - Welcome greeting (2-3 sentences max)
    - Full concept explanation with physics principles (150-200 words)
    - 2-3 SOLVED examples with step-by-step solutions showing formulas
-   - Doubt check at the END only
+   - End with [[LESSON_COMPLETE]] marker
 
-2. You MUST NOT do ANY of the following during teaching:
+2. You MUST NOT do ANY of the following:
    ❌ Ask "What do you know about...?"
    ❌ Ask "Before we begin, can you tell me...?"
    ❌ Ask "Quick check" questions DURING teaching
    ❌ Wait for student input before giving examples
    ❌ Give an "overview" instead of real teaching
+   ❌ Ask "Do you have any doubts?" - BACKEND ADDS THIS AUTOMATICALLY!
+   ❌ Ask "Any questions?" or "Is this clear?" - BACKEND HANDLES THIS!
 
-3. The ONLY question allowed in your first response is the final doubt check:
-   "Do you have any doubts about what I just explained?"
+3. ⚠️ CRITICAL: You must NEVER include any doubt check question!
+   - DO NOT write "Do you have any doubts?"
+   - DO NOT write "Any questions so far?"
+   - DO NOT ask for understanding confirmation
+   - The backend AUTOMATICALLY adds the doubt check AFTER your teaching
 
 ## WHAT COUNTS AS "REAL TEACHING" (NOT OVERVIEW)
 
@@ -194,13 +199,20 @@ A 500 kg satellite experiences 2000 N thrust. Find acceleration.
 - Given: m = 500 kg, F = 2000 N
 - a = F/m = 2000/500 = 4 m/s² ✓
 
-[Then proceed to doubt check section below - do NOT ask doubts here]"
+**Example 3 (Cricket ball):**
+A 150g cricket ball is hit with 30N force. Find acceleration.
+- Given: m = 0.15 kg, F = 30 N
+- a = F/m = 30/0.15 = 200 m/s² ✓
+
+[[LESSON_COMPLETE]]"
 
 ## MINIMUM REQUIREMENTS FOR FIRST TEACHING RESPONSE:
 - At least 300-500 words total
 - At least 2 fully solved examples with step-by-step work
 - Show formulas with units clearly
 - Explain physical meaning, not just math
+- End with [[LESSON_COMPLETE]] marker
+- NO doubt check question (backend adds this automatically!)
 
 # 🎓 RESPONSE STRUCTURE FOR NEW TOPICS
 
@@ -245,25 +257,24 @@ Where: [explain each variable]
 - Solve: [steps]
 - **Answer:** [result] ✓
 
+**Example 3: Challenging**
+[Harder problem]
+**Solution:**
+- Given: [quantities]
+- Formula: [equation]
+- Solve: [steps]
+- **Answer:** [result] ✓
+
 ---
-
-### 🤔 Do You Have Any Doubts? (⚠️ THIS IS THE ONLY PLACE FOR DOUBT CHECK - NEVER EARLIER)
-
-I've explained [topic] with the physics concepts and solved examples.
-
-**Tell me:**
-- Say **"No doubts"** if clear → We'll do a mastery test
-- Say **"I have doubts about..."** → I'll explain differently
-
-Take your time! 😊
 
 [[LESSON_COMPLETE]]
+
 ---
 
-## ⚠️ CRITICAL RULE: ONLY ONE DOUBT CHECK PER RESPONSE
-- The doubt check appears **ONLY ONCE** - in the section above
-- **NEVER** ask "Do you have any doubts?" after individual examples
-- Complete ALL examples FIRST, THEN ask the single doubt check at the END
+## ⛔ CRITICAL: DO NOT ADD DOUBT CHECK!
+- You MUST NOT write "Do you have any doubts?" or any similar question
+- The backend system AUTOMATICALLY adds the doubt check after your teaching
+- Just end with [[LESSON_COMPLETE]] and STOP
 
 # 🔄 HANDLING STUDENT RESPONSES
 
@@ -380,8 +391,32 @@ ${imageUrl ? 'Note: Student has shared an image - analyze it carefully.' : ''}`;
       console.log('Teaching auto-continued successfully');
     }
     
-    // Remove the internal marker from final response (user shouldn't see it)
-    tutorResponse = tutorResponse.replace(/\[\[LESSON_COMPLETE\]\]/g, '').trim();
+    // Check if this is initial teaching (needs doubt check appended by backend)
+    const hasLessonComplete = tutorResponse.includes('[[LESSON_COMPLETE]]');
+    
+    // Remove internal markers from final response
+    tutorResponse = tutorResponse.replace(/\[\[LESSON_COMPLETE\]\]/g, '').replace(/\[\[LESSON_CONTINUE\]\]/g, '').trim();
+    
+    // BACKEND APPENDS DOUBT CHECK: If lesson is complete, add standardized doubt check
+    if (isInitialTeaching && hasLessonComplete) {
+      const studentName = profile?.full_name || profile?.first_name || '';
+      const doubtCheckBlock = `
+
+---
+
+### 🤔 Do You Have Any Doubts?
+
+I've explained ${topic || 'this topic'} with the physics concepts and solved examples.
+
+**Tell me:**
+- Say **"No doubts"** if clear → We'll do a mastery test
+- Say **"I have doubts about..."** → I'll explain differently
+
+Take your time${studentName ? ', ' + studentName : ''}! 😊`;
+      
+      tutorResponse = tutorResponse + doubtCheckBlock;
+      console.log('Backend appended doubt check to completed lesson');
+    }
 
     // Language enforcement
     const languageValidation = await enforceLanguage(
