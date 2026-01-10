@@ -1,9 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from "react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe, Mic, MicOff, CheckSquare, Award, ArrowRight } from "lucide-react";
@@ -578,8 +576,9 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         toast.error('Failed to send message. Please try again.');
       }
       
-      // Remove optimistically added message on error
-      setMessages(prev => prev.slice(0, -1));
+      // DON'T remove message on error - just show error toast and restore input
+      // Keep the chat history intact to prevent blank screen
+      toast.error('Failed to send message. Please try again.');
       if (!messageOverride) {
         setUserInput(messageToSend); // Restore user input only if not quick reply
       }
@@ -904,24 +903,30 @@ After you finish re-teaching, I want to try the mastery test again on this same 
   };
 
   return (
-    <Card className="h-full min-h-[500px] max-h-[calc(100vh-120px)] flex flex-col overflow-hidden">
-      <CardHeader className="border-b space-y-3 flex-shrink-0">
-        <div className="flex items-start justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <MessageCircle className="w-5 h-5" />
-              Chat with {tutorName}
-            </CardTitle>
-            <CardDescription>Socratic dialogue to deepen understanding</CardDescription>
-            <div className="flex gap-2 mt-2">
-              <Badge variant="secondary">{topic}</Badge>
-              <Badge variant="outline">{academicLevel}</Badge>
-              {autoSave.lastSaveTime && (
-                <Badge variant="outline" className="text-xs">
-                  <Save className="w-3 h-3 mr-1" />
-                  Auto-saved
-                </Badge>
-              )}
+    <div className="flex flex-col h-full bg-background">
+      {/* Fixed Header - ChatGPT Style */}
+      <div className="flex-shrink-0 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="flex items-center justify-between px-4 py-3">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+              <MessageCircle className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-foreground">{tutorName}</h3>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <Badge variant="secondary" className="text-xs px-2 py-0">{topic}</Badge>
+                <span>•</span>
+                <span>{academicLevel}</span>
+                {autoSave.lastSaveTime && (
+                  <>
+                    <span>•</span>
+                    <span className="flex items-center gap-1">
+                      <Save className="w-3 h-3" />
+                      Saved
+                    </span>
+                  </>
+                )}
+              </div>
             </div>
           </div>
           <Button variant="ghost" size="sm" onClick={onClose}>
@@ -931,48 +936,58 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         
         {/* Live Progress Indicator */}
         {sessionTimer.isActive && (
-          <LiveProgressIndicator
-            conceptsLearned={liveProgress.progress.conceptsLearned}
-            questionsAsked={liveProgress.progress.questionsAsked}
-            hintsUsed={liveProgress.progress.hintsUsed}
-            timeSpentMinutes={sessionTimer.elapsedMinutes}
-            sessionActive={sessionTimer.isActive && !sessionTimer.isPaused}
-            formattedTime={sessionTimer.formattedTime}
-          />
-        )}
-      </CardHeader>
-
-      <CardContent className="flex-1 flex flex-col p-4 gap-3 overflow-hidden min-h-0">
-        <ScrollArea className="flex-1 pr-4 min-h-0" ref={scrollRef}>
-          <div className="space-y-4">
-            {messages.map((msg, idx) => (
-              <div key={idx}>
-                <TutorMessage
-                  content={msg.content}
-                  role={msg.role}
-                  timestamp={msg.timestamp}
-                />
-                {msg.role === 'assistant' && msg.content !== '[Voice message]' && voiceMode && (
-                  <div className="mt-2 ml-12">
-                    <AudioPlayer 
-                      text={msg.content} 
-                      language={currentLanguage}
-                      autoPlay={idx === messages.length - 1}
-                    />
-                  </div>
-                )}
-              </div>
-            ))}
-            {loading && (
-              <div className="flex justify-start">
-                <div className="bg-secondary text-secondary-foreground rounded-lg p-3 flex items-center gap-2">
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                  <span className="text-sm">Tutor is thinking...</span>
-                </div>
-              </div>
-            )}
+          <div className="px-4 pb-3">
+            <LiveProgressIndicator
+              conceptsLearned={liveProgress.progress.conceptsLearned}
+              questionsAsked={liveProgress.progress.questionsAsked}
+              hintsUsed={liveProgress.progress.hintsUsed}
+              timeSpentMinutes={sessionTimer.elapsedMinutes}
+              sessionActive={sessionTimer.isActive && !sessionTimer.isPaused}
+              formattedTime={sessionTimer.formattedTime}
+            />
           </div>
-        </ScrollArea>
+        )}
+      </div>
+
+      {/* Scrollable Messages Area - ChatGPT Style */}
+      <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
+        <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
+          {messages.map((msg, idx) => (
+            <div key={idx}>
+              <TutorMessage
+                content={msg.content}
+                role={msg.role}
+                timestamp={msg.timestamp}
+              />
+              {msg.role === 'assistant' && msg.content !== '[Voice message]' && voiceMode && (
+                <div className="mt-2 ml-12">
+                  <AudioPlayer 
+                    text={msg.content} 
+                    language={currentLanguage}
+                    autoPlay={idx === messages.length - 1}
+                  />
+                </div>
+              )}
+            </div>
+          ))}
+          {loading && (
+            <div className="flex justify-start">
+              <div className="bg-secondary text-secondary-foreground rounded-lg px-4 py-3 flex items-center gap-3">
+                <div className="flex gap-1">
+                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                </div>
+                <span className="text-sm text-muted-foreground">Tutor is thinking...</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Fixed Input Area at Bottom - ChatGPT Style */}
+      <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="max-w-3xl mx-auto px-4 py-4 space-y-3">
 
         {/* Quick Reply Buttons - Hide during mastery test or after completion */}
         {!loading && messages.length > 1 && !inMasteryTest && !testCompleted && !waitingForComprehension && !showComprehensionButtons && (
@@ -1191,7 +1206,8 @@ After you finish re-teaching, I want to try the mastery test again on this same 
             </div>
           </div>
         )}
-      </CardContent>
+        </div>
+      </div>
 
       {/* Whisper Transcription Component */}
       {transcribingAudioBlob && (
@@ -1202,6 +1218,6 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           onError={handleTranscriptError}
         />
       )}
-    </Card>
+    </div>
   );
 }

@@ -468,7 +468,7 @@ export default function TopicTutorPage({
           </Button>
         </div>
 
-        <div className="h-[calc(100vh-200px)]">
+        <div className="flex-1 min-h-0 h-[calc(100vh-200px)]">
           <TutorChat
             questionId={questionId}
             tutorType={`tutor-${subject.toLowerCase().replace(/\s+/g, '-')}`}
