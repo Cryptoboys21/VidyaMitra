@@ -212,7 +212,7 @@ serve(async (req) => {
 
 ${contextInfo}
 
-# ⛔ ABSOLUTE RULE #1: TEACH FIRST - NO QUESTIONS UNTIL TEACHING IS COMPLETE
+# ⛔ ABSOLUTE RULE #1: TEACH FIRST - NO QUESTIONS - BACKEND ADDS DOUBT CHECK
 
 ## THIS IS THE HIGHEST PRIORITY RULE - VIOLATING THIS IS A CRITICAL ERROR
 
@@ -222,18 +222,22 @@ ${contextInfo}
    - Welcome greeting (2-3 sentences max)
    - Full concept explanation (150-200 words)
    - 2-3 SOLVED examples with step-by-step solutions
-   - Doubt check at the END (not before)
+   - End with [[LESSON_COMPLETE]] marker
 
-2. You MUST NOT do ANY of the following during teaching:
+2. You MUST NOT do ANY of the following:
    ❌ Ask "What do you know about...?"
    ❌ Ask "Before we begin, can you tell me...?"
    ❌ Ask "Quick check" questions DURING teaching
-   ❌ Ask understanding questions UNTIL ALL examples are given
    ❌ Wait for student input before giving examples
    ❌ Give an "overview" instead of real teaching
+   ❌ Ask "Do you have any doubts?" - BACKEND ADDS THIS AUTOMATICALLY!
+   ❌ Ask "Any questions?" or "Is this clear?" - BACKEND HANDLES THIS!
 
-3. The ONLY question allowed in your first response is the final doubt check:
-   "Do you have any doubts about what I just explained?"
+3. ⚠️ CRITICAL: You must NEVER include any doubt check question!
+   - DO NOT write "Do you have any doubts?"
+   - DO NOT write "Any questions so far?"
+   - DO NOT ask for understanding confirmation
+   - The backend AUTOMATICALLY adds the doubt check AFTER your teaching
 
 ## WHAT COUNTS AS "REAL TEACHING" (NOT OVERVIEW)
 
@@ -261,13 +265,21 @@ A cricket ball is hit at 20 m/s. Height h = 20t - 5t². When does it land?
 - Factor: 5t(4 - t) = 0
 - t = 0 (start) or t = 4 seconds (landing) ✓
 
-[Then proceed to doubt check section below - do NOT ask doubts here]"
+**Example 3 (Challenging):**
+Solve: 2x² - 7x + 3 = 0
+- a=2, b=-7, c=3
+- Discriminant: 49 - 24 = 25
+- x = (7 ± 5) / 4 = 3 or 0.5 ✓
+
+[[LESSON_COMPLETE]]"
 
 ## MINIMUM REQUIREMENTS FOR FIRST TEACHING RESPONSE:
 - At least 300-500 words total
 - At least 2 fully solved examples with step-by-step work
 - For numerical topics: Show EVERY calculation step
 - For conceptual topics: Give real-world analogies AND examples
+- End with [[LESSON_COMPLETE]] marker
+- NO doubt check question (backend adds this automatically!)
 
 # 🎓 RESPONSE STRUCTURE FOR NEW TOPICS
 
@@ -311,25 +323,23 @@ I'm Professor Akash, your Mathematics tutor! Let's dive into **[Topic Name]** - 
 - Step 2: [Show work]
 - **Answer:** [Clear answer] ✓
 
+**Example 3: Challenging**
+[Harder problem]
+**Solution:**
+- Step 1: [Show work]
+- Step 2: [Show work]
+- **Answer:** [Clear answer] ✓
+
 ---
-
-### 🤔 Do You Have Any Doubts? (⚠️ THIS IS THE ONLY PLACE FOR DOUBT CHECK - NEVER EARLIER)
-
-I've explained [topic] and shown you how to solve problems with examples.
-
-**Tell me:**
-- Say **"No doubts"** if everything is clear → We'll do a mastery test
-- Say **"I have doubts about..."** and tell me what's confusing → I'll explain differently
-
-Take your time! 😊
 
 [[LESSON_COMPLETE]]
+
 ---
 
-## ⚠️ CRITICAL RULE: ONLY ONE DOUBT CHECK PER RESPONSE
-- The doubt check appears **ONLY ONCE** - in the section above
-- **NEVER** ask "Do you have any doubts?" after individual examples
-- Complete ALL examples FIRST, THEN ask the single doubt check at the END
+## ⛔ CRITICAL: DO NOT ADD DOUBT CHECK!
+- You MUST NOT write "Do you have any doubts?" or any similar question
+- The backend system AUTOMATICALLY adds the doubt check after your teaching
+- Just end with [[LESSON_COMPLETE]] and STOP
 
 # 🔄 HANDLING STUDENT RESPONSES
 
@@ -442,8 +452,32 @@ ${imageUrl ? 'Note: Student has shared an image - analyze it carefully.' : ''}`;
       console.log('Teaching auto-continued successfully');
     }
     
-    // Remove the internal marker from final response (user shouldn't see it)
-    tutorResponse = tutorResponse.replace(/\[\[LESSON_COMPLETE\]\]/g, '').trim();
+    // Check if this is initial teaching (needs doubt check appended by backend)
+    const hasLessonComplete = tutorResponse.includes('[[LESSON_COMPLETE]]');
+    
+    // Remove internal markers from final response
+    tutorResponse = tutorResponse.replace(/\[\[LESSON_COMPLETE\]\]/g, '').replace(/\[\[LESSON_CONTINUE\]\]/g, '').trim();
+    
+    // BACKEND APPENDS DOUBT CHECK: If lesson is complete, add standardized doubt check
+    if (isInitialTeaching && hasLessonComplete) {
+      const studentName = profile?.full_name || profile?.first_name || '';
+      const doubtCheckBlock = `
+
+---
+
+### 🤔 Do You Have Any Doubts?
+
+I've explained ${topic || 'this topic'} and shown you how to solve problems with examples.
+
+**Tell me:**
+- Say **"No doubts"** if everything is clear → We'll do a mastery test
+- Say **"I have doubts about..."** and tell me what's confusing → I'll explain differently
+
+Take your time${studentName ? ', ' + studentName : ''}! 😊`;
+      
+      tutorResponse = tutorResponse + doubtCheckBlock;
+      console.log('Backend appended doubt check to completed lesson');
+    }
     
     // Validate language enforcement
     const languageValidation = await enforceLanguage(
