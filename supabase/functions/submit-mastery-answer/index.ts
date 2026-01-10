@@ -39,17 +39,30 @@ serve(async (req) => {
       studentAnswer, 
       expectedKeywords, 
       difficulty,
+      questionType,
+      expectedNumericalAnswer,
       // Phase 2: Response time tracking
       responseTimeSeconds,
-      expectedTimeSeconds
+      expectedTimeSeconds,
+      // Phase 3: Integrity tracking
+      integrityData,
+      autoSubmitted
     } = await req.json();
 
-    if (!testSessionId || !questionId || !questionText || !studentAnswer) {
+    if (!testSessionId || !questionId || !questionText) {
       throw new Error('Missing required fields');
     }
 
+    // Allow empty answers for auto-submitted questions
+    const isAutoSubmit = autoSubmitted === true;
+    if (!studentAnswer && !isAutoSubmit) {
+      throw new Error('Missing student answer');
+    }
+
+    const answerToVerify = studentAnswer || '(Time expired - no answer provided)';
+
     console.log(`[submit-mastery-answer] Verifying answer for session ${testSessionId}, question ${questionId}`);
-    console.log(`[submit-mastery-answer] Response time: ${responseTimeSeconds}s (expected: ${expectedTimeSeconds}s)`);
+    console.log(`[submit-mastery-answer] Response time: ${responseTimeSeconds}s (expected: ${expectedTimeSeconds}s), auto-submitted: ${isAutoSubmit}`);
 
     // Check rate limit for submissions (prevent spam/concurrent submissions)
     const rateLimitResult = await checkRateLimit(supabase, user.id, 'submit-mastery-answer');
@@ -97,20 +110,102 @@ serve(async (req) => {
       throw new Error('This question has already been answered. Please move to the next question.');
     }
 
+    // ============= PHASE 3: UPDATE INTEGRITY TRACKING =============
+    if (integrityData) {
+      const currentFlags = testSession.integrity_flags || {};
+      let newIntegrityScore = testSession.integrity_score || 100;
+      const flagsToAdd: string[] = [];
+
+      // Tab switches
+      if (integrityData.tabSwitchCount > 3) {
+        newIntegrityScore -= 15;
+        flagsToAdd.push('excessive_tab_switches');
+      } else if (integrityData.tabSwitchCount > 0) {
+        newIntegrityScore -= integrityData.tabSwitchCount * 3;
+      }
+
+      // Copy attempts (more severe)
+      if (integrityData.copyAttempts > 0) {
+        newIntegrityScore -= integrityData.copyAttempts * 10;
+        flagsToAdd.push('copy_attempted');
+      }
+
+      // Paste attempts
+      if (integrityData.pasteAttempts > 2) {
+        newIntegrityScore -= 15;
+        flagsToAdd.push('multiple_pastes');
+      } else if (integrityData.pasteAttempts > 0) {
+        newIntegrityScore -= integrityData.pasteAttempts * 5;
+      }
+
+      // Focus loss time
+      if (integrityData.focusLostTimeMs > 60000) { // More than 1 minute
+        newIntegrityScore -= 20;
+        flagsToAdd.push('significant_focus_loss');
+      } else if (integrityData.focusLostTimeMs > 30000) { // More than 30 seconds
+        newIntegrityScore -= 10;
+        flagsToAdd.push('moderate_focus_loss');
+      }
+
+      // Ensure score doesn't go below 0
+      newIntegrityScore = Math.max(0, newIntegrityScore);
+
+      // Update flags
+      const updatedFlags = { ...currentFlags };
+      for (const flag of flagsToAdd) {
+        updatedFlags[flag] = (updatedFlags[flag] || 0) + 1;
+      }
+
+      // Track auto-submitted count
+      let autoSubmittedCount = testSession.auto_submitted_count || 0;
+      if (isAutoSubmit) {
+        autoSubmittedCount++;
+      }
+
+      // Update session integrity data
+      await supabase
+        .from('mastery_test_sessions')
+        .update({
+          integrity_score: newIntegrityScore,
+          integrity_flags: updatedFlags,
+          auto_submitted_count: autoSubmittedCount
+        })
+        .eq('id', testSessionId);
+
+      console.log(`[submit-mastery-answer] Integrity updated: score=${newIntegrityScore}, flags=${JSON.stringify(flagsToAdd)}, auto_submitted=${autoSubmittedCount}`);
+    }
+
     // Verify answer using AI with enhanced error detection
     const LOVABLE_API_KEY = Deno.env.get('LOVABLE_API_KEY');
     if (!LOVABLE_API_KEY) {
       throw new Error('LOVABLE_API_KEY not configured');
     }
 
+    // Check if this is a numerical question
+    const isNumericalQuestion = questionType === 'numerical';
+
     // Phase 2: Enhanced verification prompt with error type detection
+    const numericalVerificationAdditions = isNumericalQuestion ? `
+
+NUMERICAL QUESTION VERIFICATION (CRITICAL):
+- This is a NUMERICAL question requiring calculation
+- Expected numerical answer: ${expectedNumericalAnswer || 'Not specified'}
+- The student MUST show their working/steps
+- Check if the final numerical answer is within ±5% tolerance
+- Award partial credit (score: 0.5) if method is correct but calculation has minor errors
+- Award full credit (score: 1) only if both method AND final answer are correct
+- Award no credit (score: 0) if method is wrong or no working shown
+
+If auto-submitted with "(Time expired - no answer provided)", mark as incorrect with appropriate feedback.` : '';
+
     const verificationPrompt = `You are an expert ${testSession.subject} teacher verifying a student's answer.
 
 Question: ${questionText}
 
 Expected key concepts: ${expectedKeywords ? expectedKeywords.join(', ') : 'N/A'}
 
-Student's Answer: ${studentAnswer}
+Student's Answer: ${answerToVerify}
+${numericalVerificationAdditions}
 
 Analyze the student's answer thoroughly and determine:
 1. Is the answer correct? (true/false)
@@ -124,13 +219,14 @@ Analyze the student's answer thoroughly and determine:
    - "notation" - symbol or notation confusion
    - "vocabulary" - terminology confusion
    - "incomplete" - partial answer, missing key points
+   - "timeout" - answer was auto-submitted due to time expiry
    - "none" - if correct or error type unclear
 
 Return in this exact JSON format:
 {
   "is_correct": true or false,
   "feedback": "Your detailed feedback here...",
-  "score": 1 or 0,
+  "score": 1, 0.5, or 0,
   "error_type": "none" or one of the error types above,
   "error_severity": "low", "medium", or "high"
 }
@@ -196,6 +292,17 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
       }
     }
 
+    // Handle auto-submitted answers
+    if (isAutoSubmit && !studentAnswer) {
+      verificationResult = {
+        is_correct: false,
+        feedback: 'Time expired before you could submit an answer. Try to manage your time better on future questions.',
+        score: 0,
+        error_type: 'timeout',
+        error_severity: 'medium'
+      };
+    }
+
     const isCorrect = verificationResult.is_correct || false;
     const feedback = verificationResult.feedback || 'Answer reviewed.';
     const errorType = verificationResult.error_type || 'none';
@@ -209,7 +316,7 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         p_student_id: user.id,
         p_question_id: questionId,
         p_question_text: questionText,
-        p_student_answer: studentAnswer,
+        p_student_answer: answerToVerify,
         p_is_correct: isCorrect,
         p_ai_feedback: feedback,
         p_difficulty: difficulty || 'medium'
@@ -248,7 +355,8 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
             is_correct: isCorrect,
             difficulty: difficulty || 'medium',
             question_index: dbResult.answered,
-            time_ratio: responseTimeSeconds / expectedTimeSeconds
+            time_ratio: responseTimeSeconds / expectedTimeSeconds,
+            auto_submitted: isAutoSubmit
           }
         });
         console.log('[submit-mastery-answer] Response time DNA tracked');
@@ -259,7 +367,7 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
       // ============= PHASE 2: Time Taken Long Event =============
       // Track when response time exceeds 1.5x expected time (indicates struggle)
       const timeRatio = responseTimeSeconds / expectedTimeSeconds;
-      if (timeRatio > 1.5) {
+      if (timeRatio > 1.5 && !isAutoSubmit) {
         try {
           console.log(`[submit-mastery-answer] Tracking time_taken_long DNA event (ratio: ${timeRatio.toFixed(2)})`);
           await updateDNAFromEvent(supabase, user.id, {
@@ -299,7 +407,8 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
             severity: errorSeverity,
             is_recurring: false, // Could be enhanced to check history
             difficulty: difficulty || 'medium',
-            question_text_preview: questionText.substring(0, 100)
+            question_text_preview: questionText.substring(0, 100),
+            was_auto_submitted: isAutoSubmit
           }
         });
         console.log('[submit-mastery-answer] Error pattern DNA tracked');
@@ -323,7 +432,9 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         question_index: dbResult.answered,
         total_questions: dbResult.total,
         error_type: errorType,
-        response_time_seconds: responseTimeSeconds
+        response_time_seconds: responseTimeSeconds,
+        question_type: questionType || 'theory',
+        was_auto_submitted: isAutoSubmit
       };
       
       // Track performance patterns
@@ -370,7 +481,9 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
             passed: dbResult.passed,
             total_correct: dbResult.correct,
             total_questions: dbResult.total,
-            accuracy_rate: dbResult.correct / dbResult.total
+            accuracy_rate: dbResult.correct / dbResult.total,
+            integrity_score: testSession.integrity_score,
+            auto_submitted_count: testSession.auto_submitted_count
           }
         });
         console.log(`DNA updated for test completion: ${completionEventType}`);
@@ -493,6 +606,7 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         is_correct: isCorrect,
         feedback,
         error_type: errorType,
+        was_auto_submitted: isAutoSubmit,
         progress: {
           answered: dbResult.answered,
           total: dbResult.total,

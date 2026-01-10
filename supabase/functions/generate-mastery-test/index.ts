@@ -7,6 +7,9 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Subjects that require numerical/calculation questions
+const NUMERICAL_SUBJECTS = ['math', 'mathematics', 'physics', 'chemistry', 'accountancy', 'economics', 'statistics'];
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -51,6 +54,11 @@ serve(async (req) => {
     }
 
     console.log(`Generating mastery test for ${subject} - ${topic} for user ${user.id}`);
+
+    // Check if this subject requires numerical questions
+    const subjectLower = subject.toLowerCase();
+    const requiresNumerical = NUMERICAL_SUBJECTS.some(ns => subjectLower.includes(ns));
+    console.log(`Subject "${subject}" requires numerical questions: ${requiresNumerical}`);
 
     // ============= PHASE 2: ADAPTIVE DIFFICULTY =============
     // Fetch student's learning profile for adaptive difficulty
@@ -207,6 +215,51 @@ serve(async (req) => {
       ? `\n\nFOCUS AREAS (student's weak points to test): ${weakConceptsForSubject.map((c: any) => c.topic || c.concept).join(', ')}`
       : '';
 
+    // Generate random seed for unique numerical values
+    const randomSeed = Math.floor(Math.random() * 10000);
+
+    // Build numerical question requirements if applicable
+    const numericalRequirements = requiresNumerical ? `
+
+## NUMERICAL QUESTIONS REQUIREMENT (CRITICAL FOR ${subject.toUpperCase()})
+
+You MUST generate AT LEAST 2-3 NUMERICAL/CALCULATION questions out of 5.
+
+### NUMERICAL QUESTION RULES:
+1. Use RANDOMIZED numerical values (seed: ${randomSeed}) - DO NOT use common textbook values
+2. Include specific numerical answers that can be verified
+3. Require step-by-step working to be shown
+4. Each numerical question MUST include "question_type": "numerical"
+5. Include "expected_numerical_answer" field with the correct answer
+
+### EXAMPLE NUMERICAL QUESTION FORMAT:
+{
+  "id": "q1",
+  "question_text": "A ball is thrown vertically upward with an initial velocity of ${17 + (randomSeed % 20)} m/s from a height of ${2 + (randomSeed % 8)} m. Calculate the maximum height reached by the ball. (Take g = 10 m/s²). SHOW YOUR COMPLETE WORKING.",
+  "difficulty": "medium",
+  "question_type": "numerical",
+  "time_limit_seconds": 120,
+  "key_concepts": ["kinematics", "projectile motion"],
+  "expected_answer_keywords": ["v² = u²", "kinetic energy", "potential energy"],
+  "expected_numerical_answer": "16.45",
+  "expected_unit": "m",
+  "requires_steps": true
+}
+
+### THEORY QUESTION FORMAT:
+{
+  "id": "q2",
+  "question_text": "Explain the principle of conservation of momentum...",
+  "difficulty": "easy",
+  "question_type": "theory",
+  "time_limit_seconds": 60,
+  "key_concepts": ["momentum", "conservation"],
+  "expected_answer_keywords": ["isolated system", "total momentum", "collision"],
+  "requires_steps": false
+}
+
+IMPORTANT: For numerical questions, randomize values within reasonable ranges. DO NOT use the same values as textbook examples.` : '';
+
     const systemPrompt = `You are an ADAPTIVE question generator for ${subject}.
 
 Generate EXACTLY 5 questions that test deep understanding of the SPECIFIC TOPIC: "${topic}"
@@ -219,6 +272,14 @@ ADAPTIVE DIFFICULTY DISTRIBUTION (MUST FOLLOW EXACTLY):
 - Medium questions: ${difficultyDistribution.medium}  
 - Hard questions: ${difficultyDistribution.hard}
 ${weakAreasContext}
+${numericalRequirements}
+
+## TIME LIMITS PER QUESTION (CRITICAL - INCLUDE IN EACH QUESTION)
+Each question MUST include a "time_limit_seconds" field:
+- Easy questions: 60 seconds
+- Medium questions: 90 seconds  
+- Hard questions: 120 seconds
+- Numerical/calculation questions: Add +30 seconds to the base time
 
 DIFFICULTY GUIDELINES:
 - EASY: Direct recall, basic definitions, simple applications. Student should answer quickly with foundational knowledge.
@@ -236,6 +297,7 @@ CRITICAL REQUIREMENTS:
 - Questions should be suitable for thorough essay-style answers (not multiple choice)
 - Each question should have clear, verifiable answer related to "${topic}"
 - For ${difficultyLabel} level students, ensure questions are appropriately challenging but not discouraging
+- INCLUDE time_limit_seconds in EVERY question
 
 Return questions in this exact JSON format:
 {
@@ -244,8 +306,11 @@ Return questions in this exact JSON format:
       "id": "q1",
       "question_text": "Explain the process of...",
       "difficulty": "medium",
+      "question_type": "theory",
+      "time_limit_seconds": 90,
       "key_concepts": ["concept1", "concept2"],
-      "expected_answer_keywords": ["keyword1", "keyword2", "keyword3"]
+      "expected_answer_keywords": ["keyword1", "keyword2", "keyword3"],
+      "requires_steps": false
     }
   ]
 }`;
@@ -260,7 +325,7 @@ Return questions in this exact JSON format:
         model: 'google/gemini-2.5-flash',
         messages: [
           { role: 'system', content: systemPrompt },
-          { role: 'user', content: `Generate 5 mastery test questions ONLY for the specific topic: "${topic}". Do NOT include questions about other topics in ${subject}. Focus strictly on "${topic}".` }
+          { role: 'user', content: `Generate 5 mastery test questions ONLY for the specific topic: "${topic}". Do NOT include questions about other topics in ${subject}. Focus strictly on "${topic}".${requiresNumerical ? ' Remember: At least 2-3 questions MUST be numerical/calculation based with step-by-step requirements.' : ''}` }
         ],
         temperature: 0.7,
       }),
@@ -326,6 +391,7 @@ Return questions in this exact JSON format:
     const difficultyCount = { easy: 0, medium: 0, hard: 0 };
     const topicLowerCase = topic.toLowerCase();
     const topicWords = topicLowerCase.split(/\s+/);
+    let numericalQuestionCount = 0;
     
     for (let i = 0; i < questionsData.questions.length; i++) {
       const q = questionsData.questions[i];
@@ -376,12 +442,27 @@ Return questions in this exact JSON format:
       // Count difficulty distribution
       difficultyCount[normalizedDifficulty as 'easy' | 'medium' | 'hard']++;
       
+      // Count numerical questions
+      if (q.question_type === 'numerical') {
+        numericalQuestionCount++;
+      }
+      
+      // Add default time_limit_seconds if missing
+      if (!q.time_limit_seconds) {
+        const baseTime = normalizedDifficulty === 'easy' ? 60 : normalizedDifficulty === 'medium' ? 90 : 120;
+        q.time_limit_seconds = q.question_type === 'numerical' ? baseTime + 30 : baseTime;
+      }
+      
+      // Add default question_type if missing
+      if (!q.question_type) {
+        q.question_type = 'theory';
+      }
+      
       // Validate topic relevance - be lenient since AI generates contextually appropriate questions
-      // Many valid questions (like ladder problems for Pythagorean theorem) don't mention the topic explicitly
       const questionLowerCase = q.question_text.toLowerCase();
       const conceptsLowerCase = q.key_concepts.map((kc: string) => kc.toLowerCase()).join(' ');
       
-      // Check if topic appears in question text OR key concepts (no strict word length requirement)
+      // Check if topic appears in question text OR key concepts
       const hasTopicRelevance = topicWords.some((word: string) => 
         questionLowerCase.includes(word) || conceptsLowerCase.includes(word)
       ) || questionLowerCase.includes(topicLowerCase) || conceptsLowerCase.includes(topicLowerCase);
@@ -400,7 +481,12 @@ Return questions in this exact JSON format:
       throw new Error(`Test has incorrect difficulty distribution (${difficultyCount.easy} easy, ${difficultyCount.medium} medium, ${difficultyCount.hard} hard). Expected: ${difficultyDistribution.easy} easy, ${difficultyDistribution.medium} medium, ${difficultyDistribution.hard} hard. Please regenerate.`);
     }
     
-    console.log(`✓ All 5 questions validated: difficulty distribution correct, keywords present, topic-relevant`);
+    // Validate numerical question count for applicable subjects
+    if (requiresNumerical && numericalQuestionCount < 2) {
+      console.warn(`Only ${numericalQuestionCount} numerical questions generated for ${subject}, expected at least 2. Proceeding anyway.`);
+    }
+    
+    console.log(`✓ All 5 questions validated: difficulty distribution correct, keywords present, topic-relevant, ${numericalQuestionCount} numerical questions`);
 
     // Create test session
     const { data: testSession, error: sessionError } = await supabase
@@ -413,6 +499,9 @@ Return questions in this exact JSON format:
         questions_data: questionsData.questions,
         total_questions: 5,
         status: 'in_progress',
+        integrity_score: 100,
+        integrity_flags: {},
+        auto_submitted_count: 0,
       })
       .select()
       .single();
@@ -448,6 +537,7 @@ Return questions in this exact JSON format:
           learningPace,
           difficultyDistribution,
         },
+        requiresNumerical,
       }),
       { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );

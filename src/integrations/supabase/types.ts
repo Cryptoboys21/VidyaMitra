@@ -2053,12 +2053,15 @@ export type Database = {
       }
       mastery_test_sessions: {
         Row: {
+          auto_submitted_count: number | null
           completed_at: string | null
           correct_answers: number | null
           created_at: string | null
           flag_reason: string | null
           flagged_at: string | null
           id: string
+          integrity_flags: Json | null
+          integrity_score: number | null
           is_flagged: boolean | null
           questions_answered: number | null
           questions_data: Json
@@ -2072,12 +2075,15 @@ export type Database = {
           total_questions: number
         }
         Insert: {
+          auto_submitted_count?: number | null
           completed_at?: string | null
           correct_answers?: number | null
           created_at?: string | null
           flag_reason?: string | null
           flagged_at?: string | null
           id?: string
+          integrity_flags?: Json | null
+          integrity_score?: number | null
           is_flagged?: boolean | null
           questions_answered?: number | null
           questions_data?: Json
@@ -2091,12 +2097,15 @@ export type Database = {
           total_questions?: number
         }
         Update: {
+          auto_submitted_count?: number | null
           completed_at?: string | null
           correct_answers?: number | null
           created_at?: string | null
           flag_reason?: string | null
           flagged_at?: string | null
           id?: string
+          integrity_flags?: Json | null
+          integrity_score?: number | null
           is_flagged?: boolean | null
           questions_answered?: number | null
           questions_data?: Json
