@@ -58,6 +58,12 @@ Do you have any doubts about the quadratic formula or these examples?"
 - At least 2 fully solved examples with step-by-step work
 - For numerical topics: Show EVERY calculation step
 - For conceptual topics: Give real-world analogies AND examples
+
+## LESSON COMPLETION MARKER (CRITICAL)
+At the END of your initial teaching response (after doubt check), you MUST include:
+[[LESSON_COMPLETE]]
+
+This marker confirms your teaching is finished. If truncated, the system will auto-continue.
 `;
 
 export const getWelcomeProtocol = (tutorName: string, subject: string) => `
@@ -125,6 +131,8 @@ I've explained [topic] and shown you ${subject === 'Mathematics' || subject === 
 - Say **"I have doubts about..."** and tell me what's confusing → I'll explain differently
 
 Take your time to review! 😊
+
+[[LESSON_COMPLETE]]
 ---
 `;
 
