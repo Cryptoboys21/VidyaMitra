@@ -2,12 +2,11 @@ import { useState, useEffect, useCallback } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { Textarea } from "@/components/ui/textarea";
-import { Progress } from "@/components/ui/progress";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { ArrowLeft, Loader2, BookOpen, Award, CheckCircle2, XCircle, Send } from "lucide-react";
+import { ArrowLeft, Loader2, BookOpen, Award, CheckCircle2, XCircle } from "lucide-react";
 import TutorChat from "./TutorChat";
+import MasteryTestInterface from "./MasteryTestInterface";
 
 interface TopicTutorPageProps {
   profile: any;
@@ -42,16 +41,10 @@ export default function TopicTutorPage({
   const [testPassed, setTestPassed] = useState(false);
   const [topicProgressId, setTopicProgressId] = useState<string | null>(null);
   
-  // Inline test states
+  // Test states
   const [testQuestions, setTestQuestions] = useState<any[]>([]);
-  const [currentQIndex, setCurrentQIndex] = useState(0);
-  const [testAnswer, setTestAnswer] = useState("");
-  const [submittingAnswer, setSubmittingAnswer] = useState(false);
-  const [testResults, setTestResults] = useState<{correct: boolean; feedback: string}[]>([]);
   const [generatingTest, setGeneratingTest] = useState(false);
   const [testSessionId, setTestSessionId] = useState<string | null>(null);
-  const [showFeedback, setShowFeedback] = useState(false);
-  const [currentFeedback, setCurrentFeedback] = useState<{correct: boolean; message: string} | null>(null);
 
   useEffect(() => {
     initializeTopicSession();
@@ -121,10 +114,6 @@ export default function TopicTutorPage({
       // CRITICAL: Store the test session ID from response
       setTestSessionId(data.testSessionId);
       setTestQuestions(data.questions || []);
-      setCurrentQIndex(0);
-      setTestResults([]);
-      setShowFeedback(false);
-      setCurrentFeedback(null);
       setShowMasteryTest(true);
     } catch (e: any) {
       toast.error("Failed to generate test: " + (e.message || "Please try again"));
@@ -132,69 +121,6 @@ export default function TopicTutorPage({
       setGeneratingTest(false);
     }
   }, [topicName, subject]);
-
-  const submitTestAnswer = async () => {
-    if (!testAnswer.trim() || !testSessionId) {
-      if (!testSessionId) toast.error("Test session not found. Please restart the test.");
-      return;
-    }
-    setSubmittingAnswer(true);
-    
-    try {
-      const currentQ = testQuestions[currentQIndex];
-      const { data, error } = await supabase.functions.invoke('submit-mastery-answer', {
-        body: { 
-          testSessionId: testSessionId,
-          questionId: currentQ.id,
-          questionText: currentQ.question_text, 
-          studentAnswer: testAnswer,
-          expectedKeywords: currentQ.expected_answer_keywords || [],
-          difficulty: currentQ.difficulty || 'medium'
-        }
-      });
-      
-      if (error) throw error;
-      
-      const isCorrect = data?.is_correct || false;
-      const feedback = data?.feedback || (isCorrect ? 'Correct!' : 'Review this concept.');
-      const newResults = [...testResults, { correct: isCorrect, feedback }];
-      setTestResults(newResults);
-      
-      // Show feedback before moving to next question
-      setCurrentFeedback({ correct: isCorrect, message: feedback });
-      setShowFeedback(true);
-      setTestAnswer("");
-      
-      // Check if test is completed from backend response
-      if (data?.completed) {
-        const score = data.final_score;
-        const passed = data.passed;
-        // Will proceed after feedback is dismissed
-        setTimeout(() => {
-          handleMasteryTestComplete(score, passed);
-        }, 100);
-      }
-    } catch (e: any) {
-      toast.error("Failed to submit answer: " + (e.message || "Please try again"));
-    } finally {
-      setSubmittingAnswer(false);
-    }
-  };
-
-  const proceedToNextQuestion = () => {
-    setShowFeedback(false);
-    setCurrentFeedback(null);
-    
-    if (currentQIndex < testQuestions.length - 1) {
-      setCurrentQIndex(currentQIndex + 1);
-    } else {
-      // Calculate final score if not already done by backend
-      const correctCount = testResults.filter(r => r.correct).length;
-      const score = Math.round((correctCount / testQuestions.length) * 100);
-      const passed = score >= MASTERY_THRESHOLD;
-      handleMasteryTestComplete(score, passed);
-    }
-  };
 
   const handleMasteryTestComplete = async (score: number, passed: boolean) => {
     try {
@@ -374,76 +300,17 @@ export default function TopicTutorPage({
     );
   }
 
-  // Show mastery test (inline)
-  if (showMasteryTest && testQuestions.length > 0) {
-    const currentQ = testQuestions[currentQIndex];
+  // Show mastery test using MasteryTestInterface component
+  if (showMasteryTest && testQuestions.length > 0 && testSessionId) {
     return (
-      <div className="space-y-6">
-        <div className="flex items-center gap-4">
-          <Button variant="ghost" size="icon" onClick={() => setShowMasteryTest(false)}>
-            <ArrowLeft className="h-5 w-5" />
-          </Button>
-          <div className="flex-1">
-            <p className="text-sm text-muted-foreground">Mastery Test • Question {currentQIndex + 1}/{testQuestions.length}</p>
-            <h2 className="text-xl font-bold">{topicName}</h2>
-          </div>
-        </div>
-
-        <Progress value={((currentQIndex + (showFeedback ? 1 : 0)) / testQuestions.length) * 100} className="h-2" />
-
-        {/* Feedback Card */}
-        {showFeedback && currentFeedback && (
-          <Card className={`border-2 ${currentFeedback.correct ? 'border-green-500 bg-green-50 dark:bg-green-950/20' : 'border-amber-500 bg-amber-50 dark:bg-amber-950/20'}`}>
-            <CardContent className="py-6">
-              <div className="flex items-start gap-3">
-                {currentFeedback.correct ? (
-                  <CheckCircle2 className="h-6 w-6 text-green-500 flex-shrink-0 mt-0.5" />
-                ) : (
-                  <XCircle className="h-6 w-6 text-amber-500 flex-shrink-0 mt-0.5" />
-                )}
-                <div className="flex-1">
-                  <p className={`font-semibold ${currentFeedback.correct ? 'text-green-700 dark:text-green-400' : 'text-amber-700 dark:text-amber-400'}`}>
-                    {currentFeedback.correct ? '✓ Correct!' : '✗ Not quite right'}
-                  </p>
-                  <p className="text-sm text-muted-foreground mt-1">{currentFeedback.message}</p>
-                </div>
-              </div>
-              <Button onClick={proceedToNextQuestion} className="w-full mt-4">
-                {currentQIndex < testQuestions.length - 1 ? 'Next Question' : 'See Results'}
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Question Card */}
-        {!showFeedback && (
-          <Card>
-            <CardContent className="pt-6 space-y-4">
-              <div className="flex items-center gap-2 mb-2">
-                <Badge variant="outline" className="text-xs">
-                  {currentQ?.difficulty || 'medium'}
-                </Badge>
-              </div>
-              <p className="text-lg font-medium">{currentQ?.question_text}</p>
-              <Textarea
-                value={testAnswer}
-                onChange={(e) => setTestAnswer(e.target.value)}
-                placeholder="Type your answer..."
-                rows={4}
-                disabled={submittingAnswer}
-              />
-              <Button 
-                onClick={submitTestAnswer} 
-                disabled={!testAnswer.trim() || submittingAnswer}
-                className="w-full"
-              >
-                {submittingAnswer ? <Loader2 className="h-4 w-4 animate-spin mr-2" /> : <Send className="h-4 w-4 mr-2" />}
-                Submit Answer
-              </Button>
-            </CardContent>
-          </Card>
-        )}
-      </div>
+      <MasteryTestInterface
+        testSessionId={testSessionId}
+        questions={testQuestions}
+        subject={subject}
+        topic={topicName}
+        onComplete={(score, passed) => handleMasteryTestComplete(score, passed)}
+        onClose={() => setShowMasteryTest(false)}
+      />
     );
   }
 
