@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import RealWorldExamples from "./RealWorldExamples";
 import TutorMessage from "./TutorMessage";
 import LiveProgressIndicator from "./LiveProgressIndicator";
+import MasteryTestInterface from "./MasteryTestInterface";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { useLiveProgress } from "@/hooks/useLiveProgress";
 import { useSessionAutoSave } from "@/hooks/useSessionAutoSave";
@@ -59,18 +60,15 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [startingMasteryTest, setStartingMasteryTest] = useState(false);
   const [isInitializingTeaching, setIsInitializingTeaching] = useState(false);
   
-  // Inline mastery test states
-  const [inMasteryTest, setInMasteryTest] = useState(false);
+  // Mastery test states - using MasteryTestInterface component
+  const [showMasteryTestInterface, setShowMasteryTestInterface] = useState(false);
   const [masteryTestSessionId, setMasteryTestSessionId] = useState<string | null>(null);
   const [masteryQuestions, setMasteryQuestions] = useState<any[]>([]);
-  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
-  const [masteryAnswer, setMasteryAnswer] = useState('');
-  const [submittingAnswer, setSubmittingAnswer] = useState(false);
   const [testCompleted, setTestCompleted] = useState(false);
-  const [correctAnswers, setCorrectAnswers] = useState(0);
   const [suggestedTopics, setSuggestedTopics] = useState<string[]>([]);
   const [incorrectQuestions, setIncorrectQuestions] = useState<any[]>([]);
   const [isReteaching, setIsReteaching] = useState(false);
+  const [lastTestScore, setLastTestScore] = useState<number>(0); // Track last test score for reteaching
   const [waitingForComprehension, setWaitingForComprehension] = useState(false);
   const [reteachingMessageCount, setReteachingMessageCount] = useState(0);
   const [showComprehensionButtons, setShowComprehensionButtons] = useState(false);
@@ -606,29 +604,11 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
       if (error) throw error;
 
-      // Initialize inline mastery test
+      // Use MasteryTestInterface component instead of inline test
       setMasteryTestSessionId(data.testSessionId);
       setMasteryQuestions(data.questions);
-      setInMasteryTest(true);
-      setCurrentQuestionIndex(0);
-      setCorrectAnswers(0);
+      setShowMasteryTestInterface(true);
       setShowMasteryTestButton(false);
-      
-      // Add test start message
-      const testStartMsg: Message = {
-        role: 'assistant',
-        content: `🎯 **Mastery Test Started!**\n\nLet's test your understanding of **${masteryTestTopic || topic}**. You'll answer 5 questions. Score 60% or higher (3/5 correct) to master this topic!\n\nReady? Here's your first question:`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, testStartMsg]);
-      
-      // Display first question
-      const firstQuestionMsg: Message = {
-        role: 'assistant',
-        content: `**Question 1 of ${data.questions.length}** • ${correctAnswers} correct so far\n\n${data.questions[0].question_text}\n\n💡 *Take your time and explain your reasoning.*`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, firstQuestionMsg]);
       
     } catch (error: any) {
       console.error('Error starting mastery test:', error);
@@ -649,151 +629,53 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
   };
 
-  const handleMasteryAnswerSubmit = async () => {
-    if (!masteryAnswer.trim() || submittingAnswer) return;
+  // Handle mastery test completion from MasteryTestInterface
+  const handleMasteryTestComplete = async (score: number, passed: boolean) => {
+    setShowMasteryTestInterface(false);
     
-    setSubmittingAnswer(true);
-    
-    try {
-      // Add user's answer to chat
-      const userAnswerMsg: Message = {
-        role: 'user',
-        content: masteryAnswer,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, userAnswerMsg]);
-      setMasteryAnswer('');
+    if (passed) {
+      setTestCompleted(true);
+      const topics = [
+        `Advanced ${masteryTestTopic || topic}`,
+        `Applications of ${masteryTestTopic || topic}`,
+        `Problem Solving in ${masteryTestTopic || topic}`
+      ];
+      setSuggestedTopics(topics);
       
-      // Submit answer for verification
-      const currentQ = masteryQuestions[currentQuestionIndex];
-      const { data, error } = await supabase.functions.invoke('submit-mastery-answer', {
-        body: {
-          testSessionId: masteryTestSessionId,
-          questionId: currentQ.id,
-          questionText: currentQ.question_text,
-          studentAnswer: masteryAnswer,
-          expectedKeywords: currentQ.expected_answer_keywords || [],
-          difficulty: currentQ.difficulty || 'medium',
-        }
-      });
-      
-      if (error) throw error;
-      
-      const { is_correct, feedback, progress, completed } = data;
-      
-      // Track incorrect answers for re-teaching
-      if (!is_correct) {
-        const incorrectQ = {
-          questionText: currentQ.question_text,
-          studentAnswer: masteryAnswer,
-          aiFeedback: feedback,
-          difficulty: currentQ.difficulty || 'medium',
-          expectedKeywords: currentQ.expected_answer_keywords || []
-        };
-        setIncorrectQuestions(prev => [...prev, incorrectQ]);
-      }
-      
-      // Update correct answers count
-      if (is_correct) {
-        setCorrectAnswers(prev => prev + 1);
-      }
-      
-      // Display feedback
-      const feedbackMsg: Message = {
+      const completionMsg: Message = {
         role: 'assistant',
-        content: `${is_correct ? '✅ **Correct!**' : '❌ **Not quite right**'}\n\n${feedback}`,
+        content: `🎉 **Excellent Work!**\n\nYou've mastered **${masteryTestTopic || topic}** with a score of **${score}%**!\n\n**You're now ready for:**\n${topics.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\n✨ This conversation is now complete. Click a topic above to start a new learning session!`,
         timestamp: new Date().toISOString()
       };
-      setMessages(prev => [...prev, feedbackMsg]);
+      setMessages(prev => [...prev, completionMsg]);
       
-      // Check if test is completed
-      if (completed) {
-        const finalScore = (progress.correct / progress.total) * 100;
-        const passed = finalScore >= 60; // 3/5 = 60%
+      // Update database
+      await supabase
+        .from('teaching_sessions')
+        .update({ 
+          completed_at: new Date().toISOString(),
+          is_active: false 
+        })
+        .eq('id', conversationId);
         
-        setInMasteryTest(false);
-        
-        // Only mark as completed if PASSED
-        if (passed) {
-          setTestCompleted(true);
-          // Get suggested topics from tutor
-          const topics = [
-            `Advanced ${masteryTestTopic || topic}`,
-            `Applications of ${masteryTestTopic || topic}`,
-            `Problem Solving in ${masteryTestTopic || topic}`
-          ];
-          setSuggestedTopics(topics);
-          
-          const completionMsg: Message = {
-            role: 'assistant',
-            content: `🎉 **Excellent Work!**\n\nYou've mastered **${masteryTestTopic || topic}** with a score of **${finalScore.toFixed(0)}%**!\n\n**You're now ready for:**\n${topics.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\n✨ This conversation is now complete. Click a topic above to start a new learning session!`,
-            timestamp: new Date().toISOString()
-          };
-          setMessages(prev => [...prev, completionMsg]);
-          
-          // Update database
-          await supabase
-            .from('teaching_sessions')
-            .update({ 
-              completed_at: new Date().toISOString(),
-              is_active: false 
-            })
-            .eq('id', conversationId);
-            
-          toast.success(`🎉 Congratulations! You've mastered ${masteryTestTopic || topic}!`);
-        } else {
-          // Student scored <70% - DO NOT CLOSE CONVERSATION
-          // DON'T set testCompleted = true! Keep chat active
-          
-          const failedMsg: Message = {
-            role: 'assistant',
-            content: `📚 **Let's Review Together!**\n\nYou scored **${finalScore.toFixed(0)}%** (${progress.correct} out of ${progress.total} correct). You need 60% (3/5) to master this topic.\n\n**I noticed you had difficulty with ${incorrectQuestions.length} question${incorrectQuestions.length > 1 ? 's' : ''}.**\n\n💡 Don't worry! I'll re-teach these concepts step-by-step. Let's strengthen your understanding...`,
-            timestamp: new Date().toISOString()
-          };
-          setMessages(prev => [...prev, failedMsg]);
-          
-          // Automatically trigger re-teaching after 2 seconds
-          setTimeout(() => {
-            startReteaching();
-          }, 2000);
-          
-          toast.info('Let\'s review the concepts you missed together!');
-        }
-      } else {
-        // Display next question
-        const nextIndex = currentQuestionIndex + 1;
-        setCurrentQuestionIndex(nextIndex);
-        
-        const nextQuestionMsg: Message = {
-          role: 'assistant',
-          content: `**Question ${nextIndex + 1} of ${masteryQuestions.length}** • ${progress.correct} correct so far\n\n${masteryQuestions[nextIndex].question_text}\n\n💡 *Take your time and explain your reasoning.*`,
-          timestamp: new Date().toISOString()
-        };
-        setMessages(prev => [...prev, nextQuestionMsg]);
-      }
+      toast.success(`🎉 Congratulations! You've mastered ${masteryTestTopic || topic}!`);
+    } else {
+      // Student failed - store score and trigger re-teaching
+      setLastTestScore(score);
       
-    } catch (error: any) {
-      console.error('Error submitting mastery answer:', error);
+      const failedMsg: Message = {
+        role: 'assistant',
+        content: `📚 **Let's Review Together!**\n\nYou scored **${score}%**. You need 70% to master this topic.\n\n💡 Don't worry! I'll re-teach these concepts step-by-step. Let's strengthen your understanding...`,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, failedMsg]);
       
-      if (error.message?.includes('429')) {
-        toast.error('Too many submissions. Please wait a moment before submitting again.');
-      } else if (error.message?.includes('402')) {
-        toast.error('AI service quota exceeded. Please contact support.');
-      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        toast.error('Network error. Your answer was not saved. Please try submitting again.');
-      } else if (error.message?.includes('concurrent') || error.message?.includes('already submitted')) {
-        toast.error('This question was already submitted. Moving to next question...');
-        // Don't restore answer - proceed to next question
-        return;
-      } else if (error.message?.includes('session')) {
-        toast.error('Test session expired. Please start a new mastery test.');
-      } else {
-        toast.error('Failed to submit answer. Your response has been saved - please try again.');
-      }
+      toast.info('Let\'s review the concepts you missed together!');
       
-      setMasteryAnswer(masteryAnswer); // Restore answer on error
-    } finally {
-      setSubmittingAnswer(false);
+      // Trigger re-teaching
+      setTimeout(() => {
+        startReteaching();
+      }, 2000);
     }
   };
 
@@ -813,7 +695,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         `**Question ${index + 1}:**\n${q.questionText}\n\n**My Answer:** ${q.studentAnswer}\n\n**Feedback:** ${q.aiFeedback}\n\n---`
       ).join('\n\n');
       
-      const reteachPrompt = `I just completed a mastery test on "${masteryTestTopic || topic}" and scored ${Math.round((correctAnswers / masteryQuestions.length) * 100)}%. I got ${incorrectQuestions.length} question${incorrectQuestions.length > 1 ? 's' : ''} wrong.
+      const reteachPrompt = `I just completed a mastery test on "${masteryTestTopic || topic}" and scored ${lastTestScore}%. I got ${incorrectQuestions.length} question${incorrectQuestions.length > 1 ? 's' : ''} wrong.
 
 Here are the questions I answered incorrectly:
 
@@ -846,7 +728,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           academicLevel,
           language: currentLanguage,
           isReteaching: true,
-          previousTestScore: Math.round((correctAnswers / masteryQuestions.length) * 100),
+          previousTestScore: lastTestScore,
           incorrectCount: incorrectQuestions.length
         }
       });
@@ -949,7 +831,22 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         )}
       </div>
 
+      {/* Show MasteryTestInterface when test is active */}
+      {showMasteryTestInterface && masteryTestSessionId && masteryQuestions.length > 0 && (
+        <div className="flex-1 overflow-y-auto min-h-0 p-4">
+          <MasteryTestInterface
+            testSessionId={masteryTestSessionId}
+            questions={masteryQuestions}
+            subject={tutorType.replace('tutor-', '').replace(/-/g, ' ')}
+            topic={masteryTestTopic || topic}
+            onComplete={handleMasteryTestComplete}
+            onClose={() => setShowMasteryTestInterface(false)}
+          />
+        </div>
+      )}
+
       {/* Scrollable Messages Area - ChatGPT Style */}
+      {!showMasteryTestInterface && (
       <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
         <div className="max-w-3xl mx-auto px-4 py-6 space-y-4">
           {messages.map((msg, idx) => (
@@ -984,13 +881,15 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           )}
         </div>
       </div>
+      )}
 
       {/* Fixed Input Area at Bottom - ChatGPT Style */}
+      {!showMasteryTestInterface && (
       <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-3xl mx-auto px-4 py-4 space-y-3">
 
         {/* Quick Reply Buttons - Hide during mastery test or after completion */}
-        {!loading && messages.length > 1 && !inMasteryTest && !testCompleted && !waitingForComprehension && !showComprehensionButtons && (
+        {!loading && messages.length > 1 && !showMasteryTestInterface && !testCompleted && !waitingForComprehension && !showComprehensionButtons && (
           <div className="flex flex-wrap gap-2">
             {QUICK_REPLIES.map((reply, idx) => {
               const Icon = reply.icon;
@@ -1011,7 +910,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         )}
         
         {/* Comprehension Check Buttons - Show during teaching OR re-teaching */}
-        {(waitingForComprehension || showComprehensionButtons) && !loading && !inMasteryTest && (
+        {(waitingForComprehension || showComprehensionButtons) && !loading && !showMasteryTestInterface && (
           <div className="border-2 border-primary/20 rounded-lg p-4 bg-primary/5 space-y-3 animate-in fade-in-50">
             <div className="flex items-start gap-2">
               <HelpCircle className="w-5 h-5 text-primary mt-0.5" />
@@ -1130,35 +1029,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         ) : (
           <div className="space-y-2">
             <div className="flex gap-2">
-              {inMasteryTest ? (
-                <>
-                  <Textarea
-                    value={masteryAnswer}
-                    onChange={(e) => setMasteryAnswer(e.target.value)}
-                    placeholder="Type your detailed answer here..."
-                    disabled={submittingAnswer}
-                    className="flex-1 min-h-[80px]"
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter' && e.ctrlKey) {
-                        e.preventDefault();
-                        handleMasteryAnswerSubmit();
-                      }
-                    }}
-                  />
-                  <Button
-                    onClick={handleMasteryAnswerSubmit}
-                    disabled={submittingAnswer || !masteryAnswer.trim()}
-                    size="icon"
-                    className="self-end"
-                  >
-                    {submittingAnswer ? (
-                      <Loader2 className="w-4 h-4 animate-spin" />
-                    ) : (
-                      <Send className="w-4 h-4" />
-                    )}
-                  </Button>
-                </>
-              ) : voiceMode ? (
+              {voiceMode ? (
                 <VoiceRecorder
                   onRecordingComplete={handleVoiceRecording}
                   isProcessing={isProcessingVoice}
@@ -1198,7 +1069,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
             </div>
 
             <div className="text-xs text-muted-foreground flex items-center justify-between">
-              <span>{inMasteryTest ? 'Ctrl+Enter to submit' : 'Press Enter to send'}</span>
+              <span>Press Enter to send</span>
               <div className="flex items-center gap-2">
                 <Globe className="w-3 h-3" />
                 <span>{currentLangData.flag} {currentLangData.name}</span>
@@ -1208,6 +1079,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         )}
         </div>
       </div>
+      )}
 
       {/* Whisper Transcription Component */}
       {transcribingAudioBlob && (
