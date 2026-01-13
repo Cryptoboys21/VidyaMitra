@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -784,8 +785,8 @@ After you finish re-teaching, I want to try the mastery test again on this same 
     }
   };
 
-  return (
-    <div className="fixed inset-0 z-50 flex flex-col bg-background">
+  return createPortal(
+    <div className="fixed inset-0 z-[100] flex flex-col bg-background">
       {/* Compact Header - Full Screen Chat */}
       <div className="flex-shrink-0 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-4xl mx-auto flex items-center justify-between px-4 md:px-8 py-2.5">
@@ -1089,6 +1090,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           onError={handleTranscriptError}
         />
       )}
-    </div>
+    </div>,
+    document.body
   );
 }
