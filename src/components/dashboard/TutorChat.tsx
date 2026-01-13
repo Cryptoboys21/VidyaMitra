@@ -602,39 +602,67 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
   const handleStartMasteryTest = async () => {
     setStartingMasteryTest(true);
-    try {
-      const { data, error } = await supabase.functions.invoke('generate-mastery-test', {
-        body: {
-          subject: tutorType,
-          topic: masteryTestTopic || topic,
+    // PHASE 1 FIX: Show loading interface IMMEDIATELY before API call
+    setShowMasteryTestInterface(true);
+    setMasteryQuestions([]); // Clear old questions
+    setMasteryTestSessionId(null); // Clear old session ID
+    
+    let attempts = 0;
+    const maxAttempts = 2;
+    
+    while (attempts < maxAttempts) {
+      try {
+        attempts++;
+        const { data, error } = await supabase.functions.invoke('generate-mastery-test', {
+          body: {
+            subject: tutorType,
+            topic: masteryTestTopic || topic,
+          }
+        });
+
+        // Check for auth errors - no retry
+        if (error?.message?.includes('401') || error?.message?.includes('Unauthorized')) {
+          toast.error('Your session has expired. Please refresh the page and log in again.');
+          setShowMasteryTestInterface(false);
+          setStartingMasteryTest(false);
+          return;
         }
-      });
 
-      if (error) throw error;
+        if (error) throw error;
 
-      // Use MasteryTestInterface component instead of inline test
-      setMasteryTestSessionId(data.testSessionId);
-      setMasteryQuestions(data.questions);
-      setShowMasteryTestInterface(true);
-      setShowMasteryTestButton(false);
-      
-    } catch (error: any) {
-      console.error('Error starting mastery test:', error);
-      
-      if (error.message?.includes('429')) {
-        toast.error('Too many test generation requests. Please wait a moment and try again.');
-      } else if (error.message?.includes('402')) {
-        toast.error('AI service quota exceeded. Please contact support to add credits.');
-      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        toast.error('Network error generating test. Please check your connection and try again.');
-      } else if (error.message?.includes('questions')) {
-        toast.error('Failed to generate enough questions. Please try a different topic or contact support.');
-      } else {
-        toast.error(error.message || 'Failed to generate mastery test. Please try again or contact support.');
+        // Use MasteryTestInterface component instead of inline test
+        setMasteryTestSessionId(data.testSessionId);
+        setMasteryQuestions(data.questions);
+        setShowMasteryTestButton(false);
+        setStartingMasteryTest(false);
+        return; // Success, exit the loop
+        
+      } catch (error: any) {
+        console.error(`Mastery test generation attempt ${attempts} failed:`, error);
+        
+        if (attempts >= maxAttempts) {
+          // PHASE 1 FIX: Reset to chat view on final failure
+          setShowMasteryTestInterface(false);
+          
+          if (error.message?.includes('429')) {
+            toast.error('Too many test generation requests. Please wait a moment and try again.');
+          } else if (error.message?.includes('402')) {
+            toast.error('AI service quota exceeded. Please contact support to add credits.');
+          } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+            toast.error('Network error generating test. Please check your connection and try again.');
+          } else if (error.message?.includes('questions')) {
+            toast.error('Failed to generate enough questions. Please try a different topic or contact support.');
+          } else {
+            toast.error(error.message || 'Failed to generate mastery test. Please try again or contact support.');
+          }
+        } else {
+          // Wait before retry
+          await new Promise(resolve => setTimeout(resolve, 1000));
+        }
       }
-    } finally {
-      setStartingMasteryTest(false);
     }
+    
+    setStartingMasteryTest(false);
   };
 
   // Handle mastery test completion from MasteryTestInterface
@@ -792,14 +820,28 @@ After you finish re-teaching, I want to try the mastery test again on this same 
     }
   };
 
-  // Handle close with state cleanup
+  // Handle close with state cleanup - PHASE 2 FIX: Comprehensive cleanup
   const handleCloseChat = useCallback(() => {
-    // Reset states that could cause issues
+    // Reset ALL states that could cause issues
     setShowMasteryTestInterface(false);
     setMasteryQuestions([]);
     setMasteryTestSessionId(null);
+    setShowMasteryTestButton(false);
+    setShowComprehensionButtons(false);
+    setWaitingForComprehension(false);
+    setTestCompleted(false);
+    setSuggestedTopics([]);
+    setLoading(false);
+    setStartingMasteryTest(false);
+    setIsReteaching(false);
+    
+    // Stop timer
     sessionTimer.stop();
-    onClose();
+    
+    // Force unmount by calling onClose with slight delay
+    setTimeout(() => {
+      onClose();
+    }, 0);
   }, [onClose, sessionTimer]);
 
   // Don't render until mounted (prevents SSR/hydration issues with portal)

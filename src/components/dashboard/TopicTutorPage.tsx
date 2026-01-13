@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -33,6 +34,7 @@ export default function TopicTutorPage({
   onBack,
   onTopicComplete
 }: TopicTutorPageProps) {
+  const navigate = useNavigate();
   const [loading, setLoading] = useState(true);
   const [questionId, setQuestionId] = useState<string | null>(null);
   const [showMasteryTest, setShowMasteryTest] = useState(false);
@@ -209,10 +211,15 @@ export default function TopicTutorPage({
     }
   };
 
-  const handleTutorClose = () => {
-    // Navigate back to the previous view
-    onBack();
-  };
+  // PHASE 2 FIX: Ensure proper navigation with fallback
+  const handleTutorClose = useCallback(() => {
+    if (onBack && typeof onBack === 'function') {
+      onBack();
+    } else {
+      // Fallback navigation if onBack doesn't work
+      navigate('/dashboard?view=student');
+    }
+  }, [onBack, navigate]);
 
   const handleRetryTest = () => {
     setTestCompleted(false);
