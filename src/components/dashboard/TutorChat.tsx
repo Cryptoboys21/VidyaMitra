@@ -60,6 +60,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [masteryTestTopic, setMasteryTestTopic] = useState('');
   const [startingMasteryTest, setStartingMasteryTest] = useState(false);
   const [isInitializingTeaching, setIsInitializingTeaching] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   
   // Mastery test states - using MasteryTestInterface component
   const [showMasteryTestInterface, setShowMasteryTestInterface] = useState(false);
@@ -76,6 +77,12 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
   const autoTeachingTriggeredRef = useRef(false);
+  
+  // Mount check for portal safety
+  useEffect(() => {
+    setIsMounted(true);
+    return () => setIsMounted(false);
+  }, []);
 
   // Get language metadata for display
   const languages = [
@@ -785,6 +792,19 @@ After you finish re-teaching, I want to try the mastery test again on this same 
     }
   };
 
+  // Handle close with state cleanup
+  const handleCloseChat = useCallback(() => {
+    // Reset states that could cause issues
+    setShowMasteryTestInterface(false);
+    setMasteryQuestions([]);
+    setMasteryTestSessionId(null);
+    sessionTimer.stop();
+    onClose();
+  }, [onClose, sessionTimer]);
+
+  // Don't render until mounted (prevents SSR/hydration issues with portal)
+  if (!isMounted) return null;
+
   return createPortal(
     <div className="fixed inset-0 z-[100] flex flex-col bg-background">
       {/* Compact Header - Full Screen Chat */}
@@ -823,7 +843,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                 <span>{liveProgress.progress.questionsAsked} Q&A</span>
               </div>
             )}
-            <Button variant="outline" size="sm" onClick={onClose} className="gap-1.5">
+            <Button variant="outline" size="sm" onClick={handleCloseChat} className="gap-1.5">
               <span className="hidden sm:inline">Close Chat</span>
               <span className="sm:hidden">Close</span>
             </Button>
@@ -831,8 +851,8 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         </div>
       </div>
 
-      {/* Show MasteryTestInterface when test is active */}
-      {showMasteryTestInterface && masteryTestSessionId && masteryQuestions.length > 0 && (
+      {/* Show MasteryTestInterface when test is fully ready, otherwise show chat */}
+      {showMasteryTestInterface && masteryTestSessionId && masteryQuestions.length > 0 ? (
         <div className="flex-1 overflow-y-auto min-h-0 p-4">
           <MasteryTestInterface
             testSessionId={masteryTestSessionId}
@@ -843,48 +863,62 @@ After you finish re-teaching, I want to try the mastery test again on this same 
             onClose={() => setShowMasteryTestInterface(false)}
           />
         </div>
-      )}
-
-      {/* Scrollable Messages Area - Full Width ChatGPT Style */}
-      {!showMasteryTestInterface && (
-      <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
-        <div className="max-w-4xl mx-auto px-4 md:px-8 py-6 space-y-6">
-          {messages.map((msg, idx) => (
-            <div key={idx}>
-              <TutorMessage
-                content={msg.content}
-                role={msg.role}
-                timestamp={msg.timestamp}
-              />
-              {msg.role === 'assistant' && msg.content !== '[Voice message]' && voiceMode && (
-                <div className="mt-2 ml-12">
-                  <AudioPlayer 
-                    text={msg.content} 
-                    language={currentLanguage}
-                    autoPlay={idx === messages.length - 1}
-                  />
-                </div>
-              )}
-            </div>
-          ))}
-          {loading && (
-            <div className="flex justify-start">
-              <div className="bg-secondary text-secondary-foreground rounded-2xl px-5 py-4 flex items-center gap-3 shadow-sm">
-                <div className="flex gap-1.5">
-                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                  <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
-                </div>
-                <span className="text-sm text-muted-foreground">Tutor is thinking...</span>
+      ) : (
+        /* Scrollable Messages Area - Full Width ChatGPT Style - ALWAYS visible unless test is fully ready */
+        <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
+          <div className="max-w-4xl mx-auto px-4 md:px-8 py-6 space-y-6">
+            {messages.map((msg, idx) => (
+              <div key={idx}>
+                <TutorMessage
+                  content={msg.content}
+                  role={msg.role}
+                  timestamp={msg.timestamp}
+                />
+                {msg.role === 'assistant' && msg.content !== '[Voice message]' && voiceMode && (
+                  <div className="mt-2 ml-12">
+                    <AudioPlayer 
+                      text={msg.content} 
+                      language={currentLanguage}
+                      autoPlay={idx === messages.length - 1}
+                    />
+                  </div>
+                )}
               </div>
-            </div>
-          )}
+            ))}
+            
+            {/* Show loading state when preparing mastery test */}
+            {showMasteryTestInterface && (!masteryTestSessionId || masteryQuestions.length === 0) && (
+              <div className="flex justify-center py-8">
+                <div className="bg-secondary text-secondary-foreground rounded-2xl px-6 py-5 flex flex-col items-center gap-3 shadow-sm">
+                  <div className="flex gap-1.5">
+                    <span className="w-2.5 h-2.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                    <span className="w-2.5 h-2.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                    <span className="w-2.5 h-2.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                  </div>
+                  <span className="text-sm font-medium text-foreground">Preparing your mastery test...</span>
+                  <span className="text-xs text-muted-foreground">This may take a few seconds</span>
+                </div>
+              </div>
+            )}
+            
+            {loading && !showMasteryTestInterface && (
+              <div className="flex justify-start">
+                <div className="bg-secondary text-secondary-foreground rounded-2xl px-5 py-4 flex items-center gap-3 shadow-sm">
+                  <div className="flex gap-1.5">
+                    <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                    <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                    <span className="w-2 h-2 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                  </div>
+                  <span className="text-sm text-muted-foreground">Tutor is thinking...</span>
+                </div>
+              </div>
+            )}
+          </div>
         </div>
-      </div>
       )}
 
-      {/* Fixed Input Area at Bottom - ChatGPT Style */}
-      {!showMasteryTestInterface && (
+      {/* Fixed Input Area at Bottom - ChatGPT Style - Show unless mastery test is fully active */}
+      {!(showMasteryTestInterface && masteryTestSessionId && masteryQuestions.length > 0) && (
       <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 pb-safe">
         <div className="max-w-4xl mx-auto px-4 md:px-8 py-4 space-y-3">
 
