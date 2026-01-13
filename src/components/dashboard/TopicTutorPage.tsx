@@ -210,8 +210,8 @@ export default function TopicTutorPage({
   };
 
   const handleTutorClose = () => {
-    // Don't close, show option to take test
-    toast.info("Ready to test your knowledge? Click 'Take Mastery Test' when you're prepared!");
+    // Navigate back to the previous view
+    onBack();
   };
 
   const handleRetryTest = () => {
