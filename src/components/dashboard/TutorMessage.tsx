@@ -161,9 +161,9 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
   if (role === 'user') {
     return (
       <div className="flex justify-end">
-        <div className="max-w-[80%] rounded-lg p-3 bg-primary text-primary-foreground">
-          <p className="text-sm leading-relaxed whitespace-pre-wrap">{content}</p>
-          <span className="text-xs opacity-70 mt-1 block">
+        <div className="max-w-[85%] md:max-w-[70%] rounded-2xl px-4 py-3 bg-primary text-primary-foreground shadow-sm">
+          <p className="text-sm md:text-base leading-relaxed whitespace-pre-wrap">{content}</p>
+          <span className="text-xs opacity-70 mt-1.5 block text-right">
             {new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
           </span>
         </div>
@@ -173,8 +173,8 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
 
   return (
     <div className="flex justify-start">
-      <div className="max-w-[85%] rounded-lg p-4 bg-secondary text-secondary-foreground break-words overflow-hidden">
-        <div className="text-sm leading-relaxed prose prose-sm max-w-none dark:prose-invert break-words [overflow-wrap:anywhere]">
+      <div className="max-w-[95%] md:max-w-[85%] rounded-2xl px-4 py-4 md:px-5 md:py-4 bg-secondary text-secondary-foreground break-words overflow-hidden shadow-sm">
+        <div className="text-sm md:text-base leading-relaxed prose prose-sm md:prose-base max-w-none dark:prose-invert break-words [overflow-wrap:anywhere]">
           {!hasMultipleSections ? (
             <MessageContent 
               content={content} 
@@ -228,7 +228,7 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
             })
           )}
         </div>
-        <span className="text-xs opacity-70 mt-2 block">
+        <span className="text-xs opacity-60 mt-3 block">
           {new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>
       </div>
