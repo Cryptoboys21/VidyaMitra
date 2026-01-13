@@ -111,9 +111,10 @@ serve(async (req) => {
     }
 
     // ============= PHASE 3: UPDATE INTEGRITY TRACKING =============
+    let newIntegrityScore = testSession.integrity_score || 100;
+    
     if (integrityData) {
       const currentFlags = testSession.integrity_flags || {};
-      let newIntegrityScore = testSession.integrity_score || 100;
       const flagsToAdd: string[] = [];
 
       // Tab switches
@@ -173,6 +174,27 @@ serve(async (req) => {
         .eq('id', testSessionId);
 
       console.log(`[submit-mastery-answer] Integrity updated: score=${newIntegrityScore}, flags=${JSON.stringify(flagsToAdd)}, auto_submitted=${autoSubmittedCount}`);
+    }
+
+    // PHASE 4: Check for severe integrity violations - auto-fail test
+    if (newIntegrityScore <= 0) {
+      console.log(`[submit-mastery-answer] SEVERE INTEGRITY VIOLATION: score=${newIntegrityScore}, failing test`);
+      
+      await supabase
+        .from('mastery_test_sessions')
+        .update({
+          status: 'failed_integrity',
+          completed_at: new Date().toISOString()
+        })
+        .eq('id', testSessionId);
+        
+      return new Response(
+        JSON.stringify({ 
+          error: 'Test failed due to integrity violations. Please contact support if you believe this is an error.',
+          integrity_failed: true
+        }),
+        { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // Verify answer using AI with enhanced error detection

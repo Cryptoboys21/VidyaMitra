@@ -375,6 +375,11 @@ export default function MasteryTestInterface({
       return;
     }
 
+    // PHASE 4: Check integrity before submission - warn if too low
+    if (integrityWarnings >= 5) {
+      toast.warning("⚠️ Your test has too many integrity violations. Your answer will be submitted but flagged for review.");
+    }
+
     const responseTimeMs = Date.now() - questionStartTimeRef.current;
     const responseTimeSeconds = Math.round(responseTimeMs / 1000);
     const expectedTimeSeconds = getTimeLimit(currentQuestion);
@@ -803,6 +808,36 @@ export default function MasteryTestInterface({
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {/* PHASE 4: Integrity Warning Banner - Show when issues detected */}
+        {integrityWarnings > 2 && (
+          <div className="bg-amber-500/10 border border-amber-500/30 rounded-lg px-4 py-3 flex items-center gap-3 animate-in fade-in-50">
+            <AlertTriangle className="w-5 h-5 text-amber-500 flex-shrink-0" />
+            <div className="flex-1">
+              <span className="text-sm font-medium text-amber-700 dark:text-amber-400">
+                {integrityWarnings} integrity warnings detected
+              </span>
+              <p className="text-xs text-amber-600 dark:text-amber-300 mt-0.5">
+                Your test may be flagged for review. Please focus on answering honestly.
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* Severe integrity violation warning */}
+        {integrityWarnings >= 5 && (
+          <div className="bg-red-500/10 border border-red-500/30 rounded-lg px-4 py-3 flex items-center gap-3">
+            <XCircle className="w-5 h-5 text-red-500 flex-shrink-0" />
+            <div className="flex-1">
+              <span className="text-sm font-medium text-red-700 dark:text-red-400">
+                Too many integrity violations
+              </span>
+              <p className="text-xs text-red-600 dark:text-red-300 mt-0.5">
+                Your test will be flagged for manual review. Answers may receive reduced credit.
+              </p>
+            </div>
+          </div>
+        )}
+
         <div>
           <h3 className="font-semibold text-lg mb-3">
             Question {currentQuestionIndex + 1}:
