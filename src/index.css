@@ -601,3 +601,32 @@
     transform: translateY(-5px);
   }
 }
+
+/* Tutor Message Styling */
+.tutor-section {
+  @apply animate-in fade-in-0 duration-300;
+}
+
+.counter-reset-item {
+  counter-reset: list-item;
+}
+
+.counter-increment-item {
+  counter-increment: list-item;
+}
+
+/* Tutor message list number styling */
+.tutor-section ol > li::before {
+  content: counter(list-item);
+  @apply absolute left-0 top-0 w-5 h-5 bg-primary/15 rounded-full flex items-center justify-center text-xs font-bold text-primary;
+}
+
+/* Better prose styling for tutor messages */
+.prose-tutor {
+  --tw-prose-body: hsl(var(--foreground));
+  --tw-prose-headings: hsl(var(--foreground));
+  --tw-prose-links: hsl(var(--primary));
+  --tw-prose-bold: hsl(var(--foreground));
+  --tw-prose-code: hsl(var(--primary));
+  --tw-prose-quotes: hsl(var(--foreground) / 0.9);
+}
