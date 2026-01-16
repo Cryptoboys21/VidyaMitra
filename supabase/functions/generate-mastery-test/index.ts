@@ -117,25 +117,45 @@ serve(async (req) => {
 
     console.log(`Adaptive difficulty for user ${user.id}: level=${difficultyLevel.toFixed(2)}, label=${difficultyLabel}, pace=${learningPace}, distribution=`, difficultyDistribution);
 
-    // Check regeneration limit (max 3 attempts per topic)
+    // Check regeneration limit (max 3 regenerations per session, not per topic lifetime)
+    // NOTE: regeneration_count is for when user clicks "regenerate" due to quality issues
+    // It gets reset when a test is completed (passed or failed), so it doesn't block normal retakes
     const { data: masteryCheck } = await supabase
       .from('topic_mastery')
-      .select('regeneration_count')
+      .select('regeneration_count, mastery_status')
       .eq('student_id', user.id)
       .eq('subject', subject)
       .eq('topic', topic)
       .single();
 
-    if (masteryCheck && masteryCheck.regeneration_count >= 3) {
+    // Only block if regeneration_count is high AND the status is still 'testing' (meaning active regeneration loop)
+    // If status is 'completed', 'mastered', or 'failed', allow new test attempts
+    const isActiveRegeneration = masteryCheck && 
+      masteryCheck.regeneration_count >= 3 && 
+      masteryCheck.mastery_status === 'testing';
+    
+    if (isActiveRegeneration) {
+      console.log(`[MASTERY-TEST] Blocking due to regeneration limit: user=${user.id}, topic=${topic}, count=${masteryCheck.regeneration_count}`);
       return new Response(
         JSON.stringify({ 
-          error: 'Maximum regeneration attempts (3) reached for this topic. Please contact support if you continue to experience issues with test quality.'
+          error: 'Maximum regeneration attempts (3) reached for this session. Please complete the current test or wait a few minutes before trying again.'
         }),
         {
           status: 429,
           headers: { ...corsHeaders, 'Content-Type': 'application/json' },
         }
       );
+    }
+    
+    // Reset regeneration count if starting a fresh test (status was not 'testing')
+    if (masteryCheck && masteryCheck.mastery_status !== 'testing') {
+      console.log(`[MASTERY-TEST] Resetting regeneration_count for new test session: user=${user.id}, topic=${topic}`);
+      await supabase
+        .from('topic_mastery')
+        .update({ regeneration_count: 0 })
+        .eq('student_id', user.id)
+        .eq('subject', subject)
+        .eq('topic', topic);
     }
 
     // Check for stuck in-progress sessions (abandoned tests) and auto-cleanup
