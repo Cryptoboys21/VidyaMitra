@@ -600,8 +600,28 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
   };
 
+  // Track last test generation time for rate limit pre-check
+  const lastTestGenerationRef = useRef<number | null>(null);
+  const [testGenerationStep, setTestGenerationStep] = useState<string>('');
+
   const handleStartMasteryTest = async () => {
+    // Rate limit pre-check (60 second cooldown between test generation attempts)
+    const now = Date.now();
+    if (lastTestGenerationRef.current) {
+      const timeSinceLastAttempt = now - lastTestGenerationRef.current;
+      const cooldownMs = 60000; // 1 minute
+      
+      if (timeSinceLastAttempt < cooldownMs) {
+        const secondsRemaining = Math.ceil((cooldownMs - timeSinceLastAttempt) / 1000);
+        toast.warning(`Please wait ${secondsRemaining} seconds before generating a new test.`);
+        return;
+      }
+    }
+    
+    lastTestGenerationRef.current = now;
     setStartingMasteryTest(true);
+    setTestGenerationStep('Preparing your test...');
+    
     // PHASE 1 FIX: Show loading interface IMMEDIATELY before API call
     setShowMasteryTestInterface(true);
     setMasteryQuestions([]); // Clear old questions
@@ -613,6 +633,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     while (attempts < maxAttempts) {
       try {
         attempts++;
+        setTestGenerationStep(attempts === 1 ? 'Generating questions...' : 'Retrying question generation...');
+        
         const { data, error } = await supabase.functions.invoke('generate-mastery-test', {
           body: {
             subject: tutorType,
@@ -620,21 +642,66 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           }
         });
 
-        // Check for auth errors - no retry
-        if (error?.message?.includes('401') || error?.message?.includes('Unauthorized')) {
-          toast.error('Your session has expired. Please refresh the page and log in again.');
+        // IMPROVED ERROR EXTRACTION: Get detailed error from FunctionsHttpError context
+        let errorMessage = error?.message || '';
+        if (error?.context) {
+          try {
+            // Try to parse body if it's a string
+            if (typeof error.context.body === 'string') {
+              const errorBody = JSON.parse(error.context.body);
+              errorMessage = errorBody.error || errorMessage;
+            } else if (error.context.body?.error) {
+              errorMessage = error.context.body.error;
+            }
+          } catch (e) {
+            // Keep original message on parse failure
+            console.log('Could not parse error context:', e);
+          }
+        }
+
+        // Check for non-retryable errors - exit immediately
+        const isNonRetryable = 
+          errorMessage.includes('429') || 
+          errorMessage.includes('Rate limit') ||
+          errorMessage.includes('401') ||
+          errorMessage.includes('Unauthorized') ||
+          errorMessage.includes('402') ||
+          errorMessage.includes('quota') ||
+          errorMessage.includes('Maximum regeneration');
+          
+        if (isNonRetryable) {
           setShowMasteryTestInterface(false);
+          setTestGenerationStep('');
+          
+          if (errorMessage.includes('429') || errorMessage.includes('Rate limit')) {
+            toast.error('⏳ Too many requests. Please wait 1 minute before trying again.');
+            // Show helpful message in chat
+            const rateLimitMsg: Message = {
+              role: 'assistant',
+              content: `⏳ **Please Wait**\n\nYou've made too many test requests in a short time. Please wait about 1 minute and try again.\n\n💡 **Tip:** While waiting, you can ask me questions about the topic!`,
+              timestamp: new Date().toISOString()
+            };
+            setMessages(prev => [...prev, rateLimitMsg]);
+          } else if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {
+            toast.error('Your session has expired. Please refresh the page and log in again.');
+          } else if (errorMessage.includes('402') || errorMessage.includes('quota')) {
+            toast.error('AI service quota exceeded. Please contact support.');
+          } else if (errorMessage.includes('Maximum regeneration')) {
+            toast.error('Maximum test attempts reached for this topic. Please try a different topic.');
+          }
+          
           setStartingMasteryTest(false);
           return;
         }
 
-        if (error) throw error;
+        if (error) throw new Error(errorMessage || error.message);
 
         // Use MasteryTestInterface component instead of inline test
         setMasteryTestSessionId(data.testSessionId);
         setMasteryQuestions(data.questions);
         setShowMasteryTestButton(false);
         setStartingMasteryTest(false);
+        setTestGenerationStep('');
         return; // Success, exit the loop
         
       } catch (error: any) {
@@ -643,26 +710,29 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         if (attempts >= maxAttempts) {
           // PHASE 1 FIX: Reset to chat view on final failure
           setShowMasteryTestInterface(false);
+          setTestGenerationStep('');
           
-          if (error.message?.includes('429')) {
-            toast.error('Too many test generation requests. Please wait a moment and try again.');
-          } else if (error.message?.includes('402')) {
-            toast.error('AI service quota exceeded. Please contact support to add credits.');
-          } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
+          const errorMsg = error.message || '';
+          
+          if (errorMsg.includes('network') || errorMsg.includes('fetch') || errorMsg.includes('Failed to fetch')) {
             toast.error('Network error generating test. Please check your connection and try again.');
-          } else if (error.message?.includes('questions')) {
-            toast.error('Failed to generate enough questions. Please try a different topic or contact support.');
+          } else if (errorMsg.includes('questions') || errorMsg.includes('Insufficient')) {
+            toast.error('Failed to generate enough questions. Please try again.');
+          } else if (errorMsg.includes('invalid format')) {
+            toast.error('AI returned invalid format. Please try generating the test again.');
           } else {
-            toast.error(error.message || 'Failed to generate mastery test. Please try again or contact support.');
+            toast.error(errorMsg || 'Failed to generate mastery test. Please try again.');
           }
         } else {
-          // Wait before retry
-          await new Promise(resolve => setTimeout(resolve, 1000));
+          // Wait before retry (only for transient errors)
+          setTestGenerationStep('Retrying in a moment...');
+          await new Promise(resolve => setTimeout(resolve, 1500));
         }
       }
     }
     
     setStartingMasteryTest(false);
+    setTestGenerationStep('');
   };
 
   // Handle mastery test completion from MasteryTestInterface
@@ -937,7 +1007,9 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                     <span className="w-2.5 h-2.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
                     <span className="w-2.5 h-2.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
                   </div>
-                  <span className="text-sm font-medium text-foreground">Preparing your mastery test...</span>
+                  <span className="text-sm font-medium text-foreground">
+                    {testGenerationStep || 'Preparing your mastery test...'}
+                  </span>
                   <span className="text-xs text-muted-foreground">This may take a few seconds</span>
                 </div>
               </div>
