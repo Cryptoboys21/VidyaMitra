@@ -696,9 +696,21 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
         if (error) throw new Error(errorMessage || error.message);
 
+        // HARD VALIDATION: prevent blank screens/crashes due to missing payload
+        const sessionId = data?.testSessionId;
+        const questions = Array.isArray(data?.questions) ? data.questions : [];
+
+        if (!sessionId) {
+          throw new Error('Test generation succeeded but no test session was returned. Please try again.');
+        }
+
+        if (questions.length === 0) {
+          throw new Error('Test generation succeeded but no questions were returned. Please try again.');
+        }
+
         // Use MasteryTestInterface component instead of inline test
-        setMasteryTestSessionId(data.testSessionId);
-        setMasteryQuestions(data.questions);
+        setMasteryTestSessionId(sessionId);
+        setMasteryQuestions(questions);
         setShowMasteryTestButton(false);
         setStartingMasteryTest(false);
         setTestGenerationStep('');
