@@ -53,12 +53,13 @@ serve(async (req) => {
       throw new Error('Subject and topic are required');
     }
 
-    console.log(`Generating mastery test for ${subject} - ${topic} for user ${user.id}`);
+    console.log(`[MASTERY-TEST] Starting generation for ${subject} - ${topic} for user ${user.id}`);
+    console.log(`[MASTERY-TEST] Rate limit passed. Remaining: ${rateLimitResult.remaining}, Plan: ${rateLimitResult.planType}`);
 
     // Check if this subject requires numerical questions
     const subjectLower = subject.toLowerCase();
     const requiresNumerical = NUMERICAL_SUBJECTS.some(ns => subjectLower.includes(ns));
-    console.log(`Subject "${subject}" requires numerical questions: ${requiresNumerical}`);
+    console.log(`[MASTERY-TEST] Subject "${subject}" requires numerical questions: ${requiresNumerical}`);
 
     // ============= PHASE 2: ADAPTIVE DIFFICULTY =============
     // Fetch student's learning profile for adaptive difficulty
@@ -315,6 +316,8 @@ Return questions in this exact JSON format:
   ]
 }`;
 
+    console.log(`[MASTERY-TEST] Calling AI API for question generation...`);
+    
     const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -331,21 +334,25 @@ Return questions in this exact JSON format:
       }),
     });
 
+    console.log(`[MASTERY-TEST] AI API response status: ${aiResponse.status}`);
+
     if (!aiResponse.ok) {
       const aiError = handleLovableAIErrors(aiResponse);
       if (aiError) {
+        console.error(`[MASTERY-TEST] AI API returned error: ${aiError.error} (status: ${aiError.status})`);
         return new Response(
           JSON.stringify({ error: aiError.error }),
           { status: aiError.status, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
         );
       }
       const errorText = await aiResponse.text();
-      console.error('AI API error:', errorText);
+      console.error(`[MASTERY-TEST] AI API error text:`, errorText);
       throw new Error(`AI API error: ${aiResponse.status}`);
     }
 
     const aiData = await aiResponse.json();
     const content = aiData.choices[0].message.content;
+    console.log(`[MASTERY-TEST] AI response received, content length: ${content?.length || 0} chars`);
     
     // Parse JSON from response (handle markdown code blocks)
     let questionsData;
@@ -486,8 +493,10 @@ Return questions in this exact JSON format:
       console.warn(`Only ${numericalQuestionCount} numerical questions generated for ${subject}, expected at least 2. Proceeding anyway.`);
     }
     
-    console.log(`✓ All 5 questions validated: difficulty distribution correct, keywords present, topic-relevant, ${numericalQuestionCount} numerical questions`);
+    console.log(`[MASTERY-TEST] ✓ All 5 questions validated: difficulty distribution correct, keywords present, topic-relevant, ${numericalQuestionCount} numerical questions`);
 
+    console.log(`[MASTERY-TEST] Creating test session in database...`);
+    
     // Create test session
     const { data: testSession, error: sessionError } = await supabase
       .from('mastery_test_sessions')
@@ -507,9 +516,11 @@ Return questions in this exact JSON format:
       .single();
 
     if (sessionError) {
-      console.error('Error creating test session:', sessionError);
+      console.error('[MASTERY-TEST] Error creating test session:', sessionError);
       throw sessionError;
     }
+
+    console.log(`[MASTERY-TEST] Test session created: ${testSession.id}`);
 
     // Update topic_mastery with generated questions and increment regeneration count
     const currentRegenCount = masteryCheck?.regeneration_count || 0;
@@ -522,7 +533,7 @@ Return questions in this exact JSON format:
       })
       .eq('id', topicMasteryId);
 
-    console.log(`Successfully created mastery test session ${testSession.id}`);
+    console.log(`[MASTERY-TEST] ✓ Successfully completed. Session ID: ${testSession.id}`);
 
     return new Response(
       JSON.stringify({
