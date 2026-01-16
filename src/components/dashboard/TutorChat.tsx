@@ -60,7 +60,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [masteryTestTopic, setMasteryTestTopic] = useState('');
   const [startingMasteryTest, setStartingMasteryTest] = useState(false);
   const [isInitializingTeaching, setIsInitializingTeaching] = useState(false);
-  const [isMounted, setIsMounted] = useState(false);
   
   // Mastery test states - using MasteryTestInterface component
   const [showMasteryTestInterface, setShowMasteryTestInterface] = useState(false);
@@ -77,12 +76,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
   const autoTeachingTriggeredRef = useRef(false);
-  
-  // Mount check for portal safety
-  useEffect(() => {
-    setIsMounted(true);
-    return () => setIsMounted(false);
-  }, []);
 
   // Get language metadata for display
   const languages = [
@@ -241,30 +234,15 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
   }, [conversationId, sessionTimer.start]);
 
-  // Track session end on component unmount
+  // IMPORTANT: Do NOT mark sessions completed on component unmount.
+  // In React 18 dev/preview, StrictMode can mount/unmount components twice,
+  // which was prematurely completing sessions and could cause the UI to disappear.
+  // We only complete/close a session when the user explicitly clicks "Close".
   useEffect(() => {
-    const currentConversationId = conversationId;
-    const stopTimer = sessionTimer.stop;
-    
     return () => {
-      if (currentConversationId) {
-        console.log('[TutorChat] Cleaning up session');
-        stopTimer();
-        
-        // Mark session as completed
-        supabase
-          .from('teaching_sessions')
-          .update({ 
-            completed_at: new Date().toISOString(),
-            is_active: false 
-          })
-          .eq('id', currentConversationId)
-          .then(() => {
-            console.log('Session completed');
-          });
-      }
+      // no-op
     };
-  }, [conversationId, sessionTimer.stop]);
+  }, []);
 
   const handleVoiceRecording = async (audioBlob: Blob, mimeType: string) => {
     console.log('[TutorChat] Voice recording received, starting transcription...');
@@ -925,9 +903,6 @@ After you finish re-teaching, I want to try the mastery test again on this same 
       onClose();
     }, 0);
   }, [onClose, sessionTimer]);
-
-  // Don't render until mounted (prevents SSR/hydration issues with portal)
-  if (!isMounted) return null;
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex flex-col bg-background">
