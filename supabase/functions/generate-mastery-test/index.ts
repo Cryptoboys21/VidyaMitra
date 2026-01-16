@@ -47,7 +47,7 @@ serve(async (req) => {
       );
     }
 
-    const { subject, topic } = await req.json();
+    const { subject, topic, regenerate = false } = await req.json();
 
     if (!subject || !topic) {
       throw new Error('Subject and topic are required');
@@ -117,45 +117,72 @@ serve(async (req) => {
 
     console.log(`Adaptive difficulty for user ${user.id}: level=${difficultyLevel.toFixed(2)}, label=${difficultyLabel}, pace=${learningPace}, distribution=`, difficultyDistribution);
 
-    // Check regeneration limit (max 3 regenerations per session, not per topic lifetime)
-    // NOTE: regeneration_count is for when user clicks "regenerate" due to quality issues
-    // It gets reset when a test is completed (passed or failed), so it doesn't block normal retakes
+    // If the user already has an in-progress test for this topic, return it instead of generating a new one.
+    // This prevents "blank" UI states and avoids consuming regeneration attempts by accident.
+    if (!regenerate) {
+      const { data: existingSession } = await supabase
+        .from('mastery_test_sessions')
+        .select('id, questions_data, total_questions, status, created_at')
+        .eq('student_id', user.id)
+        .eq('subject', subject)
+        .eq('topic', topic)
+        .eq('status', 'in_progress')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .maybeSingle();
+
+      if (existingSession?.id && Array.isArray(existingSession.questions_data)) {
+        console.log(`[MASTERY-TEST] Returning existing in-progress session: ${existingSession.id}`);
+        return new Response(
+          JSON.stringify({
+            success: true,
+            resumed: true,
+            testSessionId: existingSession.id,
+            questions: existingSession.questions_data,
+            totalQuestions: existingSession.total_questions ?? 5,
+          }),
+          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
+    // Check regeneration limit (max 3 regenerations per active test session)
+    // IMPORTANT: Only count when regenerate=true. Normal "start test" should NOT consume regeneration attempts.
     const { data: masteryCheck } = await supabase
       .from('topic_mastery')
-      .select('regeneration_count, mastery_status')
+      .select('id, regeneration_count, mastery_status')
       .eq('student_id', user.id)
       .eq('subject', subject)
       .eq('topic', topic)
-      .single();
+      .maybeSingle();
 
-    // Only block if regeneration_count is high AND the status is still 'testing' (meaning active regeneration loop)
-    // If status is 'completed', 'mastered', or 'failed', allow new test attempts
-    const isActiveRegeneration = masteryCheck && 
-      masteryCheck.regeneration_count >= 3 && 
-      masteryCheck.mastery_status === 'testing';
-    
-    if (isActiveRegeneration) {
-      console.log(`[MASTERY-TEST] Blocking due to regeneration limit: user=${user.id}, topic=${topic}, count=${masteryCheck.regeneration_count}`);
-      return new Response(
-        JSON.stringify({ 
-          error: 'Maximum regeneration attempts (3) reached for this session. Please complete the current test or wait a few minutes before trying again.'
-        }),
-        {
-          status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        }
-      );
-    }
-    
-    // Reset regeneration count if starting a fresh test (status was not 'testing')
-    if (masteryCheck && masteryCheck.mastery_status !== 'testing') {
-      console.log(`[MASTERY-TEST] Resetting regeneration_count for new test session: user=${user.id}, topic=${topic}`);
-      await supabase
-        .from('topic_mastery')
-        .update({ regeneration_count: 0 })
-        .eq('student_id', user.id)
-        .eq('subject', subject)
-        .eq('topic', topic);
+    if (regenerate) {
+      const isActiveRegeneration =
+        masteryCheck &&
+        (masteryCheck.regeneration_count ?? 0) >= 3 &&
+        masteryCheck.mastery_status === 'testing';
+
+      if (isActiveRegeneration) {
+        console.log(`[MASTERY-TEST] Blocking due to regeneration limit: user=${user.id}, topic=${topic}, count=${masteryCheck.regeneration_count}`);
+        return new Response(
+          JSON.stringify({
+            error: 'Maximum regeneration attempts (3) reached for this session. Please complete the current test or wait a few minutes before trying again.'
+          }),
+          {
+            status: 429,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+          }
+        );
+      }
+    } else {
+      // Not regenerating. If we got here there is no active in-progress session, so ensure regen_count is not stuck blocking future regens.
+      if (masteryCheck && masteryCheck.mastery_status !== 'testing' && (masteryCheck.regeneration_count ?? 0) !== 0) {
+        console.log(`[MASTERY-TEST] Resetting regeneration_count for new test session: user=${user.id}, topic=${topic}`);
+        await supabase
+          .from('topic_mastery')
+          .update({ regeneration_count: 0 })
+          .eq('id', masteryCheck.id);
+      }
     }
 
     // Check for stuck in-progress sessions (abandoned tests) and auto-cleanup
@@ -542,14 +569,15 @@ Return questions in this exact JSON format:
 
     console.log(`[MASTERY-TEST] Test session created: ${testSession.id}`);
 
-    // Update topic_mastery with generated questions and increment regeneration count
+    // Update topic_mastery with generated questions.
+    // Only increment regeneration_count when the caller explicitly requested a regeneration.
     const currentRegenCount = masteryCheck?.regeneration_count || 0;
     await supabase
       .from('topic_mastery')
       .update({
         questions_generated: questionsData.questions,
-        regeneration_count: currentRegenCount + 1,
-        last_regeneration_at: new Date().toISOString(),
+        regeneration_count: regenerate ? currentRegenCount + 1 : 0,
+        last_regeneration_at: regenerate ? new Date().toISOString() : null,
       })
       .eq('id', topicMasteryId);
 
