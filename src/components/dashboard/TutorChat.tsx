@@ -42,7 +42,6 @@ interface Message {
 const QUICK_REPLIES = [
   { icon: HelpCircle, text: "Explain again", message: "Can you explain that differently? I'm still confused." },
   { icon: Lightbulb, text: "Show example", message: "Can you show me a practical example?" },
-  { icon: ThumbsUp, text: "Continue", message: "Yes, I follow so far. Please continue with the next part." },
 ];
 
 export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, studentName, onClose }: TutorChatProps) {
@@ -583,6 +582,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [testGenerationStep, setTestGenerationStep] = useState<string>('');
 
   const handleStartMasteryTest = async () => {
+    console.log('[MasteryTest] handleStartMasteryTest clicked');
+    
     // Rate limit pre-check (60 second cooldown between test generation attempts)
     const now = Date.now();
     if (lastTestGenerationRef.current) {
@@ -597,13 +598,21 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
     
     lastTestGenerationRef.current = now;
+    
+    // FIXED: Only set loading state - do NOT set showMasteryTestInterface yet
+    // This keeps the chat visible with a loading indicator
     setStartingMasteryTest(true);
     setTestGenerationStep('Preparing your test...');
+    setShowComprehensionButtons(false);
+    setWaitingForComprehension(false);
     
-    // PHASE 1 FIX: Show loading interface IMMEDIATELY before API call
-    setShowMasteryTestInterface(true);
-    setMasteryQuestions([]); // Clear old questions
-    setMasteryTestSessionId(null); // Clear old session ID
+    // Add a loading message to chat so user sees feedback
+    const loadingMsg: Message = {
+      role: 'assistant',
+      content: `📝 **Generating your mastery test...**\n\nPreparing 5 questions on **${masteryTestTopic || topic}**. This may take a few seconds.`,
+      timestamp: new Date().toISOString()
+    };
+    setMessages(prev => [...prev, loadingMsg]);
     
     let attempts = 0;
     const maxAttempts = 2;
@@ -612,8 +621,9 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       try {
         attempts++;
         setTestGenerationStep(attempts === 1 ? 'Generating questions...' : 'Retrying question generation...');
+        console.log(`[MasteryTest] Attempt ${attempts} - calling generate-mastery-test`);
         
-        // PHASE C: Normalize subject - strip "tutor-" prefix for consistency
+        // Normalize subject - strip "tutor-" prefix for consistency
         const normalizedSubject = tutorType.startsWith('tutor-') 
           ? tutorType.replace('tutor-', '').replace(/-/g, ' ')
           : tutorType;
@@ -622,15 +632,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           body: {
             subject: normalizedSubject,
             topic: masteryTestTopic || topic,
-            regenerate: false, // PHASE B: Always explicit - never regenerate from UI "Take Test" button
+            regenerate: false, // Always explicit - never regenerate from UI
           }
         });
+
+        console.log('[MasteryTest] Response received:', { data: !!data, error: !!error });
 
         // IMPROVED ERROR EXTRACTION: Get detailed error from FunctionsHttpError context
         let errorMessage = error?.message || '';
         if (error?.context) {
           try {
-            // Try to parse body if it's a string
             if (typeof error.context.body === 'string') {
               const errorBody = JSON.parse(error.context.body);
               errorMessage = errorBody.error || errorMessage;
@@ -638,8 +649,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
               errorMessage = error.context.body.error;
             }
           } catch (e) {
-            // Keep original message on parse failure
-            console.log('Could not parse error context:', e);
+            console.log('[MasteryTest] Could not parse error context:', e);
           }
         }
 
@@ -654,35 +664,39 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           errorMessage.includes('Maximum regeneration');
           
         if (isNonRetryable) {
-          setShowMasteryTestInterface(false);
+          console.log('[MasteryTest] Non-retryable error:', errorMessage);
+          setStartingMasteryTest(false);
           setTestGenerationStep('');
           
-          if (errorMessage.includes('429') || errorMessage.includes('Rate limit')) {
-            toast.error('⏳ Too many requests. Please wait 1 minute before trying again.');
-            // Show helpful message in chat
-            const rateLimitMsg: Message = {
-              role: 'assistant',
-              content: `⏳ **Please Wait**\n\nYou've made too many test requests in a short time. Please wait about 1 minute and try again.\n\n💡 **Tip:** While waiting, you can ask me questions about the topic!`,
+          // Remove the loading message and add error message
+          setMessages(prev => {
+            const filtered = prev.filter(m => !m.content.includes('Generating your mastery test'));
+            return [...filtered, {
+              role: 'assistant' as const,
+              content: `❌ **Test Generation Failed**\n\n${
+                errorMessage.includes('429') || errorMessage.includes('Rate limit') 
+                  ? 'Too many requests. Please wait 1 minute and try again.' 
+                  : errorMessage.includes('401') || errorMessage.includes('Unauthorized')
+                  ? 'Session expired. Please refresh the page.'
+                  : errorMessage.includes('402') || errorMessage.includes('quota')
+                  ? 'AI service quota exceeded. Please contact support.'
+                  : 'Maximum test attempts reached. Please try a different topic.'
+              }\n\n💡 You can continue asking questions in the meantime.`,
               timestamp: new Date().toISOString()
-            };
-            setMessages(prev => [...prev, rateLimitMsg]);
-          } else if (errorMessage.includes('401') || errorMessage.includes('Unauthorized')) {
-            toast.error('Your session has expired. Please refresh the page and log in again.');
-          } else if (errorMessage.includes('402') || errorMessage.includes('quota')) {
-            toast.error('AI service quota exceeded. Please contact support.');
-          } else if (errorMessage.includes('Maximum regeneration')) {
-            toast.error('Maximum test attempts reached for this topic. Please try a different topic.');
-          }
+            }];
+          });
           
-          setStartingMasteryTest(false);
+          toast.error('Failed to generate test. See message above.');
           return;
         }
 
         if (error) throw new Error(errorMessage || error.message);
 
-        // HARD VALIDATION: prevent blank screens/crashes due to missing payload
+        // HARD VALIDATION: prevent blank screens due to missing payload
         const sessionId = data?.testSessionId;
         const questions = Array.isArray(data?.questions) ? data.questions : [];
+
+        console.log('[MasteryTest] Validation:', { sessionId: !!sessionId, questionsCount: questions.length });
 
         if (!sessionId) {
           throw new Error('Test generation succeeded but no test session was returned. Please try again.');
@@ -692,35 +706,42 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           throw new Error('Test generation succeeded but no questions were returned. Please try again.');
         }
 
-        // Use MasteryTestInterface component instead of inline test
+        // SUCCESS: Now we can show the test interface
+        console.log('[MasteryTest] SUCCESS - showing test interface');
+        
+        // Remove loading message
+        setMessages(prev => prev.filter(m => !m.content.includes('Generating your mastery test')));
+        
+        // Set test data FIRST, then show interface
         setMasteryTestSessionId(sessionId);
         setMasteryQuestions(questions);
+        setShowMasteryTestInterface(true); // Only set true AFTER we have valid data
         setShowMasteryTestButton(false);
         setStartingMasteryTest(false);
         setTestGenerationStep('');
         return; // Success, exit the loop
         
       } catch (error: any) {
-        console.error(`Mastery test generation attempt ${attempts} failed:`, error);
+        console.error(`[MasteryTest] Attempt ${attempts} failed:`, error);
         
         if (attempts >= maxAttempts) {
-          // PHASE 1 FIX: Reset to chat view on final failure
-          setShowMasteryTestInterface(false);
+          setStartingMasteryTest(false);
           setTestGenerationStep('');
           
-          const errorMsg = error.message || '';
+          const errorMsg = error.message || 'Unknown error';
           
-          if (errorMsg.includes('network') || errorMsg.includes('fetch') || errorMsg.includes('Failed to fetch')) {
-            toast.error('Network error generating test. Please check your connection and try again.');
-          } else if (errorMsg.includes('questions') || errorMsg.includes('Insufficient')) {
-            toast.error('Failed to generate enough questions. Please try again.');
-          } else if (errorMsg.includes('invalid format')) {
-            toast.error('AI returned invalid format. Please try generating the test again.');
-          } else {
-            toast.error(errorMsg || 'Failed to generate mastery test. Please try again.');
-          }
+          // Remove loading message and add error message
+          setMessages(prev => {
+            const filtered = prev.filter(m => !m.content.includes('Generating your mastery test'));
+            return [...filtered, {
+              role: 'assistant' as const,
+              content: `❌ **Test Generation Failed**\n\n${errorMsg}\n\n💡 Click "Take Mastery Test" to try again, or continue learning with more questions.`,
+              timestamp: new Date().toISOString()
+            }];
+          });
+          
+          toast.error('Failed to generate test. See message above.');
         } else {
-          // Wait before retry (only for transient errors)
           setTestGenerationStep('Retrying in a moment...');
           await new Promise(resolve => setTimeout(resolve, 1500));
         }
@@ -1029,8 +1050,8 @@ After you finish re-teaching, I want to try the mastery test again on this same 
       <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 pb-safe">
         <div className="max-w-4xl mx-auto px-4 md:px-8 py-4 space-y-3">
 
-        {/* Quick Reply Buttons - Hide during mastery test or after completion */}
-        {!loading && messages.length > 1 && !showMasteryTestInterface && !testCompleted && !waitingForComprehension && !showComprehensionButtons && (
+        {/* Quick Reply Buttons - Show "Take Mastery Test" when ready */}
+        {!loading && !startingMasteryTest && messages.length > 1 && !showMasteryTestInterface && !testCompleted && (
           <div className="flex flex-wrap gap-2">
             {QUICK_REPLIES.map((reply, idx) => {
               const Icon = reply.icon;
@@ -1041,63 +1062,55 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                   size="sm"
                   onClick={() => sendMessage(reply.message)}
                   className="flex items-center gap-1.5"
+                  disabled={startingMasteryTest}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {reply.text}
                 </Button>
               );
             })}
+            {/* Take Mastery Test - Always visible as quick reply when tutor is ready */}
+            {(waitingForComprehension || showComprehensionButtons || showMasteryTestButton) && (
+              <Button
+                variant="default"
+                size="sm"
+                onClick={() => {
+                  dnaTracking.trackUnderstanding(masteryTestTopic || topic, 'high');
+                  handleStartMasteryTest();
+                }}
+                className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700"
+                disabled={startingMasteryTest}
+              >
+                <Award className="w-3.5 h-3.5" />
+                Take Mastery Test
+              </Button>
+            )}
           </div>
         )}
         
-        {/* PHASE B: Take Mastery Test Button - replaces comprehension buttons */}
-        {(waitingForComprehension || showComprehensionButtons) && !loading && !showMasteryTestInterface && (
-          <div className="border-2 border-primary/20 rounded-lg p-4 bg-primary/5 space-y-3 animate-in fade-in-50">
-            <div className="flex items-start gap-2">
-              <Award className="w-5 h-5 text-primary mt-0.5" />
-              <div className="flex-1">
-                <p className="text-sm font-semibold text-foreground">
-                  Ready to prove your mastery?
-                </p>
-                <p className="text-xs text-muted-foreground mt-1">
-                  Take the test when you feel confident, or ask more questions if you need clarification
-                </p>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-            <Button
-              onClick={() => {
-                setShowComprehensionButtons(false);
-                setWaitingForComprehension(false);
-                // 🧬 DNA: Track understanding confirmation
-                dnaTracking.trackUnderstanding(masteryTestTopic || topic, 'high');
-                handleStartMasteryTest(); // Start test with regenerate: false
-              }}
-              className="gap-2 bg-green-600 hover:bg-green-700"
-              size="sm"
-            >
-              <CheckSquare className="w-4 h-4" />
-              Take Mastery Test
-            </Button>
-            <Button
-              onClick={() => {
-                setShowComprehensionButtons(false);
-                // 🧬 DNA: Track confusion/need for more help
-                dnaTracking.trackConfusion(masteryTestTopic || topic, messages.length);
-                sendMessage("I have doubts about this topic. Can you ask me what specific part I'm confused about so you can help me better?");
-              }}
-              variant="outline"
-              className="gap-2 border-orange-600 text-orange-600 hover:bg-orange-50"
-              size="sm"
-            >
-              <HelpCircle className="w-4 h-4" />
-              I Have More Doubts
-            </Button>
-            </div>
-            <p className="text-xs text-center text-muted-foreground italic">
-              💡 Or type a specific question to continue learning
-            </p>
+        {/* Loading indicator while generating test */}
+        {startingMasteryTest && (
+          <div className="flex items-center gap-3 p-3 bg-primary/10 rounded-lg border border-primary/20">
+            <Loader2 className="w-5 h-5 animate-spin text-primary" />
+            <span className="text-sm font-medium">{testGenerationStep || 'Generating mastery test...'}</span>
           </div>
+        )}
+        
+        {/* "I Have Doubts" quick option - only shown when test is available */}
+        {(waitingForComprehension || showComprehensionButtons) && !loading && !startingMasteryTest && !showMasteryTestInterface && (
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setShowComprehensionButtons(false);
+              dnaTracking.trackConfusion(masteryTestTopic || topic, messages.length);
+              sendMessage("I have doubts about this topic. Can you ask me what specific part I'm confused about so you can help me better?");
+            }}
+            className="gap-2 border-orange-500 text-orange-600 hover:bg-orange-50"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            I Have More Doubts
+          </Button>
         )}
         
         {/* Suggested Topics After Mastery */}
