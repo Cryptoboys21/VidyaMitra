@@ -40,9 +40,9 @@ interface Message {
 }
 
 const QUICK_REPLIES = [
-  { icon: ThumbsUp, text: "Got it! 👍", message: "Yes, I understand! Can we move forward?" },
   { icon: HelpCircle, text: "Explain again", message: "Can you explain that differently? I'm still confused." },
   { icon: Lightbulb, text: "Show example", message: "Can you show me a practical example?" },
+  { icon: ThumbsUp, text: "Continue", message: "Yes, I follow so far. Please continue with the next part." },
 ];
 
 export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, studentName, onClose }: TutorChatProps) {
@@ -613,10 +613,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         attempts++;
         setTestGenerationStep(attempts === 1 ? 'Generating questions...' : 'Retrying question generation...');
         
+        // PHASE C: Normalize subject - strip "tutor-" prefix for consistency
+        const normalizedSubject = tutorType.startsWith('tutor-') 
+          ? tutorType.replace('tutor-', '').replace(/-/g, ' ')
+          : tutorType;
+        
         const { data, error } = await supabase.functions.invoke('generate-mastery-test', {
           body: {
-            subject: tutorType,
+            subject: normalizedSubject,
             topic: masteryTestTopic || topic,
+            regenerate: false, // PHASE B: Always explicit - never regenerate from UI "Take Test" button
           }
         });
 
@@ -1044,19 +1050,17 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           </div>
         )}
         
-        {/* Comprehension Check Buttons - Show during teaching OR re-teaching */}
+        {/* PHASE B: Take Mastery Test Button - replaces comprehension buttons */}
         {(waitingForComprehension || showComprehensionButtons) && !loading && !showMasteryTestInterface && (
           <div className="border-2 border-primary/20 rounded-lg p-4 bg-primary/5 space-y-3 animate-in fade-in-50">
             <div className="flex items-start gap-2">
-              <HelpCircle className="w-5 h-5 text-primary mt-0.5" />
+              <Award className="w-5 h-5 text-primary mt-0.5" />
               <div className="flex-1">
                 <p className="text-sm font-semibold text-foreground">
-                  {waitingForComprehension ? 'Ready to retry the test?' : 'Do you understand the concept?'}
+                  Ready to prove your mastery?
                 </p>
                 <p className="text-xs text-muted-foreground mt-1">
-                  {waitingForComprehension 
-                    ? 'Choose an option or type your response below' 
-                    : 'Let me know if you\'re ready for the mastery test or need more clarification'}
+                  Take the test when you feel confident, or ask more questions if you need clarification
                 </p>
               </div>
             </div>
@@ -1067,13 +1071,13 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                 setWaitingForComprehension(false);
                 // 🧬 DNA: Track understanding confirmation
                 dnaTracking.trackUnderstanding(masteryTestTopic || topic, 'high');
-                handleStartMasteryTest(); // DIRECTLY start test - no AI round-trip
+                handleStartMasteryTest(); // Start test with regenerate: false
               }}
               className="gap-2 bg-green-600 hover:bg-green-700"
               size="sm"
             >
               <CheckSquare className="w-4 h-4" />
-              I Understand
+              Take Mastery Test
             </Button>
             <Button
               onClick={() => {

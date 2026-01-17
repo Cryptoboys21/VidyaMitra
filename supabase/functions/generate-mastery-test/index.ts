@@ -47,7 +47,15 @@ serve(async (req) => {
       );
     }
 
-    const { subject, topic, regenerate = false } = await req.json();
+    // PHASE A: Strict boolean parsing - only boolean `true` counts as regenerate
+    const body = await req.json();
+    const regenerate = body.regenerate === true; // Strict check - strings/numbers/undefined don't count
+    const subject = body.subject;
+    const topic = body.topic;
+    
+    // Debug logging for regenerate parameter
+    console.log(`[MASTERY-TEST] Raw body.regenerate: ${JSON.stringify(body.regenerate)} (type: ${typeof body.regenerate})`);
+    console.log(`[MASTERY-TEST] Computed regenerate (strict boolean): ${regenerate}`);
 
     if (!subject || !topic) {
       throw new Error('Subject and topic are required');
