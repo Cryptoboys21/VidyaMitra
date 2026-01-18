@@ -17,14 +17,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+// Note: Dialog imports removed - using inline Card for start screen to prevent blank screen issues
 
 interface Question {
   id: string;
@@ -596,67 +589,65 @@ export default function MasteryTestInterface({
     }
   };
 
-  // ============= START DIALOG =============
+  // ============= INLINE START SCREEN (NOT A MODAL) =============
+  // This renders INLINE to prevent blank screen issues with modal portals
   if (showStartDialog) {
     return (
-      <Dialog open={showStartDialog} onOpenChange={() => {}}>
-        <DialogContent className="sm:max-w-lg" onPointerDownOutside={(e) => e.preventDefault()}>
-          <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
-              <Shield className="w-5 h-5 text-primary" />
-              Test Integrity Rules
-            </DialogTitle>
-            <DialogDescription className="text-left">
-              Please read these rules carefully before starting your test.
-            </DialogDescription>
-          </DialogHeader>
-          
-          <div className="space-y-4 py-4">
-            <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 rounded-lg p-4">
-              <h4 className="font-semibold text-amber-700 dark:text-amber-400 mb-2">⚠️ Important Rules:</h4>
-              <ul className="text-sm space-y-2 text-amber-800 dark:text-amber-300">
-                <li className="flex items-start gap-2">
-                  <Timer className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <span>Each question has a <strong>time limit</strong> (60-150 seconds). Answer before time expires.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <span><strong>Switching tabs</strong> will be recorded and flagged.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <span><strong>Copying</strong> is disabled during the test.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <span><strong>Pasting</strong> is allowed but will be tracked.</span>
-                </li>
-                <li className="flex items-start gap-2">
-                  <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                  <span>Your <strong>focus time</strong> and activity are monitored.</span>
-                </li>
-              </ul>
-            </div>
-
-            <div className="bg-muted/50 rounded-lg p-4">
-              <p className="text-sm text-muted-foreground">
-                Suspicious activity may result in your test being flagged for review. 
-                Answer honestly and to the best of your ability!
-              </p>
-            </div>
+      <Card className="w-full max-w-3xl mx-auto my-4">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Shield className="w-5 h-5 text-primary" />
+            Test Integrity Rules
+          </CardTitle>
+          <CardDescription>
+            Please read these rules carefully before starting your test.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 rounded-lg p-4">
+            <h4 className="font-semibold text-amber-700 dark:text-amber-400 mb-2">⚠️ Important Rules:</h4>
+            <ul className="text-sm space-y-2 text-amber-800 dark:text-amber-300">
+              <li className="flex items-start gap-2">
+                <Timer className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span>Each question has a <strong>time limit</strong> (60-150 seconds). Answer before time expires.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span><strong>Switching tabs</strong> will be recorded and flagged.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span><strong>Copying</strong> is disabled during the test.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span><strong>Pasting</strong> is allowed but will be tracked.</span>
+              </li>
+              <li className="flex items-start gap-2">
+                <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
+                <span>Your <strong>focus time</strong> and activity are monitored.</span>
+              </li>
+            </ul>
           </div>
 
-          <DialogFooter>
-            <Button variant="outline" onClick={onClose}>
-              Cancel
+          <div className="bg-muted/50 rounded-lg p-4">
+            <p className="text-sm text-muted-foreground">
+              Suspicious activity may result in your test being flagged for review. 
+              Answer honestly and to the best of your ability!
+            </p>
+          </div>
+
+          <div className="flex gap-3 pt-2">
+            <Button variant="outline" onClick={onClose} className="flex-1">
+              Back to Chat
             </Button>
-            <Button onClick={handleStartTest} className="gap-2">
+            <Button onClick={handleStartTest} className="flex-1 gap-2 bg-green-600 hover:bg-green-700">
               <CheckCircle2 className="w-4 h-4" />
-              I Understand - Start Test
+              Start Mastery Test
             </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+          </div>
+        </CardContent>
+      </Card>
     );
   }
 
