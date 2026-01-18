@@ -1050,9 +1050,10 @@ After you finish re-teaching, I want to try the mastery test again on this same 
       <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 pb-safe">
         <div className="max-w-4xl mx-auto px-4 md:px-8 py-4 space-y-3">
 
-        {/* Quick Reply Buttons - Show "Take Mastery Test" when ready */}
-        {!loading && !startingMasteryTest && messages.length > 1 && !showMasteryTestInterface && !testCompleted && (
+        {/* Quick Reply Buttons - ALWAYS visible (never hidden during test generation) */}
+        {!loading && messages.length > 1 && !showMasteryTestInterface && !testCompleted && (
           <div className="flex flex-wrap gap-2">
+            {/* Standard quick replies - Explain again, Show example */}
             {QUICK_REPLIES.map((reply, idx) => {
               const Icon = reply.icon;
               return (
@@ -1062,14 +1063,14 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                   size="sm"
                   onClick={() => sendMessage(reply.message)}
                   className="flex items-center gap-1.5"
-                  disabled={startingMasteryTest}
+                  disabled={startingMasteryTest || loading}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {reply.text}
                 </Button>
               );
             })}
-            {/* Take Mastery Test - Always visible as quick reply when tutor is ready */}
+            {/* Take Mastery Test - ALWAYS visible as quick reply when tutor is ready */}
             {(waitingForComprehension || showComprehensionButtons || showMasteryTestButton) && (
               <Button
                 variant="default"
@@ -1081,14 +1082,23 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                 className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700"
                 disabled={startingMasteryTest}
               >
-                <Award className="w-3.5 h-3.5" />
-                Take Mastery Test
+                {startingMasteryTest ? (
+                  <>
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    Generating...
+                  </>
+                ) : (
+                  <>
+                    <Award className="w-3.5 h-3.5" />
+                    Take Mastery Test
+                  </>
+                )}
               </Button>
             )}
           </div>
         )}
         
-        {/* Loading indicator while generating test */}
+        {/* Loading indicator while generating test - shows alongside quick replies */}
         {startingMasteryTest && (
           <div className="flex items-center gap-3 p-3 bg-primary/10 rounded-lg border border-primary/20">
             <Loader2 className="w-5 h-5 animate-spin text-primary" />
@@ -1144,32 +1154,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           academicLevel={academicLevel}
         />
 
-        {/* Mastery Test Button */}
-        {showMasteryTestButton && (
-          <div className="border-t pt-3">
-            <Button
-              onClick={handleStartMasteryTest}
-              disabled={startingMasteryTest}
-              className="w-full gap-2"
-              size="lg"
-            >
-              {startingMasteryTest ? (
-                <>
-                  <Loader2 className="w-5 h-5 animate-spin" />
-                  Generating Test...
-                </>
-              ) : (
-                <>
-                  <CheckSquare className="w-5 h-5" />
-                  Start Mastery Test for {masteryTestTopic || topic}
-                </>
-              )}
-            </Button>
-            <p className="text-xs text-center text-muted-foreground mt-2">
-              Score 60% or higher (3/5 questions) to demonstrate mastery
-            </p>
-          </div>
-        )}
+        {/* Note: Removed duplicate mastery test button - now using quick reply button only */}
 
         {/* Chat Input Area */}
         {testCompleted ? (
