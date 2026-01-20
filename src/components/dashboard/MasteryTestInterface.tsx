@@ -92,10 +92,15 @@ export default function MasteryTestInterface({
   const [skippedQuestions, setSkippedQuestions] = useState<Set<string>>(new Set());
   const [retryCount, setRetryCount] = useState<Record<string, number>>({});
 
-  // ============= PHASE 1: TIME LIMIT STATE =============
-  const [timeRemaining, setTimeRemaining] = useState<number>(90);
+  // ============= PHASE 1: EXAM-WIDE 60-MINUTE TIMER =============
+  const [timeRemaining, setTimeRemaining] = useState<number>(3600); // 60 minutes = 3600 seconds
   const [showStartDialog, setShowStartDialog] = useState(true);
   const [testStarted, setTestStarted] = useState(false);
+  
+  // ============= EXAM-STYLE STATE: Free navigation, per-question answers =============
+  const [answers, setAnswers] = useState<Record<string, string>>({});
+  const [submittedQuestions, setSubmittedQuestions] = useState<Set<string>>(new Set());
+  const [questionResults, setQuestionResults] = useState<Record<string, { isCorrect: boolean; feedback: string }>>({});
 
   // ============= PHASE 3: INTEGRITY TRACKING STATE =============
   const [integrityData, setIntegrityData] = useState<IntegrityData>({
@@ -116,49 +121,47 @@ export default function MasteryTestInterface({
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
   const correctAnswers = results.filter(r => r.isCorrect).length;
 
-  // Get time limit for current question
-  const getTimeLimit = useCallback((question: Question): number => {
-    if (question.time_limit_seconds) {
-      return question.time_limit_seconds;
-    }
-    // Default time limits based on difficulty
-    const baseTime = question.difficulty === 'easy' ? 60 : question.difficulty === 'medium' ? 90 : 120;
-    return question.question_type === 'numerical' ? baseTime + 30 : baseTime;
-  }, []);
-
-  // Reset timer when question changes
+  // Get current answer for the active question
+  const currentAnswer = answers[currentQuestion?.id] || "";
+  
+  // Check if current question is already submitted
+  const isCurrentQuestionSubmitted = submittedQuestions.has(currentQuestion?.id);
+  
+  // Count answered and submitted questions
+  const submittedCount = submittedQuestions.size;
+  const allQuestionsSubmitted = submittedCount === questions.length;
+  
+  // Track question start time when navigating
   useEffect(() => {
-    if (testStarted && !showFeedback) {
-      const timeLimit = getTimeLimit(currentQuestion);
-      setTimeRemaining(timeLimit);
+    if (testStarted && currentQuestion) {
       questionStartTimeRef.current = Date.now();
     }
-  }, [currentQuestionIndex, testStarted, showFeedback, currentQuestion, getTimeLimit]);
+  }, [currentQuestionIndex, testStarted, currentQuestion]);
 
-  // ============= PHASE 1: COUNTDOWN TIMER =============
+  // ============= PHASE 1: EXAM-WIDE COUNTDOWN TIMER (60 MINUTES) =============
   useEffect(() => {
-    if (!testStarted || showFeedback || testCompleted) return;
+    if (!testStarted || testCompleted) return;
 
     const timer = setInterval(() => {
       setTimeRemaining((prev) => {
         if (prev <= 1) {
-          // Auto-submit when time runs out
+          // Auto-submit ALL unanswered questions when exam time expires
           clearInterval(timer);
-          handleAutoSubmit();
+          handleExamTimeExpired();
           return 0;
         }
-        // Show warnings at specific times
-        if (prev === 30) {
-          toast.warning("⏰ 30 seconds remaining!", { duration: 3000 });
-        } else if (prev === 15) {
-          toast.warning("⏰ 15 seconds! Submit your answer soon!", { duration: 3000 });
+        // Show warnings at 5 minutes and 1 minute remaining
+        if (prev === 300) {
+          toast.warning("⏰ 5 minutes remaining! Finish up your answers.", { duration: 5000 });
+        } else if (prev === 60) {
+          toast.warning("⏰ 1 minute left! Submit your exam now!", { duration: 5000 });
         }
         return prev - 1;
       });
     }, 1000);
 
     return () => clearInterval(timer);
-  }, [testStarted, showFeedback, testCompleted, currentQuestionIndex]);
+  }, [testStarted, testCompleted]);
 
   // ============= PHASE 3: FOCUS/TAB TRACKING =============
   useEffect(() => {
@@ -198,15 +201,15 @@ export default function MasteryTestInterface({
       toast.error("❌ Copying is disabled during the test", { duration: 3000 });
     };
 
-    // Paste detection (allow but track)
+    // Paste BLOCKED (not just tracked)
     const handlePaste = (e: ClipboardEvent) => {
+      e.preventDefault(); // Block the paste action
       setIntegrityData(prev => ({
         ...prev,
         pasteAttempts: prev.pasteAttempts + 1
       }));
       setIntegrityWarnings(prev => prev + 1);
-      toast.warning("⚠️ Paste detected and logged", { duration: 3000 });
-      // Allow the paste to proceed
+      toast.error("❌ Pasting is disabled during the test", { duration: 3000 });
     };
 
     // Window blur (switching apps)
@@ -275,96 +278,116 @@ export default function MasteryTestInterface({
     }
   };
 
-  // Auto-submit handler for time expiry
-  const handleAutoSubmit = async () => {
+  // Handle answer change for current question
+  const handleAnswerChange = (value: string) => {
+    setAnswers(prev => ({
+      ...prev,
+      [currentQuestion.id]: value
+    }));
+  };
+
+  // Navigate to a specific question (exam-style free navigation)
+  const handleSelectQuestion = (index: number) => {
+    if (index >= 0 && index < questions.length) {
+      setCurrentQuestionIndex(index);
+      setShowFeedback(false);
+      setCurrentFeedback(null);
+    }
+  };
+
+  // Submit ALL remaining unanswered questions when exam time expires
+  const handleExamTimeExpired = async () => {
     if (isSubmitting) return;
-
-    toast.error("⏰ Time's up! Auto-submitting your answer...", { duration: 3000 });
     
-    const responseTimeMs = Date.now() - questionStartTimeRef.current;
-    const responseTimeSeconds = Math.round(responseTimeMs / 1000);
-    const expectedTimeSeconds = getTimeLimit(currentQuestion);
-
+    toast.error("⏰ Exam time expired! Submitting all answers...", { duration: 5000 });
     setIsSubmitting(true);
 
     try {
-      const { data, error } = await supabase.functions.invoke('submit-mastery-answer', {
-        body: {
-          testSessionId,
-          questionId: currentQuestion.id,
-          questionText: currentQuestion.question_text,
-          studentAnswer: answer || '', // Allow empty for auto-submit
-          expectedKeywords: currentQuestion.expected_answer_keywords,
-          difficulty: currentQuestion.difficulty,
-          questionType: currentQuestion.question_type || 'theory',
-          expectedNumericalAnswer: currentQuestion.expected_numerical_answer,
-          responseTimeSeconds,
-          expectedTimeSeconds,
-          integrityData,
-          autoSubmitted: true,
-        }
-      });
-
-      setResponseTimesMs(prev => [...prev, responseTimeMs]);
-
-      if (error) throw error;
-
-      const newResult = {
-        question: currentQuestion.question_text,
-        answer: answer || '(Time expired)',
-        isCorrect: data.is_correct,
-        feedback: data.feedback,
-      };
-
-      setResults([...results, newResult]);
-      setCurrentFeedback({
-        isCorrect: data.is_correct,
-        feedback: data.feedback,
-      });
-      setShowFeedback(true);
-
-      if (data.completed) {
-        setTestCompleted(true);
-        setFinalScore(data.finalScore);
-        setPassed(data.passed);
+      // Get all unsubmitted questions
+      const unsubmittedQuestions = questions.filter(q => !submittedQuestions.has(q.id));
+      
+      for (const question of unsubmittedQuestions) {
+        const studentAnswer = answers[question.id] || '';
         
-        if (data.passed) {
-          try {
-            const coinsToAward = data.finalScore >= 90 ? 50 : data.finalScore >= 80 ? 35 : 25;
-            const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
-              body: {
-                earnType: 'mastery_test',
-                sourceId: testSessionId,
-                metadata: { subject, topic, score: data.finalScore, totalQuestions: questions.length }
-              }
-            });
+        const { data, error } = await supabase.functions.invoke('submit-mastery-answer', {
+          body: {
+            testSessionId,
+            questionId: question.id,
+            questionText: question.question_text,
+            studentAnswer: studentAnswer,
+            expectedKeywords: question.expected_answer_keywords,
+            difficulty: question.difficulty,
+            questionType: question.question_type || 'theory',
+            expectedNumericalAnswer: question.expected_numerical_answer,
+            responseTimeSeconds: 3600, // Full exam time
+            expectedTimeSeconds: 3600,
+            integrityData,
+            autoSubmitted: true,
+          }
+        });
+
+        if (!error && data) {
+          setSubmittedQuestions(prev => new Set(prev).add(question.id));
+          setQuestionResults(prev => ({
+            ...prev,
+            [question.id]: { isCorrect: data.is_correct, feedback: data.feedback }
+          }));
+          
+          setResults(prev => [...prev, {
+            question: question.question_text,
+            answer: studentAnswer || '(Time expired)',
+            isCorrect: data.is_correct,
+            feedback: data.feedback,
+          }]);
+
+          if (data.completed) {
+            setTestCompleted(true);
+            setFinalScore(data.finalScore);
+            setPassed(data.passed);
             
-            if (!coinError && coinData?.success) {
-              setEduCoinsAwarded(coinData.coinsAwarded);
-              toast.success(`🎉 You earned ${coinData.coinsAwarded} EduCoins!`, { duration: 5000 });
+            if (data.passed) {
+              try {
+                const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
+                  body: {
+                    earnType: 'mastery_test',
+                    sourceId: testSessionId,
+                    metadata: { subject, topic, score: data.finalScore, totalQuestions: questions.length }
+                  }
+                });
+                
+                if (!coinError && coinData?.success) {
+                  setEduCoinsAwarded(coinData.coinsAwarded);
+                  toast.success(`🎉 You earned ${coinData.coinsAwarded} EduCoins!`, { duration: 5000 });
+                }
+              } catch (e) {
+                console.error('Failed to award EduCoins:', e);
+              }
             }
-          } catch (e) {
-            console.error('Failed to award EduCoins:', e);
+            
+            setTimeout(() => {
+              onComplete(data.finalScore, data.passed);
+            }, 3000);
           }
         }
-        
-        setTimeout(() => {
-          onComplete(data.finalScore, data.passed);
-        }, 3000);
       }
-
     } catch (error: unknown) {
-      console.error('Error auto-submitting answer:', error);
-      const errorMessage = error instanceof Error ? error.message : 'Failed to submit answer';
-      toast.error(errorMessage);
+      console.error('Error auto-submitting answers:', error);
+      toast.error('Failed to submit some answers. Please contact support.');
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  // Submit a single question answer
   const handleSubmitAnswer = async () => {
-    if (!answer.trim()) {
+    const answerText = currentAnswer.trim();
+    if (!answerText) {
       toast.error("Please provide an answer");
+      return;
+    }
+
+    if (isCurrentQuestionSubmitted) {
+      toast.info("This question has already been submitted");
       return;
     }
 
@@ -375,7 +398,6 @@ export default function MasteryTestInterface({
 
     const responseTimeMs = Date.now() - questionStartTimeRef.current;
     const responseTimeSeconds = Math.round(responseTimeMs / 1000);
-    const expectedTimeSeconds = getTimeLimit(currentQuestion);
 
     setIsSubmitting(true);
 
@@ -385,13 +407,13 @@ export default function MasteryTestInterface({
           testSessionId,
           questionId: currentQuestion.id,
           questionText: currentQuestion.question_text,
-          studentAnswer: answer,
+          studentAnswer: answerText,
           expectedKeywords: currentQuestion.expected_answer_keywords,
           difficulty: currentQuestion.difficulty,
           questionType: currentQuestion.question_type || 'theory',
           expectedNumericalAnswer: currentQuestion.expected_numerical_answer,
           responseTimeSeconds,
-          expectedTimeSeconds,
+          expectedTimeSeconds: 3600, // Exam-wide time
           integrityData,
           autoSubmitted: false,
         }
@@ -401,19 +423,28 @@ export default function MasteryTestInterface({
 
       if (error) throw error;
 
+      // Mark question as submitted
+      setSubmittedQuestions(prev => new Set(prev).add(currentQuestion.id));
+      setQuestionResults(prev => ({
+        ...prev,
+        [currentQuestion.id]: { isCorrect: data.is_correct, feedback: data.feedback }
+      }));
+
       const newResult = {
         question: currentQuestion.question_text,
-        answer,
+        answer: answerText,
         isCorrect: data.is_correct,
         feedback: data.feedback,
       };
 
-      setResults([...results, newResult]);
+      setResults(prev => [...prev, newResult]);
       setCurrentFeedback({
         isCorrect: data.is_correct,
         feedback: data.feedback,
       });
       setShowFeedback(true);
+      
+      toast.success(data.is_correct ? "✓ Correct answer!" : "Answer submitted", { duration: 2000 });
 
       if (data.completed) {
         setTestCompleted(true);
@@ -422,7 +453,6 @@ export default function MasteryTestInterface({
         
         if (data.passed) {
           try {
-            const coinsToAward = data.finalScore >= 90 ? 50 : data.finalScore >= 80 ? 35 : 25;
             const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
               body: {
                 earnType: 'mastery_test',
@@ -464,60 +494,34 @@ export default function MasteryTestInterface({
       setIsSubmitting(false);
     }
   };
+  
+  // Submit entire exam (all remaining questions)
+  const handleSubmitExam = async () => {
+    const unansweredCount = questions.filter(q => !submittedQuestions.has(q.id) && !answers[q.id]?.trim()).length;
+    
+    if (unansweredCount > 0) {
+      toast.warning(`You have ${unansweredCount} unanswered question(s). They will be marked as empty.`, { duration: 4000 });
+    }
+    
+    await handleExamTimeExpired();
+  };
 
+  // Navigate to next question
   const handleNextQuestion = () => {
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
-      setAnswer("");
       setShowFeedback(false);
       setCurrentFeedback(null);
     }
   };
 
-  const handleSkipQuestion = async () => {
-    const questionId = currentQuestion.id;
-    setSkippedQuestions(prev => new Set(prev).add(questionId));
-    
-    await trackDNAEvent('skip', {
-      question_id: questionId,
-      question_index: currentQuestionIndex + 1,
-      total_questions: questions.length,
-      time_on_question_seconds: Math.round((Date.now() - questionStartTimeRef.current) / 1000),
-      difficulty: currentQuestion.difficulty,
-      frustration_indicator: true
-    });
-
-    toast.info("Question skipped. You can come back to it later.");
-    
-    if (currentQuestionIndex < questions.length - 1) {
-      setCurrentQuestionIndex(currentQuestionIndex + 1);
-      setAnswer("");
+  // Navigate to previous question
+  const handlePrevQuestion = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
       setShowFeedback(false);
       setCurrentFeedback(null);
     }
-  };
-
-  const handleRetryQuestion = async () => {
-    const questionId = currentQuestion.id;
-    const newRetryCount = (retryCount[questionId] || 0) + 1;
-    setRetryCount(prev => ({ ...prev, [questionId]: newRetryCount }));
-    
-    await trackDNAEvent('retry', {
-      question_id: questionId,
-      question_index: currentQuestionIndex + 1,
-      retry_attempt: newRetryCount,
-      difficulty: currentQuestion.difficulty,
-      persistence_indicator: true,
-      previous_answer_was_correct: false
-    });
-
-    setAnswer("");
-    setShowFeedback(false);
-    setCurrentFeedback(null);
-    questionStartTimeRef.current = Date.now();
-    setTimeRemaining(getTimeLimit(currentQuestion));
-    
-    toast.info(`Retry attempt #${newRetryCount}. Try again!`);
   };
 
   const handleReportIssue = async () => {
@@ -564,18 +568,43 @@ export default function MasteryTestInterface({
     });
   };
 
-  // Format time display
+  // Format time display (HH:MM:SS for exam-wide timer)
   const formatTime = (seconds: number): string => {
-    const mins = Math.floor(seconds / 60);
+    const hours = Math.floor(seconds / 3600);
+    const mins = Math.floor((seconds % 3600) / 60);
     const secs = seconds % 60;
+    if (hours > 0) {
+      return `${hours}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    }
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  // Get timer color based on remaining time
+  // Get timer color based on remaining time (exam-wide thresholds)
   const getTimerColor = (): string => {
-    if (timeRemaining <= 15) return 'text-red-600 animate-pulse';
-    if (timeRemaining <= 30) return 'text-orange-500';
+    if (timeRemaining <= 60) return 'text-red-600 animate-pulse'; // Last minute
+    if (timeRemaining <= 300) return 'text-orange-500'; // Last 5 minutes
     return 'text-green-600';
+  };
+  
+  // Get question status for navigation
+  const getQuestionStatus = (index: number): 'current' | 'submitted-correct' | 'submitted-incorrect' | 'answered' | 'unanswered' => {
+    if (index === currentQuestionIndex) return 'current';
+    const questionId = questions[index].id;
+    if (submittedQuestions.has(questionId)) {
+      return questionResults[questionId]?.isCorrect ? 'submitted-correct' : 'submitted-incorrect';
+    }
+    if (answers[questionId]?.trim()) return 'answered';
+    return 'unanswered';
+  };
+  
+  const getQuestionButtonStyle = (status: string): string => {
+    switch (status) {
+      case 'current': return 'ring-2 ring-primary bg-primary text-primary-foreground';
+      case 'submitted-correct': return 'bg-green-500 text-white hover:bg-green-600';
+      case 'submitted-incorrect': return 'bg-orange-500 text-white hover:bg-orange-600';
+      case 'answered': return 'bg-blue-500 text-white hover:bg-blue-600';
+      default: return 'bg-muted hover:bg-muted/80';
+    }
   };
 
   // Get integrity status badge
@@ -607,10 +636,10 @@ export default function MasteryTestInterface({
           <div className="bg-amber-50 dark:bg-amber-950/30 border border-amber-500/30 rounded-lg p-4">
             <h4 className="font-semibold text-amber-700 dark:text-amber-400 mb-2">⚠️ Important Rules:</h4>
             <ul className="text-sm space-y-2 text-amber-800 dark:text-amber-300">
-              <li className="flex items-start gap-2">
-                <Timer className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                <span>Each question has a <strong>time limit</strong> (60-150 seconds). Answer before time expires.</span>
-              </li>
+            <li className="flex items-start gap-2">
+              <Timer className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span>You have <strong>60 minutes</strong> to complete the entire exam. Solve questions in any order you like.</span>
+            </li>
               <li className="flex items-start gap-2">
                 <AlertTriangle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span><strong>Switching tabs</strong> will be recorded and flagged.</span>
@@ -619,10 +648,10 @@ export default function MasteryTestInterface({
                 <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span><strong>Copying</strong> is disabled during the test.</span>
               </li>
-              <li className="flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
-                <span><strong>Pasting</strong> is allowed but will be tracked.</span>
-              </li>
+            <li className="flex items-start gap-2">
+              <XCircle className="w-4 h-4 mt-0.5 flex-shrink-0" />
+              <span><strong>Pasting</strong> is disabled during the test.</span>
+            </li>
               <li className="flex items-start gap-2">
                 <Shield className="w-4 h-4 mt-0.5 flex-shrink-0" />
                 <span>Your <strong>focus time</strong> and activity are monitored.</span>
@@ -790,11 +819,39 @@ export default function MasteryTestInterface({
           </Button>
         </div>
         
-        <Progress value={progress} className="h-2 mt-2" />
+        <Progress value={(submittedCount / questions.length) * 100} className="h-2 mt-2" />
         <div className="flex justify-between items-center mt-2 text-sm">
           <span className="text-muted-foreground">
-            Score so far: {correctAnswers}/{currentQuestionIndex} correct
+            Submitted: {submittedCount}/{questions.length} questions
           </span>
+          <span className="text-muted-foreground">
+            Correct: {correctAnswers}
+          </span>
+        </div>
+        
+        {/* EXAM-STYLE QUESTION NAVIGATION */}
+        <div className="flex flex-wrap gap-2 mt-4 p-3 bg-muted/30 rounded-lg">
+          <span className="text-sm font-medium mr-2 self-center">Questions:</span>
+          {questions.map((q, index) => {
+            const status = getQuestionStatus(index);
+            return (
+              <Button
+                key={q.id}
+                variant="outline"
+                size="sm"
+                onClick={() => handleSelectQuestion(index)}
+                className={`w-10 h-10 p-0 ${getQuestionButtonStyle(status)}`}
+              >
+                {index + 1}
+              </Button>
+            );
+          })}
+        </div>
+        <div className="flex gap-4 text-xs text-muted-foreground mt-2">
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-muted"></span> Not answered</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-500"></span> Answered (draft)</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-green-500"></span> Correct</span>
+          <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-orange-500"></span> Incorrect</span>
         </div>
       </CardHeader>
 
@@ -843,15 +900,15 @@ export default function MasteryTestInterface({
           )}
         </div>
 
-        {!showFeedback ? (
+        {!showFeedback && !isCurrentQuestionSubmitted ? (
           <>
             <div>
               <label className="text-sm font-medium mb-2 block">
                 Your Answer:
               </label>
               <Textarea
-                value={answer}
-                onChange={(e) => setAnswer(e.target.value)}
+                value={currentAnswer}
+                onChange={(e) => handleAnswerChange(e.target.value)}
                 placeholder={currentQuestion.question_type === 'numerical' 
                   ? "Show your working step by step, then provide your final numerical answer..."
                   : "Type your detailed answer here..."}
@@ -862,8 +919,17 @@ export default function MasteryTestInterface({
 
             <div className="flex gap-3">
               <Button
+                onClick={handlePrevQuestion}
+                disabled={currentQuestionIndex === 0}
+                variant="outline"
+                size="lg"
+              >
+                ← Previous
+              </Button>
+              
+              <Button
                 onClick={handleSubmitAnswer}
-                disabled={isSubmitting || !answer.trim()}
+                disabled={isSubmitting || !currentAnswer.trim()}
                 className="flex-1"
                 size="lg"
               >
@@ -877,70 +943,89 @@ export default function MasteryTestInterface({
                 )}
               </Button>
               
-              {currentQuestionIndex < questions.length - 1 && (
-                <Button
-                  onClick={handleSkipQuestion}
-                  disabled={isSubmitting}
-                  variant="outline"
-                  size="lg"
-                >
-                  <SkipForward className="mr-2 h-4 w-4" />
-                  Skip
-                </Button>
-              )}
+              <Button
+                onClick={handleNextQuestion}
+                disabled={currentQuestionIndex === questions.length - 1}
+                variant="outline"
+                size="lg"
+              >
+                Next →
+              </Button>
             </div>
+            
+            {/* Submit Exam Button */}
+            {submittedCount > 0 && (
+              <div className="pt-4 border-t">
+                <Button
+                  onClick={handleSubmitExam}
+                  disabled={isSubmitting}
+                  variant="default"
+                  size="lg"
+                  className="w-full bg-green-600 hover:bg-green-700"
+                >
+                  {allQuestionsSubmitted ? "View Results" : `Submit Exam (${submittedCount}/${questions.length} answered)`}
+                </Button>
+              </div>
+            )}
           </>
         ) : (
           <>
             <div className={`p-4 rounded-lg border-2 ${
-              currentFeedback?.isCorrect 
+              (isCurrentQuestionSubmitted ? questionResults[currentQuestion.id]?.isCorrect : currentFeedback?.isCorrect)
                 ? 'bg-green-50 border-green-500 dark:bg-green-950/20' 
                 : 'bg-orange-50 border-orange-500 dark:bg-orange-950/20'
             }`}>
               <div className="flex items-start gap-3 mb-3">
-                {currentFeedback?.isCorrect ? (
+                {(isCurrentQuestionSubmitted ? questionResults[currentQuestion.id]?.isCorrect : currentFeedback?.isCorrect) ? (
                   <CheckCircle2 className="w-6 h-6 text-green-600 flex-shrink-0 mt-1" />
                 ) : (
                   <XCircle className="w-6 h-6 text-orange-600 flex-shrink-0 mt-1" />
                 )}
                 <div>
                   <h4 className="font-semibold text-lg mb-2">
-                    {currentFeedback?.isCorrect ? "Correct! ✓" : "Not Quite"}
+                    {(isCurrentQuestionSubmitted ? questionResults[currentQuestion.id]?.isCorrect : currentFeedback?.isCorrect) ? "Correct! ✓" : "Not Quite"}
                   </h4>
                   <p className="text-sm leading-relaxed">
-                    {currentFeedback?.feedback}
+                    {isCurrentQuestionSubmitted ? questionResults[currentQuestion.id]?.feedback : currentFeedback?.feedback}
                   </p>
                 </div>
               </div>
             </div>
 
             <div className="bg-secondary/10 p-3 rounded-lg">
-              <p className="text-sm"><span className="font-semibold">Your answer:</span> {answer || '(Time expired)'}</p>
+              <p className="text-sm"><span className="font-semibold">Your answer:</span> {currentAnswer || '(No answer)'}</p>
             </div>
 
             <div className="flex gap-3">
-              {!currentFeedback?.isCorrect && (retryCount[currentQuestion.id] || 0) < 2 && (
-                <Button
-                  onClick={handleRetryQuestion}
-                  variant="outline"
-                  size="lg"
-                  className="flex-1"
-                >
-                  <RefreshCw className="mr-2 h-4 w-4" />
-                  Retry ({2 - (retryCount[currentQuestion.id] || 0)} left)
-                </Button>
-              )}
+              <Button
+                onClick={handlePrevQuestion}
+                disabled={currentQuestionIndex === 0}
+                variant="outline"
+                size="lg"
+              >
+                ← Previous
+              </Button>
               
               <Button
                 onClick={handleNextQuestion}
                 className="flex-1"
                 size="lg"
+                disabled={currentQuestionIndex === questions.length - 1}
               >
-                {currentQuestionIndex < questions.length - 1 ? (
-                  "Next Question →"
-                ) : (
-                  "View Results"
-                )}
+                Next Question →
+              </Button>
+            </div>
+            
+            {/* Submit Exam Button */}
+            <div className="pt-4 border-t">
+              <Button
+                onClick={handleSubmitExam}
+                disabled={isSubmitting}
+                variant="default"
+                size="lg"
+                className="w-full bg-green-600 hover:bg-green-700"
+              >
+                {allQuestionsSubmitted ? "View Results" : `Submit Exam (${submittedCount}/${questions.length} answered)`}
               </Button>
             </div>
           </>
