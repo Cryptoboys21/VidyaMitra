@@ -97,17 +97,50 @@ serve(async (req) => {
       throw new Error('Test session has been abandoned. Please start a new test.');
     }
     
-    // Check if this specific question was already answered (prevent duplicate submissions)
+    // Check if this specific question was already answered (idempotent - return existing result)
     const { data: existingResponse } = await supabase
       .from('mastery_question_responses')
-      .select('id')
+      .select('id, is_correct, feedback, score')
       .eq('test_session_id', testSessionId)
       .eq('question_id', questionId)
       .maybeSingle();
     
     if (existingResponse) {
-      console.log(`Question ${questionId} already answered, skipping duplicate submission`);
-      throw new Error('This question has already been answered. Please move to the next question.');
+      console.log(`Question ${questionId} already answered, returning existing result (idempotent)`);
+      
+      // Check if test is completed
+      const { count: answeredCount } = await supabase
+        .from('mastery_question_responses')
+        .select('id', { count: 'exact' })
+        .eq('test_session_id', testSessionId);
+      
+      const totalQuestions = testSession.total_questions || 5;
+      const isCompleted = (answeredCount || 0) >= totalQuestions;
+      
+      // Fetch updated test session for final score if completed
+      let finalScoreData = null;
+      if (isCompleted) {
+        const { data: updatedSession } = await supabase
+          .from('mastery_test_sessions')
+          .select('score, passed')
+          .eq('id', testSessionId)
+          .single();
+        finalScoreData = updatedSession;
+      }
+      
+      return new Response(
+        JSON.stringify({
+          success: true,
+          is_correct: existingResponse.is_correct || false,
+          feedback: existingResponse.feedback || 'Answer already submitted',
+          score: existingResponse.score || 0,
+          alreadySubmitted: true,  // Flag to tell frontend this was a duplicate
+          completed: isCompleted,
+          finalScore: isCompleted ? finalScoreData?.score : undefined,
+          passed: isCompleted ? finalScoreData?.passed : undefined
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
     }
 
     // ============= PHASE 3: UPDATE INTEGRITY TRACKING =============
