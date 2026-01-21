@@ -632,7 +632,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           body: {
             subject: normalizedSubject,
             topic: masteryTestTopic || topic,
-            regenerate: false, // Always explicit - never regenerate from UI
+            // Fresh session is always created - no regenerate flag needed
           }
         });
 
