@@ -101,6 +101,9 @@ export default function MasteryTestInterface({
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [submittedQuestions, setSubmittedQuestions] = useState<Set<string>>(new Set());
   const [questionResults, setQuestionResults] = useState<Record<string, { isCorrect: boolean; feedback: string }>>({});
+  
+  // ============= DUPLICATE SUBMISSION PREVENTION =============
+  const [pendingSubmitQuestionId, setPendingSubmitQuestionId] = useState<string | null>(null);
 
   // ============= PHASE 3: INTEGRITY TRACKING STATE =============
   const [integrityData, setIntegrityData] = useState<IntegrityData>({
@@ -380,6 +383,11 @@ export default function MasteryTestInterface({
 
   // Submit a single question answer
   const handleSubmitAnswer = async () => {
+    // Prevent double submission during in-flight request
+    if (pendingSubmitQuestionId === currentQuestion.id) {
+      return;
+    }
+    
     const answerText = currentAnswer.trim();
     if (!answerText) {
       toast.error("Please provide an answer");
@@ -399,6 +407,8 @@ export default function MasteryTestInterface({
     const responseTimeMs = Date.now() - questionStartTimeRef.current;
     const responseTimeSeconds = Math.round(responseTimeMs / 1000);
 
+    // Mark as pending IMMEDIATELY to prevent double-clicks
+    setPendingSubmitQuestionId(currentQuestion.id);
     setIsSubmitting(true);
 
     try {
@@ -423,6 +433,13 @@ export default function MasteryTestInterface({
 
       if (error) throw error;
 
+      // Handle duplicate submission gracefully
+      if (data.alreadySubmitted) {
+        toast.info("This question was already submitted");
+      } else {
+        toast.success(data.is_correct ? "✓ Correct answer!" : "Answer submitted", { duration: 2000 });
+      }
+
       // Mark question as submitted
       setSubmittedQuestions(prev => new Set(prev).add(currentQuestion.id));
       setQuestionResults(prev => ({
@@ -430,21 +447,22 @@ export default function MasteryTestInterface({
         [currentQuestion.id]: { isCorrect: data.is_correct, feedback: data.feedback }
       }));
 
-      const newResult = {
-        question: currentQuestion.question_text,
-        answer: answerText,
-        isCorrect: data.is_correct,
-        feedback: data.feedback,
-      };
-
-      setResults(prev => [...prev, newResult]);
+      // Only add to results if not already there (avoid duplicates in results array)
+      if (!data.alreadySubmitted) {
+        const newResult = {
+          question: currentQuestion.question_text,
+          answer: answerText,
+          isCorrect: data.is_correct,
+          feedback: data.feedback,
+        };
+        setResults(prev => [...prev, newResult]);
+      }
+      
       setCurrentFeedback({
         isCorrect: data.is_correct,
         feedback: data.feedback,
       });
       setShowFeedback(true);
-      
-      toast.success(data.is_correct ? "✓ Correct answer!" : "Answer submitted", { duration: 2000 });
 
       if (data.completed) {
         setTestCompleted(true);
@@ -491,6 +509,7 @@ export default function MasteryTestInterface({
         toast.error(errorMessage || "Failed to submit answer. Please try again or contact support.");
       }
     } finally {
+      setPendingSubmitQuestionId(null);
       setIsSubmitting(false);
     }
   };
