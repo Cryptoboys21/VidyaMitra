@@ -388,6 +388,33 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
 
     const dbResult = result[0];
     
+    // Handle duplicate answer gracefully (idempotent behavior)
+    if (!dbResult.success && dbResult.error_message === 'Question already answered') {
+      console.log(`Question ${questionId} already answered (caught in atomic), returning gracefully`);
+      
+      // Fetch existing response for this question
+      const { data: existingResp } = await supabase
+        .from('mastery_question_responses')
+        .select('is_correct, feedback, score')
+        .eq('test_session_id', testSessionId)
+        .eq('question_id', questionId)
+        .single();
+      
+      return new Response(
+        JSON.stringify({
+          success: true,
+          is_correct: existingResp?.is_correct || false,
+          feedback: existingResp?.feedback || 'Answer already submitted',
+          score: existingResp?.score || 0,
+          alreadySubmitted: true,
+          completed: dbResult.completed,
+          finalScore: dbResult.completed ? dbResult.final_score : undefined,
+          passed: dbResult.completed ? dbResult.passed : undefined
+        }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    
     if (!dbResult.success) {
       console.error('Database operation failed:', dbResult.error_message);
       throw new Error(dbResult.error_message || 'Failed to save your answer.');
