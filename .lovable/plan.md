@@ -1,158 +1,254 @@
 
+# Fix Plan: Create Fresh Test Sessions for Each Retake
 
-# Fix Plan: Handle Duplicate Answer Submissions Gracefully
+## Root Cause Analysis
 
-## Problem Summary
+The "Answer already submitted" error occurs because the system **reuses existing `in_progress` test sessions** instead of creating fresh ones for each test attempt. This was originally implemented to prevent AI token waste and blank screens, but it causes a critical UX issue where students see their old answers.
 
-When students submit an answer in the mastery test, if the backend detects the question was already answered, it throws an error causing the "edge function return 2xx status error" message. This happens due to:
+**Evidence from code:**
+- `supabase/functions/generate-mastery-test/index.ts:130-155`: Checks for existing `in_progress` sessions and returns them
+- `supabase/functions/submit-mastery-answer/index.ts:100-144`: Idempotency check finds old answers in reused sessions
+- Students expect a "retake" to be a fresh test, but get their old progress instead
 
-1. Race condition: User can click Submit multiple times before React state updates
-2. Backend throws error instead of returning existing result for duplicates
-3. Frontend error handling doesn't specifically handle "already answered" case
+---
 
-## Solution: 3-Part Fix
+## Solution: Force Fresh Sessions for Retakes
 
-### Part 1: Backend - Return Existing Result Instead of Error
+### Option A: Always Create New Sessions (Recommended)
 
-**File:** `supabase/functions/submit-mastery-answer/index.ts`
+**Pros:**
+- Simple, predictable behavior
+- Each test attempt is independent
+- Students can retry unlimited times
+- No confusion about "resumed" vs "new" tests
 
-**Current behavior (lines 100-111):**
-```javascript
-if (existingResponse) {
-  console.log(`Question ${questionId} already answered, skipping duplicate submission`);
-  throw new Error('This question has already been answered.');
-}
-```
+**Cons:**
+- Uses more AI tokens (but this is acceptable for mastery tests)
+- More database records
 
-**New behavior:**
-- Instead of throwing an error, fetch the existing response and return it as success
-- This makes duplicate submissions idempotent (safe to retry)
+**Implementation:**
+1. Remove the "resume session" logic entirely from `generate-mastery-test`
+2. Always create a new `mastery_test_sessions` record
+3. Mark any old `in_progress` sessions as `abandoned` before creating the new one
 
-```javascript
-if (existingResponse) {
-  console.log(`Question ${questionId} already answered, returning existing result`);
-  
-  // Fetch the existing response details
-  const { data: existingResult } = await supabase
-    .from('mastery_question_responses')
-    .select('is_correct, feedback, score')
-    .eq('id', existingResponse.id)
-    .single();
-  
-  // Check if test is completed
-  const { count: answeredCount } = await supabase
-    .from('mastery_question_responses')
-    .select('id', { count: 'exact' })
-    .eq('test_session_id', testSessionId);
-  
-  const totalQuestions = testSession.total_questions || 5;
-  const isCompleted = answeredCount >= totalQuestions;
-  
-  return new Response(
-    JSON.stringify({
-      success: true,
-      is_correct: existingResult?.is_correct || false,
-      feedback: existingResult?.feedback || 'Answer already submitted',
-      score: existingResult?.score || 0,
-      alreadySubmitted: true,  // Flag to tell frontend this was a duplicate
-      completed: isCompleted,
-      finalScore: isCompleted ? testSession.score : undefined,
-      passed: isCompleted ? testSession.passed : undefined
-    }),
-    { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-  );
-}
-```
+---
 
-### Part 2: Frontend - Disable Submit Button Immediately on Click
+### Option B: Add "Retake" vs "Resume" Button (More Complex)
 
-**File:** `src/components/dashboard/MasteryTestInterface.tsx`
+**Pros:**
+- Saves AI tokens
+- Allows students to genuinely resume if they left mid-test
 
-**Current behavior:**
-- `isCurrentQuestionSubmitted` check happens at function start
-- Button is disabled based on React state which may not update instantly
+**Cons:**
+- More complex UX
+- Requires frontend changes to show two buttons
+- Students might not understand the difference
 
-**New behavior:**
-- Add a `pendingSubmitQuestionId` state to track in-flight submissions
-- Disable the submit button as soon as clicked (before API call returns)
-- This prevents double-clicks entirely
+**Implementation:**
+1. Add a `regenerate: true` flag to the edge function call when user explicitly wants a new test
+2. Show "Resume Previous Test" vs "Start New Test" buttons in the UI
+3. Only resume if the student explicitly chooses to
+
+---
+
+## Recommended Solution: Option A (Always Fresh)
+
+Since mastery tests are meant to **evaluate current knowledge**, we should always create fresh sessions. The current "resume" behavior is confusing and breaks the retake experience.
+
+---
+
+## Implementation Steps
+
+### Step 1: Modify `generate-mastery-test` Edge Function
+
+**File:** `supabase/functions/generate-mastery-test/index.ts`
 
 **Changes:**
 
-1. Add new state:
-```javascript
-const [pendingSubmitQuestionId, setPendingSubmitQuestionId] = useState<string | null>(null);
-```
+1. **Before creating a new session, mark old sessions as abandoned:**
+   ```typescript
+   // Mark any old in_progress sessions as abandoned (student is starting fresh)
+   const { error: abandonError } = await supabase
+     .from('mastery_test_sessions')
+     .update({ 
+       status: 'abandoned',
+       completed_at: new Date().toISOString()
+     })
+     .eq('student_id', user.id)
+     .eq('subject', subject)
+     .eq('topic', topic)
+     .eq('status', 'in_progress');
+   
+   if (abandonError) {
+     console.error('[MASTERY-TEST] Failed to abandon old sessions:', abandonError);
+   }
+   ```
 
-2. Modify `handleSubmitAnswer`:
-```javascript
-const handleSubmitAnswer = async () => {
-  // Prevent double submission during in-flight request
-  if (pendingSubmitQuestionId === currentQuestion.id) {
-    return;
-  }
-  
-  // ... existing checks ...
-  
-  setPendingSubmitQuestionId(currentQuestion.id);  // Mark as pending
-  setIsSubmitting(true);
-  
-  try {
-    // ... existing API call ...
-  } finally {
-    setPendingSubmitQuestionId(null);  // Clear pending
-    setIsSubmitting(false);
-  }
-};
-```
+2. **Remove the session resumption logic (lines 130-155):**
+   - Delete the entire `if (!regenerate) { ... }` block
+   - Always proceed to create a new session
 
-3. Update button disabled condition:
-```javascript
-disabled={
-  isSubmitting || 
-  isCurrentQuestionSubmitted || 
-  pendingSubmitQuestionId === currentQuestion.id
+3. **Always generate fresh questions:**
+   - Keep the AI question generation logic
+   - Create new `mastery_test_sessions` record every time
+
+**Result:** Every click on "Take Mastery Test" creates a brand new session with fresh questions.
+
+---
+
+### Step 2: Update Frontend to Remove Confusion
+
+**File:** `src/components/dashboard/TutorChat.tsx`
+
+**Changes:**
+
+1. **Remove the `regenerate: false` flag (line 635):**
+   ```typescript
+   // OLD:
+   body: {
+     subject: normalizedSubject,
+     topic: masteryTestTopic || topic,
+     regenerate: false, // Always explicit - never regenerate from UI
+   }
+   
+   // NEW:
+   body: {
+     subject: normalizedSubject,
+     topic: masteryTestTopic || topic,
+     // No regenerate flag - always create new session
+   }
+   ```
+
+2. **Remove handling of `resumed` flag (lines 656-657):**
+   - The backend will never return `resumed: true` anymore
+   - Remove any UI logic that checks for this flag
+
+---
+
+### Step 3: Clean Up Idempotency Logic (Keep for Double-Click Protection)
+
+**File:** `supabase/functions/submit-mastery-answer/index.ts`
+
+**No changes needed** - the idempotency logic is still valuable for preventing double-click errors within a single test session. It will just never trigger for "old answers" anymore since each session is fresh.
+
+---
+
+## Alternative: Keep Resume Logic with Better UX
+
+If you want to preserve the "resume" feature (for students who accidentally close the tab mid-test), implement this instead:
+
+### Frontend Changes
+
+**File:** `src/components/dashboard/TutorChat.tsx`
+
+Add a confirmation dialog when resuming:
+
+```typescript
+// After receiving data.resumed === true from backend
+if (data.resumed) {
+  const confirmResume = confirm(
+    "You have an unfinished test from earlier. Would you like to:\n\n" +
+    "• Resume Previous Test (continue where you left off)\n" +
+    "• Start Fresh Test (abandon previous and start new)\n\n" +
+    "Click OK to Resume, Cancel to Start Fresh"
+  );
+  
+  if (!confirmResume) {
+    // Retry with regenerate: true
+    const { data: freshData } = await supabase.functions.invoke('generate-mastery-test', {
+      body: {
+        subject: normalizedSubject,
+        topic: masteryTestTopic || topic,
+        regenerate: true, // Force new session
+      }
+    });
+    // Use freshData instead
+  }
 }
 ```
 
-### Part 3: Frontend - Handle "alreadySubmitted" Response Gracefully
+### Backend Changes
 
-**File:** `src/components/dashboard/MasteryTestInterface.tsx`
+**File:** `supabase/functions/generate-mastery-test/index.ts`
 
-After the API call succeeds, check if it was a duplicate:
+Change the session check to only resume if session is very recent (< 1 hour old):
 
-```javascript
-if (data.alreadySubmitted) {
-  toast.info("This question was already submitted");
-  // Still update the UI with the existing result
-}
+```typescript
+const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
+
+const { data: existingSession } = await supabase
+  .from('mastery_test_sessions')
+  .select('id, questions_data, total_questions, status, created_at')
+  .eq('student_id', user.id)
+  .eq('subject', subject)
+  .eq('topic', topic)
+  .eq('status', 'in_progress')
+  .gt('created_at', oneHourAgo) // Only resume very recent sessions
+  .order('created_at', { ascending: false })
+  .limit(1)
+  .maybeSingle();
 ```
 
-This ensures even if a duplicate somehow gets through, the user sees their result without an error.
+---
+
+## Recommended Implementation
+
+**Go with Option A (Always Fresh)** for the following reasons:
+
+1. **Simpler UX:** Students expect "Take Test" to mean "new test"
+2. **Predictable behavior:** No confusion about resumed vs new
+3. **Better for assessment:** Each attempt should be independent
+4. **Easier to implement:** Just remove the resume logic
+
+The AI token cost is acceptable since:
+- Mastery tests are only 5 questions
+- Students don't take them constantly
+- The cost of user confusion is higher than the token cost
 
 ---
 
-## Files to Change
+## Files to Modify
 
-| File | Change |
-|------|--------|
-| `supabase/functions/submit-mastery-answer/index.ts` | Return existing result for duplicates instead of error |
-| `src/components/dashboard/MasteryTestInterface.tsx` | Add `pendingSubmitQuestionId` state, handle `alreadySubmitted` response |
-
----
-
-## Why This Will Work
-
-1. **Backend becomes idempotent**: Multiple submissions of the same answer return the same result - no errors
-2. **Frontend prevents double-clicks**: The submit button is disabled immediately, not after state updates
-3. **Graceful degradation**: Even if a duplicate reaches the backend, both sides handle it smoothly
+| File | Changes |
+|------|---------|
+| `supabase/functions/generate-mastery-test/index.ts` | Remove session resumption logic (lines 130-155), add session abandonment before creating new |
+| `src/components/dashboard/TutorChat.tsx` | Remove `regenerate: false` flag, remove `resumed` handling |
 
 ---
 
-## Acceptance Criteria
+## Testing Checklist
 
-1. Clicking "Submit Answer" multiple times quickly does NOT cause an error
-2. If an answer was already submitted, the UI shows the existing result (not an error)
-3. No "edge function return 2xx status error" messages
-4. Test completion works correctly after all questions are answered
+After implementation:
 
+1. ✅ Take a mastery test, answer 2 questions, close chat
+2. ✅ Reopen and click "Take Mastery Test" again
+3. ✅ Verify you get NEW questions (not the old ones)
+4. ✅ Submit answer - should work without "already submitted" error
+5. ✅ Complete test - verify scoring works correctly
+6. ✅ Check database - old session should be marked `abandoned`
+7. ✅ Check database - new session should have different ID
+
+---
+
+## Expected Behavior After Fix
+
+**Before:**
+```
+Student clicks "Take Test" → Gets old session → Sees old answers → Confusion
+```
+
+**After:**
+```
+Student clicks "Take Test" → Gets brand new session → Fresh questions → Success
+```
+
+---
+
+## Security Note
+
+The current idempotency logic (returning existing answer for duplicate question_id in same session) is **still valuable** for:
+- Preventing double-click submission bugs
+- Protecting against network retry issues
+- Ensuring data consistency within a single test session
+
+We're NOT removing this - we're just ensuring each test attempt gets a fresh session ID.
