@@ -125,33 +125,23 @@ serve(async (req) => {
 
     console.log(`Adaptive difficulty for user ${user.id}: level=${difficultyLevel.toFixed(2)}, label=${difficultyLabel}, pace=${learningPace}, distribution=`, difficultyDistribution);
 
-    // If the user already has an in-progress test for this topic, return it instead of generating a new one.
-    // This prevents "blank" UI states and avoids consuming regeneration attempts by accident.
-    if (!regenerate) {
-      const { data: existingSession } = await supabase
-        .from('mastery_test_sessions')
-        .select('id, questions_data, total_questions, status, created_at')
-        .eq('student_id', user.id)
-        .eq('subject', subject)
-        .eq('topic', topic)
-        .eq('status', 'in_progress')
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      if (existingSession?.id && Array.isArray(existingSession.questions_data)) {
-        console.log(`[MASTERY-TEST] Returning existing in-progress session: ${existingSession.id}`);
-        return new Response(
-          JSON.stringify({
-            success: true,
-            resumed: true,
-            testSessionId: existingSession.id,
-            questions: existingSession.questions_data,
-            totalQuestions: existingSession.total_questions ?? 5,
-          }),
-          { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-        );
-      }
+    // FRESH SESSION APPROACH: Always create a new test session for each attempt
+    // Mark any old in_progress sessions as abandoned (student is starting fresh)
+    const { error: abandonError } = await supabase
+      .from('mastery_test_sessions')
+      .update({ 
+        status: 'abandoned',
+        completed_at: new Date().toISOString()
+      })
+      .eq('student_id', user.id)
+      .eq('subject', subject)
+      .eq('topic', topic)
+      .eq('status', 'in_progress');
+    
+    if (abandonError) {
+      console.error('[MASTERY-TEST] Failed to abandon old sessions:', abandonError);
+    } else {
+      console.log(`[MASTERY-TEST] Abandoned any old in_progress sessions for ${subject}/${topic}`);
     }
 
     // Check regeneration limit (max 3 regenerations per active test session)
