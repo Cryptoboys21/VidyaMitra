@@ -139,7 +139,29 @@ export default function Dashboard() {
       setSearchParams({});
       return null;
     }
-    return <AdminDashboard />;
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 className="text-2xl font-bold">Admin Control Panel</h1>
+            <div className="flex items-center gap-3">
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setSearchParams({})}
+              >
+                Back to Dashboard
+              </Button>
+              <LanguageSwitcher variant="minimal" />
+              <Button onClick={handleLogout} variant="outline" size="sm">
+                {t('dashboard.logout')}
+              </Button>
+            </div>
+          </div>
+        </header>
+        <AdminDashboard />
+      </div>
+    );
   }
 
   // Handle expert review dashboard
@@ -150,7 +172,39 @@ export default function Dashboard() {
       setSearchParams({});
       return null;
     }
-    return <ExpertReviewDashboard />;
+    return (
+      <div className="min-h-screen bg-background">
+        <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+          <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+            <h1 className="text-2xl font-bold">Expert Review Dashboard</h1>
+            <div className="flex items-center gap-3">
+              {profile?.role === 'admin' && (
+                <Button 
+                  variant="outline" 
+                  size="sm"
+                  onClick={() => setSearchParams({ view: 'admin' })}
+                >
+                  <LayoutDashboard className="h-4 w-4 mr-2" />
+                  Admin Panel
+                </Button>
+              )}
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setSearchParams({})}
+              >
+                Back to Dashboard
+              </Button>
+              <LanguageSwitcher variant="minimal" />
+              <Button onClick={handleLogout} variant="outline" size="sm">
+                {t('dashboard.logout')}
+              </Button>
+            </div>
+          </div>
+        </header>
+        <ExpertReviewDashboard />
+      </div>
+    );
   }
 
   if (showOnboarding && profile?.role === 'student') {
