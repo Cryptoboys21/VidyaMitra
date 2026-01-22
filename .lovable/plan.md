@@ -1,135 +1,153 @@
 
-# Fix Plan: Skip Question Navigation and View Results Button
 
-## Problem Summary
+# Fix Plan: Add Logout Option to Admin Dashboard
 
-The user reported two issues in the mastery test:
+## Problem Identified
 
-1. **"Skip Question" says "come back later" but no way to return** - Students see text suggesting they can skip and return later, but can't figure out how to navigate back.
+The Admin Dashboard has no logout button. When `view === 'admin'` in `Dashboard.tsx`, the `AdminDashboard` component is rendered directly without any header wrapper containing navigation controls or logout functionality.
 
-2. **"View Results" button does nothing** - When all questions are submitted, clicking "View Results" has no effect.
+**Evidence from code:**
 
----
+```typescript
+// Dashboard.tsx lines 134-143
+if (view === 'admin') {
+  if (profile?.role !== 'admin') {
+    toast.error("Unauthorized: Admin access required");
+    setView('default');
+    setSearchParams({});
+    return null;
+  }
+  return <AdminDashboard />;  // <-- No header, no logout button!
+}
+```
 
-## Root Cause Analysis
-
-### Issue 1: Skip Question Navigation
-- **Finding:** The code has `skippedQuestions` state (line 92) but it's **never used** in the UI
-- **Finding:** Free navigation already exists via numbered buttons (lines 852-868) - students CAN click any question number to navigate
-- **Problem:** The UI doesn't clearly communicate that the numbered buttons are for navigation, and any "come back later" text (if present elsewhere) is misleading
-
-### Issue 2: View Results Does Nothing
-- **Finding:** The "Submit Exam" button (lines 985-986, 1047) changes text to "View Results" when all questions are submitted
-- **Finding:** It calls `handleSubmitExam()` → `handleExamTimeExpired()` which loops through **unanswered** questions
-- **Problem:** When all questions are already submitted, there are no unanswered questions to process, so nothing happens
-- **The `testCompleted` state is never set to `true`** when clicking "View Results" because the loop is empty
+Compare this to the UPSC Dashboard (lines 166-185) which properly wraps the dashboard in a header with logout button.
 
 ---
 
 ## Solution
 
-### Fix 1: Make "View Results" Work When All Questions Submitted
+Wrap the `AdminDashboard` component in a proper layout with a header that includes:
+1. Title showing "Admin Control Panel"
+2. Navigation buttons (back to student dashboard if applicable)
+3. Language switcher
+4. Logout button
 
-**File:** `src/components/dashboard/MasteryTestInterface.tsx`
+---
 
-**Current Code (lines 518-526):**
+## Implementation
+
+### File: `src/pages/Dashboard.tsx`
+
+**Current Code (lines 134-143):**
 ```typescript
-const handleSubmitExam = async () => {
-  const unansweredCount = questions.filter(q => !submittedQuestions.has(q.id) && !answers[q.id]?.trim()).length;
-  
-  if (unansweredCount > 0) {
-    toast.warning(`You have ${unansweredCount} unanswered question(s). They will be marked as empty.`, { duration: 4000 });
+if (view === 'admin') {
+  if (profile?.role !== 'admin') {
+    toast.error("Unauthorized: Admin access required");
+    setView('default');
+    setSearchParams({});
+    return null;
   }
-  
-  await handleExamTimeExpired();
-};
+  return <AdminDashboard />;
+}
 ```
 
 **Fixed Code:**
 ```typescript
-const handleSubmitExam = async () => {
-  // If all questions already submitted, show results directly
-  if (allQuestionsSubmitted) {
-    // Calculate final score from submitted results
-    const correctCount = Object.values(questionResults).filter(r => r.isCorrect).length;
-    const calculatedScore = (correctCount / questions.length) * 100;
-    const didPass = calculatedScore >= 70;
-    
-    setFinalScore(calculatedScore);
-    setPassed(didPass);
-    setTestCompleted(true);
-    
-    // Award EduCoins if passed (if not already awarded)
-    if (didPass && !eduCoinsAwarded) {
-      try {
-        const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
-          body: {
-            earnType: 'mastery_test',
-            sourceId: testSessionId,
-            metadata: { subject, topic, score: calculatedScore, totalQuestions: questions.length }
-          }
-        });
-        
-        if (!coinError && coinData?.success) {
-          setEduCoinsAwarded(coinData.coinsAwarded);
-          toast.success(`🎉 You earned ${coinData.coinsAwarded} EduCoins!`, { duration: 5000 });
-        }
-      } catch (e) {
-        console.error('Failed to award EduCoins:', e);
-      }
-    }
-    
-    setTimeout(() => {
-      onComplete(calculatedScore, didPass);
-    }, 3000);
-    
-    return; // Don't call handleExamTimeExpired
+if (view === 'admin') {
+  if (profile?.role !== 'admin') {
+    toast.error("Unauthorized: Admin access required");
+    setView('default');
+    setSearchParams({});
+    return null;
   }
-  
-  // Original logic for submitting unanswered questions
-  const unansweredCount = questions.filter(q => !submittedQuestions.has(q.id) && !answers[q.id]?.trim()).length;
-  
-  if (unansweredCount > 0) {
-    toast.warning(`You have ${unansweredCount} unanswered question(s). They will be marked as empty.`, { duration: 4000 });
-  }
-  
-  await handleExamTimeExpired();
-};
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <h1 className="text-2xl font-bold">Admin Control Panel</h1>
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setSearchParams({})}
+            >
+              Back to Dashboard
+            </Button>
+            <LanguageSwitcher variant="minimal" />
+            <Button onClick={handleLogout} variant="outline" size="sm">
+              {t('dashboard.logout')}
+            </Button>
+          </div>
+        </div>
+      </header>
+      <AdminDashboard />
+    </div>
+  );
+}
 ```
 
 ---
 
-### Fix 2: Improve Navigation Clarity (Remove Confusion)
+## Also Fix: Expert Review Dashboard (Same Issue)
 
-**Changes:**
-1. **Remove unused `skippedQuestions` state** - it's never used and causes confusion
-2. **Add clearer labels** to the question navigation panel
-3. **Rename buttons** to make navigation more obvious
-
-**Current Navigation Text (line 853):**
+**Current Code (lines 146-154):**
 ```typescript
-<span className="text-sm font-medium mr-2 self-center">Questions:</span>
+if (view === 'expert-review') {
+  if (profile?.role !== 'reviewer' && profile?.role !== 'admin') {
+    toast.error("Unauthorized: Expert access required");
+    setView('default');
+    setSearchParams({});
+    return null;
+  }
+  return <ExpertReviewDashboard />;
+}
 ```
 
-**Improved Navigation:**
+**Fixed Code:**
 ```typescript
-<span className="text-sm font-medium mr-2 self-center">📋 Jump to question:</span>
+if (view === 'expert-review') {
+  if (profile?.role !== 'reviewer' && profile?.role !== 'admin') {
+    toast.error("Unauthorized: Expert access required");
+    setView('default');
+    setSearchParams({});
+    return null;
+  }
+  return (
+    <div className="min-h-screen bg-background">
+      <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
+        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
+          <h1 className="text-2xl font-bold">Expert Review Dashboard</h1>
+          <div className="flex items-center gap-3">
+            {profile?.role === 'admin' && (
+              <Button 
+                variant="outline" 
+                size="sm"
+                onClick={() => setSearchParams({ view: 'admin' })}
+              >
+                <LayoutDashboard className="h-4 w-4 mr-2" />
+                Admin Panel
+              </Button>
+            )}
+            <Button 
+              variant="outline" 
+              size="sm"
+              onClick={() => setSearchParams({})}
+            >
+              Back to Dashboard
+            </Button>
+            <LanguageSwitcher variant="minimal" />
+            <Button onClick={handleLogout} variant="outline" size="sm">
+              {t('dashboard.logout')}
+            </Button>
+          </div>
+        </div>
+      </header>
+      <ExpertReviewDashboard />
+    </div>
+  );
+}
 ```
-
-**Add tooltip/hint below navigation (after line 874):**
-```typescript
-<p className="text-xs text-muted-foreground mt-1">
-  💡 Tip: Click any number to jump between questions. Submit answers in any order.
-</p>
-```
-
----
-
-### Fix 3: Remove "Skip" Language If It Exists
-
-Search the codebase for any "skip" or "come back later" text and either:
-- Remove it if the feature doesn't exist
-- Or update it to point users to the question navigation panel
 
 ---
 
@@ -137,19 +155,7 @@ Search the codebase for any "skip" or "come back later" text and either:
 
 | File | Changes |
 |------|---------|
-| `src/components/dashboard/MasteryTestInterface.tsx` | Fix `handleSubmitExam` to handle "View Results" when all submitted; improve navigation clarity; remove unused `skippedQuestions` state |
-
----
-
-## Implementation Steps
-
-1. **Step 1:** Modify `handleSubmitExam` function (lines 518-526) to check if all questions are already submitted and show results directly
-
-2. **Step 2:** Remove unused `skippedQuestions` state and `setSkippedQuestions` (line 92) 
-
-3. **Step 3:** Update navigation panel label to be clearer (line 853)
-
-4. **Step 4:** Add a helpful tip below the navigation buttons explaining how to use them
+| `src/pages/Dashboard.tsx` | Wrap `AdminDashboard` and `ExpertReviewDashboard` with header containing logout button |
 
 ---
 
@@ -157,31 +163,25 @@ Search the codebase for any "skip" or "come back later" text and either:
 
 After implementation:
 
-1. ✅ Start mastery test and answer all 5 questions
-2. ✅ Click "View Results" button - should show completion screen with score
-3. ✅ Verify EduCoins are awarded if passed (not duplicate awarded)
-4. ✅ Test navigation - click question numbers to jump between questions
-5. ✅ Verify "Previous" and "Next" buttons work correctly
-6. ✅ Verify no "skip" or "come back later" confusing text appears
+1. Login as admin and navigate to Admin Panel (`?view=admin`)
+2. Verify header appears with "Admin Control Panel" title
+3. Verify "Back to Dashboard" button works
+4. Verify Language switcher appears
+5. Verify "Logout" button appears and works (signs out and redirects to home)
+6. Same tests for Expert Review Dashboard (`?view=expert-review`)
 
 ---
 
-## Expected Behavior After Fix
+## Expected Result
 
-**View Results:**
-```
-Before: Click "View Results" → Nothing happens
-After:  Click "View Results" → Shows completion screen with final score
-```
+**Before:**
+- Admin Dashboard: No header, no way to logout
+- Expert Review Dashboard: No header, no way to logout
 
-**Navigation:**
-```
-Before: "Questions: [1] [2] [3] [4] [5]" - unclear purpose
-After:  "📋 Jump to question: [1] [2] [3] [4] [5]" + helpful tip below
-```
+**After:**
+- Both dashboards have consistent headers with:
+  - Title
+  - Navigation button (back to main dashboard)
+  - Language switcher
+  - Logout button
 
----
-
-## Security Note
-
-The EduCoins award logic includes a check to prevent duplicate awards (`!eduCoinsAwarded`). This ensures students can't game the system by clicking "View Results" multiple times.
