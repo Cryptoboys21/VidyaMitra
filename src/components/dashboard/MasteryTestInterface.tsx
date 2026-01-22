@@ -89,7 +89,7 @@ export default function MasteryTestInterface({
   const [reportReason, setReportReason] = useState("");
   const [isReporting, setIsReporting] = useState(false);
   const [eduCoinsAwarded, setEduCoinsAwarded] = useState<number | null>(null);
-  const [skippedQuestions, setSkippedQuestions] = useState<Set<string>>(new Set());
+  // Removed: skippedQuestions state was unused and caused confusion
   const [retryCount, setRetryCount] = useState<Record<string, number>>({});
 
   // ============= PHASE 1: EXAM-WIDE 60-MINUTE TIMER =============
@@ -516,6 +516,45 @@ export default function MasteryTestInterface({
   
   // Submit entire exam (all remaining questions)
   const handleSubmitExam = async () => {
+    // FIX: If all questions already submitted, show results directly (View Results button)
+    if (allQuestionsSubmitted) {
+      // Calculate final score from submitted results
+      const correctCount = Object.values(questionResults).filter(r => r.isCorrect).length;
+      const calculatedScore = Math.round((correctCount / questions.length) * 100);
+      const didPass = calculatedScore >= 70;
+      
+      setFinalScore(calculatedScore);
+      setPassed(didPass);
+      setTestCompleted(true);
+      
+      // Award EduCoins if passed (if not already awarded)
+      if (didPass && !eduCoinsAwarded) {
+        try {
+          const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
+            body: {
+              earnType: 'mastery_test',
+              sourceId: testSessionId,
+              metadata: { subject, topic, score: calculatedScore, totalQuestions: questions.length }
+            }
+          });
+          
+          if (!coinError && coinData?.success) {
+            setEduCoinsAwarded(coinData.coinsAwarded);
+            toast.success(`🎉 You earned ${coinData.coinsAwarded} EduCoins!`, { duration: 5000 });
+          }
+        } catch (e) {
+          console.error('Failed to award EduCoins:', e);
+        }
+      }
+      
+      setTimeout(() => {
+        onComplete(calculatedScore, didPass);
+      }, 3000);
+      
+      return; // Don't call handleExamTimeExpired
+    }
+    
+    // Original logic for submitting unanswered questions
     const unansweredCount = questions.filter(q => !submittedQuestions.has(q.id) && !answers[q.id]?.trim()).length;
     
     if (unansweredCount > 0) {
@@ -850,7 +889,7 @@ export default function MasteryTestInterface({
         
         {/* EXAM-STYLE QUESTION NAVIGATION */}
         <div className="flex flex-wrap gap-2 mt-4 p-3 bg-muted/30 rounded-lg">
-          <span className="text-sm font-medium mr-2 self-center">Questions:</span>
+          <span className="text-sm font-medium mr-2 self-center">📋 Jump to question:</span>
           {questions.map((q, index) => {
             const status = getQuestionStatus(index);
             return (
@@ -866,6 +905,9 @@ export default function MasteryTestInterface({
             );
           })}
         </div>
+        <p className="text-xs text-muted-foreground mt-1">
+          💡 Tip: Click any number above to jump between questions. Submit answers in any order.
+        </p>
         <div className="flex gap-4 text-xs text-muted-foreground mt-2">
           <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-muted"></span> Not answered</span>
           <span className="flex items-center gap-1"><span className="w-3 h-3 rounded bg-blue-500"></span> Answered (draft)</span>
