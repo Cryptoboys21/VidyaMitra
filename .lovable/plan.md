@@ -1,209 +1,135 @@
 
-# Fix Plan: Create Fresh Test Sessions for Each Retake
+# Fix Plan: Skip Question Navigation and View Results Button
+
+## Problem Summary
+
+The user reported two issues in the mastery test:
+
+1. **"Skip Question" says "come back later" but no way to return** - Students see text suggesting they can skip and return later, but can't figure out how to navigate back.
+
+2. **"View Results" button does nothing** - When all questions are submitted, clicking "View Results" has no effect.
+
+---
 
 ## Root Cause Analysis
 
-The "Answer already submitted" error occurs because the system **reuses existing `in_progress` test sessions** instead of creating fresh ones for each test attempt. This was originally implemented to prevent AI token waste and blank screens, but it causes a critical UX issue where students see their old answers.
+### Issue 1: Skip Question Navigation
+- **Finding:** The code has `skippedQuestions` state (line 92) but it's **never used** in the UI
+- **Finding:** Free navigation already exists via numbered buttons (lines 852-868) - students CAN click any question number to navigate
+- **Problem:** The UI doesn't clearly communicate that the numbered buttons are for navigation, and any "come back later" text (if present elsewhere) is misleading
 
-**Evidence from code:**
-- `supabase/functions/generate-mastery-test/index.ts:130-155`: Checks for existing `in_progress` sessions and returns them
-- `supabase/functions/submit-mastery-answer/index.ts:100-144`: Idempotency check finds old answers in reused sessions
-- Students expect a "retake" to be a fresh test, but get their old progress instead
-
----
-
-## Solution: Force Fresh Sessions for Retakes
-
-### Option A: Always Create New Sessions (Recommended)
-
-**Pros:**
-- Simple, predictable behavior
-- Each test attempt is independent
-- Students can retry unlimited times
-- No confusion about "resumed" vs "new" tests
-
-**Cons:**
-- Uses more AI tokens (but this is acceptable for mastery tests)
-- More database records
-
-**Implementation:**
-1. Remove the "resume session" logic entirely from `generate-mastery-test`
-2. Always create a new `mastery_test_sessions` record
-3. Mark any old `in_progress` sessions as `abandoned` before creating the new one
+### Issue 2: View Results Does Nothing
+- **Finding:** The "Submit Exam" button (lines 985-986, 1047) changes text to "View Results" when all questions are submitted
+- **Finding:** It calls `handleSubmitExam()` → `handleExamTimeExpired()` which loops through **unanswered** questions
+- **Problem:** When all questions are already submitted, there are no unanswered questions to process, so nothing happens
+- **The `testCompleted` state is never set to `true`** when clicking "View Results" because the loop is empty
 
 ---
 
-### Option B: Add "Retake" vs "Resume" Button (More Complex)
+## Solution
 
-**Pros:**
-- Saves AI tokens
-- Allows students to genuinely resume if they left mid-test
+### Fix 1: Make "View Results" Work When All Questions Submitted
 
-**Cons:**
-- More complex UX
-- Requires frontend changes to show two buttons
-- Students might not understand the difference
+**File:** `src/components/dashboard/MasteryTestInterface.tsx`
 
-**Implementation:**
-1. Add a `regenerate: true` flag to the edge function call when user explicitly wants a new test
-2. Show "Resume Previous Test" vs "Start New Test" buttons in the UI
-3. Only resume if the student explicitly chooses to
-
----
-
-## Recommended Solution: Option A (Always Fresh)
-
-Since mastery tests are meant to **evaluate current knowledge**, we should always create fresh sessions. The current "resume" behavior is confusing and breaks the retake experience.
-
----
-
-## Implementation Steps
-
-### Step 1: Modify `generate-mastery-test` Edge Function
-
-**File:** `supabase/functions/generate-mastery-test/index.ts`
-
-**Changes:**
-
-1. **Before creating a new session, mark old sessions as abandoned:**
-   ```typescript
-   // Mark any old in_progress sessions as abandoned (student is starting fresh)
-   const { error: abandonError } = await supabase
-     .from('mastery_test_sessions')
-     .update({ 
-       status: 'abandoned',
-       completed_at: new Date().toISOString()
-     })
-     .eq('student_id', user.id)
-     .eq('subject', subject)
-     .eq('topic', topic)
-     .eq('status', 'in_progress');
-   
-   if (abandonError) {
-     console.error('[MASTERY-TEST] Failed to abandon old sessions:', abandonError);
-   }
-   ```
-
-2. **Remove the session resumption logic (lines 130-155):**
-   - Delete the entire `if (!regenerate) { ... }` block
-   - Always proceed to create a new session
-
-3. **Always generate fresh questions:**
-   - Keep the AI question generation logic
-   - Create new `mastery_test_sessions` record every time
-
-**Result:** Every click on "Take Mastery Test" creates a brand new session with fresh questions.
-
----
-
-### Step 2: Update Frontend to Remove Confusion
-
-**File:** `src/components/dashboard/TutorChat.tsx`
-
-**Changes:**
-
-1. **Remove the `regenerate: false` flag (line 635):**
-   ```typescript
-   // OLD:
-   body: {
-     subject: normalizedSubject,
-     topic: masteryTestTopic || topic,
-     regenerate: false, // Always explicit - never regenerate from UI
-   }
-   
-   // NEW:
-   body: {
-     subject: normalizedSubject,
-     topic: masteryTestTopic || topic,
-     // No regenerate flag - always create new session
-   }
-   ```
-
-2. **Remove handling of `resumed` flag (lines 656-657):**
-   - The backend will never return `resumed: true` anymore
-   - Remove any UI logic that checks for this flag
-
----
-
-### Step 3: Clean Up Idempotency Logic (Keep for Double-Click Protection)
-
-**File:** `supabase/functions/submit-mastery-answer/index.ts`
-
-**No changes needed** - the idempotency logic is still valuable for preventing double-click errors within a single test session. It will just never trigger for "old answers" anymore since each session is fresh.
-
----
-
-## Alternative: Keep Resume Logic with Better UX
-
-If you want to preserve the "resume" feature (for students who accidentally close the tab mid-test), implement this instead:
-
-### Frontend Changes
-
-**File:** `src/components/dashboard/TutorChat.tsx`
-
-Add a confirmation dialog when resuming:
-
+**Current Code (lines 518-526):**
 ```typescript
-// After receiving data.resumed === true from backend
-if (data.resumed) {
-  const confirmResume = confirm(
-    "You have an unfinished test from earlier. Would you like to:\n\n" +
-    "• Resume Previous Test (continue where you left off)\n" +
-    "• Start Fresh Test (abandon previous and start new)\n\n" +
-    "Click OK to Resume, Cancel to Start Fresh"
-  );
+const handleSubmitExam = async () => {
+  const unansweredCount = questions.filter(q => !submittedQuestions.has(q.id) && !answers[q.id]?.trim()).length;
   
-  if (!confirmResume) {
-    // Retry with regenerate: true
-    const { data: freshData } = await supabase.functions.invoke('generate-mastery-test', {
-      body: {
-        subject: normalizedSubject,
-        topic: masteryTestTopic || topic,
-        regenerate: true, // Force new session
-      }
-    });
-    // Use freshData instead
+  if (unansweredCount > 0) {
+    toast.warning(`You have ${unansweredCount} unanswered question(s). They will be marked as empty.`, { duration: 4000 });
   }
-}
+  
+  await handleExamTimeExpired();
+};
 ```
 
-### Backend Changes
-
-**File:** `supabase/functions/generate-mastery-test/index.ts`
-
-Change the session check to only resume if session is very recent (< 1 hour old):
-
+**Fixed Code:**
 ```typescript
-const oneHourAgo = new Date(Date.now() - 60 * 60 * 1000).toISOString();
-
-const { data: existingSession } = await supabase
-  .from('mastery_test_sessions')
-  .select('id, questions_data, total_questions, status, created_at')
-  .eq('student_id', user.id)
-  .eq('subject', subject)
-  .eq('topic', topic)
-  .eq('status', 'in_progress')
-  .gt('created_at', oneHourAgo) // Only resume very recent sessions
-  .order('created_at', { ascending: false })
-  .limit(1)
-  .maybeSingle();
+const handleSubmitExam = async () => {
+  // If all questions already submitted, show results directly
+  if (allQuestionsSubmitted) {
+    // Calculate final score from submitted results
+    const correctCount = Object.values(questionResults).filter(r => r.isCorrect).length;
+    const calculatedScore = (correctCount / questions.length) * 100;
+    const didPass = calculatedScore >= 70;
+    
+    setFinalScore(calculatedScore);
+    setPassed(didPass);
+    setTestCompleted(true);
+    
+    // Award EduCoins if passed (if not already awarded)
+    if (didPass && !eduCoinsAwarded) {
+      try {
+        const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
+          body: {
+            earnType: 'mastery_test',
+            sourceId: testSessionId,
+            metadata: { subject, topic, score: calculatedScore, totalQuestions: questions.length }
+          }
+        });
+        
+        if (!coinError && coinData?.success) {
+          setEduCoinsAwarded(coinData.coinsAwarded);
+          toast.success(`🎉 You earned ${coinData.coinsAwarded} EduCoins!`, { duration: 5000 });
+        }
+      } catch (e) {
+        console.error('Failed to award EduCoins:', e);
+      }
+    }
+    
+    setTimeout(() => {
+      onComplete(calculatedScore, didPass);
+    }, 3000);
+    
+    return; // Don't call handleExamTimeExpired
+  }
+  
+  // Original logic for submitting unanswered questions
+  const unansweredCount = questions.filter(q => !submittedQuestions.has(q.id) && !answers[q.id]?.trim()).length;
+  
+  if (unansweredCount > 0) {
+    toast.warning(`You have ${unansweredCount} unanswered question(s). They will be marked as empty.`, { duration: 4000 });
+  }
+  
+  await handleExamTimeExpired();
+};
 ```
 
 ---
 
-## Recommended Implementation
+### Fix 2: Improve Navigation Clarity (Remove Confusion)
 
-**Go with Option A (Always Fresh)** for the following reasons:
+**Changes:**
+1. **Remove unused `skippedQuestions` state** - it's never used and causes confusion
+2. **Add clearer labels** to the question navigation panel
+3. **Rename buttons** to make navigation more obvious
 
-1. **Simpler UX:** Students expect "Take Test" to mean "new test"
-2. **Predictable behavior:** No confusion about resumed vs new
-3. **Better for assessment:** Each attempt should be independent
-4. **Easier to implement:** Just remove the resume logic
+**Current Navigation Text (line 853):**
+```typescript
+<span className="text-sm font-medium mr-2 self-center">Questions:</span>
+```
 
-The AI token cost is acceptable since:
-- Mastery tests are only 5 questions
-- Students don't take them constantly
-- The cost of user confusion is higher than the token cost
+**Improved Navigation:**
+```typescript
+<span className="text-sm font-medium mr-2 self-center">📋 Jump to question:</span>
+```
+
+**Add tooltip/hint below navigation (after line 874):**
+```typescript
+<p className="text-xs text-muted-foreground mt-1">
+  💡 Tip: Click any number to jump between questions. Submit answers in any order.
+</p>
+```
+
+---
+
+### Fix 3: Remove "Skip" Language If It Exists
+
+Search the codebase for any "skip" or "come back later" text and either:
+- Remove it if the feature doesn't exist
+- Or update it to point users to the question navigation panel
 
 ---
 
@@ -211,8 +137,19 @@ The AI token cost is acceptable since:
 
 | File | Changes |
 |------|---------|
-| `supabase/functions/generate-mastery-test/index.ts` | Remove session resumption logic (lines 130-155), add session abandonment before creating new |
-| `src/components/dashboard/TutorChat.tsx` | Remove `regenerate: false` flag, remove `resumed` handling |
+| `src/components/dashboard/MasteryTestInterface.tsx` | Fix `handleSubmitExam` to handle "View Results" when all submitted; improve navigation clarity; remove unused `skippedQuestions` state |
+
+---
+
+## Implementation Steps
+
+1. **Step 1:** Modify `handleSubmitExam` function (lines 518-526) to check if all questions are already submitted and show results directly
+
+2. **Step 2:** Remove unused `skippedQuestions` state and `setSkippedQuestions` (line 92) 
+
+3. **Step 3:** Update navigation panel label to be clearer (line 853)
+
+4. **Step 4:** Add a helpful tip below the navigation buttons explaining how to use them
 
 ---
 
@@ -220,35 +157,31 @@ The AI token cost is acceptable since:
 
 After implementation:
 
-1. ✅ Take a mastery test, answer 2 questions, close chat
-2. ✅ Reopen and click "Take Mastery Test" again
-3. ✅ Verify you get NEW questions (not the old ones)
-4. ✅ Submit answer - should work without "already submitted" error
-5. ✅ Complete test - verify scoring works correctly
-6. ✅ Check database - old session should be marked `abandoned`
-7. ✅ Check database - new session should have different ID
+1. ✅ Start mastery test and answer all 5 questions
+2. ✅ Click "View Results" button - should show completion screen with score
+3. ✅ Verify EduCoins are awarded if passed (not duplicate awarded)
+4. ✅ Test navigation - click question numbers to jump between questions
+5. ✅ Verify "Previous" and "Next" buttons work correctly
+6. ✅ Verify no "skip" or "come back later" confusing text appears
 
 ---
 
 ## Expected Behavior After Fix
 
-**Before:**
+**View Results:**
 ```
-Student clicks "Take Test" → Gets old session → Sees old answers → Confusion
+Before: Click "View Results" → Nothing happens
+After:  Click "View Results" → Shows completion screen with final score
 ```
 
-**After:**
+**Navigation:**
 ```
-Student clicks "Take Test" → Gets brand new session → Fresh questions → Success
+Before: "Questions: [1] [2] [3] [4] [5]" - unclear purpose
+After:  "📋 Jump to question: [1] [2] [3] [4] [5]" + helpful tip below
 ```
 
 ---
 
 ## Security Note
 
-The current idempotency logic (returning existing answer for duplicate question_id in same session) is **still valuable** for:
-- Preventing double-click submission bugs
-- Protecting against network retry issues
-- Ensuring data consistency within a single test session
-
-We're NOT removing this - we're just ensuring each test attempt gets a fresh session ID.
+The EduCoins award logic includes a check to prevent duplicate awards (`!eduCoinsAwarded`). This ensures students can't game the system by clicking "View Results" multiple times.
