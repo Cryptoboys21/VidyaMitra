@@ -1,161 +1,200 @@
 
+# Fix Plan: Add Math Keyboard Shortcuts for Step-by-Step Problem Solving
 
-# Fix Plan: Add Logout Option to Admin Dashboard
+## Problem Analysis
 
-## Problem Identified
+Students solving math problems in mastery tests need to type mathematical symbols like:
+- **Trigonometric functions**: sin, cos, tan, cot, sec, cosec
+- **Roots and powers**: √, ², ³, ⁿ, ∛
+- **Greek letters**: π, θ, α, β, γ, Δ
+- **Operators**: ±, ×, ÷, ≤, ≥, ≠, ≈, ∞
+- **Fractions**: ½, ¼, ¾, or LaTeX format
+- **Special symbols**: ∫, ∑, ∂, ∈, ∉
 
-The Admin Dashboard has no logout button. When `view === 'admin'` in `Dashboard.tsx`, the `AdminDashboard` component is rendered directly without any header wrapper containing navigation controls or logout functionality.
-
-**Evidence from code:**
-
-```typescript
-// Dashboard.tsx lines 134-143
-if (view === 'admin') {
-  if (profile?.role !== 'admin') {
-    toast.error("Unauthorized: Admin access required");
-    setView('default');
-    setSearchParams({});
-    return null;
-  }
-  return <AdminDashboard />;  // <-- No header, no logout button!
-}
-```
-
-Compare this to the UPSC Dashboard (lines 166-185) which properly wraps the dashboard in a header with logout button.
+Currently, students use a standard `Textarea` component with no math input assistance. This makes step-by-step problem solving difficult on mobile and keyboard-limited devices.
 
 ---
 
-## Solution
+## Solution: Math Symbol Toolbar Component
 
-Wrap the `AdminDashboard` component in a proper layout with a header that includes:
-1. Title showing "Admin Control Panel"
-2. Navigation buttons (back to student dashboard if applicable)
-3. Language switcher
-4. Logout button
+Create a **MathKeyboard** component that:
+1. Appears above the answer textarea only for math-related subjects
+2. Provides clickable buttons for common math symbols
+3. Organizes symbols into logical categories
+4. Inserts symbols at cursor position in the textarea
+5. Works on both desktop and mobile
 
 ---
 
-## Implementation
+## Math-Related Subjects (Where Toolbar Shows)
 
-### File: `src/pages/Dashboard.tsx`
+Based on codebase analysis, the toolbar will appear for these subjects:
+- **Math** / **Mathematics** / **JEE Math**
+- **Physics**
+- **Chemistry**
+- **Accountancy** / **Financial Accounting**
+- **Taxation**
+- **Economics** (has formulas)
+- **Data Structures** (Big O notation)
+- **CMA** / **CFA** (financial calculations)
 
-**Current Code (lines 134-143):**
-```typescript
-if (view === 'admin') {
-  if (profile?.role !== 'admin') {
-    toast.error("Unauthorized: Admin access required");
-    setView('default');
-    setSearchParams({});
-    return null;
-  }
-  return <AdminDashboard />;
-}
+---
+
+## Implementation Details
+
+### Step 1: Create MathKeyboard Component
+
+**New File:** `src/components/dashboard/MathKeyboard.tsx`
+
+This component will:
+- Accept a `textareaRef` prop to insert symbols at cursor
+- Provide categorized symbol buttons organized in tabs
+- Handle both plain text symbols and LaTeX shortcuts
+- Support collapsible design to save screen space
+
+**Symbol Categories:**
+
+| Category | Symbols |
+|----------|---------|
+| **Basic** | + − × ÷ = ≠ ≈ ± |
+| **Powers & Roots** | ² ³ ⁿ √ ∛ ⁴√ ^ |
+| **Trig Functions** | sin cos tan cot sec cosec |
+| **Greek Letters** | π θ α β γ Δ λ μ σ Ω |
+| **Comparison** | < > ≤ ≥ ≪ ≫ |
+| **Calculus** | ∫ ∑ ∏ ∂ ∞ lim d/dx |
+| **Sets & Logic** | ∈ ∉ ⊂ ⊃ ∪ ∩ ∀ ∃ |
+| **Fractions** | ½ ⅓ ¼ ⅔ ¾ ⅕ |
+
+**Quick Insert Templates:**
+- `sin(θ)` → inserts `sin(θ)`
+- `√(x)` → inserts `√(x)`
+- `x²` → inserts `x²`
+- `a/b` → inserts fraction template
+
+### Step 2: Integrate into MasteryTestInterface
+
+**File:** `src/components/dashboard/MasteryTestInterface.tsx`
+
+Changes:
+1. Import the new `MathKeyboard` component
+2. Create a ref for the answer textarea
+3. Add logic to check if subject requires math keyboard
+4. Render `MathKeyboard` above the textarea when applicable
+
+```text
+┌─────────────────────────────────────────┐
+│  Question 3 of 5                        │
+│  ────────────────                       │
+│  Find the value of x if 2x² + 3x = 15   │
+│                                         │
+│  ┌───────────────────────────────────┐  │
+│  │ Math Symbols: [Expand ▼]          │  │
+│  │ ──────────────────────────────── │  │
+│  │ Basic:  + − × ÷ = ≠ ≈ ±          │  │
+│  │ Powers: ² ³ ⁿ √ ∛ ^              │  │
+│  │ Trig:   sin cos tan cot sec      │  │
+│  │ Greek:  π θ α β γ Δ              │  │
+│  └───────────────────────────────────┘  │
+│                                         │
+│  Your Answer:                           │
+│  ┌───────────────────────────────────┐  │
+│  │ 2x² + 3x - 15 = 0                 │  │
+│  │ Using quadratic formula:          │  │
+│  │ x = (-b ± √(b²-4ac)) / 2a        │  │
+│  │ x = (-3 ± √(9+120)) / 4          │  │
+│  │ x = (-3 ± √129) / 4              │  │
+│  └───────────────────────────────────┘  │
+│                                         │
+│  [Previous] [Submit Answer] [Next]      │
+└─────────────────────────────────────────┘
 ```
 
-**Fixed Code:**
+### Step 3: Subject Detection Helper
+
+**File:** `src/lib/mathSubjects.ts`
+
+Create a utility function to determine if a subject needs math keyboard:
+
 ```typescript
-if (view === 'admin') {
-  if (profile?.role !== 'admin') {
-    toast.error("Unauthorized: Admin access required");
-    setView('default');
-    setSearchParams({});
-    return null;
-  }
-  return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold">Admin Control Panel</h1>
-          <div className="flex items-center gap-3">
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => setSearchParams({})}
-            >
-              Back to Dashboard
-            </Button>
-            <LanguageSwitcher variant="minimal" />
-            <Button onClick={handleLogout} variant="outline" size="sm">
-              {t('dashboard.logout')}
-            </Button>
-          </div>
-        </div>
-      </header>
-      <AdminDashboard />
-    </div>
+const MATH_SUBJECTS = [
+  'math', 'mathematics', 'jee math', 'jee-math',
+  'physics', 'chemistry',
+  'accountancy', 'financial accounting', 'taxation',
+  'economics', 'data structures',
+  'cma', 'cfa', 'cat'
+];
+
+export function requiresMathKeyboard(subject: string): boolean {
+  return MATH_SUBJECTS.some(s => 
+    subject.toLowerCase().includes(s)
   );
 }
 ```
 
----
+### Step 4: Cursor Position Insertion
 
-## Also Fix: Expert Review Dashboard (Same Issue)
+The key technical challenge is inserting symbols at the cursor position:
 
-**Current Code (lines 146-154):**
 ```typescript
-if (view === 'expert-review') {
-  if (profile?.role !== 'reviewer' && profile?.role !== 'admin') {
-    toast.error("Unauthorized: Expert access required");
-    setView('default');
-    setSearchParams({});
-    return null;
-  }
-  return <ExpertReviewDashboard />;
-}
-```
-
-**Fixed Code:**
-```typescript
-if (view === 'expert-review') {
-  if (profile?.role !== 'reviewer' && profile?.role !== 'admin') {
-    toast.error("Unauthorized: Expert access required");
-    setView('default');
-    setSearchParams({});
-    return null;
-  }
-  return (
-    <div className="min-h-screen bg-background">
-      <header className="border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <h1 className="text-2xl font-bold">Expert Review Dashboard</h1>
-          <div className="flex items-center gap-3">
-            {profile?.role === 'admin' && (
-              <Button 
-                variant="outline" 
-                size="sm"
-                onClick={() => setSearchParams({ view: 'admin' })}
-              >
-                <LayoutDashboard className="h-4 w-4 mr-2" />
-                Admin Panel
-              </Button>
-            )}
-            <Button 
-              variant="outline" 
-              size="sm"
-              onClick={() => setSearchParams({})}
-            >
-              Back to Dashboard
-            </Button>
-            <LanguageSwitcher variant="minimal" />
-            <Button onClick={handleLogout} variant="outline" size="sm">
-              {t('dashboard.logout')}
-            </Button>
-          </div>
-        </div>
-      </header>
-      <ExpertReviewDashboard />
-    </div>
-  );
-}
+const insertSymbol = (symbol: string) => {
+  const textarea = textareaRef.current;
+  if (!textarea) return;
+  
+  const start = textarea.selectionStart;
+  const end = textarea.selectionEnd;
+  const currentValue = textarea.value;
+  
+  const newValue = 
+    currentValue.substring(0, start) + 
+    symbol + 
+    currentValue.substring(end);
+  
+  // Trigger onChange with new value
+  onChange(newValue);
+  
+  // Move cursor after inserted symbol
+  setTimeout(() => {
+    textarea.focus();
+    textarea.setSelectionRange(start + symbol.length, start + symbol.length);
+  }, 0);
+};
 ```
 
 ---
 
-## Files to Modify
+## Files to Create/Modify
 
-| File | Changes |
-|------|---------|
-| `src/pages/Dashboard.tsx` | Wrap `AdminDashboard` and `ExpertReviewDashboard` with header containing logout button |
+| File | Action | Description |
+|------|--------|-------------|
+| `src/components/dashboard/MathKeyboard.tsx` | **CREATE** | New math symbol toolbar component |
+| `src/lib/mathSubjects.ts` | **CREATE** | Utility to detect math-related subjects |
+| `src/components/dashboard/MasteryTestInterface.tsx` | **MODIFY** | Integrate MathKeyboard above answer textarea |
+| `src/components/dashboard/TutorChat.tsx` | **MODIFY** | Add MathKeyboard above chat input for math tutors |
+
+---
+
+## Technical Considerations
+
+### 1. Mobile Support
+- Buttons sized for touch (min 44x44px)
+- Collapsible keyboard to save space
+- Horizontal scrolling for symbol rows
+
+### 2. Accessibility
+- Keyboard shortcuts for power users (optional)
+- Screen reader labels for symbols
+- Focus management after insertion
+
+### 3. Performance
+- Lazy load component only when needed
+- Memoize symbol button rendering
+- No re-renders on parent state changes
+
+### 4. UX Design
+- Default: Show collapsed "Math Symbols" bar
+- Click to expand full keyboard
+- Remember user's expand/collapse preference
+- Visual feedback on symbol click
 
 ---
 
@@ -163,25 +202,46 @@ if (view === 'expert-review') {
 
 After implementation:
 
-1. Login as admin and navigate to Admin Panel (`?view=admin`)
-2. Verify header appears with "Admin Control Panel" title
-3. Verify "Back to Dashboard" button works
-4. Verify Language switcher appears
-5. Verify "Logout" button appears and works (signs out and redirects to home)
-6. Same tests for Expert Review Dashboard (`?view=expert-review`)
+1. ✅ Start a Math mastery test → Math keyboard appears
+2. ✅ Start an English mastery test → Math keyboard does NOT appear
+3. ✅ Click √ symbol → √ inserted at cursor position
+4. ✅ Click "sin" → sin() inserted with cursor inside parentheses
+5. ✅ Type in textarea, then click symbol → symbol inserted at cursor, not end
+6. ✅ Test on mobile → buttons are touch-friendly
+7. ✅ Submit answer with symbols → Answer evaluates correctly
 
 ---
 
-## Expected Result
+## Symbol Rendering Note
+
+The system already uses KaTeX for rendering AI tutor responses. For student input:
+- **Plain Unicode symbols** (√, π, θ) work directly in textarea
+- **LaTeX notation** ($\sqrt{x}$) can be used for complex expressions
+- The AI evaluation functions already understand both formats
+
+---
+
+## Expected Behavior After Fix
 
 **Before:**
-- Admin Dashboard: No header, no way to logout
-- Expert Review Dashboard: No header, no way to logout
+```
+Student: Types "squareroot of x squared plus y squared"
+Problem: Hard to express formulas, wastes time
+```
 
 **After:**
-- Both dashboards have consistent headers with:
-  - Title
-  - Navigation button (back to main dashboard)
-  - Language switcher
-  - Logout button
+```
+Student: Clicks √ → types (x² → clicks ² → types + y² → clicks ²) 
+Result: √(x² + y²) in seconds
+```
+
+---
+
+## Phase 2 Enhancement (Future)
+
+For advanced users, consider adding:
+- LaTeX preview panel (shows rendered formula)
+- Equation templates (quadratic formula, derivatives)
+- Handwriting recognition for tablets
+- Voice-to-math conversion
 
