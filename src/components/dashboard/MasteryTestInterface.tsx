@@ -7,6 +7,8 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, XCircle, Loader2, Trophy, RefreshCw, AlertCircle, Coins, SkipForward, Timer, Shield, AlertTriangle } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import MathKeyboard from "./MathKeyboard";
+import { requiresMathKeyboard } from "@/lib/mathSubjects";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -119,6 +121,12 @@ export default function MasteryTestInterface({
   const questionStartTimeRef = useRef<number>(Date.now());
   const [responseTimesMs, setResponseTimesMs] = useState<number[]>([]);
   const sessionStartTimeRef = useRef<number>(Date.now());
+
+  // Textarea ref for math keyboard cursor positioning
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  
+  // Check if this subject needs math keyboard
+  const showMathKeyboard = requiresMathKeyboard(subject);
 
   const currentQuestion = questions[currentQuestionIndex];
   const progress = ((currentQuestionIndex + 1) / questions.length) * 100;
@@ -288,6 +296,29 @@ export default function MasteryTestInterface({
       [currentQuestion.id]: value
     }));
   };
+
+  // Handle math keyboard symbol insertion at cursor position
+  const handleMathSymbolInsert = useCallback((symbol: string) => {
+    const textarea = textareaRef.current;
+    if (!textarea) {
+      // Fallback: append to end
+      handleAnswerChange(currentAnswer + symbol);
+      return;
+    }
+
+    const start = textarea.selectionStart || 0;
+    const end = textarea.selectionEnd || 0;
+    const newValue = currentAnswer.substring(0, start) + symbol + currentAnswer.substring(end);
+    
+    handleAnswerChange(newValue);
+
+    // Restore focus and move cursor after the inserted symbol
+    requestAnimationFrame(() => {
+      textarea.focus();
+      const newCursorPos = start + symbol.length;
+      textarea.setSelectionRange(newCursorPos, newCursorPos);
+    });
+  }, [currentAnswer]);
 
   // Navigate to a specific question (exam-style free navigation)
   const handleSelectQuestion = (index: number) => {
@@ -963,11 +994,21 @@ export default function MasteryTestInterface({
 
         {!showFeedback && !isCurrentQuestionSubmitted ? (
           <>
-            <div>
+            <div className="space-y-3">
               <label className="text-sm font-medium mb-2 block">
                 Your Answer:
               </label>
+              
+              {/* Math Keyboard - Only shown for math-related subjects */}
+              {showMathKeyboard && (
+                <MathKeyboard 
+                  onInsert={handleMathSymbolInsert}
+                  compact={true}
+                />
+              )}
+              
               <Textarea
+                ref={textareaRef}
                 value={currentAnswer}
                 onChange={(e) => handleAnswerChange(e.target.value)}
                 placeholder={currentQuestion.question_type === 'numerical' 

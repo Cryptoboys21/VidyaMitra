@@ -14,6 +14,7 @@ import RealWorldExamples from "./RealWorldExamples";
 import TutorMessage from "./TutorMessage";
 import LiveProgressIndicator from "./LiveProgressIndicator";
 import MasteryTestInterface from "./MasteryTestInterface";
+import MathKeyboard from "./MathKeyboard";
 import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { useLiveProgress } from "@/hooks/useLiveProgress";
 import { useSessionAutoSave } from "@/hooks/useSessionAutoSave";
@@ -21,6 +22,7 @@ import { useDNASessionTracking } from "@/hooks/useDNASessionTracking";
 import { useAchievements } from "./AchievementToast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/hooks/useTranslation";
+import { tutorRequiresMathKeyboard } from "@/lib/mathSubjects";
 import 'katex/dist/katex.min.css';
 
 interface TutorChatProps {
@@ -1165,6 +1167,32 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           </div>
         ) : (
           <div className="space-y-2">
+            {/* Math Keyboard - Only shown for math-related tutors */}
+            {tutorRequiresMathKeyboard(tutorType) && !voiceMode && (
+              <MathKeyboard 
+                onInsert={(symbol) => {
+                  // Insert at cursor position in the input
+                  const input = document.querySelector('input[placeholder="Ask your question or share your thoughts..."]') as HTMLInputElement;
+                  if (input) {
+                    const start = input.selectionStart || userInput.length;
+                    const end = input.selectionEnd || userInput.length;
+                    const newValue = userInput.substring(0, start) + symbol + userInput.substring(end);
+                    setUserInput(newValue);
+                    // Restore focus after insertion
+                    requestAnimationFrame(() => {
+                      input.focus();
+                      const newPos = start + symbol.length;
+                      input.setSelectionRange(newPos, newPos);
+                    });
+                  } else {
+                    // Fallback: append to end
+                    setUserInput(prev => prev + symbol);
+                  }
+                }}
+                compact={true}
+              />
+            )}
+            
             <div className="flex gap-2">
               {voiceMode ? (
                 <VoiceRecorder
