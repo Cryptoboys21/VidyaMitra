@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
 import { 
   Database, 
   Users, 
@@ -12,7 +13,11 @@ import {
   AlertCircle, 
   CheckCircle2,
   TrendingUp,
-  Clock
+  Clock,
+  RefreshCw,
+  BookOpen,
+  Target,
+  Zap
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
 
@@ -25,6 +30,15 @@ interface SystemMetrics {
   avgCalibrationQuality: number;
   lastCalibration: string | null;
   systemStatus: "healthy" | "warning" | "critical";
+  // New real-time metrics
+  sessionsToday: number;
+  testsToday: number;
+  signupsToday: number;
+  activeSessions: number;
+  sessionsThisWeek: number;
+  testsThisWeek: number;
+  totalSessions: number;
+  totalTests: number;
 }
 
 export const SystemHealthDashboard = () => {
@@ -36,7 +50,15 @@ export const SystemHealthDashboard = () => {
     verifiedFacts: 0,
     avgCalibrationQuality: 0,
     lastCalibration: null,
-    systemStatus: "warning"
+    systemStatus: "warning",
+    sessionsToday: 0,
+    testsToday: 0,
+    signupsToday: 0,
+    activeSessions: 0,
+    sessionsThisWeek: 0,
+    testsThisWeek: 0,
+    totalSessions: 0,
+    totalTests: 0
   });
   const [loading, setLoading] = useState(true);
 
@@ -48,6 +70,11 @@ export const SystemHealthDashboard = () => {
 
   const fetchSystemMetrics = async () => {
     try {
+      const now = new Date();
+      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+      const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
+
       // Fetch total students
       const { count: studentsCount } = await supabase
         .from("profiles")
@@ -92,6 +119,57 @@ export const SystemHealthDashboard = () => {
         .select("*", { count: "exact", head: true })
         .eq("verification_status", "verified");
 
+      // NEW: Fetch real-time activity metrics
+      // Sessions today
+      const { count: sessionsTodayCount } = await supabase
+        .from("teaching_sessions")
+        .select("*", { count: "exact", head: true })
+        .gte("started_at", todayStart.toISOString());
+
+      // Sessions this week
+      const { count: sessionsWeekCount } = await supabase
+        .from("teaching_sessions")
+        .select("*", { count: "exact", head: true })
+        .gte("started_at", weekStart.toISOString());
+
+      // Total sessions
+      const { count: totalSessionsCount } = await supabase
+        .from("teaching_sessions")
+        .select("*", { count: "exact", head: true });
+
+      // Active sessions (started in last hour, not completed)
+      const { count: activeSessionsCount } = await supabase
+        .from("teaching_sessions")
+        .select("*", { count: "exact", head: true })
+        .is("completed_at", null)
+        .gte("started_at", oneHourAgo.toISOString());
+
+      // Tests completed today
+      const { count: testsTodayCount } = await supabase
+        .from("mastery_test_sessions")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "completed")
+        .gte("completed_at", todayStart.toISOString());
+
+      // Tests this week
+      const { count: testsWeekCount } = await supabase
+        .from("mastery_test_sessions")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "completed")
+        .gte("completed_at", weekStart.toISOString());
+
+      // Total tests
+      const { count: totalTestsCount } = await supabase
+        .from("mastery_test_sessions")
+        .select("*", { count: "exact", head: true })
+        .eq("status", "completed");
+
+      // Signups today
+      const { count: signupsTodayCount } = await supabase
+        .from("profiles")
+        .select("*", { count: "exact", head: true })
+        .gte("created_at", todayStart.toISOString());
+
       const totalFacts = (constitutionalCount || 0) + (historicalCount || 0) + (caseCount || 0) + (economicCount || 0);
 
       // Calculate average calibration quality
@@ -123,7 +201,15 @@ export const SystemHealthDashboard = () => {
         verifiedFacts: totalFacts,
         avgCalibrationQuality: avgQuality,
         lastCalibration: lastCalib,
-        systemStatus: status
+        systemStatus: status,
+        sessionsToday: sessionsTodayCount || 0,
+        testsToday: testsTodayCount || 0,
+        signupsToday: signupsTodayCount || 0,
+        activeSessions: activeSessionsCount || 0,
+        sessionsThisWeek: sessionsWeekCount || 0,
+        testsThisWeek: testsWeekCount || 0,
+        totalSessions: totalSessionsCount || 0,
+        totalTests: totalTestsCount || 0
       });
     } catch (error) {
       console.error("Error fetching system metrics:", error);
@@ -163,10 +249,16 @@ export const SystemHealthDashboard = () => {
           <h2 className="text-3xl font-bold">System Health Dashboard</h2>
           <p className="text-muted-foreground">Platform-wide monitoring & production readiness</p>
         </div>
-        <Badge className={getStatusColor(metrics.systemStatus)} variant="outline">
-          {getStatusIcon(metrics.systemStatus)}
-          <span className="ml-2">{metrics.systemStatus.toUpperCase()}</span>
-        </Badge>
+        <div className="flex items-center gap-2">
+          <Button variant="outline" size="sm" onClick={fetchSystemMetrics} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
+          <Badge className={getStatusColor(metrics.systemStatus)} variant="outline">
+            {getStatusIcon(metrics.systemStatus)}
+            <span className="ml-2">{metrics.systemStatus.toUpperCase()}</span>
+          </Badge>
+        </div>
       </div>
 
       {metrics.systemStatus === "critical" && (
@@ -182,6 +274,59 @@ export const SystemHealthDashboard = () => {
           </AlertDescription>
         </Alert>
       )}
+
+      {/* Today's Activity - NEW SECTION */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+        <Card className="border-l-4 border-l-primary">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Sessions Today</CardTitle>
+            <BookOpen className="h-4 w-4 text-primary" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.sessionsToday}</div>
+            <p className="text-xs text-muted-foreground">
+              {metrics.sessionsThisWeek} this week • {metrics.totalSessions} total
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-green-500">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Active Now</CardTitle>
+            <Zap className="h-4 w-4 text-green-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.activeSessions}</div>
+            <p className="text-xs text-muted-foreground">Active learning sessions</p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-orange-500">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Tests Completed</CardTitle>
+            <Target className="h-4 w-4 text-orange-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.testsToday}</div>
+            <p className="text-xs text-muted-foreground">
+              {metrics.testsThisWeek} this week • {metrics.totalTests} total
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card className="border-l-4 border-l-purple-500">
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">New Signups</CardTitle>
+            <Users className="h-4 w-4 text-purple-500" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{metrics.signupsToday}</div>
+            <p className="text-xs text-muted-foreground">Registered today</p>
+          </CardContent>
+        </Card>
+      </div>
+
+
 
       {/* Production Readiness */}
       <Card>

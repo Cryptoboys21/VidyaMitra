@@ -11,6 +11,10 @@ import { DataQualityDashboard } from "./DataQualityDashboard";
 import { FeedbackDashboard } from "./FeedbackDashboard";
 import { AdminReferenceWorkflow } from "./AdminReferenceWorkflow";
 import { DNAAnalyticsDashboard } from "./DNAAnalyticsDashboard";
+import { AdminLiveActivityFeed } from "./AdminLiveActivityFeed";
+import { AdminRevenueMetrics } from "./AdminRevenueMetrics";
+import { TutorAnalyticsDashboard } from "./TutorAnalyticsDashboard";
+import { AdminEngagementMetrics } from "./AdminEngagementMetrics";
 import { 
   LayoutDashboard, 
   Activity, 
@@ -22,7 +26,11 @@ import {
   MessageSquare,
   Brain,
   BookOpen,
-  Dna
+  Dna,
+  Zap,
+  Users,
+  IndianRupee,
+  GraduationCap
 } from "lucide-react";
 
 export const AdminDashboard = () => {
@@ -40,6 +48,22 @@ export const AdminDashboard = () => {
           <TabsTrigger value="health" className="flex items-center gap-2 px-3 py-2">
             <LayoutDashboard className="h-4 w-4" />
             <span className="hidden sm:inline">Health</span>
+          </TabsTrigger>
+          <TabsTrigger value="activity" className="flex items-center gap-2 px-3 py-2">
+            <Zap className="h-4 w-4" />
+            <span className="hidden sm:inline">Live Activity</span>
+          </TabsTrigger>
+          <TabsTrigger value="engagement" className="flex items-center gap-2 px-3 py-2">
+            <Users className="h-4 w-4" />
+            <span className="hidden sm:inline">Engagement</span>
+          </TabsTrigger>
+          <TabsTrigger value="tutors" className="flex items-center gap-2 px-3 py-2">
+            <GraduationCap className="h-4 w-4" />
+            <span className="hidden sm:inline">Tutors</span>
+          </TabsTrigger>
+          <TabsTrigger value="revenue" className="flex items-center gap-2 px-3 py-2">
+            <IndianRupee className="h-4 w-4" />
+            <span className="hidden sm:inline">Revenue</span>
           </TabsTrigger>
           <TabsTrigger value="references" className="flex items-center gap-2 px-3 py-2">
             <BookOpen className="h-4 w-4" />
@@ -85,6 +109,22 @@ export const AdminDashboard = () => {
 
         <TabsContent value="health" className="space-y-4">
           <SystemHealthDashboard />
+        </TabsContent>
+
+        <TabsContent value="activity" className="space-y-4">
+          <AdminLiveActivityFeed />
+        </TabsContent>
+
+        <TabsContent value="engagement" className="space-y-4">
+          <AdminEngagementMetrics />
+        </TabsContent>
+
+        <TabsContent value="tutors" className="space-y-4">
+          <TutorAnalyticsDashboard />
+        </TabsContent>
+
+        <TabsContent value="revenue" className="space-y-4">
+          <AdminRevenueMetrics />
         </TabsContent>
 
         <TabsContent value="references" className="space-y-6">
