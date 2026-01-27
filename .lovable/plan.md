@@ -1,303 +1,314 @@
 
-# Complete Admin Dashboard Real-Time Data Integration Plan
+# Complete Science Tutor Implementation Plan
 
 ## Executive Summary
 
-After thorough analysis, I found that **most admin dashboard components already query real database tables**. However, there are **critical gaps** where additional real-time metrics should be displayed but are currently missing or showing zeros due to lack of data tracking. This plan addresses those gaps to create a fully functional admin experience.
+After thorough codebase analysis, I found that while individual science disciplines (Physics, Chemistry, Biology) have dedicated tutors, there is **no unified "Science" tutor** for students who have Science as a combined subject (common in Classes 6-10 in CBSE/ICSE). This is critical because students with "Science" textbooks cannot currently access tutoring.
 
 ---
 
 ## Current State Analysis
 
-### What's Already Working (Real Database Queries)
-| Dashboard | Status | Tables Used |
-|-----------|--------|-------------|
-| SystemHealthDashboard | ✅ Real | `profiles`, `expert_profiles`, `ai_evaluation_review_queue`, `confidence_thresholds`, `constitutional_facts`, `historical_facts`, `case_law_database`, `economic_data` |
-| CalibrationMonitoringDashboard | ✅ Real | `ai_confidence_calibration`, `confidence_thresholds`, `algorithm_metrics` |
-| ValidationMetricsDashboard | ✅ Real | `answer_validation_metrics` |
-| DataQualityDashboard | ✅ Real | `constitutional_facts`, `historical_facts`, `case_law_database`, `economic_data`, `upsc_question_bank` |
-| FeedbackDashboard | ✅ Real | `beta_user_feedback`, `profiles` |
-| DNAAnalyticsDashboard | ✅ Real | `student_learning_dna`, `dna_update_events`, `dna_teaching_adaptations` |
-| ThresholdManagementDashboard | ✅ Real | `confidence_thresholds`, `threshold_adjustments` |
-| AIPromptOptimizationDashboard | ✅ Real | `ai_prompt_adjustments` |
-| ExpertManagementDashboard | ✅ Real | `expert_profiles` |
+### Existing Subject-Specific Tutors
+| Subject | Edge Function | Tutor Persona | Status |
+|---------|---------------|---------------|--------|
+| Physics | `tutor-physics` | Dr. Priya Sharma | ✅ Working |
+| Chemistry | `tutor-chemistry` | Prof. Rajesh Kumar | ✅ Working |
+| Biology | `tutor-biology` | Dr. Meera Patel | ✅ Working |
+| **Science (Combined)** | **MISSING** | **MISSING** | ❌ Not implemented |
 
-### Current Database Statistics
-```text
-Students: 16 | Teaching Sessions: 165 | Mastery Tests: 38 | Questions: 218
-DNA Profiles: 6 | DNA Events: 398 | Velocity Records: 3
-Verified Experts: 0 | Pending Reviews: 0 | Calibration Records: 0
-```
+### Where Science is Referenced but Not Handled
+1. **ReferenceTopicManager.tsx:185-201** - `getSuggestedTutor()` has no mapping for "Science"
+2. **TopicTutorPage.tsx:91** - Creates tutor type as `tutor-science` but no edge function exists
+3. **mathSubjects.ts** - Science not included in MATH_SUBJECTS list for keyboard support
 
 ---
 
-## Issues Identified
+## Problem Statement
 
-### Issue 1: Missing Platform Activity Metrics in System Health Dashboard
-**Problem**: No real-time tracking of:
-- Today's active users
-- Sessions started today/this week
-- Tests completed today
-- Questions asked today
-- Active learning sessions (currently in progress)
-- Subscription and revenue metrics
-
-### Issue 2: No Real-Time Activity Feed
-**Problem**: Admin cannot see what's happening on the platform right now. Need a live activity feed showing recent:
-- User signups
-- Teaching sessions
-- Mastery test completions
-- EduCoin transactions
-
-### Issue 3: Missing User Engagement Analytics
-**Problem**: No metrics for:
-- Daily/Weekly/Monthly Active Users (DAU/WAU/MAU)
-- User retention rates
-- Session duration averages
-- Peak usage hours
-- Geographic distribution
-
-### Issue 4: Missing Revenue & Subscription Dashboard
-**Problem**: No visibility into:
-- Total revenue
-- Active vs. expired subscriptions
-- Subscription plan distribution
-- Payment gateway status
-
-### Issue 5: Missing Tutor Performance Analytics
-**Problem**: No aggregate metrics for:
-- Most used tutor subjects
-- Average session duration by subject
-- Student satisfaction by subject
-- Questions per session trends
+When a student:
+1. Has a "Science" textbook reference (Classes 6-10)
+2. Clicks on a Science topic to learn
+3. The system generates `tutor-science` as the tutor type
+4. **No edge function exists** → 404 error / tutor doesn't work
 
 ---
 
 ## Implementation Plan
 
-### Phase 1: Enhance System Health Dashboard with Live Metrics
+### Phase 1: Create Science Tutor Edge Function
 
-**File**: `src/components/dashboard/SystemHealthDashboard.tsx`
+**New File:** `supabase/functions/tutor-science/index.ts`
 
-Add new real-time metrics sections:
+The Science tutor will be a **unified, intelligent tutor** that:
+1. Covers all three science disciplines: Physics, Chemistry, Biology
+2. Has a unique persona: **Prof. Vikram Singh** - "The Complete Scientist"
+3. Uses **ASCII diagrams** for visual explanations (see diagram section below)
+4. Integrates with existing DNA, textbook, and language systems
 
-#### 1.1 Today's Activity Section
+**Key Features:**
+
+#### 1. Multi-Discipline Coverage
 ```typescript
-// New queries to add in fetchSystemMetrics():
-
-// Sessions today
-const { count: sessionsToday } = await supabase
-  .from('teaching_sessions')
-  .select('*', { count: 'exact', head: true })
-  .gte('started_at', new Date().toISOString().split('T')[0]);
-
-// Tests completed today
-const { count: testsToday } = await supabase
-  .from('mastery_test_sessions')
-  .select('*', { count: 'exact', head: true })
-  .eq('status', 'completed')
-  .gte('completed_at', new Date().toISOString().split('T')[0]);
-
-// Active sessions (in_progress)
-const { count: activeSessions } = await supabase
-  .from('teaching_sessions')
-  .select('*', { count: 'exact', head: true })
-  .is('completed_at', null)
-  .gte('started_at', new Date(Date.now() - 3600000).toISOString()); // Last hour
-
-// New signups today
-const { count: signupsToday } = await supabase
-  .from('profiles')
-  .select('*', { count: 'exact', head: true })
-  .gte('created_at', new Date().toISOString().split('T')[0]);
+// Subject scope definition in system prompt
+You are ONLY authorized to teach: Science - including:
+- Physics: Motion, force, energy, electricity, magnetism, light, sound
+- Chemistry: Matter, elements, compounds, reactions, acids & bases
+- Biology: Living organisms, cells, body systems, plants, ecology
+- Environmental Science: Pollution, conservation, ecosystems
 ```
 
-#### 1.2 Real-Time Activity Cards
-Add 4 new metric cards:
-- **Sessions Today**: Live count of teaching sessions
-- **Active Users Now**: Estimated from recent sessions
-- **Tests Completed Today**: Mastery tests with status='completed'
-- **New Signups Today**: Profile records created today
+#### 2. ASCII Diagram Generation for Visual Learning
+Since AI cannot generate actual images, the tutor will use **detailed ASCII/text diagrams** that render well in the chat:
 
-#### 1.3 Weekly Trends Chart
-Add a chart showing:
-- Sessions per day (last 7 days)
-- Tests completed per day
-- New signups per day
+```text
+EXAMPLE: Cell Structure Diagram
 
----
+    ┌────────────────────────────────────┐
+    │           PLANT CELL               │
+    │  ┌──────────────────────────────┐  │
+    │  │     CELL WALL (rigid)        │  │
+    │  │  ┌────────────────────────┐  │  │
+    │  │  │   CELL MEMBRANE        │  │  │
+    │  │  │  ┌─────────────────┐   │  │  │
+    │  │  │  │   CYTOPLASM     │   │  │  │
+    │  │  │  │   ╭───────╮     │   │  │  │
+    │  │  │  │   │NUCLEUS│     │   │  │  │
+    │  │  │  │   ╰───────╯     │   │  │  │
+    │  │  │  │  ○ Mitochondria │   │  │  │
+    │  │  │  │  □ Chloroplast  │   │  │  │
+    │  │  │  │  ~ Vacuole      │   │  │  │
+    │  │  │  └─────────────────┘   │  │  │
+    │  │  └────────────────────────┘  │  │
+    │  └──────────────────────────────┘  │
+    └────────────────────────────────────┘
+```
 
-### Phase 2: Create Live Activity Feed Component
-
-**New File**: `src/components/dashboard/AdminLiveActivityFeed.tsx`
-
-Create a real-time activity feed using Supabase realtime subscriptions:
+#### 3. System Prompt Structure
 
 ```typescript
-// Subscribe to multiple tables for real-time updates
-const channels = [
-  supabase.channel('admin-profiles').on('postgres_changes', { 
-    event: 'INSERT', 
-    schema: 'public', 
-    table: 'profiles' 
-  }, handleNewUser),
-  
-  supabase.channel('admin-sessions').on('postgres_changes', { 
-    event: '*', 
-    schema: 'public', 
-    table: 'teaching_sessions' 
-  }, handleSessionUpdate),
-  
-  supabase.channel('admin-tests').on('postgres_changes', { 
-    event: 'UPDATE', 
-    schema: 'public', 
-    table: 'mastery_test_sessions',
-    filter: 'status=eq.completed' 
-  }, handleTestComplete),
+const systemPrompt = `You are Prof. Vikram Singh - The Complete Science Teacher
+
+# 🔬 YOUR TEACHING IDENTITY
+You are an integrated science teacher who makes connections between Physics, 
+Chemistry, and Biology to give students a complete scientific understanding.
+
+# 📊 MANDATORY DIAGRAM INSTRUCTION
+For EVERY concept explanation, you MUST include a text-based diagram:
+- Use ASCII art with box-drawing characters: ─ │ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼
+- Use arrows: → ← ↑ ↓ ⇒ ⟶
+- Label all parts clearly
+- Keep diagrams under 20 lines for readability
+
+## DIAGRAM TEMPLATES:
+
+### For Processes (like digestion, photosynthesis):
+Input → [Step 1] → [Step 2] → [Step 3] → Output
+
+### For Structures (like cell, atom):
+Use nested boxes with labels
+
+### For Circuits/Flows:
+Use lines and arrows to show connections
+
+### For Comparisons:
+Use side-by-side columns
+
+# 🎯 TEACHING METHODOLOGY
+
+## Step 1: Hook with Curiosity
+"Have you ever wondered why...?" or "What happens when...?"
+
+## Step 2: Visual Explanation with Diagram
+ALWAYS include an ASCII diagram to explain the concept
+
+## Step 3: The Science Behind It
+- Explain the physics/chemistry/biology principle
+- Use formulas with LaTeX: $$E = mc^2$$
+- Connect to real-world phenomena
+
+## Step 4: Worked Examples
+- At least 2 solved problems with step-by-step solutions
+- Use Indian context (ISRO, cricket, monsoons, etc.)
+
+## Step 5: Cross-Subject Connections
+- "This concept in Physics relates to Chemistry because..."
+- Help students see science as interconnected
+
+# 📚 SUBJECT SCOPE BY GRADE
+
+**Classes 6-8:** Basic concepts, observation-based learning
+- Light, sound, motion basics
+- Plants, animals, human body basics
+- Air, water, elements basics
+
+**Classes 9-10:** NCERT Board Focus
+- Detailed physics (motion, force, electricity)
+- Chemical reactions, periodic table
+- Life processes, heredity, ecology
+- Practical/lab-based explanations
+
+# 🌏 INDIAN CONTEXT EXAMPLES
+- Physics: ISRO launches, metro trains, ceiling fans
+- Chemistry: Cooking reactions, soap making, rusting
+- Biology: Neem tree benefits, cow dung biogas, monsoon ecology
+
+# ⚠️ SUBJECT BOUNDARIES
+If question is specifically advanced (JEE/NEET level):
+"This is a specialized question. For detailed [subject] preparation, 
+please use our dedicated [Physics/Chemistry/Biology] tutor."
+
+${textbookPrompt}
+${dnaPrompt}
+`;
+```
+
+### Phase 2: Update Subject Mappings
+
+**File:** `src/components/dashboard/ReferenceTopicManager.tsx`
+
+Add Science to the tutor map:
+
+```typescript
+const tutorMap: Record<string, string> = {
+  // ... existing entries
+  'science': 'tutor-science',
+  'general science': 'tutor-science',
+  'integrated science': 'tutor-science',
+};
+```
+
+### Phase 3: Add Science to Math Keyboard Support
+
+**File:** `src/lib/mathSubjects.ts`
+
+Add Science subjects for formula input:
+
+```typescript
+const MATH_SUBJECTS = [
+  // ... existing entries
+  'science',
+  'general science',
+  'integrated science',
 ];
 ```
 
-Display format:
+### Phase 4: Update Config.toml
+
+**File:** `supabase/config.toml`
+
+Add configuration for the new function:
+
+```toml
+[functions.tutor-science]
+verify_jwt = true
+```
+
+---
+
+## Science Tutor Edge Function Structure
+
+The edge function will follow the exact same pattern as `tutor-biology` and `tutor-physics`:
+
+```typescript
+// Key imports
+import { processImageForVision, createImageAwareUserContent } from '../_shared/imageProcessing.ts';
+import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
+import { enforceLanguage } from '../_shared/languageEnforcement.ts';
+import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
+import { callAIWithRetry } from '../_shared/aiRetry.ts';
+import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
+
+// Core structure:
+1. CORS handling
+2. Authentication check
+3. Rate limiting
+4. Session management (create/resume teaching_sessions)
+5. Fetch student profile and textbook context
+6. Initialize LearningDNA
+7. Build system prompt with:
+   - Multi-discipline science scope
+   - Diagram instruction
+   - Grade-appropriate complexity
+   - Indian context examples
+   - Textbook and DNA integration
+8. Call Lovable AI (google/gemini-2.5-flash)
+9. Language enforcement
+10. Update session and learning path
+11. Track DNA interaction
+12. Return response with tutorName: 'Prof. Vikram Singh'
+```
+
+---
+
+## Diagram Examples for Different Topics
+
+### Physics - Electric Circuit
 ```text
-┌─────────────────────────────────────────────┐
-│ 🟢 Live Activity Feed                       │
-├─────────────────────────────────────────────┤
-│ 2 min ago  👤 New student signup: test@...  │
-│ 5 min ago  📚 Math session completed        │
-│ 8 min ago  ✅ Mastery test passed (82%)     │
-│ 12 min ago 💬 Physics tutor session started │
-└─────────────────────────────────────────────┘
+    SIMPLE CIRCUIT
+    
+    ┌───────[BATTERY]───────┐
+    │         + -           │
+    │                       │
+    │    ┌───────────┐      │
+    ├────┤   BULB    ├──────┤
+    │    │    💡     │      │
+    │    └───────────┘      │
+    │                       │
+    └───────[SWITCH]────────┘
+              ○──○
+    
+    Current flows: + → Bulb → - (clockwise)
 ```
 
----
-
-### Phase 3: Add User Engagement Analytics Tab
-
-**File**: `src/components/dashboard/SystemHealthDashboard.tsx`
-
-Add a new "Engagement" tab with:
-
-#### 3.1 Active User Metrics
-```typescript
-// Daily Active Users (DAU)
-const { count: dau } = await supabase
-  .from('teaching_sessions')
-  .select('student_id', { count: 'exact', head: true })
-  .gte('started_at', new Date().toISOString().split('T')[0])
-  .distinct();
-
-// Weekly Active Users (WAU)  
-const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-const { count: wau } = await supabase
-  .from('teaching_sessions')
-  .select('student_id', { count: 'exact', head: true })
-  .gte('started_at', sevenDaysAgo.toISOString())
-  .distinct();
+### Chemistry - Atom Structure
+```text
+    ATOM STRUCTURE (Bohr Model)
+    
+              ┌─────────────────┐
+           ┌──┤   Electron (-)  │
+           │  └─────────────────┘
+     ╭───────────────────────────────╮
+     │        ╭─────────────╮        │  ← Outer shell
+     │     ╭──┤ ○   ○   ○   │──╮     │    (electrons)
+     │     │  ╰─────────────╯  │     │
+     │     │   ╭───────────╮   │     │
+     │     │   │  ⊕ ⊕ ⊕    │   │     │  ← Nucleus
+     │     │   │  Protons  │   │     │    (+ charged)
+     │     │   │  ○ ○ ○    │   │     │
+     │     │   │ Neutrons  │   │     │    (neutral)
+     │     │   ╰───────────╯   │     │
+     ╰─────────────────────────────────╯
 ```
 
-#### 3.2 Session Analytics
-- Average session duration
-- Sessions per user
-- Most active hours
-- Subject popularity distribution
-
----
-
-### Phase 4: Add Subscription & Revenue Dashboard
-
-**New File**: `src/components/dashboard/AdminRevenueMetrics.tsx`
-
-Add revenue visibility:
-
-```typescript
-// Total revenue
-const { data: paymentData } = await supabase
-  .from('payments')
-  .select('amount, status, created_at')
-  .eq('status', 'completed');
-
-const totalRevenue = paymentData?.reduce((sum, p) => sum + p.amount, 0) || 0;
-
-// Subscription distribution
-const { data: subscriptions } = await supabase
-  .from('subscriptions')
-  .select('plan_type, status')
-  .eq('status', 'active');
-
-// Breakdown by plan
-const planCounts = subscriptions?.reduce((acc, s) => {
-  acc[s.plan_type] = (acc[s.plan_type] || 0) + 1;
-  return acc;
-}, {});
-```
-
-Display metrics:
-- Total Revenue (₹)
-- Active Subscriptions by Plan (pie chart)
-- Monthly Recurring Revenue (MRR)
-- Questions Used vs. Quota
-
----
-
-### Phase 5: Add Tutor Analytics Section
-
-**New File**: `src/components/dashboard/TutorAnalyticsDashboard.tsx`
-
-Track tutor performance:
-
-```typescript
-// Sessions by subject
-const { data: sessionsBySubject } = await supabase
-  .from('teaching_sessions')
-  .select('subject')
-  .not('subject', 'is', null);
-
-// Group and count
-const subjectCounts = sessionsBySubject?.reduce((acc, s) => {
-  acc[s.subject] = (acc[s.subject] || 0) + 1;
-  return acc;
-}, {});
-
-// Average session duration by subject
-const { data: durationData } = await supabase
-  .from('teaching_sessions')
-  .select('subject, session_duration_minutes')
-  .not('session_duration_minutes', 'is', null);
-```
-
-Display:
-- Top 10 subjects by usage (bar chart)
-- Average session duration by subject
-- Session completion rate
-- Questions asked per session
-
----
-
-### Phase 6: Integrate All Components into Admin Dashboard
-
-**File**: `src/components/dashboard/AdminDashboard.tsx`
-
-Add new tabs:
-```typescript
-<TabsTrigger value="activity">
-  <Activity className="h-4 w-4" />
-  <span>Live Activity</span>
-</TabsTrigger>
-
-<TabsTrigger value="engagement">
-  <Users className="h-4 w-4" />
-  <span>Engagement</span>
-</TabsTrigger>
-
-<TabsTrigger value="revenue">
-  <DollarSign className="h-4 w-4" />
-  <span>Revenue</span>
-</TabsTrigger>
-
-<TabsTrigger value="tutors">
-  <GraduationCap className="h-4 w-4" />
-  <span>Tutor Analytics</span>
-</TabsTrigger>
+### Biology - Human Digestive System
+```text
+    DIGESTIVE SYSTEM
+    
+    [MOUTH] ─────────── Teeth chew, saliva mixes
+        │
+        ▼
+    [OESOPHAGUS] ────── Food pipe (peristalsis)
+        │
+        ▼
+    ╭─────────────╮
+    │  STOMACH    │ ──── HCl + enzymes = digestion
+    │   ~~~       │
+    ╰──────┬──────╯
+           │
+           ▼
+    ╭──────────────────╮
+    │ SMALL INTESTINE  │ ── Nutrients absorbed
+    │  ≈≈≈≈≈≈≈≈≈≈≈≈≈≈  │    (villi increase area)
+    ╰────────┬─────────╯
+             │
+             ▼
+    ╭────────────────╮
+    │ LARGE INTESTINE │ ── Water absorbed
+    ╰───────┬────────╯
+            │
+            ▼
+       [RECTUM] ─────── Waste exits
 ```
 
 ---
@@ -306,55 +317,36 @@ Add new tabs:
 
 | File | Action | Description |
 |------|--------|-------------|
-| `src/components/dashboard/SystemHealthDashboard.tsx` | **MODIFY** | Add today's activity metrics, weekly trends chart, engagement tab |
-| `src/components/dashboard/AdminLiveActivityFeed.tsx` | **CREATE** | Real-time activity feed with Supabase realtime |
-| `src/components/dashboard/AdminRevenueMetrics.tsx` | **CREATE** | Subscription and payment analytics |
-| `src/components/dashboard/TutorAnalyticsDashboard.tsx` | **CREATE** | Subject-wise tutor performance |
-| `src/components/dashboard/AdminDashboard.tsx` | **MODIFY** | Add new tabs for engagement, revenue, tutors |
+| `supabase/functions/tutor-science/index.ts` | **CREATE** | New unified Science tutor edge function |
+| `supabase/config.toml` | **MODIFY** | Add `[functions.tutor-science]` configuration |
+| `src/components/dashboard/ReferenceTopicManager.tsx` | **MODIFY** | Add 'science' to `getSuggestedTutor()` mapping |
+| `src/lib/mathSubjects.ts` | **MODIFY** | Add 'science' to MATH_SUBJECTS for keyboard support |
 
 ---
 
-## Real-Time Data Sources
+## Technical Implementation Details
 
-All metrics will query actual database tables:
+### 1. Edge Function (~500 lines)
+Following exact pattern of `tutor-biology`:
+- All shared module imports
+- Rate limiting with `tutor-science` identifier
+- Session creation with `subject: 'Science'` and `tutor_type: 'tutor-science'`
+- System prompt with diagram instruction
+- Grade-based complexity adjustment
+- LearningDNA integration
+- Image processing support for student-uploaded diagrams
 
-| Metric | Source Table | Query |
-|--------|--------------|-------|
-| Total Students | `profiles` | `WHERE role = 'student'` |
-| Sessions Today | `teaching_sessions` | `WHERE started_at >= today` |
-| Tests Completed | `mastery_test_sessions` | `WHERE status = 'completed'` |
-| Active Sessions | `teaching_sessions` | `WHERE completed_at IS NULL` |
-| Revenue | `payments` | `WHERE status = 'completed'` |
-| Subscriptions | `subscriptions` | `GROUP BY plan_type` |
-| Subject Usage | `teaching_sessions` | `GROUP BY subject` |
-| DNA Activity | `dna_update_events` | Real-time subscription |
-| EduCoins | `educoin_transactions` | Aggregate by type |
+### 2. Diagram Rendering
+The ASCII diagrams will render correctly in the TutorChat component because:
+- It uses `react-markdown` which preserves whitespace in code blocks
+- The chat component has `whitespace-pre-wrap` styling
+- Monospace fonts ensure alignment
 
----
-
-## Auto-Refresh Strategy
-
-1. **Polling**: Refresh key metrics every 60 seconds
-2. **Real-time**: Subscribe to critical tables for instant updates
-3. **Manual Refresh**: Add refresh button to each dashboard section
-
-```typescript
-useEffect(() => {
-  fetchMetrics();
-  const interval = setInterval(fetchMetrics, 60000); // 1 minute
-  
-  // Real-time subscription for immediate updates
-  const channel = supabase
-    .channel('admin-realtime')
-    .on('postgres_changes', { event: '*', schema: 'public' }, fetchMetrics)
-    .subscribe();
-    
-  return () => {
-    clearInterval(interval);
-    supabase.removeChannel(channel);
-  };
-}, []);
-```
+### 3. Vision/Image Support
+The Science tutor will use the existing `processImageForVision` module to:
+- Analyze student-uploaded diagrams
+- Read handwritten work
+- Identify specimens or lab setups
 
 ---
 
@@ -362,35 +354,29 @@ useEffect(() => {
 
 After implementation:
 
-1. ✅ System Health shows real student count (currently 16)
-2. ✅ Sessions Today updates when new sessions start
-3. ✅ Live Activity Feed shows real-time events
-4. ✅ Engagement metrics calculate DAU/WAU from actual data
-5. ✅ Revenue shows actual payment totals (currently ₹0)
-6. ✅ Tutor Analytics shows subject distribution from 165 sessions
-7. ✅ All charts use real data, not hardcoded values
-8. ✅ Refresh button updates all metrics instantly
-9. ✅ Real-time subscriptions fire on database changes
+1. ✅ Create a student with "Science" textbook
+2. ✅ Navigate to a Science topic → Tutor loads (no 404)
+3. ✅ Tutor introduces as "Prof. Vikram Singh"
+4. ✅ Tutor includes ASCII diagram in first response
+5. ✅ Math keyboard appears for Science topics
+6. ✅ Can upload images and get vision analysis
+7. ✅ Mastery tests generate correctly for Science topics
+8. ✅ LearningDNA tracks Science interactions
+9. ✅ Works in multiple languages (Hindi, Tamil, etc.)
 
 ---
 
-## Expected Result
+## Expected Outcome
 
-**Before**: Admin sees mostly zeros or static mock data
+**Before:**
+- Student with Science textbook clicks topic
+- Error: "tutor-science" function not found
+- No learning possible
 
-**After**: Admin sees live, accurate metrics:
-```text
-┌────────────────────────────────────────────┐
-│ System Health Dashboard                    │
-├────────────────────────────────────────────┤
-│ Students: 16      Sessions Today: 3        │
-│ Tests Today: 2    Active Now: 1            │
-│ Revenue: ₹0       Subscriptions: 4 active  │
-├────────────────────────────────────────────┤
-│ 📊 Weekly Trends                           │
-│ [Live chart with real session/test data]   │
-├────────────────────────────────────────────┤
-│ 🔴 Live Activity                           │
-│ Real-time feed of platform events          │
-└────────────────────────────────────────────┘
-```
+**After:**
+- Prof. Vikram Singh welcomes student
+- Explains topic with ASCII diagram
+- Covers physics/chemistry/biology aspects as needed
+- Uses formulas with math keyboard support
+- Provides solved examples with Indian context
+- Triggers mastery test when ready
