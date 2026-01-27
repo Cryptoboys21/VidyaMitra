@@ -9,9 +9,10 @@ const MATH_SUBJECTS = [
   'jee math', 'jee-math', 'jee-maths',
   'algebra', 'geometry', 'calculus', 'trigonometry', 'statistics',
   
-  // Science subjects that use math
+  // Science subjects that use math (including combined Science)
   'physics',
   'chemistry',
+  'science', 'general science', 'integrated science', 'natural science',
   
   // Commerce/Finance subjects
   'accountancy', 'accounting', 'accounts',
