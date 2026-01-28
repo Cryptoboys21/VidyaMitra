@@ -233,11 +233,15 @@ serve(async (req) => {
         'physics': 'tutor-physics',
         'chemistry': 'tutor-chemistry',
         'biology': 'tutor-biology',
+        'science': 'tutor-science',
         'history': 'tutor-history',
         'geography': 'tutor-geography',
         'economics': 'tutor-economics',
         'english': 'tutor-english',
+        'hindi': 'tutor-hindi',
         'computer': 'tutor-computer-science',
+        'social': 'tutor-social-science',
+        'environment': 'tutor-environmental-studies',
       };
 
       for (const [key, tutor] of Object.entries(tutorMap)) {

@@ -23,6 +23,61 @@ interface TopicTutorPageProps {
 
 const MASTERY_THRESHOLD = 70;
 
+/**
+ * Maps a subject name to the correct edge function tutor type.
+ * Handles variations like "Science Part 1", "Mathematics", etc.
+ */
+const getCorrectTutorType = (subject: string): string => {
+  const lowerSubject = subject.toLowerCase();
+  
+  // Mapping table - check in order of specificity
+  const tutorMappings: Array<{ match: RegExp | string; tutor: string }> = [
+    // Science variants
+    { match: /science/i, tutor: 'tutor-science' },
+    // Math variants  
+    { match: /math/i, tutor: 'tutor-math' },
+    // Physics variants
+    { match: /physics/i, tutor: 'tutor-physics' },
+    // Chemistry variants
+    { match: /chemistry/i, tutor: 'tutor-chemistry' },
+    // Biology variants
+    { match: /biology/i, tutor: 'tutor-biology' },
+    // History variants
+    { match: /history/i, tutor: 'tutor-history' },
+    // Geography variants
+    { match: /geography/i, tutor: 'tutor-geography' },
+    // Economics variants
+    { match: /economics/i, tutor: 'tutor-economics' },
+    // English variants
+    { match: /english/i, tutor: 'tutor-english' },
+    // Hindi variants
+    { match: /hindi/i, tutor: 'tutor-hindi' },
+    // Computer Science variants
+    { match: /computer/i, tutor: 'tutor-computer-science' },
+    // Accountancy variants
+    { match: /account/i, tutor: 'tutor-accountancy' },
+    // Business Studies variants
+    { match: /business/i, tutor: 'tutor-business-studies' },
+    // Social Science/Studies - map to appropriate tutors
+    { match: /social/i, tutor: 'tutor-social-science' },
+    // Environmental Science
+    { match: /environment/i, tutor: 'tutor-environmental-studies' },
+  ];
+
+  for (const mapping of tutorMappings) {
+    if (typeof mapping.match === 'string') {
+      if (lowerSubject.includes(mapping.match)) {
+        return mapping.tutor;
+      }
+    } else if (mapping.match.test(subject)) {
+      return mapping.tutor;
+    }
+  }
+
+  // Default fallback
+  return 'chat-with-tutor';
+};
+
 export default function TopicTutorPage({
   profile,
   studentTextbookId,
@@ -79,6 +134,10 @@ export default function TopicTutorPage({
         }
       }
 
+      // Determine the correct tutor type based on subject
+      const tutorType = getCorrectTutorType(subject);
+      console.log(`[TopicTutorPage] Subject: "${subject}" mapped to tutor: "${tutorType}"`);
+
       // Create a question record for the tutor session
       const { data: questionData, error: questionError } = await supabase
         .from('questions')
@@ -88,7 +147,7 @@ export default function TopicTutorPage({
           question_text: `Teach me about: ${topicName} (Chapter: ${chapterTitle})`,
           academic_level: profile.education_level === 'professional' ? 'professional' : `grade-${profile.grade}`,
           detected_topic: topicName,
-          tutor_type: `tutor-${subject.toLowerCase().replace(/\s+/g, '-')}`
+          tutor_type: tutorType
         })
         .select()
         .single();
@@ -344,7 +403,7 @@ export default function TopicTutorPage({
 
         <TutorChat
           questionId={questionId}
-          tutorType={`tutor-${subject.toLowerCase().replace(/\s+/g, '-')}`}
+          tutorType={getCorrectTutorType(subject)}
           tutorName={`${subject} Tutor`}
           topic={topicName}
           academicLevel={profile.education_level === 'professional' ? 'professional' : `grade-${profile.grade}`}
