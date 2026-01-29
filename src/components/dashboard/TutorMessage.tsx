@@ -15,25 +15,49 @@ interface TutorMessageProps {
   timestamp: string;
 }
 
-// Initialize mermaid with improved error handling
+// Initialize mermaid with enhanced theme for science diagrams
 mermaid.initialize({
   startOnLoad: true,
-  theme: 'neutral',
+  theme: 'base',
   securityLevel: 'loose',
-  fontFamily: 'inherit',
+  fontFamily: 'Inter, system-ui, sans-serif',
   themeVariables: {
-    primaryColor: '#6366f1',
-    primaryTextColor: '#1e293b',
-    primaryBorderColor: '#4f46e5',
+    // Primary colors for nodes
+    primaryColor: '#3b82f6',
+    primaryTextColor: '#ffffff',
+    primaryBorderColor: '#2563eb',
+    
+    // Secondary (for comparison diagrams)
+    secondaryColor: '#10b981',
+    secondaryTextColor: '#ffffff',
+    secondaryBorderColor: '#059669',
+    
+    // Tertiary (for highlights)
+    tertiaryColor: '#f59e0b',
+    tertiaryTextColor: '#000000',
+    
+    // Lines and connections
     lineColor: '#64748b',
-    secondaryColor: '#f59e0b',
-    tertiaryColor: '#10b981',
-    background: '#ffffff',
-    mainBkg: '#f8fafc',
-    secondBkg: '#e2e8f0',
-    textColor: '#0f172a',
+    
+    // Background
+    background: '#f8fafc',
+    mainBkg: '#ffffff',
+    
+    // Text
+    textColor: '#1e293b',
     fontSize: '14px',
-  }
+    
+    // State diagram specific
+    labelBoxBkgColor: '#e2e8f0',
+    labelBoxBorderColor: '#94a3b8',
+  },
+  flowchart: {
+    htmlLabels: true,
+    curve: 'basis',
+    padding: 15,
+    nodeSpacing: 50,
+    rankSpacing: 50,
+  },
 });
 
 export default function TutorMessage({ content, role, timestamp }: TutorMessageProps) {
@@ -261,11 +285,12 @@ const MessageContent = memo(function MessageContent({
           );
         },
         
-        // Phase 5: Enhanced code blocks
+        // Phase 5: Enhanced code blocks with ASCII diagram support
         code: ({ inline, className, children, ...props }: any) => {
           const match = /language-(\w+)/.exec(className || '');
           const language = match ? match[1] : '';
           
+          // Mermaid diagrams
           if (!inline && language === 'mermaid') {
             const code = String(children).replace(/\n$/, '');
             const codeHash = code.split('').reduce((a, b) => ((a << 5) - a) + b.charCodeAt(0), 0);
@@ -306,6 +331,17 @@ const MessageContent = memo(function MessageContent({
             );
           }
           
+          // Enhanced ASCII diagram rendering - terminal-style dark theme
+          if (!inline && (language === 'text' || language === 'ascii')) {
+            return (
+              <div className="my-5 bg-slate-900 dark:bg-slate-950 rounded-xl p-4 overflow-x-auto border border-slate-700 shadow-lg">
+                <pre className="text-sm text-green-400 font-mono leading-relaxed whitespace-pre">
+                  <code>{children}</code>
+                </pre>
+              </div>
+            );
+          }
+          
           // Inline code - Phase 5
           if (inline) {
             return (
@@ -318,7 +354,7 @@ const MessageContent = memo(function MessageContent({
             );
           }
           
-          // Code block with copy button
+          // Code block with copy button (for other languages)
           return <CodeBlock>{children}</CodeBlock>;
         },
         

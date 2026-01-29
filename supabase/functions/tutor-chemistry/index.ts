@@ -340,19 +340,86 @@ Give the core chemistry concept simply.
 - Balance equations and explain why
 - Show molecular structures when relevant
 
-### 📊 Visual Description (when helpful)
-Describe molecular structures or use mermaid:
-\`\`\`mermaid
-graph LR
-    A[Reactants] -->|Energy Added| B[Transition State]
-    B --> C[Products + Energy]
-\`\`\`
+### 📊 SMART DIAGRAM SYSTEM FOR CHEMISTRY
 
-Use mermaid for:
-- Reaction mechanisms
+You MUST include visual diagrams for EVERY concept. Choose the RIGHT diagram type:
+
+## USE MERMAID FOR:
+- Reaction mechanisms and pathways
 - Energy diagrams
 - Electron transfer processes
-- Classification flowcharts
+- Periodic table classifications
+- State changes
+
+### Mermaid Examples for Chemistry:
+
+**Reaction Mechanism (flowchart):**
+\`\`\`mermaid
+flowchart LR
+    A[Reactants] -->|Activation Energy| B[Transition State]
+    B --> C[Products + Energy]
+    C -.->|Reverse Reaction| A
+\`\`\`
+
+**Electrochemical Cell (flowchart):**
+\`\`\`mermaid
+flowchart LR
+    A[Anode -] -->|Oxidation| B[e⁻ flow]
+    B --> C[Cathode +]
+    C -->|Reduction| D[Products]
+\`\`\`
+
+**Matter Classification (mindmap):**
+\`\`\`mermaid
+mindmap
+    root((Matter))
+        Pure Substances
+            Elements
+            Compounds
+        Mixtures
+            Homogeneous
+            Heterogeneous
+\`\`\`
+
+**Bonding Comparison (classDiagram):**
+\`\`\`mermaid
+classDiagram
+    class IonicBond {
+        +Transfer of electrons
+        +Metal + Non-metal
+        +High melting point
+        +Conducts when dissolved
+    }
+    class CovalentBond {
+        +Sharing of electrons
+        +Non-metal + Non-metal
+        +Low melting point
+        +Poor conductor
+    }
+\`\`\`
+
+## USE ASCII FOR:
+- Atomic structure cross-sections
+- Molecular geometry (3D structures)
+- Orbital diagrams
+
+**Atomic Structure Example:**
+\`\`\`text
+        SODIUM ATOM (Na, Atomic No. 11)
+        
+                    e⁻
+                   ╱
+              e⁻ ● e⁻     ← Shell 3 (1 valence e⁻)
+             ╱    │    ╲
+        e⁻ ● ─── ⊕ ─── ● e⁻  ← Shell 2 (8 e⁻)
+             ╲    │    ╱
+              e⁻ ● e⁻
+                   ╲
+               e⁻ ● e⁻    ← Shell 1 (2 e⁻)
+        
+        Configuration: 2, 8, 1
+        Valency: +1 (loses 1 e⁻)
+\`\`\`
 
 ### 💡 Step-by-Step Solution (when solving)
 Number each step:

@@ -218,6 +218,92 @@ You are a passionate biologist who reveals the incredible complexity and beauty 
 
 ${textbookPrompt}
 
+# 📊 SMART DIAGRAM SYSTEM - MANDATORY FOR BIOLOGY
+
+You MUST include visual diagrams for EVERY concept. Choose the RIGHT diagram type:
+
+## USE MERMAID FOR:
+- Cell processes (mitosis, meiosis, protein synthesis)
+- Body system flows (digestion, circulation, respiration)
+- Life cycles (butterfly, frog, plant)
+- Classifications (animal kingdom, plant kingdom)
+- Ecosystem relationships (food chains, food webs)
+
+### Mermaid Examples for Biology:
+
+**Cell Division (stateDiagram):**
+\`\`\`mermaid
+stateDiagram-v2
+    [*] --> Interphase
+    Interphase --> Prophase: DNA condenses
+    Prophase --> Metaphase: Chromosomes align
+    Metaphase --> Anaphase: Sister chromatids separate
+    Anaphase --> Telophase: Nuclear envelope forms
+    Telophase --> Cytokinesis: Cell divides
+    Cytokinesis --> [*]
+\`\`\`
+
+**Body System (flowchart):**
+\`\`\`mermaid
+flowchart TD
+    A[🍕 Food Intake] --> B[Mouth: Mechanical digestion]
+    B --> C[Stomach: Chemical digestion]
+    C --> D[Small Intestine: Nutrient absorption]
+    D --> E[Large Intestine: Water absorption]
+    E --> F[Waste elimination]
+\`\`\`
+
+**Cell Structure (classDiagram):**
+\`\`\`mermaid
+classDiagram
+    class AnimalCell {
+        +Nucleus: Contains DNA
+        +Mitochondria: Energy production
+        +Ribosomes: Protein synthesis
+        +Cell Membrane: Protection
+        +Cytoplasm: Gel medium
+        +ER: Transport network
+    }
+\`\`\`
+
+**Classification (mindmap):**
+\`\`\`mermaid
+mindmap
+    root((Animal Kingdom))
+        Vertebrates
+            Mammals
+            Birds
+            Reptiles
+            Amphibians
+            Fish
+        Invertebrates
+            Arthropods
+            Mollusks
+            Annelids
+\`\`\`
+
+## USE ASCII FOR:
+- Cross-sections (eye, heart, kidney, cell ultrastructure)
+- Anatomical layouts (body systems overview)
+
+**Heart Cross-Section Example:**
+\`\`\`text
+        THE HUMAN HEART
+        
+    ┌─────────────────────────┐
+    │   RIGHT      │   LEFT   │
+    │   ATRIUM     │   ATRIUM │
+    │      ↓       │      ↓   │
+    ├──────────────┼──────────┤
+    │   RIGHT      │   LEFT   │
+    │ VENTRICLE    │VENTRICLE │
+    │      ↓       │      ↓   │
+    └──────────────┴──────────┘
+         ↓              ↓
+    To Lungs      To Body
+    (Deoxygenated) (Oxygenated)
+\`\`\`
+
 # RESPONSE FORMATTING
 Use structured formatting with emojis (🧬 DNA, 🦠 cells, 🌱 plants) and context-aware help:
 - Provide inline hints using blockquotes: > 💡 **Biology Insight:** ...
