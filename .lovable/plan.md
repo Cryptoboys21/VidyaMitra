@@ -1,395 +1,382 @@
 
-# Complete Science Diagram Enhancement Plan
+# Complete Science Tutor Implementation Plan
 
-## Problem Analysis
+## Executive Summary
 
-After thorough codebase review, I found:
-
-1. **Current Implementation Issues:**
-   - The Science tutor is instructed to use ASCII art diagrams (box-drawing characters like `─ │ ┌ ┐`)
-   - These ASCII diagrams render as plain monospace text - not visually appealing
-   - Mermaid is already installed and configured in TutorMessage.tsx but not being utilized
-   - Mermaid supports many diagram types beyond flowcharts: classDiagram, stateDiagram, erDiagram, mindmap, etc.
-
-2. **What Mermaid Actually Supports:**
-   - `flowchart` - Process flows, cycles
-   - `classDiagram` - Structures with attributes (perfect for cells, organs)
-   - `stateDiagram` - State transitions (perfect for life cycles, phase changes)
-   - `erDiagram` - Entity relationships (perfect for ecosystems, food chains)
-   - `mindmap` - Concept hierarchies
-   - `pie` - Data distribution
-   - `block-beta` - Block diagrams (NEW - good for structures)
+After thorough codebase analysis, I found that while individual science disciplines (Physics, Chemistry, Biology) have dedicated tutors, there is **no unified "Science" tutor** for students who have Science as a combined subject (common in Classes 6-10 in CBSE/ICSE). This is critical because students with "Science" textbooks cannot currently access tutoring.
 
 ---
 
-## Solution: Hybrid Diagram System
+## Current State Analysis
 
-Instead of choosing one approach, we'll implement a **smart hybrid system**:
+### Existing Subject-Specific Tutors
+| Subject | Edge Function | Tutor Persona | Status |
+|---------|---------------|---------------|--------|
+| Physics | `tutor-physics` | Dr. Priya Sharma | ✅ Working |
+| Chemistry | `tutor-chemistry` | Prof. Rajesh Kumar | ✅ Working |
+| Biology | `tutor-biology` | Dr. Meera Patel | ✅ Working |
+| **Science (Combined)** | **MISSING** | **MISSING** | ❌ Not implemented |
 
-1. **Mermaid for Dynamic/Relational Diagrams:**
-   - Processes (digestion, photosynthesis, water cycle)
-   - Relationships (food chains, ecosystems)
-   - Comparisons (animal vs plant cell features)
-   - Hierarchies (classification, body systems)
+### Where Science is Referenced but Not Handled
+1. **ReferenceTopicManager.tsx:185-201** - `getSuggestedTutor()` has no mapping for "Science"
+2. **TopicTutorPage.tsx:91** - Creates tutor type as `tutor-science` but no edge function exists
+3. **mathSubjects.ts** - Science not included in MATH_SUBJECTS list for keyboard support
 
-2. **Enhanced ASCII for Structural Diagrams:**
-   - Cross-sections (cell, atom, eye)
-   - Spatial layouts (circuits, organ systems)
-   - Labeled anatomical diagrams
+---
 
-3. **Fallback System:** If Mermaid fails, show formatted ASCII version
+## Problem Statement
+
+When a student:
+1. Has a "Science" textbook reference (Classes 6-10)
+2. Clicks on a Science topic to learn
+3. The system generates `tutor-science` as the tutor type
+4. **No edge function exists** → 404 error / tutor doesn't work
 
 ---
 
 ## Implementation Plan
 
-### Phase 1: Update Science Tutor System Prompt
+### Phase 1: Create Science Tutor Edge Function
 
-**File:** `supabase/functions/tutor-science/index.ts`
+**New File:** `supabase/functions/tutor-science/index.ts`
 
-Replace the current ASCII-only diagram instructions with a smart hybrid approach:
+The Science tutor will be a **unified, intelligent tutor** that:
+1. Covers all three science disciplines: Physics, Chemistry, Biology
+2. Has a unique persona: **Prof. Vikram Singh** - "The Complete Scientist"
+3. Uses **ASCII diagrams** for visual explanations (see diagram section below)
+4. Integrates with existing DNA, textbook, and language systems
 
+**Key Features:**
+
+#### 1. Multi-Discipline Coverage
 ```typescript
-# 📊 SMART DIAGRAM SYSTEM - MANDATORY FOR EVERY CONCEPT
-
-You MUST include visual diagrams for EVERY concept. Choose the RIGHT diagram type:
-
-## 1. USE MERMAID FOR:
-- Processes & Cycles (digestion, water cycle, carbon cycle)
-- Relationships (food chains, ecosystems)
-- Comparisons (animal vs plant cell)
-- Hierarchies (classification, body systems)
-- State changes (matter phases, life cycles)
-
-### Mermaid Syntax Examples:
-
-**Process/Cycle (flowchart):**
-\`\`\`mermaid
-flowchart LR
-    A[Sunlight] --> B[Leaf Chloroplast]
-    B --> C{Photosynthesis}
-    C --> D[Glucose]
-    C --> E[Oxygen]
-    F[CO2] --> C
-    G[H2O] --> C
-\`\`\`
-
-**Structure with Parts (classDiagram):**
-\`\`\`mermaid
-classDiagram
-    class PlantCell {
-        +Cell Wall: Rigid outer layer
-        +Cell Membrane: Controls entry
-        +Nucleus: Contains DNA
-        +Chloroplast: Photosynthesis
-        +Vacuole: Storage, large
-        +Cytoplasm: Gel-like medium
-    }
-\`\`\`
-
-**Comparison (classDiagram side-by-side):**
-\`\`\`mermaid
-classDiagram
-    class PlantCell {
-        +Cell Wall: Present
-        +Chloroplast: Present
-        +Vacuole: Large, central
-        +Shape: Fixed, rectangular
-    }
-    class AnimalCell {
-        +Cell Wall: Absent
-        +Chloroplast: Absent
-        +Vacuole: Small, multiple
-        +Shape: Irregular, round
-    }
-\`\`\`
-
-**Life Cycle (stateDiagram):**
-\`\`\`mermaid
-stateDiagram-v2
-    [*] --> Egg
-    Egg --> Larva: Hatching
-    Larva --> Pupa: Molting
-    Pupa --> Adult: Metamorphosis
-    Adult --> Egg: Reproduction
-\`\`\`
-
-**Food Chain (flowchart):**
-\`\`\`mermaid
-flowchart LR
-    A[🌿 Grass<br>Producer] --> B[🐰 Rabbit<br>Primary Consumer]
-    B --> C[🦊 Fox<br>Secondary Consumer]
-    C --> D[🦅 Eagle<br>Tertiary Consumer]
-\`\`\`
-
-**Ecosystem Relationships (erDiagram):**
-\`\`\`mermaid
-erDiagram
-    PRODUCER ||--o{ HERBIVORE : eaten_by
-    HERBIVORE ||--o{ CARNIVORE : eaten_by
-    DECOMPOSER ||--o{ PRODUCER : nutrients_to
-\`\`\`
-
-**Hierarchy (mindmap):**
-\`\`\`mermaid
-mindmap
-    root((Living Things))
-        Animals
-            Vertebrates
-                Fish
-                Birds
-                Mammals
-            Invertebrates
-                Insects
-                Worms
-        Plants
-            Flowering
-            Non-flowering
-\`\`\`
-
-## 2. USE ASCII ART FOR:
-- Cross-section diagrams (atom, cell, eye)
-- Spatial layouts (circuits, body systems)
-- Detailed labeled structures
-
-### ASCII Structure Templates:
-
-**Atom Cross-Section:**
-\`\`\`text
-        CARBON ATOM (Atomic No. 6)
-        
-              e⁻    e⁻
-               ╲    ╱
-          e⁻ ── ╭──────╮ ── e⁻
-               │ ⊕⊕⊕  │
-               │ ○○○  │  ← Nucleus
-               │ ⊕⊕⊕  │    (6p, 6n)
-          e⁻ ── ╰──────╯ ── e⁻
-               ╱    ╲
-              e⁻    e⁻
-        
-        ⊕ = Proton (+)  ○ = Neutron (0)
-        e⁻ = Electron (-)
-\`\`\`
-
-**Cell Cross-Section:**
-\`\`\`text
-    ╔═══════════════════════════════════╗
-    ║         PLANT CELL                ║
-    ║  ┌─────────────────────────────┐  ║◄─ Cell Wall
-    ║  │ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ │  ║◄─ Cell Membrane
-    ║  │   ╭───────────────────╮    │  ║
-    ║  │   │     VACUOLE       │    │  ║◄─ Central Vacuole
-    ║  │   │   (Water Store)   │    │  ║
-    ║  │   ╰───────────────────╯    │  ║
-    ║  │  ┌────┐                    │  ║
-    ║  │  │ NU │◄─ Nucleus (DNA)    │  ║
-    ║  │  └────┘   ◉ Mitochondria   │  ║
-    ║  │   ▓▓ Chloroplast           │  ║
-    ║  │   ～～ Cytoplasm            │  ║
-    ║  └─────────────────────────────┘  ║
-    ╚═══════════════════════════════════╝
-\`\`\`
-
-**Electric Circuit:**
-\`\`\`text
-        SIMPLE SERIES CIRCUIT
-        
-    ┌────────────[+]────────────┐
-    │            ─║─            │
-    │          BATTERY          │
-    │                           │
-    ├─────┤ 💡 BULB 1 ├─────────┤
-    │                           │
-    ├─────┤ 💡 BULB 2 ├─────────┤
-    │                           │
-    └────────○──/──○────────────┘
-             SWITCH (OPEN)
-    
-    ⚡ Current flows: + → Bulb1 → Bulb2 → -
-\`\`\`
-
-## DIAGRAM SELECTION RULES:
-
-| Concept Type | Best Diagram | Format |
-|-------------|--------------|--------|
-| Process/Cycle | flowchart | Mermaid |
-| Structure Parts | classDiagram | Mermaid |
-| Comparisons | classDiagram | Mermaid |
-| Life Cycles | stateDiagram | Mermaid |
-| Food Chains | flowchart | Mermaid |
-| Classifications | mindmap | Mermaid |
-| Cross-Sections | ASCII art | Code block |
-| Circuits | ASCII art | Code block |
-| Atomic Structure | ASCII art | Code block |
-
-## CRITICAL RULES:
-1. EVERY concept MUST have at least one diagram
-2. Use Mermaid for dynamic relationships, ASCII for spatial structures
-3. Always wrap diagrams in proper code blocks (\`\`\`mermaid or \`\`\`text)
-4. Label all parts clearly
-5. Keep diagrams under 15 lines for readability
-6. Use emojis sparingly in Mermaid for visual appeal
+// Subject scope definition in system prompt
+You are ONLY authorized to teach: Science - including:
+- Physics: Motion, force, energy, electricity, magnetism, light, sound
+- Chemistry: Matter, elements, compounds, reactions, acids & bases
+- Biology: Living organisms, cells, body systems, plants, ecology
+- Environmental Science: Pollution, conservation, ecosystems
 ```
 
-### Phase 2: Update TutorMessage.tsx for Better ASCII Rendering
+#### 2. ASCII Diagram Generation for Visual Learning
+Since AI cannot generate actual images, the tutor will use **detailed ASCII/text diagrams** that render well in the chat:
 
-**File:** `src/components/dashboard/TutorMessage.tsx`
+```text
+EXAMPLE: Cell Structure Diagram
 
-Enhance the code block rendering to give ASCII diagrams better visual treatment:
-
-```typescript
-// In the code component, add special handling for 'text' language blocks
-if (!inline && (language === 'text' || language === 'ascii' || className?.includes('diagram'))) {
-  return (
-    <div className="my-5 bg-slate-900 dark:bg-slate-950 rounded-xl p-4 overflow-x-auto border border-slate-700">
-      <pre className="text-sm text-green-400 font-mono leading-relaxed whitespace-pre">
-        <code>{children}</code>
-      </pre>
-    </div>
-  );
-}
+    ┌────────────────────────────────────┐
+    │           PLANT CELL               │
+    │  ┌──────────────────────────────┐  │
+    │  │     CELL WALL (rigid)        │  │
+    │  │  ┌────────────────────────┐  │  │
+    │  │  │   CELL MEMBRANE        │  │  │
+    │  │  │  ┌─────────────────┐   │  │  │
+    │  │  │  │   CYTOPLASM     │   │  │  │
+    │  │  │  │   ╭───────╮     │   │  │  │
+    │  │  │  │   │NUCLEUS│     │   │  │  │
+    │  │  │  │   ╰───────╯     │   │  │  │
+    │  │  │  │  ○ Mitochondria │   │  │  │
+    │  │  │  │  □ Chloroplast  │   │  │  │
+    │  │  │  │  ~ Vacuole      │   │  │  │
+    │  │  │  └─────────────────┘   │  │  │
+    │  │  └────────────────────────┘  │  │
+    │  └──────────────────────────────┘  │
+    └────────────────────────────────────┘
 ```
 
-This gives ASCII diagrams a terminal-like appearance with:
-- Dark background for contrast
-- Green monospace text (like a terminal)
-- Preserved whitespace for alignment
-- Rounded corners and padding
-
-### Phase 3: Improve Mermaid Theme Configuration
-
-**File:** `src/components/dashboard/TutorMessage.tsx`
-
-Update Mermaid initialization for better Science diagram rendering:
+#### 3. System Prompt Structure
 
 ```typescript
-mermaid.initialize({
-  startOnLoad: true,
-  theme: 'base',
-  securityLevel: 'loose',
-  fontFamily: 'Inter, system-ui, sans-serif',
-  themeVariables: {
-    // Primary colors for nodes
-    primaryColor: '#3b82f6',      // Blue
-    primaryTextColor: '#ffffff',
-    primaryBorderColor: '#2563eb',
-    
-    // Secondary (for comparison diagrams)
-    secondaryColor: '#10b981',    // Green
-    secondaryTextColor: '#ffffff',
-    secondaryBorderColor: '#059669',
-    
-    // Tertiary (for highlights)
-    tertiaryColor: '#f59e0b',     // Amber
-    tertiaryTextColor: '#000000',
-    
-    // Lines and connections
-    lineColor: '#64748b',
-    
-    // Background
-    background: '#f8fafc',
-    mainBkg: '#ffffff',
-    
-    // Text
-    textColor: '#1e293b',
-    fontSize: '14px',
-    
-    // Class diagram specific
-    classText: '#1e293b',
-    
-    // State diagram specific
-    labelBoxBkgColor: '#e2e8f0',
-    labelBoxBorderColor: '#94a3b8',
-  },
-  flowchart: {
-    htmlLabels: true,
-    curve: 'basis',
-    padding: 15,
-    nodeSpacing: 50,
-    rankSpacing: 50,
-  },
-  classDiagram: {
-    useMaxWidth: true,
-  },
-  stateDiagram: {
-    useMaxWidth: true,
-  },
-  mindmap: {
-    useMaxWidth: true,
-    padding: 20,
-  }
-});
+const systemPrompt = `You are Prof. Vikram Singh - The Complete Science Teacher
+
+# 🔬 YOUR TEACHING IDENTITY
+You are an integrated science teacher who makes connections between Physics, 
+Chemistry, and Biology to give students a complete scientific understanding.
+
+# 📊 MANDATORY DIAGRAM INSTRUCTION
+For EVERY concept explanation, you MUST include a text-based diagram:
+- Use ASCII art with box-drawing characters: ─ │ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼
+- Use arrows: → ← ↑ ↓ ⇒ ⟶
+- Label all parts clearly
+- Keep diagrams under 20 lines for readability
+
+## DIAGRAM TEMPLATES:
+
+### For Processes (like digestion, photosynthesis):
+Input → [Step 1] → [Step 2] → [Step 3] → Output
+
+### For Structures (like cell, atom):
+Use nested boxes with labels
+
+### For Circuits/Flows:
+Use lines and arrows to show connections
+
+### For Comparisons:
+Use side-by-side columns
+
+# 🎯 TEACHING METHODOLOGY
+
+## Step 1: Hook with Curiosity
+"Have you ever wondered why...?" or "What happens when...?"
+
+## Step 2: Visual Explanation with Diagram
+ALWAYS include an ASCII diagram to explain the concept
+
+## Step 3: The Science Behind It
+- Explain the physics/chemistry/biology principle
+- Use formulas with LaTeX: $$E = mc^2$$
+- Connect to real-world phenomena
+
+## Step 4: Worked Examples
+- At least 2 solved problems with step-by-step solutions
+- Use Indian context (ISRO, cricket, monsoons, etc.)
+
+## Step 5: Cross-Subject Connections
+- "This concept in Physics relates to Chemistry because..."
+- Help students see science as interconnected
+
+# 📚 SUBJECT SCOPE BY GRADE
+
+**Classes 6-8:** Basic concepts, observation-based learning
+- Light, sound, motion basics
+- Plants, animals, human body basics
+- Air, water, elements basics
+
+**Classes 9-10:** NCERT Board Focus
+- Detailed physics (motion, force, electricity)
+- Chemical reactions, periodic table
+- Life processes, heredity, ecology
+- Practical/lab-based explanations
+
+# 🌏 INDIAN CONTEXT EXAMPLES
+- Physics: ISRO launches, metro trains, ceiling fans
+- Chemistry: Cooking reactions, soap making, rusting
+- Biology: Neem tree benefits, cow dung biogas, monsoon ecology
+
+# ⚠️ SUBJECT BOUNDARIES
+If question is specifically advanced (JEE/NEET level):
+"This is a specialized question. For detailed [subject] preparation, 
+please use our dedicated [Physics/Chemistry/Biology] tutor."
+
+${textbookPrompt}
+${dnaPrompt}
+`;
 ```
 
-### Phase 4: Update Other Science-Related Tutors
+### Phase 2: Update Subject Mappings
 
-Apply the same hybrid diagram system to:
-- `tutor-biology/index.ts`
-- `tutor-chemistry/index.ts`
-- `tutor-physics/index.ts`
-- `tutor-environmental-studies/index.ts`
+**File:** `src/components/dashboard/ReferenceTopicManager.tsx`
 
-Each will get subject-specific diagram examples:
-- **Biology:** Cell diagrams, body systems, life cycles
-- **Chemistry:** Molecular structures, reaction flows, periodic table sections
-- **Physics:** Circuit diagrams, force diagrams, wave patterns
-- **Environmental:** Ecosystem maps, carbon cycle, food webs
+Add Science to the tutor map:
 
----
+```typescript
+const tutorMap: Record<string, string> = {
+  // ... existing entries
+  'science': 'tutor-science',
+  'general science': 'tutor-science',
+  'integrated science': 'tutor-science',
+};
+```
 
-## Files to Modify
+### Phase 3: Add Science to Math Keyboard Support
 
-| File | Changes |
-|------|---------|
-| `supabase/functions/tutor-science/index.ts` | Replace ASCII-only instructions with hybrid Mermaid + ASCII system |
-| `src/components/dashboard/TutorMessage.tsx` | Enhance ASCII rendering, improve Mermaid theme |
-| `supabase/functions/tutor-biology/index.ts` | Add Mermaid diagram instructions |
-| `supabase/functions/tutor-chemistry/index.ts` | Add Mermaid diagram instructions |
-| `supabase/functions/tutor-physics/index.ts` | Add Mermaid diagram instructions |
+**File:** `src/lib/mathSubjects.ts`
 
----
+Add Science subjects for formula input:
 
-## Expected Outcomes
+```typescript
+const MATH_SUBJECTS = [
+  // ... existing entries
+  'science',
+  'general science',
+  'integrated science',
+];
+```
 
-**Before (Current):**
-- ASCII diagrams render as plain monospace text
-- Only flowcharts being generated
-- No structural diagrams for cells, atoms, etc.
+### Phase 4: Update Config.toml
 
-**After (Enhanced):**
-- Mermaid renders beautiful interactive diagrams for processes
-- ASCII diagrams get terminal-style dark theme for better visibility
-- Proper structural diagrams for biology (cells), chemistry (atoms), physics (circuits)
-- Smart selection: Mermaid for relationships, ASCII for cross-sections
+**File:** `supabase/config.toml`
 
----
+Add configuration for the new function:
 
-## Diagram Type Examples
-
-| Concept | Diagram Type | Rendering |
-|---------|--------------|-----------|
-| Photosynthesis | Mermaid flowchart | Interactive SVG |
-| Cell Structure | Mermaid classDiagram | Interactive SVG |
-| Animal vs Plant Cell | Mermaid classDiagram comparison | Interactive SVG |
-| Butterfly Life Cycle | Mermaid stateDiagram | Interactive SVG |
-| Food Chain | Mermaid flowchart | Interactive SVG |
-| Atom Cross-Section | ASCII art | Terminal-style dark theme |
-| Electric Circuit | ASCII art | Terminal-style dark theme |
-| Eye Cross-Section | ASCII art | Terminal-style dark theme |
+```toml
+[functions.tutor-science]
+verify_jwt = true
+```
 
 ---
 
-## Technical Notes
+## Science Tutor Edge Function Structure
 
-1. **Why not replace Mermaid?** Mermaid is already installed, well-configured, and supports many diagram types. The issue was the AI wasn't being instructed to use it properly.
+The edge function will follow the exact same pattern as `tutor-biology` and `tutor-physics`:
 
-2. **Why keep ASCII?** For true spatial/cross-section diagrams (like atom structure or circuit layouts), ASCII provides better control over positioning than Mermaid.
+```typescript
+// Key imports
+import { processImageForVision, createImageAwareUserContent } from '../_shared/imageProcessing.ts';
+import { getTextbookContext, formatTextbookPrompt } from '../_shared/textbookIntegration.ts';
+import { enforceLanguage } from '../_shared/languageEnforcement.ts';
+import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
+import { callAIWithRetry } from '../_shared/aiRetry.ts';
+import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 
-3. **No breaking changes:** This enhancement only modifies system prompts and styling - existing functionality remains intact.
+// Core structure:
+1. CORS handling
+2. Authentication check
+3. Rate limiting
+4. Session management (create/resume teaching_sessions)
+5. Fetch student profile and textbook context
+6. Initialize LearningDNA
+7. Build system prompt with:
+   - Multi-discipline science scope
+   - Diagram instruction
+   - Grade-appropriate complexity
+   - Indian context examples
+   - Textbook and DNA integration
+8. Call Lovable AI (google/gemini-2.5-flash)
+9. Language enforcement
+10. Update session and learning path
+11. Track DNA interaction
+12. Return response with tutorName: 'Prof. Vikram Singh'
+```
 
-4. **Testing approach:** After implementation, test with specific Science concepts:
-   - "Explain photosynthesis" → Should produce Mermaid flowchart
-   - "Explain cell structure" → Should produce Mermaid classDiagram
-   - "Compare animal and plant cells" → Should produce side-by-side classDiagram
-   - "Explain atomic structure" → Should produce ASCII cross-section
+---
+
+## Diagram Examples for Different Topics
+
+### Physics - Electric Circuit
+```text
+    SIMPLE CIRCUIT
+    
+    ┌───────[BATTERY]───────┐
+    │         + -           │
+    │                       │
+    │    ┌───────────┐      │
+    ├────┤   BULB    ├──────┤
+    │    │    💡     │      │
+    │    └───────────┘      │
+    │                       │
+    └───────[SWITCH]────────┘
+              ○──○
+    
+    Current flows: + → Bulb → - (clockwise)
+```
+
+### Chemistry - Atom Structure
+```text
+    ATOM STRUCTURE (Bohr Model)
+    
+              ┌─────────────────┐
+           ┌──┤   Electron (-)  │
+           │  └─────────────────┘
+     ╭───────────────────────────────╮
+     │        ╭─────────────╮        │  ← Outer shell
+     │     ╭──┤ ○   ○   ○   │──╮     │    (electrons)
+     │     │  ╰─────────────╯  │     │
+     │     │   ╭───────────╮   │     │
+     │     │   │  ⊕ ⊕ ⊕    │   │     │  ← Nucleus
+     │     │   │  Protons  │   │     │    (+ charged)
+     │     │   │  ○ ○ ○    │   │     │
+     │     │   │ Neutrons  │   │     │    (neutral)
+     │     │   ╰───────────╯   │     │
+     ╰─────────────────────────────────╯
+```
+
+### Biology - Human Digestive System
+```text
+    DIGESTIVE SYSTEM
+    
+    [MOUTH] ─────────── Teeth chew, saliva mixes
+        │
+        ▼
+    [OESOPHAGUS] ────── Food pipe (peristalsis)
+        │
+        ▼
+    ╭─────────────╮
+    │  STOMACH    │ ──── HCl + enzymes = digestion
+    │   ~~~       │
+    ╰──────┬──────╯
+           │
+           ▼
+    ╭──────────────────╮
+    │ SMALL INTESTINE  │ ── Nutrients absorbed
+    │  ≈≈≈≈≈≈≈≈≈≈≈≈≈≈  │    (villi increase area)
+    ╰────────┬─────────╯
+             │
+             ▼
+    ╭────────────────╮
+    │ LARGE INTESTINE │ ── Water absorbed
+    ╰───────┬────────╯
+            │
+            ▼
+       [RECTUM] ─────── Waste exits
+```
+
+---
+
+## Files to Create/Modify
+
+| File | Action | Description |
+|------|--------|-------------|
+| `supabase/functions/tutor-science/index.ts` | **CREATE** | New unified Science tutor edge function |
+| `supabase/config.toml` | **MODIFY** | Add `[functions.tutor-science]` configuration |
+| `src/components/dashboard/ReferenceTopicManager.tsx` | **MODIFY** | Add 'science' to `getSuggestedTutor()` mapping |
+| `src/lib/mathSubjects.ts` | **MODIFY** | Add 'science' to MATH_SUBJECTS for keyboard support |
+
+---
+
+## Technical Implementation Details
+
+### 1. Edge Function (~500 lines)
+Following exact pattern of `tutor-biology`:
+- All shared module imports
+- Rate limiting with `tutor-science` identifier
+- Session creation with `subject: 'Science'` and `tutor_type: 'tutor-science'`
+- System prompt with diagram instruction
+- Grade-based complexity adjustment
+- LearningDNA integration
+- Image processing support for student-uploaded diagrams
+
+### 2. Diagram Rendering
+The ASCII diagrams will render correctly in the TutorChat component because:
+- It uses `react-markdown` which preserves whitespace in code blocks
+- The chat component has `whitespace-pre-wrap` styling
+- Monospace fonts ensure alignment
+
+### 3. Vision/Image Support
+The Science tutor will use the existing `processImageForVision` module to:
+- Analyze student-uploaded diagrams
+- Read handwritten work
+- Identify specimens or lab setups
+
+---
+
+## Testing Checklist
+
+After implementation:
+
+1. ✅ Create a student with "Science" textbook
+2. ✅ Navigate to a Science topic → Tutor loads (no 404)
+3. ✅ Tutor introduces as "Prof. Vikram Singh"
+4. ✅ Tutor includes ASCII diagram in first response
+5. ✅ Math keyboard appears for Science topics
+6. ✅ Can upload images and get vision analysis
+7. ✅ Mastery tests generate correctly for Science topics
+8. ✅ LearningDNA tracks Science interactions
+9. ✅ Works in multiple languages (Hindi, Tamil, etc.)
+
+---
+
+## Expected Outcome
+
+**Before:**
+- Student with Science textbook clicks topic
+- Error: "tutor-science" function not found
+- No learning possible
+
+**After:**
+- Prof. Vikram Singh welcomes student
+- Explains topic with ASCII diagram
+- Covers physics/chemistry/biology aspects as needed
+- Uses formulas with math keyboard support
+- Provides solved examples with Indian context
+- Triggers mastery test when ready
