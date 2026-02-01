@@ -374,3 +374,6 @@ verify_jwt = true
 
 [functions.tutor-science]
 verify_jwt = true
+
+[functions.generate-science-diagram]
+verify_jwt = false
