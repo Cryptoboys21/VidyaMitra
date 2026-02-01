@@ -1472,6 +1472,51 @@ export type Database = {
         }
         Relationships: []
       }
+      generated_diagrams: {
+        Row: {
+          caption: string | null
+          created_at: string | null
+          expires_at: string | null
+          generation_time_ms: number | null
+          grade_level: string | null
+          id: string
+          image_url: string
+          labels: Json | null
+          subject: string
+          topic: string
+          topic_hash: string
+          usage_count: number | null
+        }
+        Insert: {
+          caption?: string | null
+          created_at?: string | null
+          expires_at?: string | null
+          generation_time_ms?: number | null
+          grade_level?: string | null
+          id?: string
+          image_url: string
+          labels?: Json | null
+          subject: string
+          topic: string
+          topic_hash: string
+          usage_count?: number | null
+        }
+        Update: {
+          caption?: string | null
+          created_at?: string | null
+          expires_at?: string | null
+          generation_time_ms?: number | null
+          grade_level?: string | null
+          id?: string
+          image_url?: string
+          labels?: Json | null
+          subject?: string
+          topic?: string
+          topic_hash?: string
+          usage_count?: number | null
+        }
+        Relationships: []
+      }
       grade_anomalies: {
         Row: {
           anomaly_type: string
