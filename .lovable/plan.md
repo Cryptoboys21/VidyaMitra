@@ -1,15 +1,29 @@
 
 
-# Diagram Generation System - Complete Fix Plan
+# Diagram Generation System - IMPLEMENTED ✅
 
-## Problem Summary
+## Status: COMPLETE
 
-After thorough investigation, I've identified **multiple critical issues** preventing the AI image generation from working:
+All science tutors now have the mandatory AI diagram generation instruction integrated.
 
-### Finding 1: The AI is NOT using `[GENERATE_DIAGRAM:]` markers
+## Changes Made (Feb 2, 2026):
 
-**Evidence from database:**
-```
+1. **Created shared module**: `supabase/functions/_shared/diagramInstruction.ts`
+   - Contains mandatory `[GENERATE_DIAGRAM:]` instruction with strict enforcement
+   - Lists all topics that REQUIRE image generation (anatomy, cells, circuits, atoms)
+   - Provides helper functions for topic detection
+
+2. **Updated all science tutors**:
+   - `tutor-biology` - Now includes diagram instruction for anatomy/cell topics
+   - `tutor-physics` - Now includes diagram instruction for circuits/optics
+   - `tutor-chemistry` - Now includes diagram instruction for atomic structures  
+   - `tutor-science` - Strengthened instruction, ASCII marked as fallback only
+
+3. **Key improvements**:
+   - Instruction placed at TOP of system prompt (high priority)
+   - ASCII diagrams explicitly marked as "fallback only"
+   - Clear examples showing correct usage
+   - Strict rules: "Do NOT use ASCII for anatomy"
 Actual tutor response for "Gravitation":
 "```
     ┌───────────────────────────────────┐
