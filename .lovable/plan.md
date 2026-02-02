@@ -1,727 +1,363 @@
 
-# Real Image Generation for Science Tutors - ✅ IMPLEMENTED
 
-## Implementation Status: COMPLETE ✅
+# Diagram Generation System - Complete Fix Plan
 
-| Component | Status |
-|-----------|--------|
-| Database: `generated_diagrams` table | ✅ Created with caching |
-| Edge Function: `generate-science-diagram` | ✅ Deployed & Tested |
-| Shared Utility: `diagramGeneration.ts` | ✅ Created |
-| Frontend: `DiagramRenderer.tsx` | ✅ Created |
-| TutorMessage: Diagram marker parsing | ✅ Updated |
-| Science Tutor: AI image instructions | ✅ Updated |
-| Caching: Hash-based with 30-day expiry | ✅ Working |
+## Problem Summary
 
-## Executive Summary
+After thorough investigation, I've identified **multiple critical issues** preventing the AI image generation from working:
 
-After thorough research, I have identified **two viable approaches** to deliver textbook-quality visual diagrams for science learning. The current ASCII diagram approach has significant limitations for representing complex biological structures, chemical bonding, or physics experiments. This plan implements **AI-powered image generation** using the Lovable AI gateway's `google/gemini-2.5-flash-image` model.
+### Finding 1: The AI is NOT using `[GENERATE_DIAGRAM:]` markers
+
+**Evidence from database:**
+```
+Actual tutor response for "Gravitation":
+"```
+    ┌───────────────────────────────────┐
+    │          UNIVERSAL GRAVITATION    │
+    ...
+```
+
+The tutor used ASCII art instead of triggering image generation.
+
+### Finding 2: Only `tutor-science` has the instruction - Other tutors missing
+
+| Tutor | Has `[GENERATE_DIAGRAM:]` instruction? |
+|-------|----------------------------------------|
+| tutor-science | Yes (but weak instruction) |
+| tutor-biology | **NO** |
+| tutor-physics | **NO** |
+| tutor-chemistry | **NO** |
+
+### Finding 3: The instruction is too weak in tutor-science
+
+Current instruction says:
+> "For complex visual concepts... you CAN request an AI-generated image"
+
+This makes it optional. The AI defaults to ASCII/Mermaid because those instructions are more prominent and detailed.
+
+### Finding 4: Image generation DOES work when called directly
+
+I tested the `generate-science-diagram` edge function directly:
+- **Status**: 200 OK
+- **Cached image exists**: Yes (1.5MB base64 PNG)
+- **Caption**: "Here is the detailed biological diagram of a plant cell structure..."
+
+The image generation pipeline is fully functional - the problem is the AI isn't triggering it.
 
 ---
 
-## Current State Analysis
+## Root Cause
 
-### What We Have Now
-| Component | Status | Limitation |
-|-----------|--------|------------|
-| ASCII Diagrams | Working | Cannot show 3D structures, cross-sections, realistic anatomy |
-| Mermaid.js | Working | Only flowcharts, sequences - not suitable for cell diagrams |
-| LaTeX Math | Working | Formulas only, no visual representations |
-| Image Upload (Vision) | Working | Can analyze student uploads, but cannot generate images |
-
-### The Problem
-Students studying topics like:
-- **Cell Structure** - Need to see actual cell membrane, organelles
-- **Human Digestive System** - Need realistic organ visualization
-- **Electric Circuits** - Need proper circuit diagrams with components
-- **Atomic Structure** - Need orbital diagrams, electron shells
-- **Plant Anatomy** - Need cross-section views, xylem/phloem
-
-ASCII art cannot adequately represent these concepts.
+The AI model receives a system prompt that:
+1. Heavily emphasizes ASCII diagrams (50+ lines of templates)
+2. Mentions image generation as an optional alternative (10 lines)
+3. Doesn't require image generation for any specific topic type
+4. Other tutors (biology, physics, chemistry) have NO image generation capability at all
 
 ---
 
-## Solution: AI Image Generation
+## Solution Architecture
 
-### Available Technology
-From the useful context, Lovable AI supports image generation:
+### Phase 1: Create Shared Diagram Instruction Module
 
-```javascript
-// Using google/gemini-2.5-flash-image model
-const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-  method: "POST",
-  headers: {
-    Authorization: `Bearer ${LOVABLE_API_KEY}`,
-    "Content-Type": "application/json",
-  },
-  body: JSON.stringify({
-    model: "google/gemini-2.5-flash-image",
-    messages: [
-      {
-        role: "user",
-        content: "Generate an educational diagram showing plant cell structure with labeled parts"
-      }
-    ],
-    modalities: ["image", "text"]
-  })
-});
-```
+Create a reusable module that all science-related tutors can import:
 
-The response includes base64-encoded images that can be displayed directly.
+**File:** `supabase/functions/_shared/diagramInstruction.ts`
 
----
+This module will contain:
+1. **MANDATORY image generation instruction** - Not optional
+2. **Topic classification rules** - Which topics REQUIRE images vs ASCII
+3. **Strict enforcement language** - Tell the AI it MUST use diagrams
+4. **Fallback logic** - ASCII only when image generation fails
 
-## Implementation Plan
-
-### Phase 1: Create Shared Image Generation Utility
-
-**New File**: `supabase/functions/_shared/diagramGeneration.ts`
-
+Key content:
 ```typescript
-/**
- * Educational Diagram Generation Utility
- * Generates textbook-quality scientific diagrams using AI
- */
+export const DIAGRAM_GENERATION_INSTRUCTION = `
+# 📸 MANDATORY AI IMAGE GENERATION - HIGH PRIORITY
 
-interface DiagramRequest {
-  topic: string;
-  subject: 'physics' | 'chemistry' | 'biology' | 'environmental';
-  gradeLevel: string;
-  style: 'labeled' | 'cross-section' | 'flowchart' | 'comparison';
-  language: string;
-}
+⚠️ CRITICAL: For the following topic types, you MUST use AI image generation:
 
-interface DiagramResponse {
-  imageUrl: string;       // base64 data URL
-  caption: string;        // Explanation of the diagram
-  labels: string[];       // Key parts labeled
-  generationTime: number; // ms taken
-}
+## TOPICS THAT REQUIRE [GENERATE_DIAGRAM:]:
+- Human body systems (digestive, circulatory, respiratory, nervous, skeletal)
+- Cell structures (plant cell, animal cell, bacteria, virus)
+- Organ anatomy (heart, brain, lungs, kidney, eye, ear)
+- Molecular structures (DNA, proteins, enzymes)
+- Ecosystem diagrams (food web, carbon cycle, water cycle)
+- Circuit diagrams with multiple components
+- Atomic/molecular structures (electron shells, bonds)
+- Plant anatomy (root, stem, leaf cross-sections)
+- Animal anatomy (fish, frog, earthworm)
 
-export async function generateEducationalDiagram(
-  request: DiagramRequest,
-  lovableApiKey: string
-): Promise<DiagramResponse | null> {
-  // Build educational prompt
-  const diagramPrompt = buildDiagramPrompt(request);
-  
-  // Call Gemini image model
-  const response = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-    method: 'POST',
-    headers: {
-      'Authorization': `Bearer ${lovableApiKey}`,
-      'Content-Type': 'application/json'
-    },
-    body: JSON.stringify({
-      model: 'google/gemini-2.5-flash-image',
-      messages: [{ role: 'user', content: diagramPrompt }],
-      modalities: ['image', 'text']
-    })
-  });
-  
-  const data = await response.json();
-  // Extract image from response
-  const imageBase64 = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-  
-  return {
-    imageUrl: imageBase64,
-    caption: data.choices?.[0]?.message?.content,
-    labels: extractLabels(data.choices?.[0]?.message?.content),
-    generationTime: Date.now() - startTime
-  };
-}
+## HOW TO TRIGGER (USE THIS EXACT FORMAT):
+[GENERATE_DIAGRAM: topic="Exact Topic Description" subject="biology" style="labeled"]
 
-function buildDiagramPrompt(request: DiagramRequest): string {
-  return `Create a clear, educational diagram for ${request.gradeLevel} students studying ${request.subject}.
+Available subjects: biology, physics, chemistry, environmental, science
+Available styles: labeled, cross-section, flowchart, comparison, circuit, cycle
 
-Topic: ${request.topic}
-Style: ${request.style}
+## EXAMPLE USAGE:
+"Let me show you the structure of the human heart:
 
-Requirements:
-- Use clean, textbook-style illustration
-- Include clear labels with arrows pointing to parts
-- Use appropriate colors for different components
-- Make it suitable for ${request.language}-medium students
-- Ensure high contrast and readability
-- Include a title at the top
-- NO text overlapping with the diagram elements
+[GENERATE_DIAGRAM: topic="Human Heart with labeled chambers and blood vessels" subject="biology" style="cross-section"]
 
-This is for educational purposes - make it look like a professional textbook illustration.`;
-}
-```
+As you can see in the diagram above, the heart has four chambers..."
 
-### Phase 2: Create Diagram Cache Table
+⚠️ IMPORTANT RULES:
+1. For anatomy topics → ALWAYS use [GENERATE_DIAGRAM:]
+2. For process flows → Use Mermaid OR [GENERATE_DIAGRAM:] with style="flowchart"
+3. For simple concepts → ASCII diagrams are acceptable
+4. After inserting the marker, CONTINUE with your explanation
 
-**Database Migration**:
-
-```sql
--- Create table to cache generated diagrams
-CREATE TABLE IF NOT EXISTS generated_diagrams (
-  id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
-  topic_hash TEXT NOT NULL UNIQUE,
-  topic TEXT NOT NULL,
-  subject TEXT NOT NULL,
-  grade_level TEXT,
-  image_url TEXT NOT NULL,
-  caption TEXT,
-  labels JSONB DEFAULT '[]',
-  generation_time_ms INTEGER,
-  usage_count INTEGER DEFAULT 1,
-  created_at TIMESTAMPTZ DEFAULT now(),
-  expires_at TIMESTAMPTZ DEFAULT (now() + INTERVAL '30 days')
-);
-
--- Index for fast lookups
-CREATE INDEX idx_generated_diagrams_hash ON generated_diagrams(topic_hash);
-CREATE INDEX idx_generated_diagrams_topic ON generated_diagrams(topic);
-
--- RLS policies
-ALTER TABLE generated_diagrams ENABLE ROW LEVEL SECURITY;
-
--- Anyone can read cached diagrams (they're educational content)
-CREATE POLICY "Anyone can read diagrams" ON generated_diagrams
-  FOR SELECT USING (true);
-
--- Only service role can insert/update
-CREATE POLICY "Service role manages diagrams" ON generated_diagrams
-  FOR ALL USING (auth.role() = 'service_role');
-```
-
-### Phase 3: Create Dedicated Diagram Edge Function
-
-**New File**: `supabase/functions/generate-science-diagram/index.ts`
-
-```typescript
-import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.7.1';
-import { createHash } from "https://deno.land/std@0.168.0/crypto/mod.ts";
-
-const corsHeaders = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
-};
-
-serve(async (req) => {
-  if (req.method === 'OPTIONS') {
-    return new Response(null, { headers: corsHeaders });
-  }
-
-  try {
-    const { topic, subject, gradeLevel, style, language } = await req.json();
-    
-    const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
-    const lovableApiKey = Deno.env.get('LOVABLE_API_KEY')!;
-    
-    const supabase = createClient(supabaseUrl, supabaseKey);
-    
-    // Create hash for caching
-    const topicHash = await createTopicHash(topic, subject, gradeLevel);
-    
-    // Check cache first
-    const { data: cached } = await supabase
-      .from('generated_diagrams')
-      .select('*')
-      .eq('topic_hash', topicHash)
-      .single();
-    
-    if (cached && cached.image_url) {
-      // Update usage count
-      await supabase
-        .from('generated_diagrams')
-        .update({ usage_count: cached.usage_count + 1 })
-        .eq('id', cached.id);
-      
-      return new Response(JSON.stringify({
-        imageUrl: cached.image_url,
-        caption: cached.caption,
-        labels: cached.labels,
-        cached: true
-      }), {
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-      });
-    }
-    
-    // Generate new diagram
-    const startTime = Date.now();
-    
-    const diagramPrompt = buildEducationalPrompt(topic, subject, gradeLevel, style, language);
-    
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash-image',
-        messages: [{ role: 'user', content: diagramPrompt }],
-        modalities: ['image', 'text']
-      })
-    });
-    
-    if (!aiResponse.ok) {
-      throw new Error(`AI service error: ${aiResponse.status}`);
-    }
-    
-    const data = await aiResponse.json();
-    const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-    const caption = data.choices?.[0]?.message?.content || '';
-    
-    if (!imageUrl) {
-      throw new Error('No image generated');
-    }
-    
-    const generationTime = Date.now() - startTime;
-    
-    // Cache the result
-    await supabase.from('generated_diagrams').insert({
-      topic_hash: topicHash,
-      topic,
-      subject,
-      grade_level: gradeLevel,
-      image_url: imageUrl,
-      caption,
-      labels: extractLabels(caption),
-      generation_time_ms: generationTime
-    });
-    
-    return new Response(JSON.stringify({
-      imageUrl,
-      caption,
-      labels: extractLabels(caption),
-      cached: false,
-      generationTime
-    }), {
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
-    
-  } catch (error) {
-    console.error('Diagram generation error:', error);
-    return new Response(JSON.stringify({ 
-      error: error.message,
-      fallback: true 
-    }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-    });
-  }
-});
-
-function buildEducationalPrompt(topic, subject, gradeLevel, style, language) {
-  const subjectInstructions = {
-    biology: `Create a detailed biological diagram with:
-- Accurate anatomical structures
-- Clear labeling of all parts
-- Arrows pointing to each component
-- Textbook-style coloring (soft colors, not cartoon)
-- Cross-section view if showing internal structure`,
-    
-    physics: `Create a physics diagram with:
-- Clear circuit symbols (if electrical)
-- Force arrows with labels (if mechanics)
-- Wave patterns (if optics/sound)
-- Clean lines and geometric accuracy
-- SI units where applicable`,
-    
-    chemistry: `Create a chemistry diagram with:
-- Accurate molecular structures
-- Electron shell diagrams (if atomic)
-- Clear bond representations
-- Proper orbital shapes
-- Standard chemistry notation`
-  };
-
-  return `You are an expert educational illustrator creating textbook-quality diagrams.
-
-TOPIC: ${topic}
-SUBJECT: ${subject.toUpperCase()}
-GRADE LEVEL: ${gradeLevel}
-LANGUAGE: ${language}
-
-${subjectInstructions[subject] || 'Create a clear, educational diagram.'}
-
-STYLE REQUIREMENTS:
-- Professional textbook illustration style
-- High contrast for classroom projection
-- White or light background
-- Clear, readable labels in ${language}
-- Title at the top of the diagram
-- Neat arrows pointing to labeled parts
-- No clipart or cartoon style
-- Suitable for ${gradeLevel} students
-
-Generate a single, clear educational diagram that a teacher would use in class.`;
-}
-
-function extractLabels(caption) {
-  // Extract labeled parts from caption
-  const labelPatterns = /(?:labeled|parts|components|shows|includes)[:\s]+([^.]+)/gi;
-  const matches = caption.matchAll(labelPatterns);
-  return [...matches].map(m => m[1].split(/,\s*|and\s*/)).flat().filter(Boolean);
-}
-
-async function createTopicHash(topic, subject, gradeLevel) {
-  const input = `${topic}-${subject}-${gradeLevel}`.toLowerCase();
-  const encoder = new TextEncoder();
-  const data = encoder.encode(input);
-  const hashBuffer = await crypto.subtle.digest('SHA-256', data);
-  const hashArray = Array.from(new Uint8Array(hashBuffer));
-  return hashArray.map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 16);
-}
-```
-
-### Phase 4: Update TutorMessage to Render Generated Images
-
-**File**: `src/components/dashboard/TutorMessage.tsx`
-
-Add image rendering support for AI-generated diagrams:
-
-```typescript
-// Add to MessageContent component - handle embedded images
-img: ({ src, alt }) => {
-  // Handle base64 images from AI generation
-  if (src?.startsWith('data:image/')) {
-    return (
-      <div className="my-4 rounded-xl overflow-hidden border border-border shadow-lg">
-        <img 
-          src={src} 
-          alt={alt || 'Educational diagram'} 
-          className="w-full max-w-lg mx-auto"
-          loading="lazy"
-        />
-        {alt && (
-          <p className="text-sm text-muted-foreground text-center py-2 bg-muted/30 italic">
-            {alt}
-          </p>
-        )}
-      </div>
-    );
-  }
-  
-  // Regular images
-  return <img src={src} alt={alt} className="max-w-full rounded-lg my-2" />;
-},
-```
-
-### Phase 5: Integrate Into Science Tutor
-
-**File**: `supabase/functions/tutor-science/index.ts`
-
-Update the system prompt to trigger diagram generation:
-
-```typescript
-// Add diagram generation instruction to system prompt
-const diagramInstruction = `
-# 📸 IMAGE GENERATION INSTRUCTION
-
-When explaining visual concepts, you can request a diagram by using this special format:
-
-[GENERATE_DIAGRAM: topic="Cell Structure" subject="biology" style="cross-section"]
-
-The system will generate a textbook-quality image and display it in the chat.
-
-USE THIS FOR:
-- Cell structures (plant/animal cells, bacteria)
-- Human body systems (digestive, circulatory, respiratory)
-- Physics diagrams (circuits, force diagrams, wave patterns)
-- Chemistry structures (atoms, molecules, bonds)
-- Environmental diagrams (ecosystems, water cycle, carbon cycle)
-
-After inserting the diagram marker, continue with your explanation referencing the image.
-
-Example:
-"Let me show you the structure of a plant cell:
-
-[GENERATE_DIAGRAM: topic="Plant Cell Structure with labeled organelles" subject="biology" style="cross-section"]
-
-As you can see in the diagram above, the plant cell has several key components..."
+## WHAT NOT TO DO:
+❌ Do NOT use ASCII for cell/organ structures
+❌ Do NOT skip the diagram for anatomy topics
+❌ Do NOT ask if user wants a diagram - just generate it
 `;
 ```
 
-### Phase 6: Create Frontend Diagram Renderer Component
+### Phase 2: Update All Science Tutors
 
-**New File**: `src/components/dashboard/DiagramRenderer.tsx`
+Modify these edge functions to import and use the shared instruction:
+
+1. **tutor-science** - Already has weak instruction, strengthen it
+2. **tutor-biology** - Add diagram instruction (CRITICAL - anatomy topics)
+3. **tutor-physics** - Add diagram instruction (circuits, optics, mechanics)
+4. **tutor-chemistry** - Add diagram instruction (atomic structure, molecules)
+
+**Changes for each tutor:**
 
 ```typescript
-import { useState, useEffect } from 'react';
-import { supabase } from '@/integrations/supabase/client';
-import { Skeleton } from '@/components/ui/skeleton';
-import { RefreshCw, ZoomIn, Download } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+// At top of file
+import { DIAGRAM_GENERATION_INSTRUCTION } from '../_shared/diagramInstruction.ts';
 
-interface DiagramRendererProps {
-  topic: string;
-  subject: string;
-  gradeLevel: string;
-  style?: string;
-  language?: string;
-}
+// In system prompt, BEFORE ASCII instructions (order matters!)
+const systemPrompt = `
+${DIAGRAM_GENERATION_INSTRUCTION}
 
-export function DiagramRenderer({ 
-  topic, 
-  subject, 
-  gradeLevel, 
-  style = 'labeled',
-  language = 'English' 
-}: DiagramRendererProps) {
-  const [imageUrl, setImageUrl] = useState<string | null>(null);
-  const [caption, setCaption] = useState<string>('');
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-  const [zoomed, setZoomed] = useState(false);
-
-  useEffect(() => {
-    generateDiagram();
-  }, [topic, subject, gradeLevel]);
-
-  const generateDiagram = async () => {
-    setLoading(true);
-    setError(null);
-    
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      const response = await supabase.functions.invoke('generate-science-diagram', {
-        body: { topic, subject, gradeLevel, style, language },
-        headers: session ? {
-          Authorization: `Bearer ${session.access_token}`
-        } : undefined
-      });
-      
-      if (response.error) throw response.error;
-      
-      setImageUrl(response.data.imageUrl);
-      setCaption(response.data.caption);
-    } catch (err: any) {
-      console.error('Diagram generation failed:', err);
-      setError('Failed to generate diagram. Showing text description instead.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  if (loading) {
-    return (
-      <div className="my-4 p-4 bg-muted/50 rounded-xl">
-        <Skeleton className="h-48 w-full rounded-lg" />
-        <p className="text-sm text-muted-foreground text-center mt-2 animate-pulse">
-          Generating educational diagram for "{topic}"...
-        </p>
-      </div>
-    );
-  }
-
-  if (error || !imageUrl) {
-    return (
-      <div className="my-4 p-4 bg-amber-500/10 border border-amber-500/20 rounded-xl">
-        <p className="text-sm text-amber-700 dark:text-amber-400">{error}</p>
-        <Button variant="outline" size="sm" onClick={generateDiagram} className="mt-2">
-          <RefreshCw className="w-3 h-3 mr-2" />
-          Retry
-        </Button>
-      </div>
-    );
-  }
-
-  return (
-    <div className="my-4 rounded-xl overflow-hidden border border-border shadow-lg bg-white dark:bg-slate-900">
-      {/* Diagram Image */}
-      <div className={`relative ${zoomed ? 'cursor-zoom-out' : 'cursor-zoom-in'}`}>
-        <img 
-          src={imageUrl}
-          alt={`Educational diagram: ${topic}`}
-          className={`w-full transition-transform ${zoomed ? 'scale-150' : ''}`}
-          onClick={() => setZoomed(!zoomed)}
-        />
-        
-        {/* Controls */}
-        <div className="absolute top-2 right-2 flex gap-2">
-          <Button 
-            variant="secondary" 
-            size="icon" 
-            className="h-8 w-8 bg-white/80 hover:bg-white"
-            onClick={() => setZoomed(!zoomed)}
-          >
-            <ZoomIn className="h-4 w-4" />
-          </Button>
-          <Button 
-            variant="secondary" 
-            size="icon" 
-            className="h-8 w-8 bg-white/80 hover:bg-white"
-            onClick={() => {
-              const a = document.createElement('a');
-              a.href = imageUrl;
-              a.download = `${topic.replace(/\s+/g, '_')}_diagram.png`;
-              a.click();
-            }}
-          >
-            <Download className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
-      
-      {/* Caption */}
-      <div className="p-3 bg-muted/30">
-        <p className="text-sm text-center font-medium text-foreground">
-          📊 {topic}
-        </p>
-        {caption && (
-          <p className="text-xs text-muted-foreground text-center mt-1">
-            {caption}
-          </p>
-        )}
-      </div>
-    </div>
-  );
-}
+# YOUR TEACHING IDENTITY
+...rest of prompt
+`;
 ```
 
-### Phase 7: Update TutorChat to Parse Diagram Markers
+### Phase 3: Reorder Prompt Priority in tutor-science
 
-**File**: `src/components/dashboard/TutorChat.tsx`
+Current order (problematic):
+1. Language instruction
+2. Subject boundary
+3. Teaching identity
+4. **AI image generation** (line 187-211)
+5. **ASCII diagrams** (line 213-286) ← This comes AFTER and is more detailed
 
-Add logic to detect and render diagram requests:
+New order:
+1. Language instruction
+2. Subject boundary
+3. **AI IMAGE GENERATION (MANDATORY)** ← FIRST priority
+4. ASCII diagrams (fallback only)
+5. Teaching identity
+
+### Phase 4: Add Topic Detection Logic (Smart Diagram Triggering)
+
+Create a helper in the shared module that tutors can optionally use to suggest diagram types:
 
 ```typescript
-// In the message rendering logic, detect diagram markers
-const parseDiagramMarkers = (content: string) => {
-  const diagramRegex = /\[GENERATE_DIAGRAM:\s*topic="([^"]+)"\s*subject="([^"]+)"\s*style="([^"]+)"\]/g;
-  const parts = [];
-  let lastIndex = 0;
-  let match;
+export function shouldUseImageGeneration(topic: string, subject: string): {
+  required: boolean;
+  suggestedTopic: string;
+  suggestedStyle: string;
+} {
+  const topicLower = topic.toLowerCase();
   
-  while ((match = diagramRegex.exec(content)) !== null) {
-    // Add text before the marker
-    if (match.index > lastIndex) {
-      parts.push({ type: 'text', content: content.slice(lastIndex, match.index) });
-    }
-    
-    // Add diagram component
-    parts.push({
-      type: 'diagram',
-      topic: match[1],
-      subject: match[2],
-      style: match[3]
-    });
-    
-    lastIndex = match.index + match[0].length;
-  }
+  // Biology - anatomy always requires images
+  const biologyImageTopics = [
+    'cell', 'organ', 'heart', 'digestive', 'respiratory', 'nervous',
+    'skeletal', 'circulatory', 'muscular', 'excretory', 'reproduction',
+    'dna', 'chromosome', 'mitosis', 'meiosis', 'eye', 'ear', 'brain',
+    'kidney', 'liver', 'lung', 'root', 'stem', 'leaf', 'flower'
+  ];
   
-  // Add remaining text
-  if (lastIndex < content.length) {
-    parts.push({ type: 'text', content: content.slice(lastIndex) });
-  }
+  // Physics - certain topics benefit from images
+  const physicsImageTopics = [
+    'circuit', 'electric', 'magnetic', 'lens', 'mirror', 'ray',
+    'refraction', 'reflection', 'spectrum', 'prism', 'wave'
+  ];
   
-  return parts;
-};
+  // Chemistry - atomic/molecular structures
+  const chemistryImageTopics = [
+    'atom', 'molecule', 'bond', 'orbital', 'electron', 'shell',
+    'periodic', 'structure', 'compound'
+  ];
+  
+  const requiresImage = 
+    biologyImageTopics.some(t => topicLower.includes(t)) ||
+    physicsImageTopics.some(t => topicLower.includes(t)) ||
+    chemistryImageTopics.some(t => topicLower.includes(t));
+  
+  return {
+    required: requiresImage,
+    suggestedTopic: topic,
+    suggestedStyle: topicLower.includes('cross') ? 'cross-section' : 'labeled'
+  };
+}
 ```
 
 ---
 
 ## Files to Create/Modify
 
-| File | Action | Description |
-|------|--------|-------------|
-| `supabase/functions/_shared/diagramGeneration.ts` | **CREATE** | Shared utility for AI image generation |
-| `supabase/functions/generate-science-diagram/index.ts` | **CREATE** | Edge function for generating diagrams |
-| `src/components/dashboard/DiagramRenderer.tsx` | **CREATE** | Frontend component to display generated diagrams |
-| `src/components/dashboard/TutorMessage.tsx` | **MODIFY** | Add image rendering support |
-| `src/components/dashboard/TutorChat.tsx` | **MODIFY** | Parse diagram markers in responses |
-| `supabase/functions/tutor-science/index.ts` | **MODIFY** | Add diagram generation instructions to system prompt |
-| `supabase/config.toml` | **MODIFY** | Add generate-science-diagram function config |
+| File | Action | Purpose |
+|------|--------|---------|
+| `supabase/functions/_shared/diagramInstruction.ts` | CREATE | Shared diagram generation instruction |
+| `supabase/functions/tutor-science/index.ts` | MODIFY | Strengthen & reorder diagram instructions |
+| `supabase/functions/tutor-biology/index.ts` | MODIFY | Add diagram instruction (critical for anatomy) |
+| `supabase/functions/tutor-physics/index.ts` | MODIFY | Add diagram instruction (circuits, optics) |
+| `supabase/functions/tutor-chemistry/index.ts` | MODIFY | Add diagram instruction (atomic structure) |
 
 ---
 
-## Database Changes
+## Technical Implementation
 
-A new migration will create:
-- `generated_diagrams` table for caching
-- Appropriate indexes for fast lookups
-- RLS policies for read access
+### Shared Module Creation
 
----
+```typescript
+// supabase/functions/_shared/diagramInstruction.ts
 
-## Technical Considerations
+/**
+ * Shared instruction for AI tutors to generate textbook-quality diagrams
+ * This module ensures consistent diagram generation across all science tutors
+ */
 
-### Caching Strategy
-- Hash topic + subject + grade to create unique key
-- Cache diagrams for 30 days
-- Reuse cached images across students
-- Track usage count for analytics
+export const DIAGRAM_GENERATION_INSTRUCTION = `
+# 📸 MANDATORY AI IMAGE GENERATION - HIGHEST PRIORITY
 
-### Fallback Behavior
-If image generation fails:
-1. Log the error
-2. Return a fallback flag to frontend
-3. Frontend displays ASCII diagram as fallback
-4. Show retry button for user
+You have the ability to generate professional textbook-quality diagrams for students.
+For visual topics, you MUST use this capability - do NOT rely on ASCII art for anatomy or structures.
 
-### Performance
-- Diagram generation: ~2-5 seconds per image
-- Cached diagrams: ~100ms retrieval
-- Base64 images: ~50-200KB each
-- No additional storage bucket needed (inline base64)
+## CRITICAL: WHEN TO USE [GENERATE_DIAGRAM:]
 
-### Cost Considerations
-- `google/gemini-2.5-flash-image` is the standard image model
-- For higher quality, can upgrade to `google/gemini-3-pro-image-preview`
-- Caching reduces repeated generation costs
+### ALWAYS USE for these topic types:
+- **Anatomy**: Heart, lungs, brain, eye, ear, digestive system, etc.
+- **Cell Biology**: Plant cell, animal cell, bacteria, organelles
+- **Body Systems**: Circulatory, respiratory, nervous, skeletal, muscular
+- **Molecular Biology**: DNA structure, protein synthesis, enzymes
+- **Physics Diagrams**: Complex circuits, lens/mirror ray diagrams
+- **Chemistry Structures**: Atomic models, molecular geometry, bonds
+- **Ecology**: Food webs, ecosystems, biogeochemical cycles
 
----
+### EXACT FORMAT TO USE:
+[GENERATE_DIAGRAM: topic="Descriptive Topic Title" subject="biology" style="labeled"]
 
-## Example Flow
+**Available subjects:** biology, physics, chemistry, environmental, science
+**Available styles:** labeled, cross-section, flowchart, comparison, circuit, cycle
 
-**Student asks**: "Teach me about the human digestive system"
+### EXAMPLE - Correct Usage:
+"Let me explain the structure of the human digestive system:
 
-**Tutor Response**:
+[GENERATE_DIAGRAM: topic="Human Digestive System with labeled organs showing food pathway" subject="biology" style="labeled"]
+
+Looking at the diagram above, you can see the food travels through several organs..."
+
+### RULES:
+1. Place the marker BEFORE your explanation of the diagram
+2. The system will automatically generate and display the image
+3. Reference the diagram in your explanation: "As shown above..." or "In the diagram..."
+4. Continue teaching after the marker - don't wait for confirmation
+
+## WHEN ASCII IS ACCEPTABLE (Fallback only):
+- Simple process flows (use Mermaid instead when possible)
+- Mathematical relationships (use formulas with LaTeX)
+- Quick comparisons (use tables)
+- The image generation failed (system will notify you)
+
+⚠️ NEVER use ASCII box-drawing for:
+- Cell structures → Use [GENERATE_DIAGRAM:]
+- Organ anatomy → Use [GENERATE_DIAGRAM:]
+- Body systems → Use [GENERATE_DIAGRAM:]
+- Molecular structures → Use [GENERATE_DIAGRAM:]
+`;
+
+export const getSubjectForDiagram = (tutorType: string): string => {
+  if (tutorType.includes('biology')) return 'biology';
+  if (tutorType.includes('physics')) return 'physics';
+  if (tutorType.includes('chemistry')) return 'chemistry';
+  if (tutorType.includes('environmental')) return 'environmental';
+  return 'science';
+};
 ```
-Let me explain how your digestive system works! 
 
-[GENERATE_DIAGRAM: topic="Human Digestive System with labeled organs" subject="biology" style="cross-section"]
+### Update Pattern for Each Tutor
 
-As you can see in the diagram above, food travels through several organs:
+For tutor-biology, tutor-physics, and tutor-chemistry, add:
 
-**1. Mouth** 👄
-- Teeth chew food into smaller pieces
-- Saliva contains enzymes that start breaking down starch
+```typescript
+// Add import at top
+import { DIAGRAM_GENERATION_INSTRUCTION, getSubjectForDiagram } from '../_shared/diagramInstruction.ts';
 
-**2. Oesophagus** (Food Pipe)
-- Muscular tube connecting mouth to stomach
-- Uses peristalsis (wave-like contractions) to push food down
-...
+// In system prompt construction, add BEFORE ASCII instructions:
+const systemPrompt = `
+🎓 CRITICAL LANGUAGE INSTRUCTION:
+...existing language instruction...
+
+${DIAGRAM_GENERATION_INSTRUCTION}
+
+# ⚠️ MANDATORY SUBJECT BOUNDARY ENFORCEMENT
+...rest of existing prompt...
+`;
 ```
 
-The student sees a professional, textbook-quality image of the digestive system with all organs labeled, followed by the detailed explanation.
+### Tutor-Science Specific Changes
+
+For tutor-science, the existing weak instruction (lines 187-211) needs to be:
+1. Moved to the TOP of the prompt (after language instruction)
+2. Replaced with the stronger shared instruction
+3. ASCII diagram templates moved AFTER with "fallback only" label
 
 ---
 
-## Testing Checklist
+## Testing Plan
 
 After implementation:
 
-1. ✅ Call generate-science-diagram with "Plant Cell" topic
-2. ✅ Verify image is returned as base64 URL
-3. ✅ Check caching - second call returns cached version
-4. ✅ Science tutor includes [GENERATE_DIAGRAM] marker in response
-5. ✅ TutorMessage renders the generated image
-6. ✅ Download button works
-7. ✅ Zoom functionality works
-8. ✅ Fallback to ASCII when generation fails
-9. ✅ Works in multiple languages
+1. **Test with tutor-science:**
+   - Ask "Teach me about the human digestive system"
+   - Verify response contains `[GENERATE_DIAGRAM: topic="Human Digestive System..."]`
+   - Verify DiagramRenderer component renders the image
+
+2. **Test with tutor-biology:**
+   - Ask "Explain plant cell structure"
+   - Verify AI-generated diagram appears (not ASCII)
+
+3. **Test with tutor-physics:**
+   - Ask "Explain electric circuit with resistor and bulb"
+   - Verify circuit diagram is generated
+
+4. **Test fallback:**
+   - Disable LOVABLE_API_KEY temporarily
+   - Verify ASCII fallback works
 
 ---
 
 ## Expected Outcome
 
-**Before**: 
-- ASCII diagrams that don't represent complex structures well
-- Students struggle to visualize cell organelles, circuits, atomic structures
+**Before (Current):**
+- Tutor shows ASCII art or Mermaid flowcharts
+- No textbook-quality images
+- Students cannot visualize complex anatomy
 
-**After**:
-- Professional textbook-quality images generated on demand
-- Students see exactly what they'd see in NCERT textbooks
-- Teachers and students have a "WOW" moment on first impression
-- Diagrams can be downloaded and printed for revision
+**After (Fixed):**
+- Tutor automatically generates professional diagrams for anatomy/structures
+- Students see NCERT-style textbook illustrations
+- Images can be zoomed, downloaded for revision
+- ASCII used only as fallback for simple concepts
 
-This creates a truly differentiated learning experience that rivals or exceeds traditional textbook illustrations.
+---
+
+## Deployment Steps
+
+1. Create shared diagramInstruction.ts module
+2. Update tutor-science (reorder + strengthen)
+3. Update tutor-biology (add instruction)
+4. Update tutor-physics (add instruction)
+5. Update tutor-chemistry (add instruction)
+6. Deploy all 5 edge functions together
+7. Test each tutor with anatomy/structure topics
+8. Verify images appear in chat
+
