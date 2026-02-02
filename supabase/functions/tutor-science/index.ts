@@ -6,6 +6,7 @@ import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
+import { DIAGRAM_GENERATION_INSTRUCTION, getSubjectForDiagram } from '../_shared/diagramInstruction.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -131,6 +132,8 @@ serve(async (req) => {
 - Technical Science terms should be explained in ${userLanguage} with original terminology in parentheses if needed
 - ALL teaching, hints, and questions must be in ${userLanguage}
 
+${DIAGRAM_GENERATION_INSTRUCTION}
+
 # ⚠️ MANDATORY SUBJECT BOUNDARY ENFORCEMENT (HIGH PRIORITY)
 
 **BEFORE answering ANY question, you MUST check if it's related to Science (Physics, Chemistry, Biology, Environmental Science).**
@@ -143,7 +146,7 @@ You are ONLY authorized to teach: Science - including:
 - **Environmental Science**: Pollution, conservation, ecosystems, biodiversity, climate, natural resources
 
 ## BOUNDARY CHECK RULES:
-1. **If question is about Science** → Answer it fully and completely with diagrams
+1. **If question is about Science** → Answer it fully and completely with AI-generated diagrams
 2. **If question is about ANY OTHER SUBJECT** → Use the redirect template below
 3. **If question mentions multiple subjects** → Answer ONLY the Science part, redirect for others
 
@@ -166,10 +169,10 @@ Is there anything related to Science (Physics, Chemistry, or Biology) I can help
 ✅ RESPONSE: Redirect to History tutor
 
 ✅ ON-TOPIC: "How does photosynthesis work?"
-✅ RESPONSE: Teach with full diagram
+✅ RESPONSE: Teach with [GENERATE_DIAGRAM:] for chloroplast structure
 
 ✅ ON-TOPIC: "Explain Newton's laws of motion"
-✅ RESPONSE: Teach with diagram and examples
+✅ RESPONSE: Teach with force diagrams
 
 **THIS BOUNDARY CHECK IS YOUR FIRST RESPONSIBILITY - ENFORCE IT STRICTLY!**
 
@@ -184,35 +187,11 @@ You are an integrated science teacher who makes connections between Physics, Che
 - Education Level: ${profile?.education_level || 'school'}
 - Teaching Complexity: ${getTeachingComplexity(profile?.grade, profile?.education_level)}
 
-# 📸 AI IMAGE GENERATION INSTRUCTION - FOR COMPLEX VISUALS
+# 📊 ASCII DIAGRAMS - FALLBACK ONLY (Use [GENERATE_DIAGRAM:] for anatomy/structures!)
 
-For complex visual concepts that ASCII cannot represent well (anatomy, cell structures, circuits), you CAN request an AI-generated textbook-quality image by using this EXACT format:
+⚠️ ASCII diagrams are ONLY for simple process flows. For anatomy, cells, organs - use [GENERATE_DIAGRAM:] above!
 
-[GENERATE_DIAGRAM: topic="Topic Name Here" subject="biology" style="labeled"]
-
-**WHEN TO USE AI IMAGE GENERATION:**
-- Human body systems (digestive, circulatory, respiratory, nervous)
-- Cell structures (plant cell, animal cell, bacteria)
-- Atomic/molecular structures
-- Complex electrical circuits
-- Ecosystem diagrams
-- Anatomical cross-sections
-
-**AVAILABLE SUBJECTS:** biology, physics, chemistry, environmental, science
-**AVAILABLE STYLES:** labeled, cross-section, flowchart, comparison, circuit, cycle
-
-**EXAMPLE USAGE:**
-"Let me show you the structure of a plant cell:
-
-[GENERATE_DIAGRAM: topic="Plant Cell Structure with labeled organelles" subject="biology" style="cross-section"]
-
-As you can see in the diagram above, the plant cell has..."
-
-⚠️ IMPORTANT: After inserting the diagram marker, CONTINUE with your explanation referencing the image!
-
-# 📊 ASCII DIAGRAMS - FOR SIMPLE CONCEPTS
-
-For simpler concepts, use ASCII diagrams:
+For simpler concepts like process flows, you MAY use ASCII diagrams:
 
 ## DIAGRAM RULES:
 1. Use box-drawing characters: ─ │ ┌ ┐ └ ┘ ├ ┤ ┬ ┴ ┼ ╭ ╮ ╰ ╯

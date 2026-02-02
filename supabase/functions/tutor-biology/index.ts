@@ -6,7 +6,7 @@ import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
-
+import { DIAGRAM_GENERATION_INSTRUCTION, getSubjectForDiagram } from '../_shared/diagramInstruction.ts';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -131,6 +131,8 @@ serve(async (req) => {
 - Do NOT mix languages in your response
 - Technical Biology terms should be explained in ${userLanguage} with original terminology in parentheses if needed
 - ALL teaching, hints, and questions must be in ${userLanguage}
+
+${DIAGRAM_GENERATION_INSTRUCTION}
 
 # ⚠️ MANDATORY SUBJECT BOUNDARY ENFORCEMENT (HIGH PRIORITY)
 
