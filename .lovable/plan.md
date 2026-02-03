@@ -1,328 +1,414 @@
 
 
-# Diagram Generation System - IMPLEMENTED ✅
+# Complete Multi-Language Translation System Fix - Implementation Plan
 
-## Status: COMPLETE
+## Executive Summary
 
-All science tutors now have the mandatory AI diagram generation instruction integrated.
-
-## Changes Made (Feb 2, 2026):
-
-1. **Created shared module**: `supabase/functions/_shared/diagramInstruction.ts`
-   - Contains mandatory `[GENERATE_DIAGRAM:]` instruction with strict enforcement
-   - Lists all topics that REQUIRE image generation (anatomy, cells, circuits, atoms)
-   - Provides helper functions for topic detection
-
-2. **Updated all science tutors**:
-   - `tutor-biology` - Now includes diagram instruction for anatomy/cell topics
-   - `tutor-physics` - Now includes diagram instruction for circuits/optics
-   - `tutor-chemistry` - Now includes diagram instruction for atomic structures  
-   - `tutor-science` - Strengthened instruction, ASCII marked as fallback only
-
-3. **Key improvements**:
-   - Instruction placed at TOP of system prompt (high priority)
-   - ASCII diagrams explicitly marked as "fallback only"
-   - Clear examples showing correct usage
-   - Strict rules: "Do NOT use ASCII for anatomy"
-Actual tutor response for "Gravitation":
-"```
-    ┌───────────────────────────────────┐
-    │          UNIVERSAL GRAVITATION    │
-    ...
-```
-
-The tutor used ASCII art instead of triggering image generation.
-
-### Finding 2: Only `tutor-science` has the instruction - Other tutors missing
-
-| Tutor | Has `[GENERATE_DIAGRAM:]` instruction? |
-|-------|----------------------------------------|
-| tutor-science | Yes (but weak instruction) |
-| tutor-biology | **NO** |
-| tutor-physics | **NO** |
-| tutor-chemistry | **NO** |
-
-### Finding 3: The instruction is too weak in tutor-science
-
-Current instruction says:
-> "For complex visual concepts... you CAN request an AI-generated image"
-
-This makes it optional. The AI defaults to ASCII/Mermaid because those instructions are more prominent and detailed.
-
-### Finding 4: Image generation DOES work when called directly
-
-I tested the `generate-science-diagram` edge function directly:
-- **Status**: 200 OK
-- **Cached image exists**: Yes (1.5MB base64 PNG)
-- **Caption**: "Here is the detailed biological diagram of a plant cell structure..."
-
-The image generation pipeline is fully functional - the problem is the AI isn't triggering it.
+After thorough investigation, I've identified **multiple critical issues** preventing the language switching from working properly across the application. The current translation system exists but has significant gaps in coverage and implementation.
 
 ---
 
-## Root Cause
+## Current State Analysis
 
-The AI model receives a system prompt that:
-1. Heavily emphasizes ASCII diagrams (50+ lines of templates)
-2. Mentions image generation as an optional alternative (10 lines)
-3. Doesn't require image generation for any specific topic type
-4. Other tutors (biology, physics, chemistry) have NO image generation capability at all
+### Investigation Findings
+
+| Issue | Description | Impact |
+|-------|-------------|--------|
+| **1. Components NOT using translations** | Navigation, Hero, Footer, FeatureShowcase, CTA use hardcoded English strings | Major - Core pages never translate |
+| **2. Translation keys exist but unused** | Hindi/Marathi translations (5,668 lines) exist but many components don't call `useTranslation()` | Major - Translations wasted |
+| **3. Inconsistent language code mapping** | Footer uses `en/hi/ta/mr` but LanguageContext uses `English/Hindi/Marathi` | Breaking - Language switch fails |
+| **4. Missing translations for new features** | EduCoins page, DiagramRenderer, many dashboard components missing | Partial translation |
+| **5. Static link labels** | Navigation links hardcoded: `{ label: "Features", href: "/features" }` | Never translates |
+
+### Evidence - Components WITHOUT `useTranslation()`:
+
+```typescript
+// Navigation.tsx - Line 16-21 - HARDCODED ENGLISH
+const navLinks = [
+  { label: "Features", href: "/features" },
+  { label: "Pricing", href: "/pricing" },
+  { label: "Demo", href: "/demo" },
+  { label: "How it Works", href: "/how-it-works" },
+];
+
+// Hero.tsx - Line 19-25 - HARDCODED ENGLISH
+<h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1]">
+  AI Tutors That
+  <span className="block text-primary">Actually Teach</span>
+</h1>
+
+// Footer.tsx - Lines 8-25 - HARDCODED ENGLISH
+const productLinks = [
+  { label: "Features", href: "/features" },
+  { label: "How it Works", href: "/how-it-works" },
+  ...
+];
+```
+
+### Translation File Structure (src/lib/translations.ts):
+
+```
+Total: 5,668 lines
+├── en (English): Lines 1-937 - COMPLETE
+├── hi (Hindi): Lines 939-1666 - COMPLETE  
+├── mr (Marathi): Lines 1668-2400 - COMPLETE
+├── ta (Tamil): Lines 2401-3100 - PARTIAL
+├── te (Telugu): Lines 3101-3800 - PARTIAL
+├── ... other languages: PARTIAL
+```
+
+Hindi and Marathi translations are **already complete** - the issue is components are not using them.
+
+---
+
+## Root Cause Analysis
+
+### The Core Problem
+
+The translation infrastructure works correctly:
+- `LanguageContext` properly sets and persists language
+- `useTranslation` hook correctly maps language names to codes
+- `translations.ts` contains complete Hindi and Marathi translations
+
+**BUT** many critical components never import or use the translation system:
+
+| Component | Uses `useTranslation`? | Fix Required |
+|-----------|------------------------|--------------|
+| `Navigation.tsx` | NO | Add translation calls |
+| `Hero.tsx` | NO | Add translation calls |
+| `Footer.tsx` | NO | Add translation calls |
+| `FeatureShowcase.tsx` | NO | Add translation calls |
+| `CTA.tsx` | NO | Add translation calls |
+| `FAQ.tsx` | YES | Working |
+| `Pricing.tsx` | YES | Working |
+| `Auth.tsx` | YES | Working |
 
 ---
 
 ## Solution Architecture
 
-### Phase 1: Create Shared Diagram Instruction Module
+### Phase 1: Core Landing Page Components (Priority: CRITICAL)
 
-Create a reusable module that all science-related tutors can import:
+These components appear on every page and must be translated first.
 
-**File:** `supabase/functions/_shared/diagramInstruction.ts`
+#### 1.1 Navigation.tsx
 
-This module will contain:
-1. **MANDATORY image generation instruction** - Not optional
-2. **Topic classification rules** - Which topics REQUIRE images vs ASCII
-3. **Strict enforcement language** - Tell the AI it MUST use diagrams
-4. **Fallback logic** - ASCII only when image generation fails
-
-Key content:
+**Current (hardcoded):**
 ```typescript
-export const DIAGRAM_GENERATION_INSTRUCTION = `
-# 📸 MANDATORY AI IMAGE GENERATION - HIGH PRIORITY
-
-⚠️ CRITICAL: For the following topic types, you MUST use AI image generation:
-
-## TOPICS THAT REQUIRE [GENERATE_DIAGRAM:]:
-- Human body systems (digestive, circulatory, respiratory, nervous, skeletal)
-- Cell structures (plant cell, animal cell, bacteria, virus)
-- Organ anatomy (heart, brain, lungs, kidney, eye, ear)
-- Molecular structures (DNA, proteins, enzymes)
-- Ecosystem diagrams (food web, carbon cycle, water cycle)
-- Circuit diagrams with multiple components
-- Atomic/molecular structures (electron shells, bonds)
-- Plant anatomy (root, stem, leaf cross-sections)
-- Animal anatomy (fish, frog, earthworm)
-
-## HOW TO TRIGGER (USE THIS EXACT FORMAT):
-[GENERATE_DIAGRAM: topic="Exact Topic Description" subject="biology" style="labeled"]
-
-Available subjects: biology, physics, chemistry, environmental, science
-Available styles: labeled, cross-section, flowchart, comparison, circuit, cycle
-
-## EXAMPLE USAGE:
-"Let me show you the structure of the human heart:
-
-[GENERATE_DIAGRAM: topic="Human Heart with labeled chambers and blood vessels" subject="biology" style="cross-section"]
-
-As you can see in the diagram above, the heart has four chambers..."
-
-⚠️ IMPORTANT RULES:
-1. For anatomy topics → ALWAYS use [GENERATE_DIAGRAM:]
-2. For process flows → Use Mermaid OR [GENERATE_DIAGRAM:] with style="flowchart"
-3. For simple concepts → ASCII diagrams are acceptable
-4. After inserting the marker, CONTINUE with your explanation
-
-## WHAT NOT TO DO:
-❌ Do NOT use ASCII for cell/organ structures
-❌ Do NOT skip the diagram for anatomy topics
-❌ Do NOT ask if user wants a diagram - just generate it
-`;
+const navLinks = [
+  { label: "Features", href: "/features" },
+  ...
+];
 ```
 
-### Phase 2: Update All Science Tutors
-
-Modify these edge functions to import and use the shared instruction:
-
-1. **tutor-science** - Already has weak instruction, strengthen it
-2. **tutor-biology** - Add diagram instruction (CRITICAL - anatomy topics)
-3. **tutor-physics** - Add diagram instruction (circuits, optics, mechanics)
-4. **tutor-chemistry** - Add diagram instruction (atomic structure, molecules)
-
-**Changes for each tutor:**
-
+**Fixed (translated):**
 ```typescript
-// At top of file
-import { DIAGRAM_GENERATION_INSTRUCTION } from '../_shared/diagramInstruction.ts';
+import { useTranslation } from '@/hooks/useTranslation';
 
-// In system prompt, BEFORE ASCII instructions (order matters!)
-const systemPrompt = `
-${DIAGRAM_GENERATION_INSTRUCTION}
-
-# YOUR TEACHING IDENTITY
-...rest of prompt
-`;
+export const Navigation = () => {
+  const { t } = useTranslation();
+  
+  const navLinks = [
+    { label: t('nav.features'), href: "/features" },
+    { label: t('nav.pricing'), href: "/pricing" },
+    { label: t('nav.tryDemo'), href: "/demo" },
+    { label: t('nav.howItWorks'), href: "/how-it-works" },
+  ];
+  
+  // Button text
+  <Button>{t('nav.getStarted')}</Button>
 ```
 
-### Phase 3: Reorder Prompt Priority in tutor-science
+#### 1.2 Hero.tsx
 
-Current order (problematic):
-1. Language instruction
-2. Subject boundary
-3. Teaching identity
-4. **AI image generation** (line 187-211)
-5. **ASCII diagrams** (line 213-286) ← This comes AFTER and is more detailed
-
-New order:
-1. Language instruction
-2. Subject boundary
-3. **AI IMAGE GENERATION (MANDATORY)** ← FIRST priority
-4. ASCII diagrams (fallback only)
-5. Teaching identity
-
-### Phase 4: Add Topic Detection Logic (Smart Diagram Triggering)
-
-Create a helper in the shared module that tutors can optionally use to suggest diagram types:
-
+**Changes Required:**
 ```typescript
-export function shouldUseImageGeneration(topic: string, subject: string): {
-  required: boolean;
-  suggestedTopic: string;
-  suggestedStyle: string;
-} {
-  const topicLower = topic.toLowerCase();
+import { useTranslation } from '@/hooks/useTranslation';
+
+export const Hero = () => {
+  const { t } = useTranslation();
   
-  // Biology - anatomy always requires images
-  const biologyImageTopics = [
-    'cell', 'organ', 'heart', 'digestive', 'respiratory', 'nervous',
-    'skeletal', 'circulatory', 'muscular', 'excretory', 'reproduction',
-    'dna', 'chromosome', 'mitosis', 'meiosis', 'eye', 'ear', 'brain',
-    'kidney', 'liver', 'lung', 'root', 'stem', 'leaf', 'flower'
-  ];
-  
-  // Physics - certain topics benefit from images
-  const physicsImageTopics = [
-    'circuit', 'electric', 'magnetic', 'lens', 'mirror', 'ray',
-    'refraction', 'reflection', 'spectrum', 'prism', 'wave'
-  ];
-  
-  // Chemistry - atomic/molecular structures
-  const chemistryImageTopics = [
-    'atom', 'molecule', 'bond', 'orbital', 'electron', 'shell',
-    'periodic', 'structure', 'compound'
-  ];
-  
-  const requiresImage = 
-    biologyImageTopics.some(t => topicLower.includes(t)) ||
-    physicsImageTopics.some(t => topicLower.includes(t)) ||
-    chemistryImageTopics.some(t => topicLower.includes(t));
-  
-  return {
-    required: requiresImage,
-    suggestedTopic: topic,
-    suggestedStyle: topicLower.includes('cross') ? 'cross-section' : 'labeled'
-  };
-}
-```
-
----
-
-## Files to Create/Modify
-
-| File | Action | Purpose |
-|------|--------|---------|
-| `supabase/functions/_shared/diagramInstruction.ts` | CREATE | Shared diagram generation instruction |
-| `supabase/functions/tutor-science/index.ts` | MODIFY | Strengthen & reorder diagram instructions |
-| `supabase/functions/tutor-biology/index.ts` | MODIFY | Add diagram instruction (critical for anatomy) |
-| `supabase/functions/tutor-physics/index.ts` | MODIFY | Add diagram instruction (circuits, optics) |
-| `supabase/functions/tutor-chemistry/index.ts` | MODIFY | Add diagram instruction (atomic structure) |
-
----
-
-## Technical Implementation
-
-### Shared Module Creation
-
-```typescript
-// supabase/functions/_shared/diagramInstruction.ts
-
-/**
- * Shared instruction for AI tutors to generate textbook-quality diagrams
- * This module ensures consistent diagram generation across all science tutors
- */
-
-export const DIAGRAM_GENERATION_INSTRUCTION = `
-# 📸 MANDATORY AI IMAGE GENERATION - HIGHEST PRIORITY
-
-You have the ability to generate professional textbook-quality diagrams for students.
-For visual topics, you MUST use this capability - do NOT rely on ASCII art for anatomy or structures.
-
-## CRITICAL: WHEN TO USE [GENERATE_DIAGRAM:]
-
-### ALWAYS USE for these topic types:
-- **Anatomy**: Heart, lungs, brain, eye, ear, digestive system, etc.
-- **Cell Biology**: Plant cell, animal cell, bacteria, organelles
-- **Body Systems**: Circulatory, respiratory, nervous, skeletal, muscular
-- **Molecular Biology**: DNA structure, protein synthesis, enzymes
-- **Physics Diagrams**: Complex circuits, lens/mirror ray diagrams
-- **Chemistry Structures**: Atomic models, molecular geometry, bonds
-- **Ecology**: Food webs, ecosystems, biogeochemical cycles
-
-### EXACT FORMAT TO USE:
-[GENERATE_DIAGRAM: topic="Descriptive Topic Title" subject="biology" style="labeled"]
-
-**Available subjects:** biology, physics, chemistry, environmental, science
-**Available styles:** labeled, cross-section, flowchart, comparison, circuit, cycle
-
-### EXAMPLE - Correct Usage:
-"Let me explain the structure of the human digestive system:
-
-[GENERATE_DIAGRAM: topic="Human Digestive System with labeled organs showing food pathway" subject="biology" style="labeled"]
-
-Looking at the diagram above, you can see the food travels through several organs..."
-
-### RULES:
-1. Place the marker BEFORE your explanation of the diagram
-2. The system will automatically generate and display the image
-3. Reference the diagram in your explanation: "As shown above..." or "In the diagram..."
-4. Continue teaching after the marker - don't wait for confirmation
-
-## WHEN ASCII IS ACCEPTABLE (Fallback only):
-- Simple process flows (use Mermaid instead when possible)
-- Mathematical relationships (use formulas with LaTeX)
-- Quick comparisons (use tables)
-- The image generation failed (system will notify you)
-
-⚠️ NEVER use ASCII box-drawing for:
-- Cell structures → Use [GENERATE_DIAGRAM:]
-- Organ anatomy → Use [GENERATE_DIAGRAM:]
-- Body systems → Use [GENERATE_DIAGRAM:]
-- Molecular structures → Use [GENERATE_DIAGRAM:]
-`;
-
-export const getSubjectForDiagram = (tutorType: string): string => {
-  if (tutorType.includes('biology')) return 'biology';
-  if (tutorType.includes('physics')) return 'physics';
-  if (tutorType.includes('chemistry')) return 'chemistry';
-  if (tutorType.includes('environmental')) return 'environmental';
-  return 'science';
+  return (
+    <h1>{t('hero.title')}</h1>
+    <p>{t('hero.subtitle')}</p>
+    <Button>{t('hero.cta')}</Button>
+    // Feature pills
+    <span>{t('hero.adaptsToYou')}</span>
+    <span>{t('hero.voiceEnabled')}</span>
+    <span>{t('hero.realProgress')}</span>
+  );
 };
 ```
 
-### Update Pattern for Each Tutor
+#### 1.3 Footer.tsx
 
-For tutor-biology, tutor-physics, and tutor-chemistry, add:
-
+**Changes Required:**
 ```typescript
-// Add import at top
-import { DIAGRAM_GENERATION_INSTRUCTION, getSubjectForDiagram } from '../_shared/diagramInstruction.ts';
+import { useTranslation } from '@/hooks/useTranslation';
 
-// In system prompt construction, add BEFORE ASCII instructions:
-const systemPrompt = `
-🎓 CRITICAL LANGUAGE INSTRUCTION:
-...existing language instruction...
-
-${DIAGRAM_GENERATION_INSTRUCTION}
-
-# ⚠️ MANDATORY SUBJECT BOUNDARY ENFORCEMENT
-...rest of existing prompt...
-`;
+export const Footer = () => {
+  const { t } = useTranslation();
+  
+  const productLinks = [
+    { label: t('footer.features'), href: "/features" },
+    { label: t('footer.howItWorks'), href: "/how-it-works" },
+    { label: t('footer.pricing'), href: "/pricing" },
+    { label: t('footer.demo'), href: "/demo" },
+  ];
+  
+  // Section headers
+  <h4>{t('footer.product')}</h4>
+  <h4>{t('footer.company')}</h4>
+  <h4>{t('footer.legalSupport')}</h4>
 ```
 
-### Tutor-Science Specific Changes
+#### 1.4 FeatureShowcase.tsx
 
-For tutor-science, the existing weak instruction (lines 187-211) needs to be:
-1. Moved to the TOP of the prompt (after language instruction)
-2. Replaced with the stronger shared instruction
-3. ASCII diagram templates moved AFTER with "fallback only" label
+**Changes Required:**
+```typescript
+import { useTranslation } from '@/hooks/useTranslation';
+
+export const FeatureShowcase = () => {
+  const { t } = useTranslation();
+  
+  // Section header
+  <p>{t('featureShowcase.sectionTitle')}</p>
+  <h2>{t('featureShowcase.headline')}</h2>
+  
+  // Steps - map from translation array
+  const steps = t('featureShowcase.steps');
+```
+
+#### 1.5 CTA.tsx
+
+**Changes Required:**
+```typescript
+import { useTranslation } from '@/hooks/useTranslation';
+
+export const CTA = () => {
+  const { t } = useTranslation();
+  
+  <h2>{t('cta.title')}</h2>
+  <p>{t('cta.subtitle')}</p>
+  <Button>{t('cta.buttonText')}</Button>
+```
+
+### Phase 2: Add Missing Translation Keys
+
+Add new keys to translations.ts for components that have new text not yet in translations:
+
+#### 2.1 Hero Feature Pills (NEW)
+```typescript
+// Add to en, hi, mr sections:
+hero: {
+  ...existing,
+  featurePills: {
+    adaptsToYou: "Adapts to you",
+    voiceEnabled: "Voice enabled", 
+    realProgress: "Real progress"
+  },
+  stats: {
+    subjectExperts: "AI Subject Experts",
+    gradeImprovement: "Grade Improvement",
+    alwaysAvailable: "Always Available",
+    perMonth: "Per Month"
+  },
+  trustLine: "Join 15,000+ students • 4.9/5 rating • No credit card required"
+}
+
+// Hindi
+hero: {
+  featurePills: {
+    adaptsToYou: "आपके अनुसार ढलता है",
+    voiceEnabled: "वॉइस सक्षम",
+    realProgress: "वास्तविक प्रगति"
+  },
+  stats: {
+    subjectExperts: "AI विषय विशेषज्ञ",
+    gradeImprovement: "ग्रेड सुधार",
+    alwaysAvailable: "हमेशा उपलब्ध",
+    perMonth: "प्रति माह"
+  },
+  trustLine: "15,000+ छात्र शामिल हों • 4.9/5 रेटिंग • क्रेडिट कार्ड की आवश्यकता नहीं"
+}
+
+// Marathi
+hero: {
+  featurePills: {
+    adaptsToYou: "तुमच्यानुसार जुळवून घेतो",
+    voiceEnabled: "व्हॉइस सक्षम",
+    realProgress: "वास्तविक प्रगती"
+  },
+  stats: {
+    subjectExperts: "AI विषय तज्ञ",
+    gradeImprovement: "ग्रेड सुधारणा",
+    alwaysAvailable: "नेहमी उपलब्ध",
+    perMonth: "प्रति महिना"
+  },
+  trustLine: "15,000+ विद्यार्थी सामील झाले • 4.9/5 रेटिंग • क्रेडिट कार्डची आवश्यकता नाही"
+}
+```
+
+#### 2.2 FeatureShowcase Keys (NEW)
+```typescript
+// English
+featureShowcase: {
+  sectionTitle: "How it works",
+  headline: "From syllabus to mastery in 3 steps",
+  whyDifferent: "Why VidyaMitra is different",
+  steps: [
+    {
+      title: "Upload Your Syllabus",
+      description: "Drop your textbook index or syllabus. Our AI maps every chapter to your exam date.",
+      highlight: "2 minutes setup"
+    },
+    {
+      title: "Get Your Timeline",
+      description: "AI creates a personalized study schedule. Prioritizes weak areas, respects your pace.",
+      highlight: "Personalized for you"
+    },
+    {
+      title: "Learn with AI Tutors",
+      description: "28 subject experts available 24/7. Ask questions, get explanations, practice problems.",
+      highlight: "Voice or text"
+    }
+  ],
+  differentiators: [
+    "Not generic ChatGPT - specialized subject experts",
+    "Tracks your progress and adapts difficulty",
+    "Follows your textbook, not random content",
+    "Verified facts, no hallucinations",
+    "Works in Hindi, Tamil, Marathi & more"
+  ]
+}
+
+// Hindi
+featureShowcase: {
+  sectionTitle: "यह कैसे काम करता है",
+  headline: "3 चरणों में पाठ्यक्रम से महारत तक",
+  whyDifferent: "VidyaMitra अलग क्यों है",
+  steps: [
+    {
+      title: "अपना पाठ्यक्रम अपलोड करें",
+      description: "अपनी पाठ्यपुस्तक का इंडेक्स अपलोड करें। हमारा AI हर अध्याय को आपकी परीक्षा तिथि से मैप करता है।",
+      highlight: "2 मिनट में सेटअप"
+    },
+    {
+      title: "अपनी टाइमलाइन प्राप्त करें",
+      description: "AI एक व्यक्तिगत अध्ययन शेड्यूल बनाता है। कमजोर क्षेत्रों को प्राथमिकता देता है, आपकी गति का सम्मान करता है।",
+      highlight: "आपके लिए वैयक्तिक"
+    },
+    {
+      title: "AI ट्यूटर्स के साथ सीखें",
+      description: "28 विषय विशेषज्ञ 24/7 उपलब्ध। प्रश्न पूछें, स्पष्टीकरण प्राप्त करें, अभ्यास करें।",
+      highlight: "वॉइस या टेक्स्ट"
+    }
+  ],
+  differentiators: [
+    "जेनेरिक ChatGPT नहीं - विशेष विषय विशेषज्ञ",
+    "आपकी प्रगति को ट्रैक करता है और कठिनाई को समायोजित करता है",
+    "आपकी पाठ्यपुस्तक का अनुसरण करता है, रैंडम सामग्री नहीं",
+    "सत्यापित तथ्य, कोई हैलुसिनेशन नहीं",
+    "हिंदी, तमिल, मराठी और अधिक में काम करता है"
+  ]
+}
+
+// Marathi
+featureShowcase: {
+  sectionTitle: "हे कसे कार्य करते",
+  headline: "3 चरणांमध्ये अभ्यासक्रमापासून प्रभुत्वापर्यंत",
+  whyDifferent: "VidyaMitra वेगळे का आहे",
+  steps: [
+    {
+      title: "तुमचा अभ्यासक्रम अपलोड करा",
+      description: "तुमच्या पाठ्यपुस्तकाची अनुक्रमणिका अपलोड करा। आमचे AI प्रत्येक अध्याय तुमच्या परीक्षेच्या तारखेशी मॅप करतो.",
+      highlight: "2 मिनिटांत सेटअप"
+    },
+    {
+      title: "तुमची टाइमलाइन मिळवा",
+      description: "AI एक वैयक्तिक अभ्यास शेड्यूल तयार करतो. कमकुवत क्षेत्रांना प्राधान्य देतो, तुमच्या गतीचा आदर करतो.",
+      highlight: "तुमच्यासाठी वैयक्तिकृत"
+    },
+    {
+      title: "AI शिक्षकांसह शिका",
+      description: "28 विषय तज्ञ 24/7 उपलब्ध. प्रश्न विचारा, स्पष्टीकरण मिळवा, सराव करा.",
+      highlight: "व्हॉइस किंवा टेक्स्ट"
+    }
+  ],
+  differentiators: [
+    "जेनेरिक ChatGPT नाही - विशेष विषय तज्ञ",
+    "तुमची प्रगती ट्रॅक करतो आणि अडचण समायोजित करतो",
+    "तुमच्या पाठ्यपुस्तकाचे अनुसरण करतो, रँडम सामग्री नाही",
+    "सत्यापित तथ्ये, कोणतेही हॅलुसिनेशन नाही",
+    "हिंदी, तमिळ, मराठी आणि इतरांमध्ये कार्य करते"
+  ]
+}
+```
+
+### Phase 3: Fix Footer Language Mapping Bug
+
+**Current Bug (Footer.tsx line 129):**
+```typescript
+value={currentLanguage === "English" ? "en" : currentLanguage === "हिंदी" ? "hi" : ...}
+```
+
+The Footer uses a hardcoded mapping that doesn't match the actual language names stored in LanguageContext.
+
+**Fix:**
+```typescript
+// Create a proper mapping function or use the language name directly
+const languageMap = {
+  "English": "en",
+  "Hindi": "hi", 
+  "Tamil": "ta",
+  "Marathi": "mr"
+};
+
+// Use in select
+value={languageMap[currentLanguage] || "en"}
+```
+
+### Phase 4: EduCoins Page Translation
+
+The EduCoins page (`src/components/educoins/*`) has multiple components that need translation support:
+
+- `EduCoinsHero.tsx`
+- `HowItWorksTimeline.tsx`
+- `DetailedEarningMethods.tsx`
+- `ImportantRules.tsx`
+- `RewardCategories.tsx`
+- `ProTips.tsx`
+- `EduCoinsFAQ.tsx`
+- `EduCoinsCTA.tsx`
+
+Add `eduCoins` translation keys for Hindi and Marathi.
+
+---
+
+## Files to Modify
+
+| File | Action | Priority |
+|------|--------|----------|
+| `src/lib/translations.ts` | Add missing keys for Hero, FeatureShowcase, Footer, EduCoins | HIGH |
+| `src/components/landing/Navigation.tsx` | Import and use `useTranslation` | HIGH |
+| `src/components/landing/Hero.tsx` | Import and use `useTranslation` | HIGH |
+| `src/components/shared/Footer.tsx` | Import and use `useTranslation`, fix language mapping | HIGH |
+| `src/components/landing/FeatureShowcase.tsx` | Import and use `useTranslation` | HIGH |
+| `src/components/landing/CTA.tsx` | Import and use `useTranslation` | HIGH |
+| `src/components/educoins/*.tsx` | Add translation support to all 8 components | MEDIUM |
+| `src/pages/EduCoins.tsx` | Verify translation propagation | MEDIUM |
+
+---
+
+## Implementation Order
+
+1. **Update translations.ts** - Add all missing keys for en, hi, mr
+2. **Fix Navigation.tsx** - Highest visibility component
+3. **Fix Hero.tsx** - First thing users see
+4. **Fix Footer.tsx** - Appears on every page + fix language mapping bug
+5. **Fix FeatureShowcase.tsx** - Key landing page section
+6. **Fix CTA.tsx** - Conversion critical
+7. **Add EduCoins translations** - Complete the EduCoins page
 
 ---
 
@@ -330,48 +416,61 @@ For tutor-science, the existing weak instruction (lines 187-211) needs to be:
 
 After implementation:
 
-1. **Test with tutor-science:**
-   - Ask "Teach me about the human digestive system"
-   - Verify response contains `[GENERATE_DIAGRAM: topic="Human Digestive System..."]`
-   - Verify DiagramRenderer component renders the image
+1. **Test language switching from Navigation dropdown:**
+   - Switch to Hindi → All text on page should change to Hindi
+   - Switch to Marathi → All text on page should change to Marathi
+   - Switch back to English → All text should return to English
 
-2. **Test with tutor-biology:**
-   - Ask "Explain plant cell structure"
-   - Verify AI-generated diagram appears (not ASCII)
+2. **Verify pages translate correctly:**
+   - Home page (Hero, FeatureShowcase, CTA)
+   - Pricing page
+   - Demo page
+   - EduCoins page
+   - Footer (on all pages)
 
-3. **Test with tutor-physics:**
-   - Ask "Explain electric circuit with resistor and bulb"
-   - Verify circuit diagram is generated
+3. **Check persistence:**
+   - Change language, refresh page → Language should persist
+   - For logged-in users → Language saved to database
+   - For guests → Language saved to localStorage
 
-4. **Test fallback:**
-   - Disable LOVABLE_API_KEY temporarily
-   - Verify ASCII fallback works
+4. **Test edge cases:**
+   - Fast switching between languages
+   - Mobile view translations
+   - Long text wrapping in different languages
 
 ---
 
 ## Expected Outcome
 
 **Before (Current):**
-- Tutor shows ASCII art or Mermaid flowcharts
-- No textbook-quality images
-- Students cannot visualize complex anatomy
+- User changes language to Hindi in Navigation
+- Only some pages/sections change (FAQ, Pricing, Auth)
+- Navigation, Hero, Footer, FeatureShowcase stay in English
+- Confusing mixed-language experience
 
 **After (Fixed):**
-- Tutor automatically generates professional diagrams for anatomy/structures
-- Students see NCERT-style textbook illustrations
-- Images can be zoomed, downloaded for revision
-- ASCII used only as fallback for simple concepts
+- User changes language to Hindi
+- EVERY visible text changes to Hindi immediately
+- Complete, consistent Hindi experience
+- Same for Marathi and all supported languages
+- Professional, polished multilingual platform
 
 ---
 
-## Deployment Steps
+## Technical Considerations
 
-1. Create shared diagramInstruction.ts module
-2. Update tutor-science (reorder + strengthen)
-3. Update tutor-biology (add instruction)
-4. Update tutor-physics (add instruction)
-5. Update tutor-chemistry (add instruction)
-6. Deploy all 5 edge functions together
-7. Test each tutor with anatomy/structure topics
-8. Verify images appear in chat
+### Performance
+- No additional network requests - translations are bundled
+- Single React context re-render on language change
+- Translation lookup is O(1) with object property access
+
+### Maintainability
+- All translations in single file (`translations.ts`)
+- Consistent key naming convention (section.subsection.key)
+- TypeScript types for translation keys (future enhancement)
+
+### Scalability
+- Easy to add new languages (copy en block, translate)
+- Components use same pattern (`const { t } = useTranslation(); t('key')`)
+- No hardcoded strings in components
 
