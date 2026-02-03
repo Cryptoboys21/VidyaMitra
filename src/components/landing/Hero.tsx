@@ -1,9 +1,11 @@
 import { Button } from "@/components/ui/button";
 import { ArrowRight, Dna, Mic, BarChart3 } from "lucide-react";
 import { useNavigate } from "react-router-dom";
+import { useTranslation } from "@/hooks/useTranslation";
 
 export const Hero = () => {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   return (
     <section className="relative min-h-[calc(100vh-80px)] flex items-center justify-center pt-20 pb-16">
@@ -17,11 +19,10 @@ export const Hero = () => {
             {/* Headline */}
             <div className="space-y-4 animate-slide-up">
               <h1 className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-[1.1]">
-                AI Tutors That
-                <span className="block text-primary">Actually Teach</span>
+                {t('hero.title')}
               </h1>
               <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-                Not ChatGPT. 28 subject experts that adapt to your learning style.
+                {t('hero.subtitle')}
               </p>
             </div>
 
@@ -29,15 +30,15 @@ export const Hero = () => {
             <div className="flex flex-wrap justify-center gap-3 animate-slide-up stagger-1">
               <div className="feature-pill">
                 <Dna className="h-4 w-4 text-primary" />
-                <span>Adapts to you</span>
+                <span>{t('hero.featurePills.adaptsToYou')}</span>
               </div>
               <div className="feature-pill">
                 <Mic className="h-4 w-4 text-primary" />
-                <span>Voice enabled</span>
+                <span>{t('hero.featurePills.voiceEnabled')}</span>
               </div>
               <div className="feature-pill">
                 <BarChart3 className="h-4 w-4 text-primary" />
-                <span>Real progress</span>
+                <span>{t('hero.featurePills.realProgress')}</span>
               </div>
             </div>
 
@@ -48,7 +49,7 @@ export const Hero = () => {
                 onClick={() => navigate('/auth')}
                 className="text-base px-8 py-6 font-medium group"
               >
-                Start Learning Free
+                {t('hero.cta')}
                 <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
               </Button>
               <Button 
@@ -57,13 +58,13 @@ export const Hero = () => {
                 onClick={() => navigate('/demo')}
                 className="text-base px-8 py-6 font-medium"
               >
-                Watch Demo
+                {t('hero.tryDemo')}
               </Button>
             </div>
 
             {/* Trust line */}
             <p className="text-sm text-muted-foreground animate-slide-up stagger-3">
-              Join 15,000+ students • 4.9/5 rating • No credit card required
+              {t('hero.trustLine')}
             </p>
           </div>
 
@@ -71,19 +72,19 @@ export const Hero = () => {
           <div className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 animate-slide-up stagger-4">
             <div className="text-center p-4">
               <p className="text-3xl md:text-4xl font-bold text-foreground">28</p>
-              <p className="text-sm text-muted-foreground mt-1">AI Subject Experts</p>
+              <p className="text-sm text-muted-foreground mt-1">{t('hero.stats.subjectExperts')}</p>
             </div>
             <div className="text-center p-4">
               <p className="text-3xl md:text-4xl font-bold text-foreground">92%</p>
-              <p className="text-sm text-muted-foreground mt-1">Grade Improvement</p>
+              <p className="text-sm text-muted-foreground mt-1">{t('hero.stats.gradeImprovement')}</p>
             </div>
             <div className="text-center p-4">
               <p className="text-3xl md:text-4xl font-bold text-foreground">24/7</p>
-              <p className="text-sm text-muted-foreground mt-1">Always Available</p>
+              <p className="text-sm text-muted-foreground mt-1">{t('hero.stats.alwaysAvailable')}</p>
             </div>
             <div className="text-center p-4">
               <p className="text-3xl md:text-4xl font-bold text-accent font-semibold">₹49</p>
-              <p className="text-sm text-muted-foreground mt-1">Per Month</p>
+              <p className="text-sm text-muted-foreground mt-1">{t('hero.stats.perMonth')}</p>
             </div>
           </div>
         </div>

@@ -6,19 +6,13 @@ import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useCurrency } from "@/contexts/CurrencyContext";
 import { currencies, CurrencyCode } from "@/lib/currencyUtils";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-const navLinks = [
-  { label: "Features", href: "/features" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Demo", href: "/demo" },
-  { label: "How it Works", href: "/how-it-works" },
-];
 
 const languages = [
   { code: "English", name: "English", flag: "🇺🇸" },
@@ -37,6 +31,14 @@ export const Navigation = () => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { currentLanguage, setLanguage } = useLanguage();
   const { currencyCode, setCurrency, currency } = useCurrency();
+  const { t } = useTranslation();
+
+  const navLinks = [
+    { label: t('nav.features'), href: "/features" },
+    { label: t('nav.pricing'), href: "/pricing" },
+    { label: t('nav.tryDemo'), href: "/demo" },
+    { label: t('nav.howItWorks'), href: "/how-it-works" },
+  ];
 
   useEffect(() => {
     const handleScroll = () => {
@@ -106,7 +108,7 @@ export const Navigation = () => {
                 className="ml-1 px-3 py-1.5 text-sm font-medium rounded-full bg-accent/10 text-accent hover:bg-accent/20 transition-colors flex items-center gap-1.5"
               >
                 <Coins className="w-3.5 h-3.5" />
-                EduCoins
+                {t('nav.eduCoins')}
               </Link>
             </div>
 
@@ -178,7 +180,7 @@ export const Navigation = () => {
                 size="sm"
                 className="hidden sm:flex ml-1"
               >
-                Get Started
+                {t('nav.getStarted')}
               </Button>
 
               {/* Mobile Menu Button */}
@@ -209,7 +211,7 @@ export const Navigation = () => {
             <div className="flex flex-col h-full">
               {/* Header */}
               <div className="flex items-center justify-between p-4 border-b border-border">
-                <span className="font-semibold">Menu</span>
+                <span className="font-semibold">{t('common.menu') || 'Menu'}</span>
                 <Button
                   variant="ghost"
                   size="icon"
@@ -297,7 +299,7 @@ export const Navigation = () => {
                     className="flex items-center gap-2 px-4 py-3 text-base font-medium rounded-lg bg-accent/10 text-accent mt-2"
                   >
                     <Coins className="w-4 h-4" />
-                    EduCoins
+                    {t('nav.eduCoins')}
                   </Link>
                 </div>
               </div>
@@ -312,7 +314,7 @@ export const Navigation = () => {
                   className="w-full"
                   size="lg"
                 >
-                  Get Started Free
+                  {t('nav.getStarted')}
                 </Button>
               </div>
             </div>

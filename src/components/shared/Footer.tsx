@@ -4,31 +4,13 @@ import { useLanguage } from "@/contexts/LanguageContext";
 import { currencies, CurrencyCode } from "@/lib/currencyUtils";
 import { useTheme } from "next-themes";
 import { Moon, Sun, Monitor } from "lucide-react";
-
-const productLinks = [
-  { label: "Features", href: "/features" },
-  { label: "How it Works", href: "/how-it-works" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "Demo", href: "/demo" },
-];
-
-const companyLinks = [
-  { label: "About", href: "/about" },
-  { label: "Blog", href: "/blog" },
-  { label: "Contact", href: "/contact" },
-  { label: "FAQ", href: "/faq" },
-];
-
-const legalLinks = [
-  { label: "Privacy Policy", href: "/privacy" },
-  { label: "Terms of Service", href: "/terms" },
-];
+import { useTranslation } from "@/hooks/useTranslation";
 
 const languages = [
-  { code: "en", label: "English" },
-  { code: "hi", label: "हिंदी" },
-  { code: "ta", label: "தமிழ்" },
-  { code: "mr", label: "मराठी" },
+  { code: "English", label: "English" },
+  { code: "Hindi", label: "हिंदी" },
+  { code: "Tamil", label: "தமிழ்" },
+  { code: "Marathi", label: "मराठी" },
 ];
 
 const themes = [
@@ -41,6 +23,26 @@ export const Footer = () => {
   const { currency, setCurrency } = useCurrency();
   const { currentLanguage, setLanguage } = useLanguage();
   const { theme, setTheme } = useTheme();
+  const { t } = useTranslation();
+
+  const productLinks = [
+    { label: t('nav.features'), href: "/features" },
+    { label: t('nav.howItWorks'), href: "/how-it-works" },
+    { label: t('nav.pricing'), href: "/pricing" },
+    { label: t('nav.tryDemo'), href: "/demo" },
+  ];
+
+  const companyLinks = [
+    { label: t('footer.about'), href: "/about" },
+    { label: t('footer.blog'), href: "/blog" },
+    { label: t('footer.contact'), href: "/contact" },
+    { label: t('nav.faq'), href: "/faq" },
+  ];
+
+  const legalLinks = [
+    { label: t('footer.privacy'), href: "/privacy" },
+    { label: t('footer.terms'), href: "/terms" },
+  ];
 
   return (
     <footer className="border-t border-border bg-muted/30">
@@ -55,13 +57,13 @@ export const Footer = () => {
               <span className="font-semibold text-lg">VidyaMitra</span>
             </Link>
             <p className="text-sm text-muted-foreground">
-              AI tutors that adapt to your learning style. From school to PhD.
+              {t('footer.tagline')}
             </p>
           </div>
 
           {/* Product */}
           <div>
-            <h4 className="font-medium text-sm mb-4">Product</h4>
+            <h4 className="font-medium text-sm mb-4">{t('footer.product')}</h4>
             <ul className="space-y-2">
               {productLinks.map((link) => (
                 <li key={link.href}>
@@ -78,7 +80,7 @@ export const Footer = () => {
 
           {/* Company */}
           <div>
-            <h4 className="font-medium text-sm mb-4">Company</h4>
+            <h4 className="font-medium text-sm mb-4">{t('footer.company')}</h4>
             <ul className="space-y-2">
               {companyLinks.map((link) => (
                 <li key={link.href}>
@@ -95,7 +97,7 @@ export const Footer = () => {
 
           {/* Legal */}
           <div>
-            <h4 className="font-medium text-sm mb-4">Legal</h4>
+            <h4 className="font-medium text-sm mb-4">{t('footer.legal')}</h4>
             <ul className="space-y-2">
               {legalLinks.map((link) => (
                 <li key={link.href}>
@@ -112,7 +114,7 @@ export const Footer = () => {
                   href="mailto:support@vidyamitra.com"
                   className="text-sm text-muted-foreground hover:text-foreground transition-colors"
                 >
-                  Contact Support
+                  {t('footer.contactSupport')}
                 </a>
               </li>
             </ul>
@@ -120,17 +122,14 @@ export const Footer = () => {
 
           {/* Settings */}
           <div>
-            <h4 className="font-medium text-sm mb-4">Settings</h4>
+            <h4 className="font-medium text-sm mb-4">{t('footer.settings')}</h4>
             <div className="space-y-3">
               {/* Language Selector */}
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Language</label>
+                <label className="text-xs text-muted-foreground mb-1 block">{t('footer.language')}</label>
                 <select
-                  value={currentLanguage === "English" ? "en" : currentLanguage === "हिंदी" ? "hi" : currentLanguage === "தமிழ்" ? "ta" : "mr"}
-                  onChange={(e) => {
-                    const langMap: Record<string, string> = { en: "English", hi: "हिंदी", ta: "தமிழ்", mr: "मराठी" };
-                    setLanguage(langMap[e.target.value] || "English");
-                  }}
+                  value={currentLanguage}
+                  onChange={(e) => setLanguage(e.target.value)}
                   className="w-full px-3 py-2 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-ring"
                 >
                   {languages.map((lang) => (
@@ -143,7 +142,7 @@ export const Footer = () => {
 
               {/* Currency Selector */}
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Currency</label>
+                <label className="text-xs text-muted-foreground mb-1 block">{t('footer.currency')}</label>
                 <select
                   value={currency.code}
                   onChange={(e) => setCurrency(e.target.value as CurrencyCode)}
@@ -159,7 +158,7 @@ export const Footer = () => {
 
               {/* Theme Selector */}
               <div>
-                <label className="text-xs text-muted-foreground mb-1 block">Theme</label>
+                <label className="text-xs text-muted-foreground mb-1 block">{t('footer.theme')}</label>
                 <select
                   value={theme}
                   onChange={(e) => setTheme(e.target.value)}
@@ -179,20 +178,20 @@ export const Footer = () => {
         {/* Bottom */}
         <div className="mt-12 pt-8 border-t border-border flex flex-col sm:flex-row justify-between items-center gap-4">
           <p className="text-sm text-muted-foreground">
-            © {new Date().getFullYear()} VidyaMitra. All rights reserved.
+            © {new Date().getFullYear()} VidyaMitra. {t('footer.allRightsReserved')}
           </p>
           <div className="flex items-center gap-4">
             <Link
               to="/educoins"
               className="text-sm text-accent hover:underline"
             >
-              Earn EduCoins
+              {t('footer.earnEduCoins')}
             </Link>
             <Link
               to="/become-expert"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
             >
-              Become an Expert
+              {t('footer.becomeExpert')}
             </Link>
           </div>
         </div>

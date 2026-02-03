@@ -91,7 +91,18 @@ export const translations = {
       yearlySavingsAmount: "₹1,78,800",
       ctaPrimary: "Upload Your Syllabus - See Learning Path in 60 Seconds",
       ctaSecondary: "Try 3 Free Questions →",
-      trustLine: "✓ 7-day free trial • ✓ No credit card • ✓ Setup in 5 minutes",
+      trustLine: "Join 15,000+ students • 4.9/5 rating • No credit card required",
+      featurePills: {
+        adaptsToYou: "Adapts to you",
+        voiceEnabled: "Voice enabled",
+        realProgress: "Real progress"
+      },
+      stats: {
+        subjectExperts: "AI Subject Experts",
+        gradeImprovement: "Grade Improvement",
+        alwaysAvailable: "Always Available",
+        perMonth: "Per Month"
+      },
       quickSteps: {
         uploadTitle: "1. Upload Index",
         uploadTime: "30 seconds",
@@ -106,6 +117,54 @@ export const translations = {
         { title: "Daily Reports", description: "For Parents" },
         { title: "10+ Languages", description: "Global Platform" }
       ]
+    },
+    featureShowcase: {
+      sectionTitle: "How it works",
+      headline: "From syllabus to mastery in 3 steps",
+      whyDifferent: "Why VidyaMitra is different",
+      steps: [
+        {
+          title: "Upload Your Syllabus",
+          description: "Drop your textbook index or syllabus. Our AI maps every chapter to your exam date.",
+          highlight: "2 minutes setup"
+        },
+        {
+          title: "Get Your Timeline",
+          description: "AI creates a personalized study schedule. Prioritizes weak areas, respects your pace.",
+          highlight: "Personalized for you"
+        },
+        {
+          title: "Learn with AI Tutors",
+          description: "28 subject experts available 24/7. Ask questions, get explanations, practice problems.",
+          highlight: "Voice or text"
+        }
+      ],
+      differentiators: [
+        "Not generic ChatGPT - specialized subject experts",
+        "Tracks your progress and adapts difficulty",
+        "Follows your textbook, not random content",
+        "Verified facts, no hallucinations",
+        "Works in Hindi, Tamil, Marathi & more"
+      ]
+    },
+    footer: {
+      tagline: "AI tutors that adapt to your learning style. From school to PhD.",
+      product: "Product",
+      company: "Company",
+      legal: "Legal",
+      settings: "Settings",
+      language: "Language",
+      currency: "Currency",
+      theme: "Theme",
+      about: "About",
+      blog: "Blog",
+      contact: "Contact",
+      privacy: "Privacy Policy",
+      terms: "Terms of Service",
+      contactSupport: "Contact Support",
+      allRightsReserved: "All rights reserved.",
+      earnEduCoins: "Earn EduCoins",
+      becomeExpert: "Become an Expert"
     },
     features: {
       badge: "How We're Different",
@@ -443,23 +502,6 @@ export const translations = {
           answer: "Yes! Refer 3 friends/family → get 1 month free. Unlimited referrals. Your friends also get 20% off."
         }
       ]
-    },
-    footer: {
-      description: "AI-powered personalized learning for students worldwide.",
-      product: "Product",
-      company: "Company",
-      legalSupport: "Legal & Support",
-      features: "Features",
-      howItWorks: "How It Works",
-      pricing: "Pricing",
-      about: "About",
-      blog: "Blog",
-      faq: "FAQ",
-      helpCenter: "Help Center",
-      contact: "Contact",
-      privacy: "Privacy Policy",
-      terms: "Terms of Service",
-      copyright: "© 2025 VidyaMitra. All rights reserved.",
     },
     about: {
       title: "About VidyaMitra",
@@ -1028,7 +1070,18 @@ export const translations = {
       yearlySavingsAmount: "₹1,78,800",
       ctaPrimary: "अपना पाठ्यक्रम अपलोड करें - 60 सेकंड में सीखने का रास्ता देखें",
       ctaSecondary: "3 मुफ्त प्रश्न आज़माएं →",
-      trustLine: "✓ 7-दिन की मुफ्त परीक्षण • ✓ क्रेडिट कार्ड की आवश्यकता नहीं • ✓ 5 मिनट में सेटअप",
+      trustLine: "15,000+ छात्र शामिल हों • 4.9/5 रेटिंग • क्रेडिट कार्ड की आवश्यकता नहीं",
+      featurePills: {
+        adaptsToYou: "आपके अनुसार ढलता है",
+        voiceEnabled: "वॉइस सक्षम",
+        realProgress: "वास्तविक प्रगति"
+      },
+      stats: {
+        subjectExperts: "AI विषय विशेषज्ञ",
+        gradeImprovement: "ग्रेड सुधार",
+        alwaysAvailable: "हमेशा उपलब्ध",
+        perMonth: "प्रति माह"
+      },
       quickSteps: {
         uploadTitle: "1. इंडेक्स अपलोड करें",
         uploadTime: "30 सेकंड",
@@ -1043,6 +1096,54 @@ export const translations = {
         { title: "दैनिक रिपोर्ट", description: "माता-पिता के लिए" },
         { title: "10+ भाषाएं", description: "वैश्विक मंच" }
       ]
+    },
+    featureShowcase: {
+      sectionTitle: "यह कैसे काम करता है",
+      headline: "3 चरणों में पाठ्यक्रम से महारत तक",
+      whyDifferent: "VidyaMitra अलग क्यों है",
+      steps: [
+        {
+          title: "अपना पाठ्यक्रम अपलोड करें",
+          description: "अपनी पाठ्यपुस्तक का इंडेक्स अपलोड करें। हमारा AI हर अध्याय को आपकी परीक्षा तिथि से मैप करता है।",
+          highlight: "2 मिनट में सेटअप"
+        },
+        {
+          title: "अपनी टाइमलाइन प्राप्त करें",
+          description: "AI एक व्यक्तिगत अध्ययन शेड्यूल बनाता है। कमजोर क्षेत्रों को प्राथमिकता देता है, आपकी गति का सम्मान करता है।",
+          highlight: "आपके लिए वैयक्तिक"
+        },
+        {
+          title: "AI ट्यूटर्स के साथ सीखें",
+          description: "28 विषय विशेषज्ञ 24/7 उपलब्ध। प्रश्न पूछें, स्पष्टीकरण प्राप्त करें, अभ्यास करें।",
+          highlight: "वॉइस या टेक्स्ट"
+        }
+      ],
+      differentiators: [
+        "जेनेरिक ChatGPT नहीं - विशेष विषय विशेषज्ञ",
+        "आपकी प्रगति को ट्रैक करता है और कठिनाई को समायोजित करता है",
+        "आपकी पाठ्यपुस्तक का अनुसरण करता है, रैंडम सामग्री नहीं",
+        "सत्यापित तथ्य, कोई हैलुसिनेशन नहीं",
+        "हिंदी, तमिल, मराठी और अधिक में काम करता है"
+      ]
+    },
+    footer: {
+      tagline: "AI ट्यूटर जो आपकी सीखने की शैली के अनुसार ढलते हैं। स्कूल से पीएचडी तक।",
+      product: "उत्पाद",
+      company: "कंपनी",
+      legal: "कानूनी",
+      settings: "सेटिंग्स",
+      language: "भाषा",
+      currency: "मुद्रा",
+      theme: "थीम",
+      about: "हमारे बारे में",
+      blog: "ब्लॉग",
+      contact: "संपर्क",
+      privacy: "गोपनीयता नीति",
+      terms: "सेवा की शर्तें",
+      contactSupport: "सहायता से संपर्क करें",
+      allRightsReserved: "सर्वाधिकार सुरक्षित।",
+      earnEduCoins: "EduCoins कमाएं",
+      becomeExpert: "विशेषज्ञ बनें"
     },
     features: {
       badge: "हम कैसे अलग हैं",
@@ -1363,23 +1464,6 @@ export const translations = {
           answer: "हां! 3 मित्रों/परिवार को रेफर करें → 1 महीने मुफ्त पाएं। असीमित रेफरल। आपके मित्रों को भी 20% छूट मिलती है।"
         }
       ]
-    },
-    footer: {
-      description: "दुनिया भर के छात्रों के लिए एआई-संचालित व्यक्तिगत शिक्षा।",
-      product: "उत्पाद",
-      company: "कंपनी",
-      legalSupport: "कानूनी और सहायता",
-      features: "विशेषताएं",
-      howItWorks: "यह कैसे काम करता है",
-      pricing: "मूल्य निर्धारण",
-      about: "हमारे बारे में",
-      blog: "ब्लॉग",
-      faq: "सामान्य प्रश्न",
-      helpCenter: "सहायता केंद्र",
-      contact: "संपर्क करें",
-      privacy: "गोपनीयता नीति",
-      terms: "सेवा की शर्तें",
-      copyright: "© 2025 LearnAI। सर्वाधिकार सुरक्षित।",
     },
     auth: {
       title: "LearnAI में आपका स्वागत है",
@@ -1747,17 +1831,18 @@ export const translations = {
       cta: "मोफत शिकायला सुरुवात करा",
       tryDemo: "डेमो वापरून पहा",
       badge: "🎓 एकमेव AI जो शिकवतो, कधीही फक्त उत्तरे देत नाही",
-      savingsLabel: "खाजगी शिक्षकांच्या तुलनेत 99% बचत",
-      privateTutor: "खाजगी शिक्षक/महिना",
-      learnaiPrice: "LearnAI/महिना",
-      mostChoose: "(बहुतेक ₹99 स्टँडर्ड निवडतात)",
-      yearlySavings: "वार्षिक बचत",
-      oldPrice: "₹15,000",
-      newPrice: "₹49",
-      yearlySavingsAmount: "₹1,78,800",
-      ctaPrimary: "तुमचा अभ्यासक्रम अपलोड करा - 60 सेकंदात शिकण्याचा मार्ग पहा",
-      ctaSecondary: "3 मोफत प्रश्न वापरून पहा →",
-      trustLine: "✓ 7-दिवसांची मोफत चाचणी • ✓ क्रेडिट कार्डची आवश्यकता नाही • ✓ 5 मिनिटांत सेटअप",
+      trustLine: "15,000+ विद्यार्थी सामील झाले • 4.9/5 रेटिंग • क्रेडिट कार्डची आवश्यकता नाही",
+      featurePills: {
+        adaptsToYou: "तुमच्यानुसार जुळवून घेतो",
+        voiceEnabled: "व्हॉइस सक्षम",
+        realProgress: "वास्तविक प्रगती"
+      },
+      stats: {
+        subjectExperts: "AI विषय तज्ञ",
+        gradeImprovement: "ग्रेड सुधारणा",
+        alwaysAvailable: "नेहमी उपलब्ध",
+        perMonth: "प्रति महिना"
+      },
       quickSteps: {
         uploadTitle: "1. इंडेक्स अपलोड करा",
         uploadTime: "30 सेकंद",
@@ -1772,6 +1857,54 @@ export const translations = {
         { title: "दैनंदिन अहवाल", description: "पालकांसाठी" },
         { title: "10+ भाषा", description: "जागतिक व्यासपीठ" }
       ]
+    },
+    featureShowcase: {
+      sectionTitle: "हे कसे कार्य करते",
+      headline: "3 चरणांमध्ये अभ्यासक्रमापासून प्रभुत्वापर्यंत",
+      whyDifferent: "VidyaMitra वेगळे का आहे",
+      steps: [
+        {
+          title: "तुमचा अभ्यासक्रम अपलोड करा",
+          description: "तुमच्या पाठ्यपुस्तकाची अनुक्रमणिका अपलोड करा। आमचे AI प्रत्येक अध्याय तुमच्या परीक्षेच्या तारखेशी मॅप करतो.",
+          highlight: "2 मिनिटांत सेटअप"
+        },
+        {
+          title: "तुमची टाइमलाइन मिळवा",
+          description: "AI एक वैयक्तिक अभ्यास शेड्यूल तयार करतो. कमकुवत क्षेत्रांना प्राधान्य देतो, तुमच्या गतीचा आदर करतो.",
+          highlight: "तुमच्यासाठी वैयक्तिकृत"
+        },
+        {
+          title: "AI शिक्षकांसह शिका",
+          description: "28 विषय तज्ञ 24/7 उपलब्ध. प्रश्न विचारा, स्पष्टीकरण मिळवा, सराव करा.",
+          highlight: "व्हॉइस किंवा टेक्स्ट"
+        }
+      ],
+      differentiators: [
+        "जेनेरिक ChatGPT नाही - विशेष विषय तज्ञ",
+        "तुमची प्रगती ट्रॅक करतो आणि अडचण समायोजित करतो",
+        "तुमच्या पाठ्यपुस्तकाचे अनुसरण करतो, रँडम सामग्री नाही",
+        "सत्यापित तथ्ये, कोणतेही हॅलुसिनेशन नाही",
+        "हिंदी, तमिळ, मराठी आणि इतरांमध्ये कार्य करते"
+      ]
+    },
+    footer: {
+      tagline: "AI शिक्षक जे तुमच्या शिकण्याच्या शैलीशी जुळवून घेतात. शाळेपासून पीएचडीपर्यंत.",
+      product: "उत्पाद",
+      company: "कंपनी",
+      legal: "कायदेशीर",
+      settings: "सेटिंग्स",
+      language: "भाषा",
+      currency: "चलन",
+      theme: "थीम",
+      about: "आमच्याबद्दल",
+      blog: "ब्लॉग",
+      contact: "संपर्क",
+      privacy: "गोपनीयता धोरण",
+      terms: "सेवा अटी",
+      contactSupport: "सहाय्यता संपर्क",
+      allRightsReserved: "सर्व हक्क राखीव.",
+      earnEduCoins: "EduCoins कमवा",
+      becomeExpert: "तज्ञ व्हा"
     },
     features: {
       badge: "आम्ही कसे वेगळे आहोत",
@@ -2092,23 +2225,6 @@ export const translations = {
           answer: "होय! 3 मित्र/कुटुंब रेफर करा → 1 महिना मोफत मिळवा. असीमित रेफरल. तुमच्या मित्रांनाही 20% सूट मिळते."
         }
       ]
-    },
-    footer: {
-      description: "दुनिया भर के छात्रों के लिए AI-संचालित व्यक्तिगत शिक्षा।",
-      product: "उत्पाद",
-      company: "कंपनी",
-      legalSupport: "कानूनी और सहायता",
-      features: "विशेषताएं",
-      howItWorks: "यह कैसे काम करता है",
-      pricing: "मूल्य निर्धारण",
-      about: "हमारे बारे में",
-      blog: "ब्लॉग",
-      faq: "सामान्य प्रश्न",
-      helpCenter: "सहायता केंद्र",
-      contact: "संपर्क करें",
-      privacy: "गोपनीयता नीति",
-      terms: "सेवा की शर्तें",
-      copyright: "© 2025 LearnAI। सर्वाधिकार सुरक्षित।",
     },
     auth: {
       title: "LearnAI मध्ये आपले स्वागत आहे",
