@@ -1,48 +1,51 @@
 import { Upload, Clock, MessageSquare, Sparkles, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
-
-const steps = [
-  {
-    number: "01",
-    title: "Upload Your Syllabus",
-    description: "Drop your textbook index or syllabus. Our AI maps every chapter to your exam date.",
-    icon: Upload,
-    highlight: "2 minutes setup",
-  },
-  {
-    number: "02", 
-    title: "Get Your Timeline",
-    description: "AI creates a personalized study schedule. Prioritizes weak areas, respects your pace.",
-    icon: Clock,
-    highlight: "Personalized for you",
-  },
-  {
-    number: "03",
-    title: "Learn with AI Tutors",
-    description: "28 subject experts available 24/7. Ask questions, get explanations, practice problems.",
-    icon: MessageSquare,
-    highlight: "Voice or text",
-  },
-];
-
-const differentiators = [
-  "Not generic ChatGPT - specialized subject experts",
-  "Tracks your progress and adapts difficulty",
-  "Follows your textbook, not random content",
-  "Verified facts, no hallucinations",
-  "Works in Hindi, Tamil, Marathi & more",
-];
+import { useTranslation } from "@/hooks/useTranslation";
 
 export const FeatureShowcase = () => {
+  const { t } = useTranslation();
+
+  const steps = [
+    {
+      number: "01",
+      title: t('featureShowcase.steps.0.title'),
+      description: t('featureShowcase.steps.0.description'),
+      icon: Upload,
+      highlight: t('featureShowcase.steps.0.highlight'),
+    },
+    {
+      number: "02", 
+      title: t('featureShowcase.steps.1.title'),
+      description: t('featureShowcase.steps.1.description'),
+      icon: Clock,
+      highlight: t('featureShowcase.steps.1.highlight'),
+    },
+    {
+      number: "03",
+      title: t('featureShowcase.steps.2.title'),
+      description: t('featureShowcase.steps.2.description'),
+      icon: MessageSquare,
+      highlight: t('featureShowcase.steps.2.highlight'),
+    },
+  ];
+
+  const differentiators = [
+    t('featureShowcase.differentiators.0'),
+    t('featureShowcase.differentiators.1'),
+    t('featureShowcase.differentiators.2'),
+    t('featureShowcase.differentiators.3'),
+    t('featureShowcase.differentiators.4'),
+  ];
+
   return (
     <section className="py-24 bg-muted/30">
       <div className="container mx-auto px-4">
         <div className="max-w-5xl mx-auto">
           {/* Section Header */}
           <div className="text-center mb-16">
-            <p className="section-heading mb-3">How it works</p>
+            <p className="section-heading mb-3">{t('featureShowcase.sectionTitle')}</p>
             <h2 className="text-3xl md:text-4xl font-bold">
-              From syllabus to mastery in 3 steps
+              {t('featureShowcase.headline')}
             </h2>
           </div>
 
@@ -93,7 +96,7 @@ export const FeatureShowcase = () => {
             viewport={{ once: true }}
             className="card-clean p-8 md:p-10"
           >
-            <h3 className="text-xl font-semibold mb-6">Why VidyaMitra is different</h3>
+            <h3 className="text-xl font-semibold mb-6">{t('featureShowcase.whyDifferent')}</h3>
             <div className="grid md:grid-cols-2 gap-4">
               {differentiators.map((item, index) => (
                 <div key={index} className="flex items-start gap-3">
