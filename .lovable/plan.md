@@ -1,238 +1,134 @@
 
 
-# Safe Removal of Unlock Section from Student Dashboard
+# Fix for "Last Subject" Box Text Overflow Issue
 
-## Executive Summary
+## Problem Identified
 
-After thorough investigation, I've confirmed that the **Unlock section** (TopicUnlocking component) can be safely removed because:
+In `src/components/dashboard/DashboardHome.tsx` (lines 183-195), the "Last Subject" stat card has a UI bug where long subject names overflow outside the card box.
 
-1. **The Textbook section already has its own progressive locking system** using the `chapter_topic_progress` table
-2. **The Unlock section uses a different system** - the `curriculum` table + `unlocked_topics` table
-3. **These are two separate, independent systems** that don't share data
-4. **The `unlocked_topics` table has 0 records** - no user data to preserve
-5. **No edge functions reference `unlocked_topics`** - no backend dependencies
+### Root Causes
 
----
+| Issue | Location | Problem |
+|-------|----------|---------|
+| **Conflicting font sizes** | Line 189 | `text-2xl font-bold truncate text-sm` - `text-2xl` and `text-sm` conflict (text-sm wins due to order) |
+| **Missing width constraint** | Line 188 | The `<div>` wrapper has no `max-width` or `overflow` control |
+| **Truncate not working** | Line 189 | `truncate` requires a width constraint to clip text, but parent has no defined width |
 
-## Current State Analysis
-
-### Two Separate Locking Systems
-
-| Feature | Unlock Section (TopicUnlocking) | Textbook Section |
-|---------|--------------------------------|------------------|
-| **Component** | `TopicUnlocking.tsx` | `ChapterMasteryPage.tsx` + `SubjectMasteryPage.tsx` |
-| **Database Tables** | `curriculum` + `unlocked_topics` | `textbook_indices` + `chapter_topic_progress` |
-| **Data Source** | Static curriculum per grade | User's uploaded textbook chapters/topics |
-| **Progress Table** | `unlocked_topics` (0 records) | `chapter_topic_progress` (49 records) |
-| **Locking Logic** | Prerequisite-based | Sequential (master topic X to unlock X+1) |
-
-### Files That Reference TopicUnlocking
-
-| File | Reference | Usage |
-|------|-----------|-------|
-| `StudentDashboard.tsx` (Line 25) | `import TopicUnlocking` | Import statement |
-| `StudentDashboard.tsx` (Line 873) | `<TopicUnlocking profile={profile} />` | Tab content render |
-| `StudentDashboard.tsx` (Lines 709, 727-731, 804-807) | Tab trigger "unlock" | UI tab navigation |
-
-### Files That Reference `unlocked_topics` Table
-
-| File | Line | Usage | Impact of Removal |
-|------|------|-------|-------------------|
-| `TopicUnlocking.tsx` | 51-56, 114 | Query & upsert | Will be deleted |
-| `CurriculumRoadmap.tsx` | 56-59, 64, 79, 86, 203, 224-226, 239 | Query for display | Needs update |
-| `types.ts` | 3962-4011 | Type definitions | Auto-generated, no action |
-
----
-
-## Impact Analysis
-
-### What Will Be Removed
-
-1. **Tab "Unlock"** from StudentDashboard navigation (mobile dropdown + desktop tabs)
-2. **TopicUnlocking component** import and usage
-3. **The component file itself** (`TopicUnlocking.tsx`)
-
-### What Needs Updating
-
-1. **CurriculumRoadmap.tsx** - Currently queries `unlocked_topics` table for display
-   - This component is used in the Roadmap tab as a fallback when user hasn't uploaded a textbook
-   - Need to update to work without `unlocked_topics` OR remove it entirely
-
-### What Stays Unchanged
-
-1. **Textbook section** with its locking system (`SubjectMasteryPage`, `ChapterMasteryPage`, `TopicTutorPage`)
-2. **`chapter_topic_progress` table** - the active locking system
-3. **All edge functions** - none reference `unlocked_topics`
-
----
-
-## Solution Architecture
-
-### Phase 1: Remove Unlock Tab from StudentDashboard
-
-**File:** `src/components/dashboard/StudentDashboard.tsx`
-
-Changes:
-1. Remove import of `TopicUnlocking` (line 25)
-2. Remove `Unlock` icon import if unused elsewhere (line 11)
-3. Remove mobile dropdown option for "unlock" (lines 727-731)
-4. Remove desktop tab trigger for "unlock" (lines 804-807)
-5. Remove `<TabsContent value="unlock">` section (lines 872-874)
-
-### Phase 2: Update CurriculumRoadmap Component
-
-**File:** `src/components/dashboard/CurriculumRoadmap.tsx`
-
-The CurriculumRoadmap component is used in the Roadmap tab as a fallback when users haven't uploaded a textbook. It currently:
-- Loads from `curriculum` table (static curriculum)
-- Queries `unlocked_topics` for progress display
-
-**Options:**
-
-**Option A (Recommended): Remove CurriculumRoadmap entirely**
-- The `AdaptiveRoadmapDashboard` already provides similar functionality
-- Users are encouraged to upload textbooks for personalized roadmaps
-- Simplifies the codebase
-
-**Option B: Update CurriculumRoadmap to work without unlocked_topics**
-- Remove all `unlocked_topics` queries
-- Show curriculum topics as reference only (no progress tracking)
-- Display static view without lock/unlock states
-
-I recommend **Option A** because:
-- Users should use the Textbook section for progressive learning
-- AdaptiveRoadmapDashboard provides AI-driven roadmaps
-- Reduces maintenance burden
-
-### Phase 3: Delete TopicUnlocking Component
-
-**File to delete:** `src/components/dashboard/TopicUnlocking.tsx`
-
-### Phase 4: Database Cleanup (Optional - Future)
-
-The `unlocked_topics` table can be dropped in a future cleanup since:
-- It has 0 records
-- No edge functions reference it
-- The `curriculum` table (23 records) could also be reviewed for removal
-
-**Note:** Database table deletion is optional and should be done carefully after confirming the UI changes work correctly.
-
----
-
-## Files to Modify
-
-| File | Action | Changes |
-|------|--------|---------|
-| `src/components/dashboard/StudentDashboard.tsx` | MODIFY | Remove TopicUnlocking import, tab trigger, tab content, and `Unlock` icon if unused |
-| `src/components/dashboard/CurriculumRoadmap.tsx` | MODIFY | Remove `unlocked_topics` queries, simplify to static display OR remove if using Option A |
-| `src/components/dashboard/TopicUnlocking.tsx` | DELETE | No longer needed |
-
----
-
-## Detailed Implementation
-
-### StudentDashboard.tsx Changes
-
-```typescript
-// REMOVE these lines:
-// Line 11: Remove 'Unlock' from icon imports if not used elsewhere
-// Line 25: import TopicUnlocking from "./TopicUnlocking";
-
-// In mobile dropdown (around lines 727-731):
-// REMOVE the SelectItem for "unlock"
-
-// In desktop tabs (around lines 804-807):
-// REMOVE the TabsTrigger for "unlock"
-
-// Remove TabsContent (lines 872-874):
-// <TabsContent value="unlock" className="space-y-6">
-//   <TopicUnlocking profile={profile} />
-// </TabsContent>
+### Current Broken Code
+```tsx
+<div>
+  <p className="text-2xl font-bold truncate text-sm">
+    {recentSubject || "—"}
+  </p>
+  <p className="text-xs text-muted-foreground">Last Subject</p>
+</div>
 ```
 
-### CurriculumRoadmap.tsx Changes (Option A - Remove)
+The subject name (e.g., "Environmental Studies" or "Computer Science") exceeds the card width and overflows.
 
-If removing CurriculumRoadmap, update StudentDashboard.tsx roadmap section:
+---
 
-```typescript
-// Current (lines 1266-1279):
-{hasTextbook && hasTimeline ? (
-  <PersonalizedRoadmap textbookIndexId={textbookIndexId} />
-) : (
-  <>
-    {!hasTextbook && (
-      <Alert>...</Alert>
-    )}
-    <CurriculumRoadmap profile={profile} subject={subject} />
-  </>
-)}
+## Solution
 
-// Updated:
-{hasTextbook && hasTimeline ? (
-  <PersonalizedRoadmap textbookIndexId={textbookIndexId} />
-) : (
-  <Alert className="border-primary">
-    <AlertDescription>
-      💡 Upload your textbook in the "My Textbook" tab to get a personalized learning roadmap
-    </AlertDescription>
-  </Alert>
-)}
+Fix the styling in `DashboardHome.tsx` to properly constrain and truncate long subject names.
+
+### Changes Required
+
+**File:** `src/components/dashboard/DashboardHome.tsx`
+
+#### Fix 1: Add width constraint to parent container
+
+The flex child `<div>` needs a `min-w-0` class to allow truncation to work:
+
+```tsx
+// Before (line 188)
+<div>
+
+// After
+<div className="min-w-0 flex-1">
 ```
 
-Then remove:
-- `import CurriculumRoadmap from "./CurriculumRoadmap";`
-- The `CurriculumRoadmap.tsx` file itself
+**Why:** In flexbox, children have `min-width: auto` by default, which prevents them from shrinking below their content size. Adding `min-w-0` allows the child to shrink, and `flex-1` makes it take available space.
+
+#### Fix 2: Fix conflicting text classes
+
+Remove the conflicting `text-2xl` and use proper sizing:
+
+```tsx
+// Before (line 189)
+<p className="text-2xl font-bold truncate text-sm">
+
+// After
+<p className="font-semibold truncate max-w-full">
+```
+
+**Why:** 
+- Remove conflicting `text-2xl` and `text-sm`
+- Keep `truncate` for ellipsis
+- Add `max-w-full` to ensure width constraint
+- Use `font-semibold` for emphasis without being too heavy
 
 ---
 
-## Testing Checklist
+## Complete Fixed Code Block
 
-After implementation:
+```tsx
+<Card className="p-4">
+  <div className="flex items-center gap-3">
+    <div className="p-2 rounded-lg bg-secondary shrink-0">
+      <BookOpen className="h-5 w-5 text-secondary-foreground" />
+    </div>
+    <div className="min-w-0 flex-1">
+      <p className="font-semibold truncate" title={recentSubject || undefined}>
+        {recentSubject || "—"}
+      </p>
+      <p className="text-xs text-muted-foreground">Last Subject</p>
+    </div>
+  </div>
+</Card>
+```
 
-1. **Verify tab removal:**
-   - [ ] Unlock tab no longer appears in desktop view
-   - [ ] Unlock option no longer appears in mobile dropdown
-   - [ ] No console errors related to missing routes
+### Key Changes Summary
 
-2. **Verify Textbook section still works:**
-   - [ ] Navigate to Textbook tab
-   - [ ] Topics show correct lock/unlock states
-   - [ ] Completing a topic unlocks the next one
-   - [ ] Progress is saved correctly
-
-3. **Verify Roadmap tab still works:**
-   - [ ] AdaptiveRoadmapDashboard displays correctly
-   - [ ] PersonalizedRoadmap works for users with textbooks
-   - [ ] Alert shows for users without textbooks
-
-4. **Check for broken references:**
-   - [ ] No TypeScript errors
-   - [ ] No runtime errors in console
-   - [ ] All navigation works correctly
-
----
-
-## Risk Assessment
-
-| Risk | Likelihood | Impact | Mitigation |
-|------|-----------|--------|------------|
-| Breaking textbook locking | Very Low | High | Different table/system - verified independent |
-| Missing unlock tab reference | Low | Low | Search for all "unlock" references |
-| User data loss | None | N/A | `unlocked_topics` has 0 records |
-| Edge function failures | None | N/A | No functions reference this table |
+| Change | Purpose |
+|--------|---------|
+| Add `shrink-0` to icon container | Prevent icon from shrinking |
+| Add `min-w-0 flex-1` to text container | Allow text to shrink and take available space |
+| Remove `text-2xl text-sm` conflict | Use consistent `font-semibold` |
+| Keep `truncate` | Shows "..." for long names |
+| Add `title` attribute | Shows full name on hover (accessibility) |
 
 ---
 
-## Expected Outcome
+## Visual Result
 
 **Before:**
-- Dashboard has "Unlock" tab with separate topic unlocking system
-- Two different locking mechanisms confuse users
-- Redundant functionality between Unlock and Textbook tabs
+```
+┌────────────────────────────────┐
+│ 📖  Environmental Studies and  │ ← Text overflows
+│     Advanced Biology Research  │   outside the card
+│     Last Subject               │
+└────────────────────────────────┘
+```
 
 **After:**
-- Clean dashboard with single progressive learning path via Textbook tab
-- Consistent user experience
-- Simplified codebase
-- No duplicate functionality
+```
+┌────────────────────────────────┐
+│ 📖  Environmental Studi...     │ ← Text truncates
+│     Last Subject               │   with ellipsis
+└────────────────────────────────┘
+```
+
+---
+
+## Implementation Steps
+
+1. Open `src/components/dashboard/DashboardHome.tsx`
+2. Locate the "Last Subject" card (lines 183-195)
+3. Apply the fixes to the icon container (add `shrink-0`)
+4. Apply the fixes to the text container (add `min-w-0 flex-1`)
+5. Fix the conflicting text classes
+6. Add title attribute for accessibility
+
+This is a simple CSS fix that will ensure the subject name displays properly within the card bounds on all screen sizes.
 
