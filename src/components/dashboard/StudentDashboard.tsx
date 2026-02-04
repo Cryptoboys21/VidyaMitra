@@ -8,21 +8,19 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, Unlock, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap, Coins, Brain } from "lucide-react";
+import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap, Coins, Brain } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import TutorCard from "./TutorCard";
 import TutorChat from "./TutorChat";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import CurriculumRoadmap from "./CurriculumRoadmap";
 import AnswerVerification from "./AnswerVerification";
 import ExamModeSelector from "./ExamModeSelector";
 import BookIndexUploader from "./BookIndexUploader";
 import TextbookMappingCard from "./TextbookMappingCard";
 import SetExamDate from "./SetExamDate";
 import PersonalizedRoadmap from "./PersonalizedRoadmap";
-import TopicUnlocking from "./TopicUnlocking";
 import ProgressAnalytics from "./ProgressAnalytics";
 import TestModeInterface from "./TestModeInterface";
 import PaymentIntegration from "./PaymentIntegration";
@@ -706,7 +704,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
             <SelectTrigger className="w-full">
               <SelectValue>
                 <div className="flex items-center gap-2">
-                  {activeTab === 'unlock' && <><Unlock className="h-4 w-4" /> {t('dashboard.tabUnlock')}</>}
                   {activeTab === 'textbook' && <><BookText className="h-4 w-4" /> {t('dashboard.tabTextbook')}</>}
                   {activeTab === 'questions' && <><HelpCircle className="h-4 w-4" /> {t('dashboard.tabQuestions')}</>}
                   {activeTab === 'history' && <><History className="h-4 w-4" /> {t('dashboard.tabHistory')}</>}
@@ -724,11 +721,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               </SelectValue>
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="unlock">
-                <div className="flex items-center gap-2">
-                  <Unlock className="h-4 w-4" /> {t('dashboard.tabUnlock')}
-                </div>
-              </SelectItem>
               <SelectItem value="textbook">
                 <div className="flex items-center gap-2">
                   <BookText className="h-4 w-4" /> {t('dashboard.tabTextbook')}
@@ -801,10 +793,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         {/* Desktop: Scrollable tabs */}
         <ScrollArea className="hidden md:block w-full whitespace-nowrap">
           <TabsList className="inline-flex w-max h-auto p-1.5 glass-effect shadow-soft">
-            <TabsTrigger value="unlock" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
-              <Unlock className="h-4 w-4" />
-              <span>{t('dashboard.tabUnlock')}</span>
-            </TabsTrigger>
             <TabsTrigger value="textbook" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <BookText className="h-4 w-4" />
               <span>{t('dashboard.tabTextbook')}</span>
@@ -869,9 +857,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           <LearningVelocityReport studentId={profile.id} />
         </TabsContent>
 
-        <TabsContent value="unlock" className="space-y-6">
-          <TopicUnlocking profile={profile} />
-        </TabsContent>
 
         <TabsContent value="textbook" className="space-y-6">
           {/* Textbook Mastery Flow */}
@@ -1266,16 +1251,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           {hasTextbook && hasTimeline ? (
             <PersonalizedRoadmap textbookIndexId={textbookIndexId} />
           ) : (
-            <>
-              {!hasTextbook && (
-                <Alert className="border-primary">
-                  <AlertDescription>
-                    💡 Upload your textbook in the "My Textbook" tab to get a personalized roadmap based on your book
-                  </AlertDescription>
-                </Alert>
-              )}
-              <CurriculumRoadmap profile={profile} subject={subject} />
-            </>
+            <Alert className="border-primary">
+              <AlertDescription>
+                💡 Upload your textbook in the "My Textbook" tab to get a personalized learning roadmap
+              </AlertDescription>
+            </Alert>
           )}
         </TabsContent>
 
