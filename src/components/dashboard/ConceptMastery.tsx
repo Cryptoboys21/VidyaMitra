@@ -6,11 +6,12 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Brain, CheckCircle2, AlertCircle, Clock, BookOpen, TrendingUp, Coins, Sparkles } from "lucide-react";
-import { motion } from "framer-motion";
+import { Brain, CheckCircle2, AlertCircle, Clock, BookOpen, Coins, Sparkles } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
 interface ConceptMasteryProps {
   studentId: string;
+  onNavigateToTextbook?: () => void;
 }
 
 interface ConceptData {
@@ -20,12 +21,75 @@ interface ConceptData {
   sessionsWithConcept: number;
   lastSeen: string;
   status: 'mastered' | 'in-progress' | 'struggling';
+  masteryScore?: number;
 }
 
-export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
+// Helper function to detect subject from chapter title
+const getSubjectFromChapter = (chapterTitle: string): string => {
+  const chapterLower = chapterTitle.toLowerCase();
+  
+  // Math patterns
+  if (chapterLower.includes('equation') || chapterLower.includes('quadratic') || 
+      chapterLower.includes('algebra') || chapterLower.includes('geometry') ||
+      chapterLower.includes('linear') || chapterLower.includes('polynomial') ||
+      chapterLower.includes('trigonometry') || chapterLower.includes('calculus') ||
+      chapterLower.includes('arithmetic') || chapterLower.includes('number')) {
+    return 'Mathematics';
+  }
+  
+  // Science/Physics patterns
+  if (chapterLower.includes('gravitation') || chapterLower.includes('motion') ||
+      chapterLower.includes('force') || chapterLower.includes('energy') ||
+      chapterLower.includes('heat') || chapterLower.includes('light') ||
+      chapterLower.includes('electricity') || chapterLower.includes('magnetism') ||
+      chapterLower.includes('wave') || chapterLower.includes('sound')) {
+    return 'Science';
+  }
+  
+  // Chemistry patterns
+  if (chapterLower.includes('chemical') || chapterLower.includes('element') ||
+      chapterLower.includes('reaction') || chapterLower.includes('periodic') ||
+      chapterLower.includes('acid') || chapterLower.includes('base') ||
+      chapterLower.includes('carbon') || chapterLower.includes('compound') ||
+      chapterLower.includes('atom') || chapterLower.includes('molecule')) {
+    return 'Chemistry';
+  }
+  
+  // Biology patterns
+  if (chapterLower.includes('cell') || chapterLower.includes('organism') ||
+      chapterLower.includes('life') || chapterLower.includes('reproduction') ||
+      chapterLower.includes('heredity') || chapterLower.includes('evolution') ||
+      chapterLower.includes('plant') || chapterLower.includes('animal') ||
+      chapterLower.includes('body') || chapterLower.includes('health')) {
+    return 'Biology';
+  }
+  
+  // History patterns
+  if (chapterLower.includes('empire') || chapterLower.includes('dynasty') ||
+      chapterLower.includes('war') || chapterLower.includes('independence') ||
+      chapterLower.includes('freedom') || chapterLower.includes('revolution') ||
+      chapterLower.includes('ancient') || chapterLower.includes('medieval') ||
+      chapterLower.includes('modern') || chapterLower.includes('civilization')) {
+    return 'History';
+  }
+  
+  // Geography patterns
+  if (chapterLower.includes('climate') || chapterLower.includes('resource') ||
+      chapterLower.includes('agriculture') || chapterLower.includes('industry') ||
+      chapterLower.includes('mineral') || chapterLower.includes('water') ||
+      chapterLower.includes('soil') || chapterLower.includes('forest') ||
+      chapterLower.includes('population') || chapterLower.includes('map')) {
+    return 'Geography';
+  }
+  
+  return 'General';
+};
+
+export default function ConceptMastery({ studentId, onNavigateToTextbook }: ConceptMasteryProps) {
   const [concepts, setConcepts] = useState<ConceptData[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedSubject, setSelectedSubject] = useState<string>('all');
+  const { t } = useTranslation();
 
   useEffect(() => {
     loadConcepts();
@@ -33,26 +97,67 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
 
   const loadConcepts = async () => {
     try {
-      // Load learning paths to get concepts
+      const conceptMap = new Map<string, ConceptData>();
+
+      // PRIMARY SOURCE: Load chapter_topic_progress for real textbook mastery data
+      const { data: topicProgress, error: topicError } = await supabase
+        .from('chapter_topic_progress')
+        .select('*')
+        .eq('student_id', studentId);
+
+      if (topicError) {
+        console.error('Error fetching topic progress:', topicError);
+      }
+
+      // Process textbook topic progress as concepts
+      topicProgress?.forEach(topic => {
+        // Skip locked topics - they shouldn't show in concepts
+        if (topic.mastery_status === 'locked') return;
+        
+        const key = `${topic.chapter_title}-${topic.topic_name}`;
+        
+        let status: 'mastered' | 'in-progress' | 'struggling' = 'in-progress';
+        if (topic.mastery_status === 'mastered') {
+          status = 'mastered';
+        } else if ((topic.mastery_score || 0) < 50 && (topic.attempts || 0) > 0) {
+          status = 'struggling';
+        }
+        
+        // Detect subject from chapter title
+        const detectedSubject = getSubjectFromChapter(topic.chapter_title);
+        
+        conceptMap.set(key, {
+          name: topic.topic_name,
+          subject: detectedSubject,
+          timesEncountered: topic.attempts || 1,
+          sessionsWithConcept: topic.attempts || 1,
+          lastSeen: topic.updated_at || topic.created_at || new Date().toISOString(),
+          status,
+          masteryScore: topic.mastery_score || 0
+        });
+      });
+
+      // SECONDARY SOURCE: Load learning paths to supplement with concepts
       const { data: learningPaths, error: pathError } = await supabase
         .from('learning_paths')
         .select('*')
         .eq('student_id', studentId);
 
-      if (pathError) throw pathError;
+      if (pathError) {
+        console.error('Error loading learning paths:', pathError);
+      }
 
-      // Load teaching sessions to get concept frequency
+      // TERTIARY SOURCE: Load teaching sessions
       const { data: sessions, error: sessionError } = await supabase
         .from('teaching_sessions')
         .select('*')
         .eq('student_id', studentId);
 
-      if (sessionError) throw sessionError;
+      if (sessionError) {
+        console.error('Error loading teaching sessions:', sessionError);
+      }
 
-      // Process concepts
-      const conceptMap = new Map<string, ConceptData>();
-
-      // From learning paths (mastered concepts)
+      // From learning paths (mastered concepts) - only add if not already in map
       learningPaths?.forEach(path => {
         const mastered = path.concepts_mastered || [];
         mastered.forEach((concept: string) => {
@@ -63,7 +168,7 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
               subject: path.subject,
               timesEncountered: 1,
               sessionsWithConcept: 1,
-              lastSeen: path.last_activity_at,
+              lastSeen: path.last_activity_at || new Date().toISOString(),
               status: 'mastered'
             });
           }
@@ -79,7 +184,7 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
               subject: path.subject,
               timesEncountered: 1,
               sessionsWithConcept: 1,
-              lastSeen: path.last_activity_at,
+              lastSeen: path.last_activity_at || new Date().toISOString(),
               status: 'struggling'
             });
           }
@@ -95,14 +200,14 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
             const existing = conceptMap.get(key)!;
             existing.timesEncountered += 1;
             existing.sessionsWithConcept += 1;
-            existing.lastSeen = session.last_interaction_at;
+            existing.lastSeen = session.last_interaction_at || existing.lastSeen;
           } else {
             conceptMap.set(key, {
               name: concept,
               subject: session.subject,
               timesEncountered: 1,
               sessionsWithConcept: 1,
-              lastSeen: session.last_interaction_at,
+              lastSeen: session.last_interaction_at || new Date().toISOString(),
               status: 'in-progress'
             });
           }
@@ -144,19 +249,27 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'mastered':
-        return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">Mastered</Badge>;
+        return <Badge className="bg-green-500/10 text-green-500 border-green-500/20">{t('dashboard.concepts.mastered') || 'Mastered'}</Badge>;
       case 'struggling':
-        return <Badge className="bg-red-500/10 text-red-500 border-red-500/20">Needs Review</Badge>;
+        return <Badge className="bg-red-500/10 text-red-500 border-red-500/20">{t('dashboard.concepts.needsReview') || 'Needs Review'}</Badge>;
       default:
-        return <Badge className="bg-yellow-500/10 text-yellow-500 border-yellow-500/20">In Progress</Badge>;
+        return <Badge className="bg-yellow-500/10 text-yellow-500 border-yellow-500/20">{t('dashboard.concepts.inProgress') || 'In Progress'}</Badge>;
     }
+  };
+
+  const getMasteryPercentage = (concept: ConceptData): number => {
+    if (concept.masteryScore !== undefined) {
+      return concept.masteryScore;
+    }
+    // Fallback calculation based on encounters
+    return Math.min(100, concept.timesEncountered * 20);
   };
 
   if (loading) {
     return (
       <Card>
         <CardHeader>
-          <CardTitle>Loading...</CardTitle>
+          <CardTitle>{t('dashboard.concepts.loading') || 'Loading...'}</CardTitle>
         </CardHeader>
       </Card>
     );
@@ -167,18 +280,22 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Brain className="w-5 h-5" />
-          Concept Mastery Tracker
+          {t('dashboard.concepts.title') || 'Concept Mastery Tracker'}
         </CardTitle>
         <CardDescription>
-          Track your understanding of {concepts.length} concepts across all subjects
+          {t('dashboard.concepts.description')?.replace('{count}', concepts.length.toString()) || 
+            `Track your understanding of ${concepts.length} concepts across all subjects`}
         </CardDescription>
-        <div className="flex items-center gap-2 text-sm bg-gradient-to-r from-yellow-500/10 to-amber-500/10 p-3 rounded-lg border border-yellow-500/20 mt-2">
-          <Coins className="h-4 w-4 text-yellow-500" />
-          <span className="text-yellow-700 dark:text-yellow-300">
-            <strong>Mastered {masteredCount} concepts!</strong> Each mastery earns you EduCoins.
-          </span>
-          <Sparkles className="h-4 w-4 text-yellow-500" />
-        </div>
+        {masteredCount > 0 && (
+          <div className="flex items-center gap-2 text-sm bg-gradient-to-r from-yellow-500/10 to-amber-500/10 p-3 rounded-lg border border-yellow-500/20 mt-2">
+            <Coins className="h-4 w-4 text-yellow-500" />
+            <span className="text-yellow-700 dark:text-yellow-300">
+              <strong>{t('dashboard.concepts.masteredCoins')?.replace('{count}', masteredCount.toString()) || 
+                `Mastered ${masteredCount} concepts!`}</strong> {t('dashboard.concepts.earnEduCoins') || 'Each mastery earns you EduCoins.'}
+            </span>
+            <Sparkles className="h-4 w-4 text-yellow-500" />
+          </div>
+        )}
       </CardHeader>
       <CardContent className="space-y-6">
         {/* Overall Stats */}
@@ -187,7 +304,7 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Mastered</p>
+                  <p className="text-sm font-medium text-muted-foreground">{t('dashboard.concepts.mastered') || 'Mastered'}</p>
                   <p className="text-3xl font-bold text-green-500">{masteredCount}</p>
                 </div>
                 <CheckCircle2 className="w-8 h-8 text-green-500" />
@@ -199,7 +316,7 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">In Progress</p>
+                  <p className="text-sm font-medium text-muted-foreground">{t('dashboard.concepts.inProgress') || 'In Progress'}</p>
                   <p className="text-3xl font-bold text-yellow-500">{inProgressCount}</p>
                 </div>
                 <Clock className="w-8 h-8 text-yellow-500" />
@@ -211,7 +328,7 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
             <CardContent className="pt-6">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className="text-sm font-medium text-muted-foreground">Needs Review</p>
+                  <p className="text-sm font-medium text-muted-foreground">{t('dashboard.concepts.needsReview') || 'Needs Review'}</p>
                   <p className="text-3xl font-bold text-red-500">{strugglingCount}</p>
                 </div>
                 <AlertCircle className="w-8 h-8 text-red-500" />
@@ -223,7 +340,7 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
         {/* Subject Tabs */}
         <Tabs value={selectedSubject} onValueChange={setSelectedSubject}>
           <TabsList className="w-full flex-wrap h-auto">
-            <TabsTrigger value="all">All Subjects ({concepts.length})</TabsTrigger>
+            <TabsTrigger value="all">{t('dashboard.concepts.allSubjects') || 'All Subjects'} ({concepts.length})</TabsTrigger>
             {subjects.map(subject => (
               <TabsTrigger key={subject} value={subject}>
                 {subject} ({concepts.filter(c => c.subject === subject).length})
@@ -233,11 +350,25 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
 
           <TabsContent value={selectedSubject} className="space-y-3 mt-4">
             {filteredConcepts.length === 0 ? (
-              <div className="text-center py-12 text-muted-foreground">
-                <BookOpen className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p>No concepts tracked yet</p>
-                <p className="text-sm mt-2">Start learning to see your progress!</p>
-              </div>
+              <Card className="col-span-full">
+                <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+                  <BookOpen className="h-12 w-12 text-muted-foreground/50 mb-4" />
+                  <h3 className="font-semibold text-lg mb-2">{t('dashboard.concepts.noConceptsTracked') || 'No concepts tracked yet'}</h3>
+                  <p className="text-muted-foreground text-sm max-w-md mb-4">
+                    {t('dashboard.concepts.startLearningToTrack') || 'Start learning from your Textbook section to track your concept mastery, or ask questions to your AI tutors!'}
+                  </p>
+                  {onNavigateToTextbook && (
+                    <Button 
+                      variant="outline" 
+                      onClick={onNavigateToTextbook}
+                      className="gap-2"
+                    >
+                      <BookOpen className="h-4 w-4" />
+                      {t('dashboard.concepts.goToTextbook') || 'Go to Textbook'}
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
             ) : (
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 {filteredConcepts.map((concept, idx) => (
@@ -253,15 +384,15 @@ export default function ConceptMastery({ studentId }: ConceptMasteryProps) {
 
                       <div className="space-y-2">
                         <div className="flex items-center justify-between text-sm text-muted-foreground">
-                          <span>Mastery Level</span>
-                          <span>{Math.min(100, concept.timesEncountered * 20)}%</span>
+                          <span>{t('dashboard.concepts.masteryLevel') || 'Mastery Level'}</span>
+                          <span>{getMasteryPercentage(concept)}%</span>
                         </div>
-                        <Progress value={Math.min(100, concept.timesEncountered * 20)} />
+                        <Progress value={getMasteryPercentage(concept)} />
                       </div>
 
                       <div className="flex items-center justify-between text-xs text-muted-foreground">
-                        <span>{concept.sessionsWithConcept} sessions</span>
-                        <span>Last seen: {new Date(concept.lastSeen).toLocaleDateString()}</span>
+                        <span>{concept.sessionsWithConcept} {t('dashboard.concepts.sessions') || 'sessions'}</span>
+                        <span>{t('dashboard.concepts.lastSeen') || 'Last seen'}: {new Date(concept.lastSeen).toLocaleDateString()}</span>
                       </div>
                     </CardContent>
                   </Card>

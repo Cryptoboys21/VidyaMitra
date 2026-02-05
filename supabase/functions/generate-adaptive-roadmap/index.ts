@@ -126,22 +126,30 @@ serve(async (req) => {
 
   try {
     const authHeader = req.headers.get('Authorization');
-    if (!authHeader) throw new Error('No authorization header');
+    if (!authHeader) {
+      return new Response(JSON.stringify({ error: 'No authorization header' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey, {
-      global: { headers: { Authorization: authHeader } }
-    });
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    
+    // Use service role client for all operations
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-    // Also create service role client for DNA access
-    const supabaseService = createClient(
-      supabaseUrl,
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
-    );
-
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
-    if (userError || !user) throw new Error('Unauthorized');
+    // Extract token and validate user
+    const token = authHeader.replace('Bearer ', '');
+    const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+    
+    if (userError || !user) {
+      console.error('[generate-adaptive-roadmap] Auth error:', userError);
+      return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     const { subject, examDate, targetGrade } = await req.json();
 
@@ -160,7 +168,7 @@ serve(async (req) => {
 
     try {
       console.log('[generate-adaptive-roadmap] Fetching Learning DNA...');
-      const studentDNA = await getStudentDNA(supabaseService, user.id);
+      const studentDNA = await getStudentDNA(supabase, user.id);
       
       if (studentDNA) {
         top5Patterns = extractTop5Patterns(studentDNA);

@@ -792,6 +792,25 @@ export const translations = {
       checkProgress: "Check Progress"
     },
     
+    // Concepts section
+    concepts: {
+      title: "Concept Mastery Tracker",
+      description: "Track your understanding of {count} concepts across all subjects",
+      loading: "Loading...",
+      mastered: "Mastered",
+      inProgress: "In Progress",
+      needsReview: "Needs Review",
+      allSubjects: "All Subjects",
+      noConceptsTracked: "No concepts tracked yet",
+      startLearningToTrack: "Start learning from your Textbook section to track your concept mastery, or ask questions to your AI tutors!",
+      goToTextbook: "Go to Textbook",
+      masteryLevel: "Mastery Level",
+      sessions: "sessions",
+      lastSeen: "Last seen",
+      masteredCoins: "Mastered {count} concepts!",
+      earnEduCoins: "Each mastery earns you EduCoins."
+    },
+    
     // Grade Upload
     trackImprovement: "Track Your Improvement!",
     uploadGradesPrompt: "Upload your latest report card to see predicted grade improvements based on your platform learning.",
@@ -1606,6 +1625,25 @@ export const translations = {
         checkProgress: "प्रगति जांचें"
       },
       
+      // Concepts section
+      concepts: {
+        title: "अवधारणा महारत ट्रैकर",
+        description: "सभी विषयों में {count} अवधारणाओं की अपनी समझ को ट्रैक करें",
+        loading: "लोड हो रहा है...",
+        mastered: "महारत हासिल",
+        inProgress: "प्रगति में",
+        needsReview: "समीक्षा आवश्यक",
+        allSubjects: "सभी विषय",
+        noConceptsTracked: "अभी तक कोई अवधारणा ट्रैक नहीं हुई",
+        startLearningToTrack: "अपनी अवधारणा महारत को ट्रैक करने के लिए अपने पाठ्यपुस्तक अनुभाग से सीखना शुरू करें, या अपने AI ट्यूटर से प्रश्न पूछें!",
+        goToTextbook: "पाठ्यपुस्तक पर जाएं",
+        masteryLevel: "महारत स्तर",
+        sessions: "सत्र",
+        lastSeen: "अंतिम बार देखा",
+        masteredCoins: "{count} अवधारणाओं में महारत!",
+        earnEduCoins: "प्रत्येक महारत से EduCoins मिलते हैं।"
+      },
+      
       // Questions Tab
       askYourQuestion: "अपना प्रश्न पूछें",
       askQuestionDesc: "एक AI ट्यूटर से व्यक्तिगत शिक्षण और स्पष्टीकरण प्राप्त करें।",
@@ -2393,6 +2431,25 @@ export const translations = {
         askQuestion: "प्रश्न विचारा",
         viewRoadmap: "रोडमॅप पहा",
         checkProgress: "प्रगती तपासा"
+      },
+      
+      // Concepts section
+      concepts: {
+        title: "संकल्पना महारत ट्रॅकर",
+        description: "सर्व विषयांमध्ये {count} संकल्पनांची तुमची समज ट्रॅक करा",
+        loading: "लोड होत आहे...",
+        mastered: "महारत",
+        inProgress: "प्रगतीपथावर",
+        needsReview: "पुनरावलोकन आवश्यक",
+        allSubjects: "सर्व विषय",
+        noConceptsTracked: "अद्याप कोणत्याही संकल्पना ट्रॅक केलेल्या नाहीत",
+        startLearningToTrack: "तुमच्या संकल्पना महारत ट्रॅक करण्यासाठी तुमच्या पाठ्यपुस्तक विभागातून शिकायला सुरुवात करा, किंवा तुमच्या AI शिक्षकांना प्रश्न विचारा!",
+        goToTextbook: "पाठ्यपुस्तकावर जा",
+        masteryLevel: "महारत पातळी",
+        sessions: "सत्रे",
+        lastSeen: "शेवटी पाहिले",
+        masteredCoins: "{count} संकल्पनांमध्ये महारत!",
+        earnEduCoins: "प्रत्येक महारत EduCoins मिळवून देते."
       },
       
       // Questions Tab
