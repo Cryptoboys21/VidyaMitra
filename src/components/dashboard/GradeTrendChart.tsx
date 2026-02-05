@@ -346,16 +346,16 @@ export function GradeTrendChart({
     return (
       <Card>
         <CardHeader>
-          <CardTitle>{t('dashboard.gradeTrendChart') || 'Grade Improvement Tracker'}</CardTitle>
+          <CardTitle>{t('dashboard.progressReports.gradeTrendChart')}</CardTitle>
           <CardDescription>
-            {t('dashboard.gradeTrendDesc') || 'Track your progress from baseline to predicted and actual grades'}
+            {t('dashboard.progressReports.gradeTrendDesc')}
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col items-center justify-center py-12 text-center">
           <Target className="w-12 h-12 text-muted-foreground mb-4" />
-          <p className="text-muted-foreground mb-2">No grade data available yet</p>
+          <p className="text-muted-foreground mb-2">{t('dashboard.progressReports.noDataYet')}</p>
           <p className="text-sm text-muted-foreground">
-            Upload your baseline grades to start tracking your improvement
+            {t('dashboard.progressReports.uploadGradesPrompt')}
           </p>
         </CardContent>
       </Card>
@@ -367,20 +367,20 @@ export function GradeTrendChart({
       <CardHeader>
         <div className="flex items-center justify-between flex-wrap gap-4">
           <div>
-            <CardTitle>{t('dashboard.gradeTrendChart') || 'Grade Improvement Tracker'}</CardTitle>
+            <CardTitle>{t('dashboard.progressReports.gradeTrendChart')}</CardTitle>
             <CardDescription>
-              {t('dashboard.gradeTrendDesc') || 'Track your progress from baseline to predicted and actual grades'}
+              {t('dashboard.progressReports.gradeTrendDesc')}
             </CardDescription>
           </div>
           {showControls && (
             <div className="flex gap-2">
               <Button variant="outline" size="sm">
                 <Download className="w-4 h-4 mr-2" />
-                Export
+                {t('dashboard.progressReports.exportData')}
               </Button>
               <Button variant="outline" size="sm">
                 <Maximize2 className="w-4 h-4 mr-2" />
-                Fullscreen
+                {t('dashboard.progressReports.fullscreen')}
               </Button>
             </div>
           )}
@@ -391,10 +391,10 @@ export function GradeTrendChart({
           <div className="flex items-center gap-4 mb-6 flex-wrap">
             <Select value={selectedSubject} onValueChange={setSelectedSubject}>
               <SelectTrigger className="w-[180px]">
-                <SelectValue placeholder="Select subject" />
+                <SelectValue placeholder={t('dashboard.progressReports.selectSubject')} />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="all">All Subjects</SelectItem>
+                <SelectItem value="all">{t('dashboard.progressReports.allSubjects')}</SelectItem>
                 {subjects.map(s => (
                   <SelectItem key={s} value={s}>{s}</SelectItem>
                 ))}
@@ -489,25 +489,25 @@ export function GradeTrendChart({
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mt-6 pt-6 border-t">
           <div className="text-center">
             <div className="text-2xl font-bold">{stats.baseline.toFixed(1)}%</div>
-            <div className="text-xs text-muted-foreground">Baseline</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.progressReports.baseline')}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-green-600">{stats.current.toFixed(1)}%</div>
-            <div className="text-xs text-muted-foreground">Current</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.progressReports.current')}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold text-primary">{stats.predicted.toFixed(1)}%</div>
-            <div className="text-xs text-muted-foreground">Predicted</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.progressReports.predicted')}</div>
           </div>
           <div className="text-center">
             <div className={`text-2xl font-bold ${stats.improvement > 0 ? 'text-green-600' : 'text-red-600'}`}>
               {stats.improvement > 0 ? '+' : ''}{stats.improvement.toFixed(1)}%
             </div>
-            <div className="text-xs text-muted-foreground">Improvement</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.progressReports.improvement')}</div>
           </div>
           <div className="text-center">
             <div className="text-2xl font-bold">{stats.confidence.toFixed(0)}%</div>
-            <div className="text-xs text-muted-foreground">Confidence</div>
+            <div className="text-xs text-muted-foreground">{t('dashboard.progressReports.confidence')}</div>
           </div>
         </div>
       </CardContent>
