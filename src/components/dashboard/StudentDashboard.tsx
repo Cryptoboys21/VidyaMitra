@@ -1289,7 +1289,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </TabsContent>
 
         <TabsContent value="concepts" className="space-y-6">
-          <ConceptMastery studentId={profile.id} />
+          <ConceptMastery 
+            studentId={profile.id} 
+            onNavigateToTextbook={() => setActiveTab('textbook')}
+          />
         </TabsContent>
 
         <TabsContent value="community" className="space-y-6">
