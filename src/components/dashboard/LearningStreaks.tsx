@@ -27,91 +27,93 @@ export default function LearningStreaks({ profile }: LearningStreaksProps) {
 
   const loadStreakData = async () => {
     try {
-      // Get today's activity
-      const today = new Date().toISOString().split('T')[0];
-      const { data: todayData } = await supabase
-        .from('student_progress')
-        .select('questions_asked')
+      // PRIMARY SOURCE: Read all questions for this student
+      const { data: questionDays, error: questionsError } = await supabase
+        .from('questions')
+        .select('created_at')
         .eq('student_id', profile.id)
-        .eq('date', today)
-        .maybeSingle();
+        .order('created_at', { ascending: false });
 
-      setTodayProgress(todayData?.questions_asked || 0);
+      if (questionsError) {
+        console.error('Error loading questions:', questionsError);
+        throw questionsError;
+      }
 
-      // Get this week's activity
+      // Get unique dates from questions
+      const uniqueDatesSet = new Set<string>();
+      questionDays?.forEach(q => {
+        uniqueDatesSet.add(q.created_at.split('T')[0]);
+      });
+      const uniqueDates = Array.from(uniqueDatesSet).sort().reverse();
+
+      // Today's count
+      const today = new Date().toISOString().split('T')[0];
+      const todayCount = questionDays?.filter(q => q.created_at.startsWith(today)).length || 0;
+      setTodayProgress(todayCount);
+
+      // This week's count
       const startOfWeek = new Date();
       startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
-      const { data: weekData } = await supabase
-        .from('student_progress')
-        .select('questions_asked')
-        .eq('student_id', profile.id)
-        .gte('date', startOfWeek.toISOString().split('T')[0]);
+      startOfWeek.setHours(0, 0, 0, 0);
+      const weekCount = questionDays?.filter(q => new Date(q.created_at) >= startOfWeek).length || 0;
+      setWeeklyProgress(weekCount);
 
-      const weekTotal = weekData?.reduce((sum, d) => sum + d.questions_asked, 0) || 0;
-      setWeeklyProgress(weekTotal);
-
-      // Calculate streak
-      const { data: allProgress } = await supabase
-        .from('student_progress')
-        .select('date, questions_asked')
-        .eq('student_id', profile.id)
-        .order('date', { ascending: false });
-
-      if (allProgress && allProgress.length > 0) {
+      if (uniqueDates.length > 0) {
+        // Calculate current streak from consecutive days
+        const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+        
         let streak = 0;
-        let maxStreak = 0;
-        let tempStreak = 0;
-        const dates = allProgress.map(p => new Date(p.date));
-        
-        // Current streak
-        let currentDate = new Date();
-        currentDate.setHours(0, 0, 0, 0);
-        
-        for (let i = 0; i < dates.length; i++) {
-          const date = new Date(dates[i]);
-          date.setHours(0, 0, 0, 0);
-          
-          const daysDiff = Math.floor((currentDate.getTime() - date.getTime()) / (1000 * 60 * 60 * 24));
-          
-          if (daysDiff === i) {
-            streak++;
-          } else {
-            break;
+        // Streak must start from today or yesterday
+        if (uniqueDates[0] === today || uniqueDates[0] === yesterday) {
+          streak = 1;
+          for (let i = 1; i < uniqueDates.length; i++) {
+            const prevDate = new Date(uniqueDates[i - 1]);
+            const currDate = new Date(uniqueDates[i]);
+            const diffDays = Math.round((prevDate.getTime() - currDate.getTime()) / 86400000);
+            
+            if (diffDays === 1) {
+              streak++;
+            } else {
+              break;
+            }
           }
         }
-        
-        // Longest streak
-        for (let i = 0; i < dates.length - 1; i++) {
-          const date1 = new Date(dates[i]);
-          const date2 = new Date(dates[i + 1]);
-          date1.setHours(0, 0, 0, 0);
-          date2.setHours(0, 0, 0, 0);
+
+        // Calculate longest streak
+        let maxStreak = 1;
+        let tempStreak = 1;
+        for (let i = 1; i < uniqueDates.length; i++) {
+          const prevDate = new Date(uniqueDates[i - 1]);
+          const currDate = new Date(uniqueDates[i]);
+          const diffDays = Math.round((prevDate.getTime() - currDate.getTime()) / 86400000);
           
-          const daysDiff = Math.floor((date1.getTime() - date2.getTime()) / (1000 * 60 * 60 * 24));
-          
-          if (daysDiff === 1) {
+          if (diffDays === 1) {
             tempStreak++;
+            maxStreak = Math.max(maxStreak, tempStreak);
           } else {
-            maxStreak = Math.max(maxStreak, tempStreak + 1);
-            tempStreak = 0;
+            tempStreak = 1;
           }
         }
-        maxStreak = Math.max(maxStreak, tempStreak + 1);
-        
+
         setCurrentStreak(streak);
-        setLongestStreak(Math.max(maxStreak, streak));
-        
+        setLongestStreak(Math.max(maxStreak, streak, uniqueDates.length > 0 ? 1 : 0));
+
         // Check for achievements
         const newAchievements = [];
         if (streak >= 7) newAchievements.push("🔥 Week Warrior");
         if (streak >= 30) newAchievements.push("🏆 Month Master");
         if (maxStreak >= 50) newAchievements.push("⭐ Legendary Learner");
-        if (weekTotal >= weeklyGoal) newAchievements.push("🎯 Weekly Goal Champion");
-        
+        if (weekCount >= weeklyGoal) newAchievements.push("🎯 Weekly Goal Champion");
+
         setAchievements(newAchievements);
 
         // Check and award streak bonuses
         await checkAndAwardStreakBonus(streak);
+      } else {
+        // No activity
+        setCurrentStreak(0);
+        setLongestStreak(0);
+        setAchievements([]);
       }
 
     } catch (error) {

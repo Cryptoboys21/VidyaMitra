@@ -30,14 +30,33 @@ export function useLiveProgress(studentId: string, subject?: string) {
         .eq('student_id', studentId)
         .eq('subject', subject || '');
 
-      // Load today's progress
+      // PRIMARY SOURCE: Get today's questions from questions table
       const today = new Date().toISOString().split('T')[0];
-      const { data: todayProgress } = await supabase
-        .from('student_progress')
-        .select('*')
+      const { data: todayQuestions } = await supabase
+        .from('questions')
+        .select('id, hints_used')
         .eq('student_id', studentId)
-        .eq('date', today)
-        .maybeSingle();
+        .gte('created_at', today);
+
+      const questionsAsked = todayQuestions?.length || 0;
+      const hintsUsed = todayQuestions?.reduce((sum, q) => sum + (q.hints_used || 0), 0) || 0;
+
+      // Get time estimate from today's teaching sessions
+      const { data: todaySessions } = await supabase
+        .from('teaching_sessions')
+        .select('created_at, last_interaction_at')
+        .eq('student_id', studentId)
+        .gte('created_at', today);
+
+      const timeSpentMinutes = todaySessions?.reduce((sum, s) => {
+        if (s.last_interaction_at) {
+          const start = new Date(s.created_at);
+          const end = new Date(s.last_interaction_at);
+          const minutes = Math.round((end.getTime() - start.getTime()) / 60000);
+          return sum + Math.min(minutes, 120); // Cap at 2 hours per session
+        }
+        return sum + 5; // Default 5 min per session
+      }, 0) || 0;
 
       // Load sessions count
       const { data: sessions } = await supabase
@@ -49,9 +68,9 @@ export function useLiveProgress(studentId: string, subject?: string) {
       
       setProgress({
         conceptsLearned: path?.concepts_mastered || [],
-        questionsAsked: todayProgress?.questions_asked || 0,
-        hintsUsed: todayProgress?.hints_used || 0,
-        timeSpentMinutes: todayProgress?.time_spent_minutes || 0,
+        questionsAsked,
+        hintsUsed,
+        timeSpentMinutes,
         currentStreak: 0, // Calculate from multiple days
         totalSessions: sessions?.length || 0,
       });
