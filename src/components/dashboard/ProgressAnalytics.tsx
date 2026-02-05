@@ -207,28 +207,28 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
       {/* Overall Stats */}
       {overallProgress && (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-4">
-          <Card variant="glass" className="hover-lift shadow-soft">
+          <Card className="bg-card border shadow-sm">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-secondary/10">
+                <div className="p-2 rounded-lg bg-primary/10">
                   <Brain className="h-6 w-6 text-primary" />
                 </div>
                 <div>
-                  <div className="text-3xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">{overallProgress.totalQuestions}</div>
+                  <div className="text-3xl font-bold text-foreground">{overallProgress.totalQuestions}</div>
                   <div className="text-sm text-muted-foreground">Questions Asked</div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card variant="glass" className="hover-lift shadow-soft">
+          <Card className="bg-card border shadow-sm">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-accent/10 to-primary/10">
+                <div className="p-2 rounded-lg bg-accent/10">
                   <Clock className="h-6 w-6 text-accent" />
                 </div>
                 <div>
-                  <div className="text-3xl font-bold bg-gradient-to-r from-accent to-primary bg-clip-text text-transparent">
+                  <div className="text-3xl font-bold text-foreground">
                     {Math.round(overallProgress.totalTimeMinutes / 60)}h
                   </div>
                   <div className="text-sm text-muted-foreground">Study Time</div>
@@ -237,28 +237,28 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
             </CardContent>
           </Card>
 
-          <Card variant="glass" className="hover-lift shadow-soft">
+          <Card className="bg-card border shadow-sm">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-secondary/10 to-accent/10">
+                <div className="p-2 rounded-lg bg-secondary/10">
                   <Award className="h-6 w-6 text-secondary" />
                 </div>
                 <div>
-                  <div className="text-3xl font-bold bg-gradient-to-r from-secondary to-accent bg-clip-text text-transparent">{overallProgress.daysActive}</div>
+                  <div className="text-3xl font-bold text-foreground">{overallProgress.daysActive}</div>
                   <div className="text-sm text-muted-foreground">Active Days</div>
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          <Card variant="glass" className="hover-lift shadow-soft">
+          <Card className="bg-card border shadow-sm">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-accent/10">
+                <div className="p-2 rounded-lg bg-primary/10">
                   <Target className="h-6 w-6 text-primary" />
                 </div>
                 <div>
-                  <div className="text-3xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">{overallProgress.avgHintsPerQuestion}</div>
+                  <div className="text-3xl font-bold text-foreground">{overallProgress.avgHintsPerQuestion}</div>
                   <div className="text-sm text-muted-foreground">Avg Hints/Question</div>
                 </div>
               </div>
