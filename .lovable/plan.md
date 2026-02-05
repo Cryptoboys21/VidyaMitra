@@ -1,323 +1,315 @@
 
-
-# Complete Student Dashboard Translation Fix - Implementation Plan
+# Complete Fix for Roadmap Edge Function Error + Concept Mastery Section
 
 ## Executive Summary
 
-After thorough investigation, I've identified **multiple critical areas** in the student dashboard where translations are not working properly. The main issue is that several key components use hardcoded English strings instead of translation keys.
+I've identified the **root causes** for both issues:
+
+### Issue 1: Roadmap Generation Edge Function Error
+
+**Error**: `FunctionsHttpError: Edge Function returned a non-2xx status code` (500) with `{"error":"Unauthorized"}`
+
+**Root Cause**: The `generate-adaptive-roadmap` edge function uses an **incorrect authentication pattern** that fails to validate the user token.
+
+| Broken Pattern (generate-adaptive-roadmap) | Working Pattern (generate-practice-questions) |
+|-------------------------------------------|-----------------------------------------------|
+| Uses `SUPABASE_ANON_KEY` | Uses `SUPABASE_SERVICE_ROLE_KEY` |
+| Passes auth via `global: { headers: { Authorization: authHeader } }` | Creates client with service key |
+| Calls `supabase.auth.getUser()` **without token** | Extracts token: `authHeader.replace('Bearer ', '')` |
+| ❌ Token not passed to getUser → **FAILS** | ✅ Passes token: `getUser(token)` → **WORKS** |
+
+### Issue 2: Concept Mastery Section Empty
+
+**Root Cause**: The ConceptMastery component queries `learning_paths.concepts_mastered` and `teaching_sessions.concepts_covered`, which are only populated by the `tutor-chemistry` edge function. All other 41 tutor functions don't extract concepts.
+
+**Solution**: Use `chapter_topic_progress` table which already has real student progress data.
 
 ---
 
-## Current State Analysis
+## Fix 1: generate-adaptive-roadmap Edge Function
 
-### Components NOT Using Translations (Hardcoded English)
+**File**: `supabase/functions/generate-adaptive-roadmap/index.ts`
 
-| Component | Location | Hardcoded Strings |
-|-----------|----------|-------------------|
-| **DashboardHome.tsx** | Lines 105-241 | "Good morning/afternoon/evening", "Day Streak", "Minutes Today", "This Week", "Last Subject", "Today's Focus", "Quick Actions", "Ask a Question", "View Roadmap", "Check Progress", "Start Learning" |
-| **StudentDashboard.tsx** | Lines 718-719, 781-787, 842-850, 1088 | "EduCoins", "Learning DNA", "Review", "DNA", "Processing...", "Start Learning Session", "Submit Question" |
-| **LearningStreaks.tsx** | Multiple lines | All streak-related messages |
-| **EduCoinsWallet.tsx** | Line 375 | "Start learning to earn EduCoins!" |
-| **TutorAnalyticsDashboard.tsx** | Lines 185-367 | "today", "this week", "Sessions This Week" |
-
-### Translation Keys That EXIST but Are Not Used
-
-The `translations.ts` file already has Hindi (`hi`) and Marathi (`mr`) translations for the `dashboard` section (lines 734-915, 1508-1693, 2283-2454), but several components are not calling these translations.
-
-### Missing Translation Keys
-
-| Key Path | Purpose |
-|----------|---------|
-| `dashboard.home.greeting.morning` | "Good morning" |
-| `dashboard.home.greeting.afternoon` | "Good afternoon" |
-| `dashboard.home.greeting.evening` | "Good evening" |
-| `dashboard.home.streakMessage` | "You're on a {streak}-day learning streak. Keep it up!" |
-| `dashboard.home.readyToStart` | "Ready to start learning today?" |
-| `dashboard.home.dayStreak` | "Day Streak" |
-| `dashboard.home.minutesToday` | "Minutes Today" |
-| `dashboard.home.thisWeek` | "This Week" |
-| `dashboard.home.lastSubject` | "Last Subject" |
-| `dashboard.home.todaysFocus` | "Today's Focus" |
-| `dashboard.home.continueWith` | "Continue where you left off in {subject}" |
-| `dashboard.home.startSession` | "Start a new learning session" |
-| `dashboard.home.startLearning` | "Start Learning" |
-| `dashboard.home.quickActions` | "Quick Actions" |
-| `dashboard.home.askQuestion` | "Ask a Question" |
-| `dashboard.home.viewRoadmap` | "View Roadmap" |
-| `dashboard.home.checkProgress` | "Check Progress" |
-| `dashboard.tabRewards` | "EduCoins" |
-| `dashboard.tabDNA` | "Learning DNA" |
-| `dashboard.tabReview` | "Review" |
-
----
-
-## Solution Architecture
-
-### Phase 1: Add Missing Translation Keys
-
-**File:** `src/lib/translations.ts`
-
-Add new keys to `en`, `hi`, and `mr` sections:
+### Current Code (Lines 127-144)
 
 ```typescript
-// English (en.dashboard)
-home: {
-  greeting: {
-    morning: "Good morning",
-    afternoon: "Good afternoon",
-    evening: "Good evening"
-  },
-  streakMessage: "You're on a {streak}-day learning streak. Keep it up!",
-  readyToStart: "Ready to start learning today?",
-  dayStreak: "Day Streak",
-  minutesToday: "Minutes Today",
-  thisWeek: "This Week",
-  lastSubject: "Last Subject",
-  todaysFocus: "Today's Focus",
-  continueWith: "Continue where you left off in {subject}",
-  startSession: "Start a new learning session",
-  startLearning: "Start Learning",
-  quickActions: "Quick Actions",
-  askQuestion: "Ask a Question",
-  viewRoadmap: "View Roadmap",
-  checkProgress: "Check Progress"
-},
-tabRewards: "EduCoins",
-tabDNA: "Learning DNA",
-tabReview: "Review",
+try {
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader) throw new Error('No authorization header');
 
-// Hindi (hi.dashboard.home)
-home: {
-  greeting: {
-    morning: "सुप्रभात",
-    afternoon: "नमस्ते",
-    evening: "शुभ संध्या"
-  },
-  streakMessage: "आप {streak}-दिन की सीखने की लय पर हैं। बढ़िया!",
-  readyToStart: "आज सीखना शुरू करने के लिए तैयार हैं?",
-  dayStreak: "दिन की लय",
-  minutesToday: "आज के मिनट",
-  thisWeek: "इस सप्ताह",
-  lastSubject: "अंतिम विषय",
-  todaysFocus: "आज का फोकस",
-  continueWith: "{subject} में जहां छोड़ा था वहां से जारी रखें",
-  startSession: "नया सीखने का सत्र शुरू करें",
-  startLearning: "सीखना शुरू करें",
-  quickActions: "त्वरित कार्य",
-  askQuestion: "प्रश्न पूछें",
-  viewRoadmap: "रोडमैप देखें",
-  checkProgress: "प्रगति जांचें"
-},
-tabRewards: "EduCoins",
-tabDNA: "लर्निंग डीएनए",
-tabReview: "समीक्षा",
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
+  const supabase = createClient(supabaseUrl, supabaseKey, {
+    global: { headers: { Authorization: authHeader } }
+  });
 
-// Marathi (mr.dashboard.home)
-home: {
-  greeting: {
-    morning: "सुप्रभात",
-    afternoon: "नमस्कार",
-    evening: "शुभ संध्याकाळ"
-  },
-  streakMessage: "तुम्ही {streak}-दिवसांच्या शिकण्याच्या लयीवर आहात. उत्तम!",
-  readyToStart: "आज शिकायला सुरुवात करायला तयार आहात?",
-  dayStreak: "दिवसांची लय",
-  minutesToday: "आजचे मिनिटे",
-  thisWeek: "या आठवड्यात",
-  lastSubject: "शेवटचा विषय",
-  todaysFocus: "आजचा फोकस",
-  continueWith: "{subject} मध्ये जिथे सोडले होते तिथून सुरू ठेवा",
-  startSession: "नवीन शिकण्याचा सत्र सुरू करा",
-  startLearning: "शिकायला सुरुवात करा",
-  quickActions: "जलद क्रिया",
-  askQuestion: "प्रश्न विचारा",
-  viewRoadmap: "रोडमॅप पहा",
-  checkProgress: "प्रगती तपासा"
-},
-tabRewards: "EduCoins",
-tabDNA: "लर्निंग डीएनए",
-tabReview: "पुनरावलोकन",
+  // Also create service role client for DNA access
+  const supabaseService = createClient(
+    supabaseUrl,
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+  );
+
+  const { data: { user }, error: userError } = await supabase.auth.getUser();
+  if (userError || !user) throw new Error('Unauthorized');
 ```
 
-### Phase 2: Update DashboardHome Component
-
-**File:** `src/components/dashboard/DashboardHome.tsx`
-
-Add `useTranslation` hook and replace all hardcoded strings:
+### Fixed Code
 
 ```typescript
-// Add import
-import { useTranslation } from '@/hooks/useTranslation';
+try {
+  const authHeader = req.headers.get('Authorization');
+  if (!authHeader) {
+    return new Response(JSON.stringify({ error: 'No authorization header' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
 
-// In component
-const { t } = useTranslation();
+  const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
+  const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+  
+  // Use service role client for all operations
+  const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
-// Replace greeting function
-const greeting = () => {
-  const hour = new Date().getHours();
-  if (hour < 12) return t('dashboard.home.greeting.morning');
-  if (hour < 17) return t('dashboard.home.greeting.afternoon');
-  return t('dashboard.home.greeting.evening');
+  // Extract token and validate user
+  const token = authHeader.replace('Bearer ', '');
+  const { data: { user }, error: userError } = await supabase.auth.getUser(token);
+  
+  if (userError || !user) {
+    console.error('[generate-adaptive-roadmap] Auth error:', userError);
+    return new Response(JSON.stringify({ error: 'Unauthorized' }), {
+      status: 401,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
+```
+
+### Also Remove Duplicate Service Client
+
+Lines 137-141 can be removed since we now use service key for the main client:
+
+```typescript
+// REMOVE these lines:
+// Also create service role client for DNA access
+const supabaseService = createClient(
+  supabaseUrl,
+  Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+);
+```
+
+### Update DNA Fetch (Line 163)
+
+Change from `supabaseService` to `supabase`:
+
+```typescript
+// Before:
+const studentDNA = await getStudentDNA(supabaseService, user.id);
+
+// After:
+const studentDNA = await getStudentDNA(supabase, user.id);
+```
+
+---
+
+## Fix 2: ConceptMastery Component
+
+**File**: `src/components/dashboard/ConceptMastery.tsx`
+
+### Changes Required
+
+1. **Add query for `chapter_topic_progress` table** - This table has actual student progress data
+2. **Map topics to concept format** - Convert textbook topic progress to concept display
+3. **Add subject detection from chapter title** - Derive subject from chapter names
+4. **Improve empty state messaging** - Show helpful guidance when no data exists
+
+### Data Query Addition
+
+```typescript
+// Add this query after existing queries
+const { data: topicProgress, error: topicError } = await supabase
+  .from('chapter_topic_progress')
+  .select('*')
+  .eq('student_id', studentId);
+
+if (topicError) {
+  console.error('Error fetching topic progress:', topicError);
+}
+
+// Process textbook topic progress as concepts
+topicProgress?.forEach(topic => {
+  // Skip locked topics - they shouldn't show in concepts
+  if (topic.mastery_status === 'locked') return;
+  
+  const key = `${topic.chapter_title}-${topic.topic_name}`;
+  
+  let status: 'mastered' | 'in-progress' | 'struggling' = 'in-progress';
+  if (topic.mastery_status === 'mastered') {
+    status = 'mastered';
+  } else if (topic.mastery_score < 50 && topic.attempts > 0) {
+    status = 'struggling';
+  }
+  
+  // Detect subject from chapter title
+  const detectedSubject = getSubjectFromChapter(topic.chapter_title);
+  
+  conceptMap.set(key, {
+    name: topic.topic_name,
+    subject: detectedSubject,
+    timesEncountered: topic.attempts || 1,
+    sessionsWithConcept: topic.attempts || 1,
+    lastSeen: topic.updated_at,
+    status
+  });
+});
+```
+
+### Subject Detection Helper Function
+
+```typescript
+const getSubjectFromChapter = (chapterTitle: string): string => {
+  const chapterLower = chapterTitle.toLowerCase();
+  
+  // Math patterns
+  if (chapterLower.includes('equation') || chapterLower.includes('quadratic') || 
+      chapterLower.includes('algebra') || chapterLower.includes('geometry') ||
+      chapterLower.includes('linear') || chapterLower.includes('polynomial')) {
+    return 'Mathematics';
+  }
+  
+  // Science/Physics patterns
+  if (chapterLower.includes('gravitation') || chapterLower.includes('motion') ||
+      chapterLower.includes('force') || chapterLower.includes('energy') ||
+      chapterLower.includes('heat') || chapterLower.includes('light') ||
+      chapterLower.includes('electricity') || chapterLower.includes('magnetism')) {
+    return 'Science';
+  }
+  
+  // Chemistry patterns
+  if (chapterLower.includes('chemical') || chapterLower.includes('element') ||
+      chapterLower.includes('reaction') || chapterLower.includes('periodic') ||
+      chapterLower.includes('acid') || chapterLower.includes('base') ||
+      chapterLower.includes('carbon') || chapterLower.includes('compound')) {
+    return 'Chemistry';
+  }
+  
+  // Biology patterns
+  if (chapterLower.includes('cell') || chapterLower.includes('organism') ||
+      chapterLower.includes('life') || chapterLower.includes('reproduction') ||
+      chapterLower.includes('heredity') || chapterLower.includes('evolution')) {
+    return 'Biology';
+  }
+  
+  // History patterns
+  if (chapterLower.includes('empire') || chapterLower.includes('dynasty') ||
+      chapterLower.includes('war') || chapterLower.includes('independence') ||
+      chapterLower.includes('freedom') || chapterLower.includes('revolution')) {
+    return 'History';
+  }
+  
+  // Geography patterns
+  if (chapterLower.includes('climate') || chapterLower.includes('resource') ||
+      chapterLower.includes('agriculture') || chapterLower.includes('industry') ||
+      chapterLower.includes('mineral') || chapterLower.includes('water')) {
+    return 'Geography';
+  }
+  
+  return 'General';
 };
-
-// Replace quickActions array
-const quickActions = [
-  { label: t('dashboard.home.askQuestion'), icon: MessageSquare, action: () => onNavigate("learn"), primary: true },
-  { label: t('dashboard.home.viewRoadmap'), icon: Target, action: () => onNavigate("roadmap") },
-  { label: t('dashboard.home.checkProgress'), icon: TrendingUp, action: () => onNavigate("progress") },
-];
-
-// Replace streak message
-{streak > 0
-  ? t('dashboard.home.streakMessage').replace('{streak}', streak.toString())
-  : t('dashboard.home.readyToStart')}
-
-// Replace stat card labels
-<p className="text-xs text-muted-foreground">{t('dashboard.home.dayStreak')}</p>
-<p className="text-xs text-muted-foreground">{t('dashboard.home.minutesToday')}</p>
-<p className="text-xs text-muted-foreground">{t('dashboard.home.thisWeek')}</p>
-<p className="text-xs text-muted-foreground">{t('dashboard.home.lastSubject')}</p>
-
-// Replace Today's Focus section
-<h2 className="text-lg font-semibold mb-4">{t('dashboard.home.todaysFocus')}</h2>
-{recentSubject
-  ? t('dashboard.home.continueWith').replace('{subject}', recentSubject)
-  : t('dashboard.home.startSession')}
-<Button>{t('dashboard.home.startLearning')}</Button>
-
-// Replace Quick Actions heading
-<h2 className="text-lg font-semibold mb-4">{t('dashboard.home.quickActions')}</h2>
 ```
 
-### Phase 3: Fix StudentDashboard Hardcoded Strings
+### Improved Empty State
 
-**File:** `src/components/dashboard/StudentDashboard.tsx`
-
-Fix the following hardcoded strings:
-
-**Lines 718-719, 781-787 (Mobile dropdown):**
-```typescript
-// Currently hardcoded:
-{activeTab === 'rewards' && <><Coins className="h-4 w-4" /> EduCoins</>}
-{activeTab === 'dna' && <><Brain className="h-4 w-4" /> Learning DNA</>}
-
-// Fix to:
-{activeTab === 'rewards' && <><Coins className="h-4 w-4" /> {t('dashboard.tabRewards')}</>}
-{activeTab === 'dna' && <><Brain className="h-4 w-4" /> {t('dashboard.tabDNA')}</>}
+```tsx
+{filteredConcepts.length === 0 ? (
+  <Card className="col-span-full">
+    <CardContent className="flex flex-col items-center justify-center py-12 text-center">
+      <BookOpen className="h-12 w-12 text-muted-foreground/50 mb-4" />
+      <h3 className="font-semibold text-lg mb-2">{t('dashboard.noConceptsTracked')}</h3>
+      <p className="text-muted-foreground text-sm max-w-md mb-4">
+        {t('dashboard.startLearningToTrack')}
+      </p>
+      <Button 
+        variant="outline" 
+        onClick={() => window.location.hash = '#textbook'}
+        className="gap-2"
+      >
+        <BookOpen className="h-4 w-4" />
+        {t('dashboard.goToTextbook')}
+      </Button>
+    </CardContent>
+  </Card>
+) : (
+  // existing concept cards rendering
+)}
 ```
-
-**Lines 840-851 (Desktop tabs):**
-```typescript
-// Currently hardcoded:
-<span>EduCoins</span>
-<span>Review</span>
-<span>DNA</span>
-
-// Fix to:
-<span>{t('dashboard.tabRewards')}</span>
-<span>{t('dashboard.tabReview')}</span>
-<span>{t('dashboard.tabDNA')}</span>
-```
-
-**Line 1088 (Submit button):**
-```typescript
-// Currently hardcoded:
-{loading ? "Processing..." : learningMode === 'learning' ? "Start Learning Session" : "Submit Question"}
-
-// Fix to:
-{loading ? t('dashboard.processing') : learningMode === 'learning' ? t('dashboard.startLearningSession') : t('dashboard.submitQuestion')}
-```
-
-### Phase 4: Add tabGrades and tabProgressReports Keys if Missing
-
-Check if these keys exist in Hindi/Marathi translations and add if missing:
-- `tabGrades`: "📝 Grades" / "📝 ग्रेड" / "📝 ग्रेड"
-- `tabProgressReports`: "📈 Progress" / "📈 प्रगति" / "📈 प्रगती"
 
 ---
 
 ## Files to Modify
 
-| File | Action | Priority |
-|------|--------|----------|
-| `src/lib/translations.ts` | Add `dashboard.home.*` keys for en, hi, mr + `tabRewards`, `tabDNA`, `tabReview` | HIGH |
-| `src/components/dashboard/DashboardHome.tsx` | Add `useTranslation`, replace all hardcoded strings | HIGH |
-| `src/components/dashboard/StudentDashboard.tsx` | Fix hardcoded tab names and button texts | HIGH |
+| File | Changes |
+|------|---------|
+| `supabase/functions/generate-adaptive-roadmap/index.ts` | Fix authentication pattern - use SERVICE_ROLE_KEY and pass token to getUser() |
+| `src/components/dashboard/ConceptMastery.tsx` | Add chapter_topic_progress query, add subject detection, improve empty state |
+| `src/lib/translations.ts` | Add translation keys for new empty state messages |
 
 ---
 
 ## Implementation Order
 
-1. **Update translations.ts** - Add all missing keys for en, hi, mr
-2. **Fix DashboardHome.tsx** - Import useTranslation and replace hardcoded strings
-3. **Fix StudentDashboard.tsx** - Replace remaining hardcoded strings
+1. **Fix edge function first** - Update authentication in `generate-adaptive-roadmap`
+2. **Deploy and test** - Verify roadmap generation works
+3. **Fix ConceptMastery** - Add chapter_topic_progress data source
+4. **Add translations** - Add new keys for empty state
 
 ---
 
 ## Testing Plan
 
-After implementation:
+### Roadmap Generation
 
-1. **Verify language switching in dashboard:**
-   - Navigate to student dashboard
-   - Switch language from header dropdown
-   - Check DashboardHome section translates completely
-   - Check tab names translate (EduCoins, Learning DNA, Review)
-   - Check button texts translate
+1. Log into student dashboard
+2. Navigate to Roadmap tab
+3. Select subject (Mathematics) and exam date
+4. Click "Generate Roadmap"
+5. Verify roadmap generates successfully without error
+6. Verify student context cards populate with data
+7. Verify DNA insights appear (if student has DNA data)
 
-2. **Test specific areas:**
-   - Greeting message changes based on time + language
-   - Streak message shows in correct language
-   - Stat card labels (Day Streak, Minutes Today, etc.) translate
-   - Quick Actions buttons translate
-   - Today's Focus section translates
+### Concept Mastery
 
-3. **Cross-browser verification:**
-   - Test on mobile view
-   - Test on desktop view
-
----
-
-## Expected Outcome
-
-**Before (Current):**
-- User switches to Hindi in dashboard
-- Tab names like "EduCoins", "DNA", "Review" stay in English
-- DashboardHome shows "Good morning", "Day Streak", "Start Learning" in English
-- Mixed language experience
-
-**After (Fixed):**
-- User switches to Hindi
-- ALL dashboard text changes to Hindi
-- Complete, consistent Hindi experience
-- Same for Marathi and all supported languages
+1. Navigate to Concepts tab
+2. Verify topics from textbook progress appear
+3. Verify mastered topics show with green checkmark
+4. Verify in-progress topics show with clock icon
+5. Verify subject tabs filter correctly
+6. Test with user who has no progress - verify helpful empty state
 
 ---
 
-## Technical Notes
+## Expected Outcomes
 
-### Why DashboardHome Doesn't Translate
+### Before (Current)
 
-The `DashboardHome.tsx` component:
-1. Never imports `useTranslation`
-2. Uses hardcoded strings directly in JSX
-3. Defines `quickActions` array with English labels
+**Roadmap:**
+- Clicking "Generate Roadmap" shows error toast
+- Console shows: `FunctionsHttpError: Edge Function returned a non-2xx status code`
+- Edge function logs: `Error: Unauthorized`
 
-### Why Some Tab Names Stay in English
+**Concepts:**
+- Empty section with "No concepts tracked yet"
+- No data from textbook progress displayed
 
-In `StudentDashboard.tsx`:
-- Lines 718-719, 781-787: Mobile dropdown uses hardcoded "EduCoins", "Learning DNA"
-- Lines 842-850: Desktop tabs use hardcoded `<span>EduCoins</span>`, `<span>Review</span>`, `<span>DNA</span>`
+### After (Fixed)
 
-### Translation Key Structure
+**Roadmap:**
+- Roadmap generates successfully
+- Shows student context cards with learning velocity, consistency, etc.
+- Shows DNA insights if available
+- Displays week-by-week study plan
 
-The dashboard translations follow this pattern:
-- `t('dashboard.tabTextbook')` → Tab names
-- `t('dashboard.askYourQuestion')` → Section headers
-- `t('subjects.Math')` → Subject names
-
-The new keys will follow the same pattern:
-- `t('dashboard.home.greeting.morning')` → Greetings
-- `t('dashboard.home.dayStreak')` → Stat labels
-- `t('dashboard.tabRewards')` → New tab names
-
+**Concepts:**
+- Shows topics from textbook progress
+- Displays mastery status (mastered/in-progress/struggling)
+- Subject tabs filter correctly
+- Helpful empty state with navigation to Textbook section
