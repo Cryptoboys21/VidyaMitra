@@ -240,8 +240,8 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
           <Card className="bg-card border shadow-sm">
             <CardContent className="pt-6">
               <div className="flex items-center gap-4">
-                <div className="p-2 rounded-lg bg-secondary/10">
-                  <Award className="h-6 w-6 text-secondary" />
+                <div className="p-2 rounded-lg bg-primary/10">
+                  <Award className="h-6 w-6 text-primary" />
                 </div>
                 <div>
                   <div className="text-3xl font-bold text-foreground">{overallProgress.daysActive}</div>
