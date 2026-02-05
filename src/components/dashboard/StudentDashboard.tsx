@@ -715,8 +715,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   {activeTab === 'community' && <><Users className="h-4 w-4" /> {t('dashboard.tabCommunity')}</>}
                   {activeTab === 'settings' && <><Settings className="h-4 w-4" /> {t('dashboard.tabSettings')}</>}
                   {activeTab === 'upgrade' && <><Zap className="h-4 w-4" /> {t('dashboard.tabUpgrade')}</>}
-                  {activeTab === 'rewards' && <><Coins className="h-4 w-4" /> EduCoins</>}
-                  {activeTab === 'dna' && <><Brain className="h-4 w-4" /> Learning DNA</>}
+                  {activeTab === 'rewards' && <><Coins className="h-4 w-4" /> {t('dashboard.tabRewards')}</>}
+                  {activeTab === 'dna' && <><Brain className="h-4 w-4" /> {t('dashboard.tabDNA')}</>}
                 </div>
               </SelectValue>
             </SelectTrigger>
@@ -778,12 +778,12 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               </SelectItem>
               <SelectItem value="rewards">
                 <div className="flex items-center gap-2">
-                  <Coins className="h-4 w-4" /> EduCoins
+                  <Coins className="h-4 w-4" /> {t('dashboard.tabRewards')}
                 </div>
               </SelectItem>
               <SelectItem value="dna">
                 <div className="flex items-center gap-2">
-                  <Brain className="h-4 w-4" /> Learning DNA
+                  <Brain className="h-4 w-4" /> {t('dashboard.tabDNA')}
                 </div>
               </SelectItem>
             </SelectContent>
@@ -839,15 +839,15 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
             </TabsTrigger>
             <TabsTrigger value="rewards" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-amber-500 data-[state=active]:text-white data-[state=active]:shadow-soft transition-all duration-300">
               <Coins className="h-4 w-4" />
-              <span>EduCoins</span>
+              <span>{t('dashboard.tabRewards')}</span>
             </TabsTrigger>
             <TabsTrigger value="review" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Brain className="h-4 w-4" />
-              <span>Review</span>
+              <span>{t('dashboard.tabReview')}</span>
             </TabsTrigger>
             <TabsTrigger value="dna" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Brain className="h-4 w-4" />
-              <span>DNA</span>
+              <span>{t('dashboard.tabDNA')}</span>
             </TabsTrigger>
           </TabsList>
           <ScrollBar orientation="horizontal" />
@@ -1085,7 +1085,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                         disabled={loading || uploading || !questionText.trim()}
                         className="w-full"
                       >
-                        {loading ? "Processing..." : learningMode === 'learning' ? "Start Learning Session" : "Submit Question"}
+                        {loading ? t('dashboard.processing') : learningMode === 'learning' ? t('dashboard.startLearningSession') : t('dashboard.submitQuestion')}
                       </Button>
                     </div>
                   </>
