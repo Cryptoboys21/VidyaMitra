@@ -532,6 +532,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
 
       // ANALYTICS FIX: Detect if this is an auto-teaching start message (NOT a real student question)
       const isAutoTeachingMessage = messageToSend.startsWith('START_TEACHING_TOPIC:');
+      const lowerMessage = messageToSend.toLowerCase();
       
       // Only track analytics for REAL student messages (not auto-teaching prompts)
       if (!isAutoTeachingMessage) {
@@ -539,7 +540,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         liveProgress.incrementQuestions();
 
         // Check if user is asking for hints
-        const lowerMessage = messageToSend.toLowerCase();
         const isHintRequest = lowerMessage.includes('hint') || 
                               lowerMessage.includes('help me understand') ||
                               lowerMessage.includes('give me a clue') ||
@@ -568,18 +568,18 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           console.error('Error tracking question activity:', trackError);
           // Don't throw - tracking failure shouldn't break the chat
         }
+        
+        // 🧬 DNA: Track question asked with cognitive preferences (only for real questions)
+        dnaTracking.trackQuestionAsked({
+          messageCount: messages.length + 2, // +2 for user msg and tutor response
+          prefersVisual: lowerMessage.includes('diagram') || lowerMessage.includes('draw') || lowerMessage.includes('show me'),
+          prefersExample: lowerMessage.includes('example') || lowerMessage.includes('for instance'),
+          prefersStepByStep: lowerMessage.includes('step by step') || lowerMessage.includes('step-by-step'),
+          hasImage: false
+        });
       } else {
         console.log('[TutorChat] Skipping analytics for auto-teaching message');
       }
-
-      // 🧬 DNA: Track question asked with cognitive preferences
-      dnaTracking.trackQuestionAsked({
-        messageCount: messages.length + 2, // +2 for user msg and tutor response
-        prefersVisual: lowerMessage.includes('diagram') || lowerMessage.includes('draw') || lowerMessage.includes('show me'),
-        prefersExample: lowerMessage.includes('example') || lowerMessage.includes('for instance'),
-        prefersStepByStep: lowerMessage.includes('step by step') || lowerMessage.includes('step-by-step'),
-        hasImage: false
-      });
 
     } catch (error: any) {
       console.error('Error sending message:', {
