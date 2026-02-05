@@ -53,18 +53,16 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
       const now = new Date();
       const thirtyDaysAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000);
       
-      // Load overall progress with date filter
-      const { data: progressData, error: progressError } = await supabase
-        .from("student_progress")
-        .select("*")
+      // PRIMARY SOURCE: Read from questions table (actual student activity)
+      const { data: questionsData, error: questionsError } = await supabase
+        .from("questions")
+        .select("subject, created_at, hints_used")
         .eq("student_id", profile.id)
-        .gte("date", thirtyDaysAgo.toISOString().split('T')[0])
-        .order("date", { ascending: false })
-        .limit(30);
+        .gte("created_at", thirtyDaysAgo.toISOString())
+        .order("created_at", { ascending: false });
 
-      if (progressError) {
-        console.error('Error loading progress data:', progressError);
-        // Continue with partial data - not critical
+      if (questionsError) {
+        console.error('Error loading questions data:', questionsError);
       }
 
       // Load test scores
@@ -78,50 +76,55 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
 
       if (practiceError) {
         console.error('Error loading practice data:', practiceError);
-        // Continue with partial data - not critical
       }
 
-      // Load questions data
-      const { data: questionsData, error: questionsError } = await supabase
-        .from("questions")
-        .select("subject, created_at, hints_used")
+      // SECONDARY: Get time estimate from teaching_sessions
+      const { data: sessionsData } = await supabase
+        .from("teaching_sessions")
+        .select("created_at, last_interaction_at")
         .eq("student_id", profile.id)
-        .gte("created_at", thirtyDaysAgo.toISOString())
-        .order("created_at", { ascending: false })
-        .limit(100);
+        .gte("created_at", thirtyDaysAgo.toISOString());
 
-      if (questionsError) {
-        console.error('Error loading questions data:', questionsError);
-        // Continue with partial data - not critical
-      }
+      // Calculate totals from questions table
+      if (questionsData && questionsData.length > 0) {
+        // Aggregate by date
+        const dailyStatsMap = new Map<string, { questions: number; hints: number }>();
+        
+        questionsData.forEach(q => {
+          const date = q.created_at.split('T')[0];
+          if (!dailyStatsMap.has(date)) {
+            dailyStatsMap.set(date, { questions: 0, hints: 0 });
+          }
+          const stats = dailyStatsMap.get(date)!;
+          stats.questions++;
+          stats.hints += q.hints_used || 0;
+        });
 
-      // Process data
-      if (progressData && progressData.length > 0) {
-        const totalQuestions = progressData.reduce((sum, p) => sum + (p.questions_asked || 0), 0);
-        const totalHints = progressData.reduce((sum, p) => sum + (p.hints_used || 0), 0);
-        const totalTime = progressData.reduce((sum, p) => sum + (p.time_spent_minutes || 0), 0);
+        const totalQuestions = questionsData.length;
+        const totalHints = questionsData.reduce((sum, q) => sum + (q.hints_used || 0), 0);
+        const daysActive = dailyStatsMap.size;
         const avgHintsPerQuestion = totalQuestions > 0 ? totalHints / totalQuestions : 0;
+
+        // Estimate time from teaching sessions
+        const totalTimeMinutes = sessionsData?.reduce((sum, s) => {
+          if (s.last_interaction_at) {
+            const start = new Date(s.created_at);
+            const end = new Date(s.last_interaction_at);
+            const minutes = Math.round((end.getTime() - start.getTime()) / 60000);
+            return sum + Math.min(minutes, 120); // Cap at 2 hours per session
+          }
+          return sum + 5; // Default 5 min per session without end time
+        }, 0) || 0;
 
         setOverallProgress({
           totalQuestions,
           totalHints,
-          totalTimeMinutes: totalTime,
+          totalTimeMinutes,
           avgHintsPerQuestion: avgHintsPerQuestion.toFixed(1),
-          daysActive: progressData.length,
+          daysActive,
         });
-      } else {
-        // Set default if no data
-        setOverallProgress({
-          totalQuestions: 0,
-          totalHints: 0,
-          totalTimeMinutes: 0,
-          avgHintsPerQuestion: '0.0',
-          daysActive: 0,
-        });
-      }
 
-      if (questionsData) {
-        // Group by subject
+        // Group by subject for subject breakdown
         const subjectMap = new Map<string, any>();
 
         questionsData.forEach((q) => {
@@ -141,13 +144,30 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
         });
 
         setSubjectProgress(Array.from(subjectMap.values()));
+
+        // Build weekly activity data from aggregated stats
+        setWeeklyActivity(Array.from(dailyStatsMap.entries()).map(([date, stats]) => ({
+          date,
+          questions_asked: stats.questions,
+          hints_used: stats.hints,
+        })));
+      } else {
+        // Set defaults if no data
+        setOverallProgress({
+          totalQuestions: 0,
+          totalHints: 0,
+          totalTimeMinutes: 0,
+          avgHintsPerQuestion: '0.0',
+          daysActive: 0,
+        });
+        setSubjectProgress([]);
+        setWeeklyActivity([]);
       }
 
       if (practiceData) {
         setTestScores(practiceData);
       }
 
-      setWeeklyActivity(progressData || []);
     } catch (error: any) {
       console.error("Error loading analytics:", error);
       
