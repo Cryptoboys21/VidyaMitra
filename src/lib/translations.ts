@@ -765,6 +765,32 @@ export const translations = {
     tabCommunity: "👥 Community",
     tabSettings: "⚙️ Settings",
     tabUpgrade: "⚡ Upgrade",
+    tabRewards: "🪙 EduCoins",
+    tabDNA: "🧬 Learning DNA",
+    tabReview: "📋 Review",
+    
+    // Dashboard Home section
+    home: {
+      greeting: {
+        morning: "Good morning",
+        afternoon: "Good afternoon",
+        evening: "Good evening"
+      },
+      streakMessage: "You're on a {streak}-day learning streak. Keep it up!",
+      readyToStart: "Ready to start learning today?",
+      dayStreak: "Day Streak",
+      minutesToday: "Minutes Today",
+      thisWeek: "This Week",
+      lastSubject: "Last Subject",
+      todaysFocus: "Today's Focus",
+      continueWith: "Continue where you left off in {subject}",
+      startSession: "Start a new learning session",
+      startLearning: "Start Learning",
+      quickActions: "Quick Actions",
+      askQuestion: "Ask a Question",
+      viewRoadmap: "View Roadmap",
+      checkProgress: "Check Progress"
+    },
     
     // Grade Upload
     trackImprovement: "Track Your Improvement!",
@@ -1548,9 +1574,37 @@ export const translations = {
       tabConcepts: "🧠 अवधारणाएं",
       tabRoadmap: "🗺️ रोडमैप",
       tabAnalytics: "📊 विश्लेषण",
+      tabGrades: "📝 ग्रेड",
+      tabProgressReports: "📈 प्रगति",
       tabCommunity: "👥 समुदाय",
       tabSettings: "⚙️ सेटिंग्स",
       tabUpgrade: "⚡ अपग्रेड",
+      tabRewards: "🪙 EduCoins",
+      tabDNA: "🧬 लर्निंग डीएनए",
+      tabReview: "📋 समीक्षा",
+      
+      // Dashboard Home section
+      home: {
+        greeting: {
+          morning: "सुप्रभात",
+          afternoon: "नमस्ते",
+          evening: "शुभ संध्या"
+        },
+        streakMessage: "आप {streak}-दिन की सीखने की लय पर हैं। बढ़िया!",
+        readyToStart: "आज सीखना शुरू करने के लिए तैयार हैं?",
+        dayStreak: "दिन की लय",
+        minutesToday: "आज के मिनट",
+        thisWeek: "इस सप्ताह",
+        lastSubject: "अंतिम विषय",
+        todaysFocus: "आज का फोकस",
+        continueWith: "{subject} में जहां छोड़ा था वहां से जारी रखें",
+        startSession: "नया सीखने का सत्र शुरू करें",
+        startLearning: "सीखना शुरू करें",
+        quickActions: "त्वरित कार्य",
+        askQuestion: "प्रश्न पूछें",
+        viewRoadmap: "रोडमैप देखें",
+        checkProgress: "प्रगति जांचें"
+      },
       
       // Questions Tab
       askYourQuestion: "अपना प्रश्न पूछें",
@@ -2309,9 +2363,37 @@ export const translations = {
       tabConcepts: "🧠 संकल्पना",
       tabRoadmap: "🗺️ रोडमॅप",
       tabAnalytics: "📊 विश्लेषण",
+      tabGrades: "📝 ग्रेड",
+      tabProgressReports: "📈 प्रगती",
       tabCommunity: "👥 समुदाय",
       tabSettings: "⚙️ सेटिंग्ज",
       tabUpgrade: "⚡ अपग्रेड",
+      tabRewards: "🪙 EduCoins",
+      tabDNA: "🧬 लर्निंग डीएनए",
+      tabReview: "📋 पुनरावलोकन",
+      
+      // Dashboard Home section
+      home: {
+        greeting: {
+          morning: "सुप्रभात",
+          afternoon: "नमस्कार",
+          evening: "शुभ संध्याकाळ"
+        },
+        streakMessage: "तुम्ही {streak}-दिवसांच्या शिकण्याच्या लयीवर आहात. उत्तम!",
+        readyToStart: "आज शिकायला सुरुवात करायला तयार आहात?",
+        dayStreak: "दिवसांची लय",
+        minutesToday: "आजचे मिनिटे",
+        thisWeek: "या आठवड्यात",
+        lastSubject: "शेवटचा विषय",
+        todaysFocus: "आजचा फोकस",
+        continueWith: "{subject} मध्ये जिथे सोडले होते तिथून सुरू ठेवा",
+        startSession: "नवीन शिकण्याचा सत्र सुरू करा",
+        startLearning: "शिकायला सुरुवात करा",
+        quickActions: "जलद क्रिया",
+        askQuestion: "प्रश्न विचारा",
+        viewRoadmap: "रोडमॅप पहा",
+        checkProgress: "प्रगती तपासा"
+      },
       
       // Questions Tab
       askYourQuestion: "तुमचा प्रश्न विचारा",

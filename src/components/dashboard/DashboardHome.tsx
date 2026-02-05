@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { supabase } from "@/integrations/supabase/client";
+import { useTranslation } from "@/hooks/useTranslation";
 import {
   ArrowRight,
   BookOpen,
@@ -18,6 +19,7 @@ interface DashboardHomeProps {
 }
 
 export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
+  const { t } = useTranslation();
   const [streak, setStreak] = useState(0);
   const [todayMinutes, setTodayMinutes] = useState(0);
   const [weeklyProgress, setWeeklyProgress] = useState(0);
@@ -104,25 +106,25 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
 
   const greeting = () => {
     const hour = new Date().getHours();
-    if (hour < 12) return "Good morning";
-    if (hour < 17) return "Good afternoon";
-    return "Good evening";
+    if (hour < 12) return t('dashboard.home.greeting.morning');
+    if (hour < 17) return t('dashboard.home.greeting.afternoon');
+    return t('dashboard.home.greeting.evening');
   };
 
   const quickActions = [
     {
-      label: "Ask a Question",
+      label: t('dashboard.home.askQuestion'),
       icon: MessageSquare,
       action: () => onNavigate("learn"),
       primary: true,
     },
     {
-      label: "View Roadmap",
+      label: t('dashboard.home.viewRoadmap'),
       icon: Target,
       action: () => onNavigate("roadmap"),
     },
     {
-      label: "Check Progress",
+      label: t('dashboard.home.checkProgress'),
       icon: TrendingUp,
       action: () => onNavigate("progress"),
     },
@@ -137,8 +139,8 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
         </h1>
         <p className="text-muted-foreground mt-1">
           {streak > 0
-            ? `You're on a ${streak}-day learning streak. Keep it up!`
-            : "Ready to start learning today?"}
+            ? t('dashboard.home.streakMessage').replace('{streak}', streak.toString())
+            : t('dashboard.home.readyToStart')}
         </p>
       </div>
 
@@ -151,7 +153,7 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
             </div>
             <div>
               <p className="text-2xl font-bold">{streak}</p>
-              <p className="text-xs text-muted-foreground">Day Streak</p>
+              <p className="text-xs text-muted-foreground">{t('dashboard.home.dayStreak')}</p>
             </div>
           </div>
         </Card>
@@ -163,7 +165,7 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
             </div>
             <div>
               <p className="text-2xl font-bold">{todayMinutes}</p>
-              <p className="text-xs text-muted-foreground">Minutes Today</p>
+              <p className="text-xs text-muted-foreground">{t('dashboard.home.minutesToday')}</p>
             </div>
           </div>
         </Card>
@@ -175,7 +177,7 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
             </div>
             <div>
               <p className="text-2xl font-bold">{weeklyProgress}</p>
-              <p className="text-xs text-muted-foreground">This Week</p>
+              <p className="text-xs text-muted-foreground">{t('dashboard.home.thisWeek')}</p>
             </div>
           </div>
         </Card>
@@ -189,7 +191,7 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
               <p className="font-semibold truncate" title={recentSubject || undefined}>
                 {recentSubject || "—"}
               </p>
-              <p className="text-xs text-muted-foreground">Last Subject</p>
+              <p className="text-xs text-muted-foreground">{t('dashboard.home.lastSubject')}</p>
             </div>
           </div>
         </Card>
@@ -197,17 +199,17 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
 
       {/* Today's Focus */}
       <Card className="p-6">
-        <h2 className="text-lg font-semibold mb-4">Today's Focus</h2>
+        <h2 className="text-lg font-semibold mb-4">{t('dashboard.home.todaysFocus')}</h2>
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
             <p className="text-muted-foreground">
               {recentSubject
-                ? `Continue where you left off in ${recentSubject}`
-                : "Start a new learning session"}
+                ? t('dashboard.home.continueWith').replace('{subject}', recentSubject)
+                : t('dashboard.home.startSession')}
             </p>
           </div>
           <Button onClick={() => onNavigate("learn")} className="group">
-            Start Learning
+            {t('dashboard.home.startLearning')}
             <ArrowRight className="ml-2 h-4 w-4 group-hover:translate-x-1 transition-transform" />
           </Button>
         </div>
@@ -215,7 +217,7 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
 
       {/* Quick Actions */}
       <div>
-        <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
+        <h2 className="text-lg font-semibold mb-4">{t('dashboard.home.quickActions')}</h2>
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           {quickActions.map((action) => {
             const Icon = action.icon;
