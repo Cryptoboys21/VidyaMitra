@@ -992,10 +992,25 @@ export const translations = {
       gradesImprovement: "Grades & Improvement",
       gradesImprovementDesc: "Track your child's baseline grades and predicted improvements",
       askChildUpload: "Please ask your child to upload their grades from the student dashboard",
-    monthlyProgress: "Monthly Progress Reports",
-    monthlyProgressDesc: "Detailed breakdown of learning progress and predicted grade improvements",
-    gradeTrendChart: "Grade Improvement Tracker",
-    gradeTrendDesc: "Track your progress from baseline to predicted and actual grades",
+    },
+    
+    // Progress Reports & Grade Tracking (used in GradeTrendChart and Progress tabs)
+    progressReports: {
+      monthlyProgress: "Monthly Progress Reports",
+      monthlyProgressDesc: "Detailed breakdown of learning progress and predicted grade improvements",
+      gradeTrendChart: "Grade Improvement Tracker",
+      gradeTrendDesc: "Track your progress from baseline to predicted and actual grades",
+      noDataYet: "No grade data available yet",
+      uploadGradesPrompt: "Upload your baseline grades to start tracking your improvement",
+      baseline: "Baseline",
+      current: "Current",
+      predicted: "Predicted",
+      improvement: "Improvement",
+      confidence: "Confidence",
+      exportData: "Export",
+      fullscreen: "Fullscreen",
+      allSubjects: "All Subjects",
+      selectSubject: "Select subject"
     },
     chat: {
       placeholder: "Ask a question...",
@@ -1642,6 +1657,25 @@ export const translations = {
         lastSeen: "अंतिम बार देखा",
         masteredCoins: "{count} अवधारणाओं में महारत!",
         earnEduCoins: "प्रत्येक महारत से EduCoins मिलते हैं।"
+      },
+      
+      // Progress Reports & Grade Tracking (Hindi)
+      progressReports: {
+        monthlyProgress: "मासिक प्रगति रिपोर्ट",
+        monthlyProgressDesc: "सीखने की प्रगति और अनुमानित ग्रेड सुधार का विस्तृत विवरण",
+        gradeTrendChart: "ग्रेड सुधार ट्रैकर",
+        gradeTrendDesc: "बेसलाइन से अनुमानित और वास्तविक ग्रेड तक अपनी प्रगति ट्रैक करें",
+        noDataYet: "अभी तक कोई ग्रेड डेटा उपलब्ध नहीं है",
+        uploadGradesPrompt: "अपने सुधार को ट्रैक करना शुरू करने के लिए अपने बेसलाइन ग्रेड अपलोड करें",
+        baseline: "बेसलाइन",
+        current: "वर्तमान",
+        predicted: "अनुमानित",
+        improvement: "सुधार",
+        confidence: "विश्वास",
+        exportData: "निर्यात",
+        fullscreen: "पूर्ण स्क्रीन",
+        allSubjects: "सभी विषय",
+        selectSubject: "विषय चुनें"
       },
       
       // Questions Tab
@@ -2449,7 +2483,26 @@ export const translations = {
         sessions: "सत्रे",
         lastSeen: "शेवटी पाहिले",
         masteredCoins: "{count} संकल्पनांमध्ये महारत!",
-        earnEduCoins: "प्रत्येक महारत EduCoins मिळवून देते."
+        earnEduCoins: "प्रत्येक महारत EduCoins मिळवून देते।"
+      },
+      
+      // Progress Reports & Grade Tracking (Marathi)
+      progressReports: {
+        monthlyProgress: "मासिक प्रगती अहवाल",
+        monthlyProgressDesc: "शिकण्याच्या प्रगतीचा आणि अनुमानित ग्रेड सुधारणांचा तपशीलवार विवरण",
+        gradeTrendChart: "ग्रेड सुधारणा ट्रॅकर",
+        gradeTrendDesc: "बेसलाइनपासून अनुमानित आणि वास्तविक ग्रेडपर्यंत तुमची प्रगती ट्रॅक करा",
+        noDataYet: "अद्याप ग्रेड डेटा उपलब्ध नाही",
+        uploadGradesPrompt: "तुमची सुधारणा ट्रॅक करण्यास सुरुवात करण्यासाठी तुमचे बेसलाइन ग्रेड अपलोड करा",
+        baseline: "बेसलाइन",
+        current: "सध्याचा",
+        predicted: "अनुमानित",
+        improvement: "सुधारणा",
+        confidence: "विश्वास",
+        exportData: "निर्यात करा",
+        fullscreen: "पूर्ण स्क्रीन",
+        allSubjects: "सर्व विषय",
+        selectSubject: "विषय निवडा"
       },
       
       // Questions Tab
