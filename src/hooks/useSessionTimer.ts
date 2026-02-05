@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
+import { mapTutorTypeToSubject } from '@/lib/subjectNameMapping';
 
 interface UseSessionTimerProps {
   sessionId: string | null;
@@ -104,15 +105,16 @@ export function useSessionTimer({ sessionId, subject, topic, onTimeUpdate }: Use
         })
         .eq('id', sessionId);
 
-      // Track activity
+      // Track activity - this is a TIME SYNC, not a new question
       await supabase.functions.invoke('track-student-activity', {
         body: {
           question_id: sessionId,
-          subject: subject,
+          subject: mapTutorTypeToSubject(subject),  // Convert tutorType to proper subject name
           topic: topic,
           hints_used: 0,
           time_spent_minutes: minutesSinceLastSync,
-          concepts: []
+          concepts: [],
+          is_time_sync: true  // Flag this as time sync, NOT a new question
         }
       });
 
