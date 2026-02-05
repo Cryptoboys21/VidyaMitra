@@ -530,39 +530,46 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         setConversationId(data.conversationId);
       }
 
-      // Update live progress (UI state only)
-      liveProgress.incrementQuestions();
-
-      // Track actual question in database (NOT a time sync - this IS a real question)
-      // Check if user is asking for hints
-      const lowerMessage = messageToSend.toLowerCase();
-      const isHintRequest = lowerMessage.includes('hint') || 
-                            lowerMessage.includes('help me understand') ||
-                            lowerMessage.includes('give me a clue') ||
-                            lowerMessage.includes('i don\'t understand') ||
-                            lowerMessage.includes('explain again');
+      // ANALYTICS FIX: Detect if this is an auto-teaching start message (NOT a real student question)
+      const isAutoTeachingMessage = messageToSend.startsWith('START_TEACHING_TOPIC:');
       
-      const hintsForThisMessage = isHintRequest ? 1 : 0;
-      if (isHintRequest) {
-        liveProgress.incrementHints();
-      }
+      // Only track analytics for REAL student messages (not auto-teaching prompts)
+      if (!isAutoTeachingMessage) {
+        // Update live progress (UI state only)
+        liveProgress.incrementQuestions();
 
-      // Track the actual question in the database
-      try {
-        await supabase.functions.invoke('track-student-activity', {
-          body: {
-            question_id: data.conversationId || activeConversationId,
-            subject: mapTutorTypeToSubject(tutorType),
-            topic: topic,
-            hints_used: hintsForThisMessage,
-            time_spent_minutes: 0,  // Time is tracked by the timer hook
-            concepts: [],
-            is_time_sync: false  // This IS a real question
-          }
-        });
-      } catch (trackError) {
-        console.error('Error tracking question activity:', trackError);
-        // Don't throw - tracking failure shouldn't break the chat
+        // Check if user is asking for hints
+        const lowerMessage = messageToSend.toLowerCase();
+        const isHintRequest = lowerMessage.includes('hint') || 
+                              lowerMessage.includes('help me understand') ||
+                              lowerMessage.includes('give me a clue') ||
+                              lowerMessage.includes('i don\'t understand') ||
+                              lowerMessage.includes('explain again');
+        
+        const hintsForThisMessage = isHintRequest ? 1 : 0;
+        if (isHintRequest) {
+          liveProgress.incrementHints();
+        }
+
+        // Track the actual question in the database
+        try {
+          await supabase.functions.invoke('track-student-activity', {
+            body: {
+              question_id: data.conversationId || activeConversationId,
+              subject: mapTutorTypeToSubject(tutorType),
+              topic: topic,
+              hints_used: hintsForThisMessage,
+              time_spent_minutes: 0,  // Time is tracked by the timer hook
+              concepts: [],
+              is_time_sync: false  // This IS a real question
+            }
+          });
+        } catch (trackError) {
+          console.error('Error tracking question activity:', trackError);
+          // Don't throw - tracking failure shouldn't break the chat
+        }
+      } else {
+        console.log('[TutorChat] Skipping analytics for auto-teaching message');
       }
 
       // 🧬 DNA: Track question asked with cognitive preferences
