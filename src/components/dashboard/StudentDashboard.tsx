@@ -1263,10 +1263,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           {/* Learning Velocity - Phase 3 */}
           <LearningVelocityCard studentId={profile.id} subject={subject} />
           
-          <div className="grid gap-6 md:grid-cols-2">
-            <LearningProfileCard />
-            <ProgressAnalytics profile={profile} />
-          </div>
+          {/* Learning Profile Card - Standalone */}
+          <LearningProfileCard />
+          
+          {/* Progress Analytics - Full Width */}
+          <ProgressAnalytics profile={profile} />
         </TabsContent>
 
         <TabsContent value="history" className="space-y-6">
