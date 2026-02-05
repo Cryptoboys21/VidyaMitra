@@ -357,9 +357,10 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
 
               return (
                 <div key={subject.subject} className="space-y-3 p-4 rounded-xl bg-card/30 hover-lift transition-all duration-300">
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-semibold">{subject.subject}</h4>
+                  <div className="flex items-center justify-between gap-2">
+                    <h4 className="font-semibold leading-tight m-0">{subject.subject}</h4>
                     <Badge
+                      className="shrink-0 h-auto py-0.5"
                       variant={
                         efficiency === "high"
                           ? "default"
