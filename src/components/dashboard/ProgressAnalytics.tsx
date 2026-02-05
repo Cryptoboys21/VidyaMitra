@@ -21,6 +21,7 @@ import {
   Activity
 } from "lucide-react";
 import LearningStreaks from "./LearningStreaks";
+import { cleanSubjectNameForDisplay } from "@/lib/subjectNameMapping";
 
 interface ProgressAnalyticsProps {
   profile: any;
@@ -354,11 +355,14 @@ export default function ProgressAnalytics({ profile }: ProgressAnalyticsProps) {
             {subjectProgress.map((subject) => {
               const avgHints = (subject.hintsUsed / subject.questionsAsked).toFixed(1);
               const efficiency = parseFloat(avgHints) < 2 ? "high" : parseFloat(avgHints) > 3 ? "low" : "medium";
+              
+              // Clean up subject name for display (handles old "tutor-" prefix format)
+              const displayName = cleanSubjectNameForDisplay(subject.subject);
 
               return (
                 <div key={subject.subject} className="space-y-3 p-4 rounded-xl bg-card/30 hover-lift transition-all duration-300">
                   <div className="flex items-center justify-between gap-2">
-                    <h4 className="font-semibold leading-tight m-0">{subject.subject}</h4>
+                    <h4 className="font-semibold leading-tight m-0">{displayName}</h4>
                     <Badge
                       className="shrink-0 h-auto py-0.5"
                       variant={
