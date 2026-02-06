@@ -46,7 +46,11 @@ serve(async (req) => {
       expectedTimeSeconds,
       // Phase 3: Integrity tracking
       integrityData,
-      autoSubmitted
+      autoSubmitted,
+      // PHASE 10: Textbook context for chapter_topic_progress sync
+      studentTextbookId,
+      chapterIndex,
+      topicIndex
     } = await req.json();
 
     if (!testSessionId || !questionId || !questionText) {
@@ -365,6 +369,9 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
 
     // Use atomic database function to handle all operations in a single transaction
     // This prevents data corruption if any operation fails partway through
+    // PHASE 10: Pass textbook context to update chapter_topic_progress in same transaction
+    console.log(`[submit-mastery-answer] Calling atomic function with textbook context: textbookId=${studentTextbookId}, chapter=${chapterIndex}, topic=${topicIndex}`);
+    
     const { data: result, error: atomicError } = await supabase
       .rpc('submit_mastery_answer_atomic', {
         p_test_session_id: testSessionId,
@@ -374,7 +381,11 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         p_student_answer: answerToVerify,
         p_is_correct: isCorrect,
         p_ai_feedback: feedback,
-        p_difficulty: difficulty || 'medium'
+        p_difficulty: difficulty || 'medium',
+        // PHASE 10: Textbook context for chapter_topic_progress sync
+        p_student_textbook_id: studentTextbookId || null,
+        p_chapter_index: chapterIndex !== undefined ? chapterIndex : null,
+        p_topic_index: topicIndex !== undefined ? topicIndex : null
       });
 
     if (atomicError) {
