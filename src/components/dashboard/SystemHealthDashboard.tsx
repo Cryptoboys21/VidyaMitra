@@ -172,9 +172,10 @@ export const SystemHealthDashboard = () => {
 
       const totalFacts = (constitutionalCount || 0) + (historicalCount || 0) + (caseCount || 0) + (economicCount || 0);
 
-      // Calculate average calibration quality
-      const avgQuality = calibrationData && calibrationData.length > 0
-        ? calibrationData.reduce((sum, item) => sum + (item.calibration_quality || 0), 0) / calibrationData.length
+      // Calculate average calibration quality (handle NULL values)
+      const validCalibrations = calibrationData?.filter(item => item.calibration_quality !== null) || [];
+      const avgQuality = validCalibrations.length > 0
+        ? validCalibrations.reduce((sum, item) => sum + (item.calibration_quality || 0), 0) / validCalibrations.length
         : 0;
 
       // Find most recent calibration
@@ -185,11 +186,11 @@ export const SystemHealthDashboard = () => {
           }, calibrationData[0].last_adjusted)
         : null;
 
-      // Determine system status
+      // Determine system status (progressive thresholds matching platform stage)
       let status: "healthy" | "warning" | "critical" = "healthy";
-      if (totalFacts < 50 || (expertsCount || 0) < 3 || avgQuality < 0.7) {
+      if (totalFacts === 0 && avgQuality === 0) {
         status = "critical";
-      } else if (totalFacts < 200 || (expertsCount || 0) < 5 || avgQuality < 0.8) {
+      } else if (totalFacts < 50 || avgQuality < 0.7) {
         status = "warning";
       }
 
