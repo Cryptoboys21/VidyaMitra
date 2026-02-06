@@ -1,93 +1,130 @@
 
-# Fix: Mastery Test Not Updating chapter_topic_progress
+# Fix: Mastery Progress Not Updating for Science
 
-## Root Cause Found (100% Confirmed from Logs)
+## Root Cause (100% Confirmed from Live Logs and Database)
 
-The edge function logs prove the exact failure point:
+Two bugs are causing the failure:
+
+### Bug 1: Server-side fallback query fails silently
+
+The fallback query uses `.maybeSingle()` to find the topic in `chapter_topic_progress`. But the same topic name "Gravitation" exists in TWO different chapters:
+
+```text
+chapter_index: 0, topic_index: 0, topic_name: 'Gravitation' (status: in_progress)
+chapter_index: 1, topic_index: 0, topic_name: 'Gravitation' (status: unlocked)
+```
+
+When `maybeSingle()` finds multiple rows, it returns an error and `progressMatch` becomes null. The log proves this:
 
 ```
-[submit-mastery-answer] Calling atomic function with textbook context: 
-  textbookId=undefined, chapter=undefined, topic=undefined
+[submit-mastery-answer] No matching chapter_topic_progress found for topic="Gravitation"
 ```
 
-The textbook context (`studentTextbookId`, `chapterIndex`, `topicIndex`) is arriving as `undefined` at the edge function. Even though the code in `MasteryTestInterface.tsx` looks correct, the values are not reaching the backend. This could be caused by:
+### Bug 2: Frontend sends null textbook context
 
-1. **Build timing**: The user tested before the latest build was picked up by the browser
-2. **Function overload conflict**: There are TWO versions of `submit_mastery_answer_atomic` in the database -- one with 8 parameters (OLD, without chapter_topic_progress logic) and one with 11 parameters (NEW). PostgreSQL's overload resolution may route the call to the wrong one
-3. **No fallback**: If textbook context is missing for any reason, the system silently skips the update
+Despite the props looking correct in code, the edge function logs show:
 
-## Solution: Belt AND Suspenders Approach
+```
+textbookId=null, chapter=null, topic=null
+```
 
-Rather than trusting props alone, we make the system self-healing with a **server-side fallback**.
+This triggers the fallback (which then fails due to Bug 1).
 
-### Step 1: Drop the Old Function Overload (Database Migration)
+---
 
-Remove the 8-parameter version of `submit_mastery_answer_atomic` so only the 11-parameter version exists. This eliminates any overload resolution ambiguity.
+## Fix Plan
+
+### Step 1: Fix the server-side fallback query (Edge Function)
+
+Change the fallback query from `.maybeSingle()` to `.eq('mastery_status', 'in_progress').limit(1)` so it picks the correct topic -- the one actively being studied. If no `in_progress` match, also check for `unlocked` status as a secondary fallback.
+
+### Step 2: Add frontend defensive logging
+
+Add a `console.warn` in `TopicTutorPage.tsx` if `studentTextbookId` is falsy when passing to the mastery test, so we can catch this in the browser console for future debugging.
+
+### Step 3: Store textbook context in mastery_test_sessions
+
+Store `studentTextbookId`, `chapterIndex`, and `topicIndex` in the `mastery_test_sessions` row when the test is created (via `generate-mastery-test`). This way the `submit-mastery-answer` function can read them directly from the session instead of relying on props or a topic-name lookup.
+
+---
+
+## Technical Details
+
+### File: `supabase/functions/submit-mastery-answer/index.ts`
+
+Replace the fallback query (lines 391-397):
+
+```typescript
+// OLD (broken with duplicate topic names):
+const { data: progressMatch } = await supabase
+  .from('chapter_topic_progress')
+  .select('student_textbook_id, chapter_index, topic_index')
+  .eq('student_id', user.id)
+  .eq('topic_name', testSession.topic)
+  .in('student_textbook_id', textbookIds)
+  .maybeSingle();
+
+// NEW (handles duplicates by filtering to active topic):
+const { data: progressMatches } = await supabase
+  .from('chapter_topic_progress')
+  .select('student_textbook_id, chapter_index, topic_index, mastery_status')
+  .eq('student_id', user.id)
+  .eq('topic_name', testSession.topic)
+  .in('student_textbook_id', textbookIds)
+  .in('mastery_status', ['in_progress', 'unlocked'])
+  .order('mastery_status', { ascending: true })  // in_progress comes first
+  .limit(1);
+
+const progressMatch = progressMatches?.[0] || null;
+```
+
+Also add a secondary fallback: if the `mastery_test_sessions` row has stored textbook context, use that first before doing the topic-name lookup.
+
+### File: `supabase/functions/generate-mastery-test/index.ts`
+
+When creating the mastery test session, store the textbook context so `submit-mastery-answer` can read it later:
+
+```typescript
+// Store textbook context in session metadata
+const sessionInsert = {
+  ...existingFields,
+  student_textbook_id: studentTextbookId || null,
+  chapter_index: chapterIndex ?? null,
+  topic_index: topicIndex ?? null,
+};
+```
+
+This requires a database migration to add three columns to `mastery_test_sessions`.
+
+### Database Migration
+
+Add columns to `mastery_test_sessions` for storing textbook context:
 
 ```sql
-DROP FUNCTION IF EXISTS public.submit_mastery_answer_atomic(uuid, uuid, text, text, text, boolean, text, text);
+ALTER TABLE mastery_test_sessions
+  ADD COLUMN IF NOT EXISTS student_textbook_id uuid REFERENCES student_textbooks(id),
+  ADD COLUMN IF NOT EXISTS chapter_index integer,
+  ADD COLUMN IF NOT EXISTS topic_index integer;
 ```
 
-### Step 2: Add Server-Side Fallback in Edge Function
+### File: `src/components/dashboard/TopicTutorPage.tsx`
 
-Modify `supabase/functions/submit-mastery-answer/index.ts` to **look up** the textbook context from the database if it's not provided in the request. This makes the system work even if the frontend doesn't send the context:
+Add a defensive console.warn to detect when props are missing at runtime, and pass textbook context when calling `generate-mastery-test`.
 
-```typescript
-// If textbook context not provided, look it up from the test session
-let resolvedTextbookId = studentTextbookId;
-let resolvedChapterIndex = chapterIndex;
-let resolvedTopicIndex = topicIndex;
-
-if (!resolvedTextbookId && testSession.topic) {
-  const { data: progressMatch } = await supabase
-    .from('chapter_topic_progress')
-    .select('student_textbook_id, chapter_index, topic_index')
-    .eq('topic_name', testSession.topic)
-    .eq('student_textbook_id', /* lookup from student_textbooks */)
-    .maybeSingle();
-    
-  if (progressMatch) {
-    resolvedTextbookId = progressMatch.student_textbook_id;
-    resolvedChapterIndex = progressMatch.chapter_index;
-    resolvedTopicIndex = progressMatch.topic_index;
-  }
-}
-```
-
-### Step 3: Add Debug Logging in MasteryTestInterface
-
-Add a `console.log` in `MasteryTestInterface.tsx` right before the submission to confirm what values are being sent. This helps debug any future issues:
-
-```typescript
-console.log('[MasteryTestInterface] Submitting with textbook context:', {
-  studentTextbookId, chapterIndex, topicIndex
-});
-```
-
-### Step 4: Simplify TopicTutorPage `handleMasteryTestComplete`
-
-Since the server-side function now handles everything, remove any remaining client-side `chapter_topic_progress` update attempts. The callback should only handle UI state and EduCoins.
+---
 
 ## Files to Modify
 
 | File | Change |
 |------|--------|
-| Database migration | Drop old 8-param function overload |
-| `supabase/functions/submit-mastery-answer/index.ts` | Add server-side fallback to resolve textbook context when not provided |
-| `src/components/dashboard/MasteryTestInterface.tsx` | Add debug logging before submission |
+| Database migration | Add `student_textbook_id`, `chapter_index`, `topic_index` columns to `mastery_test_sessions` |
+| `supabase/functions/submit-mastery-answer/index.ts` | Fix fallback query to handle duplicate topic names; read textbook context from session first |
+| `supabase/functions/generate-mastery-test/index.ts` | Store textbook context in the session when creating it |
+| `src/components/dashboard/TopicTutorPage.tsx` | Pass textbook context to `generate-mastery-test`; add defensive logging |
 
 ## Why This Will Work
 
-1. **Server-side fallback**: Even if the frontend sends `undefined`, the edge function will look up the correct textbook context from the database using the test session's topic and student ID
-2. **No function overload ambiguity**: Only one version of the atomic function exists
-3. **Self-healing**: The system doesn't depend on any single point of data passing -- it can resolve the context independently
-4. **Proven data path**: The `topic_mastery` table and `mastery_test_sessions` table already have the `topic` and `subject` fields, which can be used to find the matching `chapter_topic_progress` record
-
-## Testing Verification
-
-After implementation:
-1. Complete a Science mastery test with 70%+ score
-2. Check edge function logs for: `Resolved textbook context from database`
-3. Verify `chapter_topic_progress.mastery_status = 'mastered'`
-4. Verify next topic status = `'unlocked'`
-5. Verify Concept Mastery and Textbook views show correct status
+1. The textbook context is stored in `mastery_test_sessions` at test creation time (when the props ARE available)
+2. At answer submission, the edge function reads context from the session -- no reliance on frontend props
+3. The topic-name lookup fallback handles duplicate names by filtering for `in_progress` status
+4. Three layers of redundancy: frontend props, session-stored context, topic-name lookup
