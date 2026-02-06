@@ -75,110 +75,56 @@ export const SystemHealthDashboard = () => {
       const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
       const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
 
-      // Fetch total students
-      const { count: studentsCount } = await supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .eq("role", "student");
+      // Batch all queries using Promise.all to avoid request abortion
+      const [
+        studentsResult,
+        expertsResult,
+        reviewsResult,
+        calibrationResult,
+        constitutionalResult,
+        historicalResult,
+        caseResult,
+        economicResult,
+      ] = await Promise.all([
+        supabase.from("profiles").select("id", { count: "exact", head: true }).eq("role", "student"),
+        supabase.from("expert_profiles").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+        supabase.from("ai_evaluation_review_queue").select("id", { count: "exact", head: true }).in("review_status", ["pending", "assigned"]),
+        supabase.from("confidence_thresholds").select("subject, calibration_quality, last_adjusted"),
+        supabase.from("constitutional_facts").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+        supabase.from("historical_facts").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+        supabase.from("case_law_database").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+        supabase.from("economic_data").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
+      ]);
 
-      // Fetch active experts
-      const { count: expertsCount } = await supabase
-        .from("expert_profiles")
-        .select("*", { count: "exact", head: true })
-        .eq("verification_status", "verified");
+      // Second batch for activity metrics
+      const [
+        sessionsTodayResult,
+        sessionsWeekResult,
+        totalSessionsResult,
+        activeSessionsResult,
+        testsTodayResult,
+        testsWeekResult,
+        totalTestsResult,
+        signupsTodayResult,
+      ] = await Promise.all([
+        supabase.from("teaching_sessions").select("id", { count: "exact", head: true }).gte("started_at", todayStart.toISOString()),
+        supabase.from("teaching_sessions").select("id", { count: "exact", head: true }).gte("started_at", weekStart.toISOString()),
+        supabase.from("teaching_sessions").select("id", { count: "exact", head: true }),
+        supabase.from("teaching_sessions").select("id", { count: "exact", head: true }).is("completed_at", null).gte("started_at", oneHourAgo.toISOString()),
+        supabase.from("mastery_test_sessions").select("id", { count: "exact", head: true }).eq("status", "completed").gte("completed_at", todayStart.toISOString()),
+        supabase.from("mastery_test_sessions").select("id", { count: "exact", head: true }).eq("status", "completed").gte("completed_at", weekStart.toISOString()),
+        supabase.from("mastery_test_sessions").select("id", { count: "exact", head: true }).eq("status", "completed"),
+        supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", todayStart.toISOString()),
+      ]);
 
-      // Fetch pending reviews
-      const { count: reviewsCount } = await supabase
-        .from("ai_evaluation_review_queue")
-        .select("*", { count: "exact", head: true })
-        .in("review_status", ["pending", "assigned"]);
+      const totalFacts = (constitutionalResult.count || 0) + (historicalResult.count || 0) + (caseResult.count || 0) + (economicResult.count || 0);
 
-      // Fetch calibration data
-      const { data: calibrationData } = await supabase
-        .from("confidence_thresholds")
-        .select("subject, calibration_quality, last_adjusted");
-
-      // Fetch verified facts count
-      const { count: constitutionalCount } = await supabase
-        .from("constitutional_facts")
-        .select("*", { count: "exact", head: true })
-        .eq("verification_status", "verified");
-
-      const { count: historicalCount } = await supabase
-        .from("historical_facts")
-        .select("*", { count: "exact", head: true })
-        .eq("verification_status", "verified");
-
-      const { count: caseCount } = await supabase
-        .from("case_law_database")
-        .select("*", { count: "exact", head: true })
-        .eq("verification_status", "verified");
-
-      const { count: economicCount } = await supabase
-        .from("economic_data")
-        .select("*", { count: "exact", head: true })
-        .eq("verification_status", "verified");
-
-      // NEW: Fetch real-time activity metrics
-      // Sessions today
-      const { count: sessionsTodayCount } = await supabase
-        .from("teaching_sessions")
-        .select("*", { count: "exact", head: true })
-        .gte("started_at", todayStart.toISOString());
-
-      // Sessions this week
-      const { count: sessionsWeekCount } = await supabase
-        .from("teaching_sessions")
-        .select("*", { count: "exact", head: true })
-        .gte("started_at", weekStart.toISOString());
-
-      // Total sessions
-      const { count: totalSessionsCount } = await supabase
-        .from("teaching_sessions")
-        .select("*", { count: "exact", head: true });
-
-      // Active sessions (started in last hour, not completed)
-      const { count: activeSessionsCount } = await supabase
-        .from("teaching_sessions")
-        .select("*", { count: "exact", head: true })
-        .is("completed_at", null)
-        .gte("started_at", oneHourAgo.toISOString());
-
-      // Tests completed today
-      const { count: testsTodayCount } = await supabase
-        .from("mastery_test_sessions")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "completed")
-        .gte("completed_at", todayStart.toISOString());
-
-      // Tests this week
-      const { count: testsWeekCount } = await supabase
-        .from("mastery_test_sessions")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "completed")
-        .gte("completed_at", weekStart.toISOString());
-
-      // Total tests
-      const { count: totalTestsCount } = await supabase
-        .from("mastery_test_sessions")
-        .select("*", { count: "exact", head: true })
-        .eq("status", "completed");
-
-      // Signups today
-      const { count: signupsTodayCount } = await supabase
-        .from("profiles")
-        .select("*", { count: "exact", head: true })
-        .gte("created_at", todayStart.toISOString());
-
-      const totalFacts = (constitutionalCount || 0) + (historicalCount || 0) + (caseCount || 0) + (economicCount || 0);
-
-      // Calculate average calibration quality (handle NULL values)
+      const calibrationData = calibrationResult.data;
       const validCalibrations = calibrationData?.filter(item => item.calibration_quality !== null) || [];
       const avgQuality = validCalibrations.length > 0
         ? validCalibrations.reduce((sum, item) => sum + (item.calibration_quality || 0), 0) / validCalibrations.length
         : 0;
 
-      // Find most recent calibration
       const lastCalib = calibrationData && calibrationData.length > 0
         ? calibrationData.reduce((latest, item) => {
             if (!latest || !item.last_adjusted) return latest;
@@ -186,7 +132,6 @@ export const SystemHealthDashboard = () => {
           }, calibrationData[0].last_adjusted)
         : null;
 
-      // Determine system status (progressive thresholds matching platform stage)
       let status: "healthy" | "warning" | "critical" = "healthy";
       if (totalFacts === 0 && avgQuality === 0) {
         status = "critical";
@@ -195,22 +140,22 @@ export const SystemHealthDashboard = () => {
       }
 
       setMetrics({
-        totalStudents: studentsCount || 0,
-        activeExperts: expertsCount || 0,
-        pendingReviews: reviewsCount || 0,
+        totalStudents: studentsResult.count || 0,
+        activeExperts: expertsResult.count || 0,
+        pendingReviews: reviewsResult.count || 0,
         calibratedSubjects: calibrationData?.length || 0,
         verifiedFacts: totalFacts,
         avgCalibrationQuality: avgQuality,
         lastCalibration: lastCalib,
         systemStatus: status,
-        sessionsToday: sessionsTodayCount || 0,
-        testsToday: testsTodayCount || 0,
-        signupsToday: signupsTodayCount || 0,
-        activeSessions: activeSessionsCount || 0,
-        sessionsThisWeek: sessionsWeekCount || 0,
-        testsThisWeek: testsWeekCount || 0,
-        totalSessions: totalSessionsCount || 0,
-        totalTests: totalTestsCount || 0
+        sessionsToday: sessionsTodayResult.count || 0,
+        testsToday: testsTodayResult.count || 0,
+        signupsToday: signupsTodayResult.count || 0,
+        activeSessions: activeSessionsResult.count || 0,
+        sessionsThisWeek: sessionsWeekResult.count || 0,
+        testsThisWeek: testsWeekResult.count || 0,
+        totalSessions: totalSessionsResult.count || 0,
+        totalTests: totalTestsResult.count || 0
       });
     } catch (error) {
       console.error("Error fetching system metrics:", error);
