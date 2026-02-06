@@ -58,6 +58,7 @@ interface CategoryDistribution {
   category: string;
   count: number;
   percentage: number;
+  avgConfidence: number;
 }
 
 interface LearningSegment {
@@ -245,43 +246,43 @@ export const DNAAnalyticsDashboard = () => {
   };
 
   const calculateCategoryDistribution = (profiles: any[]): CategoryDistribution[] => {
-    const categoryScores: Record<string, number[]> = {
-      cognitive: [],
-      error_mastery: [],
-      behavioral: [],
-      affective: [],
-      meta_cognitive: [],
-      performance: []
+    const categoryStats: Record<string, { activeCount: number; totalConfidence: number }> = {
+      cognitive: { activeCount: 0, totalConfidence: 0 },
+      error_mastery: { activeCount: 0, totalConfidence: 0 },
+      behavioral: { activeCount: 0, totalConfidence: 0 },
+      affective: { activeCount: 0, totalConfidence: 0 },
+      meta_cognitive: { activeCount: 0, totalConfidence: 0 },
+      performance: { activeCount: 0, totalConfidence: 0 }
     };
 
-    profiles.forEach(profile => {
+    const activeProfiles = profiles.filter(p => (p.total_interactions || 0) > 0);
+
+    activeProfiles.forEach(profile => {
       try {
         const categories = getProfileCategories(profile);
-
         categories.forEach(({ data, category }) => {
-          const values = Object.values(data).map(Number).filter(v => !isNaN(v));
-          if (values.length > 0) {
-            const avgDeviation = values.reduce((sum, v) => sum + Math.abs(v - 0.5), 0) / values.length;
-            categoryScores[category].push(avgDeviation);
-          }
+          Object.values(data).forEach(val => {
+            const v = Number(val);
+            if (!isNaN(v) && Math.abs(v - 0.5) > 0.01) {
+              categoryStats[category].activeCount++;
+              categoryStats[category].totalConfidence += v;
+            }
+          });
         });
       } catch (e) {
         console.warn('Skipping profile in category distribution:', profile.id, e);
       }
     });
 
-    // Calculate average score per category
-    const totals = Object.entries(categoryScores).map(([cat, scores]) => ({
-      category: cat,
-      avgScore: scores.length > 0 ? scores.reduce((a, b) => a + b, 0) / scores.length : 0
-    }));
+    const totalActive = Object.values(categoryStats).reduce((sum, s) => sum + s.activeCount, 0);
 
-    const totalScore = totals.reduce((sum, t) => sum + t.avgScore, 0);
-
-    return totals.map(t => ({
-      category: t.category,
-      count: Math.round(t.avgScore * 1000),
-      percentage: totalScore > 0 ? Math.round((t.avgScore / totalScore) * 100) : 0
+    return Object.entries(categoryStats).map(([category, stats]) => ({
+      category,
+      count: stats.activeCount,
+      percentage: totalActive > 0 ? Math.round((stats.activeCount / totalActive) * 100) : 0,
+      avgConfidence: stats.activeCount > 0
+        ? Math.round((stats.totalConfidence / stats.activeCount) * 100)
+        : 50
     }));
   };
 
@@ -297,7 +298,10 @@ export const DNAAnalyticsDashboard = () => {
       'Needs Support': { count: 0, characteristics: new Set(['frustration_high', 'self_doubt']) }
     };
 
-    profiles.forEach(profile => {
+    // Only analyze profiles with actual interactions
+    const activeProfiles = profiles.filter(p => (p.total_interactions || 0) > 0);
+
+    activeProfiles.forEach(profile => {
       const allPatterns = {
         ...safePatternData(profile.cognitive_patterns),
         ...safePatternData(profile.behavioral_patterns),
@@ -347,7 +351,7 @@ export const DNAAnalyticsDashboard = () => {
 
   const radarData = categoryDistribution.map(cat => ({
     subject: CATEGORY_LABELS[cat.category]?.split(' ')[0] || cat.category,
-    A: cat.percentage,
+    A: cat.avgConfidence,
     fullMark: 100
   }));
 
@@ -629,11 +633,11 @@ export const DNAAnalyticsDashboard = () => {
                       </span>
                     </div>
                     <Progress 
-                      value={cat.percentage} 
+                      value={cat.avgConfidence} 
                       className="h-2 mb-1"
                     />
                     <p className="text-sm text-muted-foreground">
-                      {cat.percentage}% of total pattern activity
+                      {cat.percentage}% of patterns · {cat.avgConfidence}% avg strength
                     </p>
                   </div>
                 ))}
