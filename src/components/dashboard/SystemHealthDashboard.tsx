@@ -29,6 +29,7 @@ interface SystemMetrics {
   pendingReviews: number;
   calibratedSubjects: number;
   verifiedFacts: number;
+  totalFacts: number;
   avgCalibrationQuality: number;
   lastCalibration: string | null;
   systemStatus: "healthy" | "warning" | "critical";
@@ -39,6 +40,12 @@ interface SystemMetrics {
   activeSessions: number;
   totalSessions: number;
   totalTests: number;
+  // 6-factor readiness components
+  verificationRate: number;
+  coreFeatureScore: number;
+  userActivityScore: number;
+  dataVolumeScore: number;
+  expertScore: number;
 }
 
 export const SystemHealthDashboard = () => {
@@ -50,6 +57,7 @@ export const SystemHealthDashboard = () => {
     pendingReviews: 0,
     calibratedSubjects: 0,
     verifiedFacts: 0,
+    totalFacts: 0,
     avgCalibrationQuality: 0,
     lastCalibration: null,
     systemStatus: "warning",
@@ -58,7 +66,12 @@ export const SystemHealthDashboard = () => {
     signupsInRange: 0,
     activeSessions: 0,
     totalSessions: 0,
-    totalTests: 0
+    totalTests: 0,
+    verificationRate: 0,
+    coreFeatureScore: 0,
+    userActivityScore: 0,
+    dataVolumeScore: 0,
+    expertScore: 0
   });
   const [loading, setLoading] = useState(true);
 
@@ -113,7 +126,21 @@ export const SystemHealthDashboard = () => {
         supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", rangeStart.toISOString()).lte("created_at", rangeEnd.toISOString()),
       ]);
 
-      const totalFacts = (constitutionalResult.count || 0) + (historicalResult.count || 0) + (caseResult.count || 0) + (economicResult.count || 0);
+      // Count total facts (all) vs verified facts
+      const [
+        constitutionalAllResult,
+        historicalAllResult,
+        caseAllResult,
+        economicAllResult,
+      ] = await Promise.all([
+        supabase.from("constitutional_facts").select("id", { count: "exact", head: true }),
+        supabase.from("historical_facts").select("id", { count: "exact", head: true }),
+        supabase.from("case_law_database").select("id", { count: "exact", head: true }),
+        supabase.from("economic_data").select("id", { count: "exact", head: true }),
+      ]);
+
+      const verifiedFacts = (constitutionalResult.count || 0) + (historicalResult.count || 0) + (caseResult.count || 0) + (economicResult.count || 0);
+      const totalAllFacts = (constitutionalAllResult.count || 0) + (historicalAllResult.count || 0) + (caseAllResult.count || 0) + (economicAllResult.count || 0);
 
       const calibrationData = calibrationResult.data;
       const validCalibrations = calibrationData?.filter(item => item.calibration_quality !== null) || [];
@@ -128,19 +155,67 @@ export const SystemHealthDashboard = () => {
           }, calibrationData[0].last_adjusted)
         : null;
 
+      // === 6-Factor Readiness Calculation ===
+      const activeExpertsCount = expertsResult.count || 0;
+      const totalSessionsCount = totalSessionsResult.count || 0;
+      const totalTestsCount = totalTestsResult.count || 0;
+      const totalStudentsCount = studentsResult.count || 0;
+
+      // Factor 1: Data Verification Rate (20%) - % of facts that are verified
+      const verificationRate = totalAllFacts > 0 ? verifiedFacts / totalAllFacts : 0;
+
+      // Factor 2: AI Calibration Quality (20%) - uses avgQuality directly
+
+      // Factor 3: Core Features Active (20%) - check if key tables have data
+      const featureChecks = [
+        totalSessionsCount > 0,     // Tutor sessions working
+        totalTestsCount > 0,        // Mastery tests working
+        totalStudentsCount > 0,     // Auth & profiles working
+        (calibrationData?.length || 0) > 0, // Calibration system active
+        verifiedFacts > 0,          // Data pipeline working
+      ];
+      const coreFeatureScore = featureChecks.filter(Boolean).length / featureChecks.length;
+
+      // Factor 4: User Activity (15%) - real platform usage
+      const sessionTarget = 50;  // 50 sessions = healthy activity
+      const testTarget = 20;     // 20 completed tests = healthy
+      const userActivityScore = Math.min(
+        ((Math.min(totalSessionsCount / sessionTarget, 1) * 0.5) +
+         (Math.min(totalTestsCount / testTarget, 1) * 0.3) +
+         (Math.min(totalStudentsCount / 10, 1) * 0.2)),
+        1
+      );
+
+      // Factor 5: Expert Pipeline (10%) - minimum 3 experts for viable review
+      const expertScore = Math.min(activeExpertsCount / 3, 1);
+
+      // Factor 6: Data Volume (15%) - 80 facts = reasonable target
+      const dataVolumeScore = Math.min(verifiedFacts / 80, 1);
+
+      // Composite status
+      const compositeScore = (
+        verificationRate * 0.20 +
+        avgQuality * 0.20 +
+        coreFeatureScore * 0.20 +
+        userActivityScore * 0.15 +
+        expertScore * 0.10 +
+        dataVolumeScore * 0.15
+      );
+
       let status: "healthy" | "warning" | "critical" = "healthy";
-      if (totalFacts === 0 && avgQuality === 0) {
+      if (compositeScore < 0.3) {
         status = "critical";
-      } else if (totalFacts < 50 || avgQuality < 0.7) {
+      } else if (compositeScore < 0.7) {
         status = "warning";
       }
 
       setMetrics({
-        totalStudents: studentsResult.count || 0,
-        activeExperts: expertsResult.count || 0,
+        totalStudents: totalStudentsCount,
+        activeExperts: activeExpertsCount,
         pendingReviews: reviewsResult.count || 0,
         calibratedSubjects: calibrationData?.length || 0,
-        verifiedFacts: totalFacts,
+        verifiedFacts,
+        totalFacts: totalAllFacts,
         avgCalibrationQuality: avgQuality,
         lastCalibration: lastCalib,
         systemStatus: status,
@@ -148,8 +223,13 @@ export const SystemHealthDashboard = () => {
         testsInRange: testsInRangeResult.count || 0,
         signupsInRange: signupsInRangeResult.count || 0,
         activeSessions: activeSessionsResult.count || 0,
-        totalSessions: totalSessionsResult.count || 0,
-        totalTests: totalTestsResult.count || 0
+        totalSessions: totalSessionsCount,
+        totalTests: totalTestsCount,
+        verificationRate,
+        coreFeatureScore,
+        userActivityScore,
+        dataVolumeScore,
+        expertScore
       });
     } catch (error) {
       console.error("Error fetching system metrics:", error);
@@ -177,9 +257,12 @@ export const SystemHealthDashboard = () => {
   };
 
   const productionReadiness = Math.round(
-    ((metrics.verifiedFacts / 500) * 0.4 + 
-     (metrics.activeExperts / 10) * 0.2 + 
-     (metrics.avgCalibrationQuality) * 0.4) * 100
+    (metrics.verificationRate * 0.20 +
+     metrics.avgCalibrationQuality * 0.20 +
+     metrics.coreFeatureScore * 0.20 +
+     metrics.userActivityScore * 0.15 +
+     metrics.expertScore * 0.10 +
+     metrics.dataVolumeScore * 0.15) * 100
   );
 
   return (
@@ -318,7 +401,7 @@ export const SystemHealthDashboard = () => {
           <CardContent>
             <div className="text-2xl font-bold">{metrics.activeExperts}</div>
             <p className="text-xs text-muted-foreground">
-              Target: 10-15 experts
+              Target: 3+ for review coverage
             </p>
           </CardContent>
         </Card>
@@ -342,7 +425,7 @@ export const SystemHealthDashboard = () => {
           <CardContent>
             <div className="text-2xl font-bold">{metrics.verifiedFacts}</div>
             <p className="text-xs text-muted-foreground">
-              Target: 500+ facts
+              {metrics.totalFacts} total facts in DB
             </p>
           </CardContent>
         </Card>
@@ -411,43 +494,74 @@ export const SystemHealthDashboard = () => {
         <TabsContent value="blockers" className="space-y-4">
           <Card>
             <CardHeader>
-              <CardTitle>Production Blockers</CardTitle>
-              <CardDescription>Critical issues preventing launch</CardDescription>
+              <CardTitle>Readiness Factors (6-Factor Score)</CardTitle>
+              <CardDescription>Each factor contributes to the overall production readiness score</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-3">
-                <div className="flex items-start gap-3 p-3 border rounded-lg">
-                  <AlertCircle className={`h-5 w-5 mt-0.5 ${metrics.verifiedFacts < 500 ? "text-red-600" : "text-green-600"}`} />
-                  <div className="flex-1">
-                    <p className="font-semibold">Verified Data Seeding</p>
-                    <p className="text-sm text-muted-foreground">
-                      {metrics.verifiedFacts} / 500 verified facts ({((metrics.verifiedFacts / 500) * 100).toFixed(0)}%)
-                    </p>
-                    <Progress value={(metrics.verifiedFacts / 500) * 100} className="mt-2 h-2" />
+                {[
+                  {
+                    label: "Data Verification Rate",
+                    weight: "20%",
+                    value: metrics.verificationRate,
+                    detail: `${metrics.verifiedFacts}/${metrics.totalFacts} facts verified`,
+                    color: metrics.verificationRate >= 0.9 ? "text-green-600" : metrics.verificationRate >= 0.5 ? "text-yellow-600" : "text-red-600"
+                  },
+                  {
+                    label: "AI Calibration Quality",
+                    weight: "20%",
+                    value: metrics.avgCalibrationQuality,
+                    detail: `${(metrics.avgCalibrationQuality * 100).toFixed(1)}% avg quality`,
+                    color: metrics.avgCalibrationQuality >= 0.85 ? "text-green-600" : metrics.avgCalibrationQuality >= 0.7 ? "text-yellow-600" : "text-red-600"
+                  },
+                  {
+                    label: "Core Features Active",
+                    weight: "20%",
+                    value: metrics.coreFeatureScore,
+                    detail: `${Math.round(metrics.coreFeatureScore * 5)}/5 features operational`,
+                    color: metrics.coreFeatureScore >= 0.8 ? "text-green-600" : metrics.coreFeatureScore >= 0.5 ? "text-yellow-600" : "text-red-600"
+                  },
+                  {
+                    label: "User Activity",
+                    weight: "15%",
+                    value: metrics.userActivityScore,
+                    detail: `${metrics.totalSessions} sessions, ${metrics.totalTests} tests, ${metrics.totalStudents} students`,
+                    color: metrics.userActivityScore >= 0.8 ? "text-green-600" : metrics.userActivityScore >= 0.5 ? "text-yellow-600" : "text-red-600"
+                  },
+                  {
+                    label: "Expert Pipeline",
+                    weight: "10%",
+                    value: metrics.expertScore,
+                    detail: `${metrics.activeExperts}/3 minimum experts`,
+                    color: metrics.expertScore >= 1 ? "text-green-600" : metrics.expertScore > 0 ? "text-yellow-600" : "text-red-600"
+                  },
+                  {
+                    label: "Data Volume",
+                    weight: "15%",
+                    value: metrics.dataVolumeScore,
+                    detail: `${metrics.verifiedFacts}/80 target facts`,
+                    color: metrics.dataVolumeScore >= 0.8 ? "text-green-600" : metrics.dataVolumeScore >= 0.5 ? "text-yellow-600" : "text-red-600"
+                  },
+                ].map((factor) => (
+                  <div key={factor.label} className="flex items-start gap-3 p-3 border rounded-lg">
+                    {factor.value >= 0.8 ? (
+                      <CheckCircle2 className={`h-5 w-5 mt-0.5 ${factor.color}`} />
+                    ) : (
+                      <AlertCircle className={`h-5 w-5 mt-0.5 ${factor.color}`} />
+                    )}
+                    <div className="flex-1">
+                      <div className="flex items-center justify-between">
+                        <p className="font-semibold">{factor.label}</p>
+                        <Badge variant="outline" className="text-xs">{factor.weight}</Badge>
+                      </div>
+                      <p className="text-sm text-muted-foreground">{factor.detail}</p>
+                      <div className="flex items-center gap-2 mt-2">
+                        <Progress value={factor.value * 100} className="h-2 flex-1" />
+                        <span className="text-xs font-mono w-10 text-right">{Math.round(factor.value * 100)}%</span>
+                      </div>
+                    </div>
                   </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3 border rounded-lg">
-                  <AlertCircle className={`h-5 w-5 mt-0.5 ${metrics.activeExperts < 10 ? "text-red-600" : "text-green-600"}`} />
-                  <div className="flex-1">
-                    <p className="font-semibold">Expert Recruitment</p>
-                    <p className="text-sm text-muted-foreground">
-                      {metrics.activeExperts} / 10 verified experts ({((metrics.activeExperts / 10) * 100).toFixed(0)}%)
-                    </p>
-                    <Progress value={(metrics.activeExperts / 10) * 100} className="mt-2 h-2" />
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 p-3 border rounded-lg">
-                  <AlertCircle className={`h-5 w-5 mt-0.5 ${metrics.avgCalibrationQuality < 0.85 ? "text-yellow-600" : "text-green-600"}`} />
-                  <div className="flex-1">
-                    <p className="font-semibold">AI Calibration Quality</p>
-                    <p className="text-sm text-muted-foreground">
-                      {(metrics.avgCalibrationQuality * 100).toFixed(1)}% / 85% target
-                    </p>
-                    <Progress value={metrics.avgCalibrationQuality * 100} className="mt-2 h-2" />
-                  </div>
-                </div>
+                ))}
               </div>
             </CardContent>
           </Card>
