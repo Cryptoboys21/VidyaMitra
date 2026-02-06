@@ -71,8 +71,9 @@ export const SystemHealthDashboard = () => {
   const fetchSystemMetrics = async () => {
     try {
       const now = new Date();
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      // Use UTC dates to avoid timezone mismatch with database timestamps
+      const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+      const weekStart = new Date(todayStart.getTime() - 7 * 24 * 60 * 60 * 1000);
       const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
 
       // Batch all queries using Promise.all to avoid request abortion
