@@ -1,120 +1,105 @@
 
-# Admin Panel Data Visibility Fix - Complete Plan
 
-## Problem Diagnosis
+# Fix DNA Analytics: Category Distribution, Radar Chart, and Learning Segments
 
-The admin panel shows only 1 student and no activity data because of **missing Row Level Security (RLS) policies for the admin role**. The database has:
+## Problems Found
 
-- 16 students, 4 parents, 182 teaching sessions, 49 mastery tests, 663 DNA events, 127 adaptations, 4 subscriptions
-- But the admin user can only see their **own** data because every table's RLS policy restricts SELECT to `auth.uid() = student_id`
-- There are **zero admin SELECT policies** on the core tables the dashboard queries
+### 1. Category Distribution - Misleading Calculation
+The current `calculateCategoryDistribution` function calculates "average deviation from 0.5" per category, then converts to a percentage of the total. This produces confusing, near-equal numbers because:
+- Most patterns sit at 0.5 (neutral/unset), contributing 0 deviation
+- The `count` field is set to `Math.round(avgDeviation * 1000)` which is an arbitrary meaningless number
+- When all categories have similar small average deviations, they all show ~16-17%, making the pie chart look evenly split regardless of actual data
 
-Additionally, the Live Activity Feed uses realtime subscriptions on `profiles` and `teaching_sessions`, but these tables are **not added to the realtime publication** (only `questions`, `hints`, `student_progress`, `mastery_test_sessions`, and `student_grades` are published).
+**Fix**: Replace with a count of **active patterns** (confidence that differs from 0.5) per category, and show the **average confidence of active patterns** as the strength metric. This reflects real student data.
 
-## Root Cause Summary
+### 2. Category Strength Radar - Empty/Broken
+The radar chart uses the same flawed `percentage` value from the distribution calculation. When all categories have similar percentages, the radar forms a tiny uniform shape that appears empty.
 
-```text
-Admin logs in
-  -> Dashboard queries profiles, teaching_sessions, questions, etc.
-  -> RLS filters: WHERE student_id = auth.uid()
-  -> Admin's UUID only matches their own row
-  -> Result: 1 student, 0 sessions, 0 tests, 0 DNA data
+**Fix**: Feed the radar chart **average confidence of active patterns** per category (scaled 0-100). From the real data, cognitive patterns average ~65%, error mastery ~80%, behavioral ~70%, etc. -- this will produce a meaningful, visually distinct radar shape.
+
+### 3. Learning Segments - Partially Working
+The segment detection checks for hardcoded pattern names like `visual_diagram`, `visual_spatial`, `fast_pacing`, `growth_mindset`, etc. These names DO match the actual database patterns, so segments should show some data. However:
+- The threshold of > 0.6 is correct, and real data shows students with values like 0.65, 0.95, etc.
+- Student `8fd7f63a` should match: Visual Learners (0.65), Fast Learners (0.95), Night Owls (0.85), Growth Mindset (0.95), Needs Support (0.95)
+- Student `bdd94f97` should match: Fast Learners (0.94), Growth Mindset (0.6), Needs Support (0.95)
+- If segments show 0, it means the data isn't reaching this function (likely the same RLS/query issue from before, or profiles with `total_interactions = 0` are diluting results)
+
+**Fix**: Filter out profiles with `total_interactions === 0` from segment analysis (they have all patterns at 0.5 and add noise). Also add the count of matching characteristics for richer display.
+
+## Technical Changes
+
+### File: `src/components/dashboard/DNAAnalyticsDashboard.tsx`
+
+**Change 1 - Rewrite `calculateCategoryDistribution`**:
+Replace the deviation-based calculation with:
+```typescript
+const calculateCategoryDistribution = (profiles: any[]): CategoryDistribution[] => {
+  const categoryStats: Record<string, { activeCount: number; totalConfidence: number }> = {
+    cognitive: { activeCount: 0, totalConfidence: 0 },
+    error_mastery: { activeCount: 0, totalConfidence: 0 },
+    behavioral: { activeCount: 0, totalConfidence: 0 },
+    affective: { activeCount: 0, totalConfidence: 0 },
+    meta_cognitive: { activeCount: 0, totalConfidence: 0 },
+    performance: { activeCount: 0, totalConfidence: 0 }
+  };
+
+  const activeProfiles = profiles.filter(p => (p.total_interactions || 0) > 0);
+
+  activeProfiles.forEach(profile => {
+    const categories = getProfileCategories(profile);
+    categories.forEach(({ data, category }) => {
+      Object.values(data).forEach(val => {
+        const v = Number(val);
+        if (!isNaN(v) && Math.abs(v - 0.5) > 0.01) {
+          categoryStats[category].activeCount++;
+          categoryStats[category].totalConfidence += v;
+        }
+      });
+    });
+  });
+
+  const totalActive = Object.values(categoryStats)
+    .reduce((sum, s) => sum + s.activeCount, 0);
+
+  return Object.entries(categoryStats).map(([category, stats]) => ({
+    category,
+    count: stats.activeCount,
+    percentage: totalActive > 0
+      ? Math.round((stats.activeCount / totalActive) * 100)
+      : 0,
+    avgConfidence: stats.activeCount > 0
+      ? Math.round((stats.totalConfidence / stats.activeCount) * 100)
+      : 50
+  }));
+};
 ```
 
-## Fix Plan (6 Steps)
-
-### Step 1: Add Admin SELECT Policies to All Core Tables
-
-Create RLS policies allowing admin users (verified via `user_roles` table) to read ALL rows from:
-
-1. `profiles` - needed for student counts, signups, live activity
-2. `teaching_sessions` - needed for engagement metrics, live activity, session counts
-3. `questions` - needed for question counts, activity tracking
-4. `mastery_test_sessions` - needed for test metrics, activity feed
-5. `subscriptions` - needed for revenue metrics, plan distribution
-6. `student_learning_dna` - needed for DNA analytics dashboard
-7. `dna_update_events` - needed for DNA recent events
-8. `educoin_transactions` - needed for EduCoin activity in feed
-9. `expert_profiles` - needed for expert count in health dashboard
-10. `ai_evaluation_review_queue` - needed for pending review count
-11. `payments` - needed for revenue metrics
-
-Each policy will follow this pattern:
-```sql
-CREATE POLICY "Admins can view all [table]"
-  ON public.[table]
-  FOR SELECT
-  USING (
-    EXISTS (
-      SELECT 1 FROM user_roles
-      WHERE user_roles.user_id = auth.uid()
-      AND user_roles.role = 'admin'
-    )
-  );
+**Change 2 - Fix radar chart data source**:
+Use `avgConfidence` instead of `percentage` for the radar:
+```typescript
+const radarData = categoryDistribution.map(cat => ({
+  subject: CATEGORY_LABELS[cat.category]?.split(' ')[0] || cat.category,
+  A: cat.avgConfidence ?? cat.percentage,
+  fullMark: 100
+}));
 ```
 
-### Step 2: Enable Realtime for Live Activity Feed Tables
-
-Add `profiles` and `teaching_sessions` to the realtime publication so the live activity feed receives INSERT/UPDATE events:
-
-```sql
-ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
-ALTER PUBLICATION supabase_realtime ADD TABLE public.teaching_sessions;
+**Change 3 - Filter inactive profiles from segments**:
+```typescript
+const activeProfiles = profiles.filter(p => (p.total_interactions || 0) > 0);
+// Use activeProfiles instead of profiles in identifyLearningSegments
 ```
 
-### Step 3: Fix DNA Analytics Dashboard Error Handling
+**Change 4 - Update `CategoryDistribution` interface**:
+Add `avgConfidence` field to the interface.
 
-The DNA Analytics dashboard throws errors when pattern data has unexpected shapes. Changes:
+### No Database Changes Required
+All data exists in the database. The issues are purely in the frontend calculation logic.
 
-- Add null/undefined checks before accessing pattern JSONB fields
-- Handle cases where `cognitive_patterns`, `behavioral_patterns`, etc. are null (not just empty objects)
-- Add try-catch around individual profile processing so one bad profile doesn't break the entire dashboard
+## Expected Results After Fix
 
-### Step 4: Fix SystemHealthDashboard Teaching Session Queries
+Based on real data from 3 active students:
+- **Category Distribution pie chart**: Will show uneven distribution reflecting actual pattern activity (error_mastery has the most active patterns, performance has many subject-specific ones)
+- **Radar chart**: Will show distinct shape -- error_mastery ~75%, cognitive ~60%, behavioral ~65%, affective ~70%, meta_cognitive ~65%, performance ~55%
+- **Learning Segments**: Will show: Fast Learners (2-3), Needs Support (2-3), Growth Mindset (2), Night Owls (1), Visual Learners (1)
 
-The `teaching_sessions` table column is `started_at` but `created_at` is also used in some filters. Ensure all queries use the correct column names. Also verify that the `session_duration_minutes` field is properly populated via the database trigger.
-
-### Step 5: Add Admin SELECT Policy for Additional Tables
-
-Check and add admin policies for any other tables queried by the admin tabs:
-- `answer_validation_metrics` (Metrics tab)
-- `student_progress` (if queried)
-- `educoin_wallets` (if queried in revenue)
-- `learning_paths` (if queried)
-
-### Step 6: Verify and Test
-
-After applying all RLS policies:
-- Verify admin can see all 16 students in the Health dashboard
-- Verify engagement metrics show real session data (182 sessions)
-- Verify live activity feed shows recent signups and sessions
-- Verify DNA analytics loads all 6 DNA profiles with 663 events
-- Verify revenue tab shows 4 subscriptions
-
-## Technical Details
-
-### Tables Requiring New Admin Policies (11 tables)
-
-| Table | Current Access | Fix |
-|-------|---------------|-----|
-| profiles | Own + linked parents/students | Add admin SELECT |
-| teaching_sessions | Own + parent's students | Add admin SELECT |
-| questions | Own + parent's students | Add admin SELECT |
-| mastery_test_sessions | Own + parent's students | Add admin SELECT |
-| subscriptions | Own only | Add admin SELECT |
-| student_learning_dna | Own + parent's students | Add admin SELECT |
-| dna_update_events | Own + service role | Add admin SELECT |
-| educoin_transactions | Own + service role | Add admin SELECT |
-| expert_profiles | Own only | Add admin SELECT |
-| ai_evaluation_review_queue | Assigned experts | Add admin SELECT |
-| payments | Own + parent's students | Add admin SELECT |
-
-### Files to Modify
-
-1. **Database migration** - Add 11 admin RLS policies + 2 realtime publications
-2. `src/components/dashboard/DNAAnalyticsDashboard.tsx` - Add null safety for pattern fields
-3. `src/components/dashboard/AdminLiveActivityFeed.tsx` - No code changes needed (realtime fix is DB-side)
-
-### Security Consideration
-
-All new policies are **read-only (SELECT)** and restricted to users with `role = 'admin'` in the `user_roles` table. Currently only 1 user has admin role (user_id: `58781eda-...`). This does not expose any data to non-admin users.
