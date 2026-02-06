@@ -82,16 +82,9 @@ export default function SubjectMasteryPage({
         const chapterTopics = topicProgress?.filter(tp => tp.chapter_index === index) || [];
         const masteredCount = chapterTopics.filter(tp => tp.mastery_status === 'mastered').length;
         
-        // Chapter is unlocked if:
-        // 1. It's the first chapter, OR
-        // 2. All topics in previous chapter are mastered
-        let isUnlocked = index === 0;
-        if (index > 0) {
-          const prevChapterTopics = topicProgress?.filter(tp => tp.chapter_index === index - 1) || [];
-          const prevChapterComplete = prevChapterTopics.length > 0 && 
-            prevChapterTopics.every(tp => tp.mastery_status === 'mastered');
-          isUnlocked = prevChapterComplete;
-        }
+        // FIX: All chapters are now unlocked - only topics within chapters are progressive
+        // Students can explore any chapter, but must master topics sequentially within each chapter
+        let isUnlocked = true;
 
         return {
           chapterIndex: index,

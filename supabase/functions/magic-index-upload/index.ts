@@ -175,6 +175,7 @@ serve(async (req) => {
     const progressRecords: any[] = [];
 
     // Create progress records from actual reference topics
+    // FIX: First topic of EACH chapter is now unlocked (not just first chapter)
     Object.entries(topicsByChapter).forEach(([chapterIdxStr, topics]) => {
       const chapterIdx = parseInt(chapterIdxStr);
       const chapterData = chapters[chapterIdx];
@@ -188,7 +189,8 @@ serve(async (req) => {
           chapter_title: chapterTitle,
           topic_index: topic.topic_index,
           topic_name: topic.topic_name,
-          mastery_status: chapterIdx === 0 && localIdx === 0 ? 'unlocked' : 'locked',
+          // First topic of EACH chapter is unlocked
+          mastery_status: localIdx === 0 ? 'unlocked' : 'locked',
           mastery_score: 0,
           attempts: 0
         });
@@ -196,6 +198,7 @@ serve(async (req) => {
     });
 
     // If no reference topics found, create placeholder entries from chapter data
+    // FIX: First topic (Introduction) of EACH chapter is unlocked
     if (progressRecords.length === 0 && Array.isArray(chapters)) {
       chapters.forEach((chapter: any, chapterIdx: number) => {
         progressRecords.push({
@@ -205,7 +208,7 @@ serve(async (req) => {
           chapter_title: chapter.title || chapter.name || `Chapter ${chapterIdx + 1}`,
           topic_index: 0,
           topic_name: 'Introduction',
-          mastery_status: chapterIdx === 0 ? 'unlocked' : 'locked',
+          mastery_status: 'unlocked', // Always unlocked (first topic of each chapter)
           mastery_score: 0,
           attempts: 0
         });

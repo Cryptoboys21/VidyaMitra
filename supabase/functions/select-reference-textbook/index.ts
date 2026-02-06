@@ -86,6 +86,7 @@ serve(async (req) => {
     const chapters = reference.chapters || [];
     const progressRecords: any[] = [];
 
+    // FIX: First topic of EACH chapter is now unlocked (not just first chapter)
     chapters.forEach((chapter: any, chapterIndex: number) => {
       const chapterTitle = chapter.name || chapter.title || `Chapter ${chapterIndex + 1}`;
       const topics = chapter.topics || [];
@@ -100,8 +101,8 @@ serve(async (req) => {
           chapter_title: chapterTitle,
           topic_index: topicIndex,
           topic_name: topicName,
-          // First chapter, first topic is unlocked; rest are locked
-          mastery_status: (chapterIndex === 0 && topicIndex === 0) ? 'unlocked' : 'locked'
+          // First topic of EACH chapter is unlocked; rest are locked
+          mastery_status: topicIndex === 0 ? 'unlocked' : 'locked'
         });
       });
     });
