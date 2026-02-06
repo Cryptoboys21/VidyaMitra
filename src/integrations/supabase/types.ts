@@ -5028,28 +5028,54 @@ export type Database = {
           file_count_limit: number
         }[]
       }
-      submit_mastery_answer_atomic: {
-        Args: {
-          p_ai_feedback: string
-          p_difficulty: string
-          p_is_correct: boolean
-          p_question_id: string
-          p_question_text: string
-          p_student_answer: string
-          p_student_id: string
-          p_test_session_id: string
-        }
-        Returns: {
-          answered: number
-          completed: boolean
-          correct: number
-          error_message: string
-          final_score: number
-          passed: boolean
-          success: boolean
-          total: number
-        }[]
-      }
+      submit_mastery_answer_atomic:
+        | {
+            Args: {
+              p_ai_feedback: string
+              p_difficulty: string
+              p_is_correct: boolean
+              p_question_id: string
+              p_question_text: string
+              p_student_answer: string
+              p_student_id: string
+              p_test_session_id: string
+            }
+            Returns: {
+              answered: number
+              completed: boolean
+              correct: number
+              error_message: string
+              final_score: number
+              passed: boolean
+              success: boolean
+              total: number
+            }[]
+          }
+        | {
+            Args: {
+              p_ai_feedback: string
+              p_chapter_index?: number
+              p_difficulty: string
+              p_is_correct: boolean
+              p_question_id: string
+              p_question_text: string
+              p_student_answer: string
+              p_student_id: string
+              p_student_textbook_id?: string
+              p_test_session_id: string
+              p_topic_index?: number
+            }
+            Returns: {
+              answered: number
+              completed: boolean
+              correct: number
+              error_message: string
+              final_score: number
+              passed: boolean
+              success: boolean
+              total: number
+            }[]
+          }
     }
     Enums: {
       app_role: "student" | "parent" | "admin" | "reviewer"

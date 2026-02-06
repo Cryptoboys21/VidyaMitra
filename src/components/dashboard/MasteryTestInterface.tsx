@@ -59,6 +59,10 @@ interface MasteryTestInterfaceProps {
   onComplete: (score: number, passed: boolean) => void;
   onClose: () => void;
   adaptiveInfo?: AdaptiveInfo;
+  // PHASE 10: Textbook context for server-side chapter_topic_progress sync
+  studentTextbookId?: string;
+  chapterIndex?: number;
+  topicIndex?: number;
 }
 
 export default function MasteryTestInterface({
@@ -69,6 +73,10 @@ export default function MasteryTestInterface({
   onComplete,
   onClose,
   adaptiveInfo,
+  // PHASE 10: Textbook context
+  studentTextbookId,
+  chapterIndex,
+  topicIndex,
 }: MasteryTestInterfaceProps) {
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [answer, setAnswer] = useState("");
@@ -357,6 +365,10 @@ export default function MasteryTestInterface({
             expectedTimeSeconds: 3600,
             integrityData,
             autoSubmitted: true,
+            // PHASE 10: Pass textbook context for server-side sync
+            studentTextbookId,
+            chapterIndex,
+            topicIndex,
           }
         });
 
@@ -461,6 +473,10 @@ export default function MasteryTestInterface({
           expectedTimeSeconds: 3600, // Exam-wide time
           integrityData,
           autoSubmitted: false,
+          // PHASE 10: Pass textbook context for server-side sync
+          studentTextbookId,
+          chapterIndex,
+          topicIndex,
         }
       });
 

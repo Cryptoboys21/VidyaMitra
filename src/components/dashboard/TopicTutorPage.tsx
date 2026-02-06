@@ -206,170 +206,45 @@ export default function TopicTutorPage({
       setTestCompleted(true);
       setShowMasteryTest(false);
 
-      // CRITICAL: Use ref values to prevent stale closure issues
-      let progressId = topicProgressIdRef.current || topicProgressId;
-      const props = propsRef.current;
-      let currentAttempts = 0;
+      // PHASE 10: The server-side atomic function now handles:
+      // 1. Updating chapter_topic_progress (mastery_status, mastery_score, attempts)
+      // 2. Unlocking the next topic if passed
+      // We only need to handle UI state and EduCoins here
 
-      console.log(`[TopicTutorPage] Using progressId: ${progressId} (from ref: ${topicProgressIdRef.current})`);
-
-      // If we don't have a progress ID, try to find or create the record
-      if (!progressId) {
-        console.log('[TopicTutorPage] No topicProgressId - attempting to find by fields');
-        
-        const { data: matchingProgress, error: findError } = await supabase
-          .from('chapter_topic_progress')
-          .select('id, attempts')
-          .eq('student_textbook_id', props.studentTextbookId)
-          .eq('chapter_index', props.chapterIndex)
-          .eq('topic_index', props.topicIndex)
-          .maybeSingle();
-          
-        if (!findError && matchingProgress) {
-          progressId = matchingProgress.id;
-          currentAttempts = matchingProgress.attempts || 0;
-          topicProgressIdRef.current = progressId;
-          setTopicProgressId(progressId);
-          console.log(`[TopicTutorPage] Found progress by fields: ${progressId}`);
-        } else {
-          console.log('[TopicTutorPage] No progress record found, creating new one');
-          // Create a new progress record
-          const { data: newProgress, error: createError } = await supabase
-            .from('chapter_topic_progress')
-            .insert({
-              student_id: profile.id,
-              student_textbook_id: props.studentTextbookId,
-              chapter_index: props.chapterIndex,
-              chapter_title: props.chapterTitle,
-              topic_index: props.topicIndex,
-              topic_name: props.topicName,
-              mastery_status: passed ? 'mastered' : 'in_progress',
-              mastery_score: score,
-              attempts: 1,
-              last_attempt_at: new Date().toISOString(),
-              mastered_at: passed ? new Date().toISOString() : null
-            })
-            .select()
-            .single();
-          
-          if (!createError && newProgress) {
-            progressId = newProgress.id;
-            topicProgressIdRef.current = progressId;
-            setTopicProgressId(progressId);
-            console.log(`[TopicTutorPage] Created new progress record: ${progressId}`);
-            
-            // Unlock next topic if passed
-            if (passed) {
-              await unlockNextTopic();
-              
-              // Award EduCoins
-              try {
-                await supabase.functions.invoke('award-educoins', {
-                  body: { source_type: 'topic_mastery', source_id: progressId, amount: 10 }
-                });
-              } catch (e) {
-                console.log('[TopicTutorPage] EduCoins award failed (non-critical):', e);
-              }
-            }
-            
-            onTopicComplete(passed, score);
-            return; // Exit early since we already handled everything
-          } else {
-            console.error('[TopicTutorPage] Failed to create progress:', createError);
-          }
-        }
-      } else {
-        // Get current attempts count
-        const { data: currentProgress } = await supabase
-          .from('chapter_topic_progress')
-          .select('attempts')
-          .eq('id', progressId)
-          .single();
-        currentAttempts = currentProgress?.attempts || 0;
-      }
-
-      // Update the progress record if we have an ID
-      if (progressId) {
-        console.log(`[TopicTutorPage] Updating progress: id=${progressId}, score=${score}, passed=${passed}`);
-        
-        const { error: updateError } = await supabase
-          .from('chapter_topic_progress')
-          .update({
-            mastery_score: score,
-            attempts: currentAttempts + 1,
-            last_attempt_at: new Date().toISOString(),
-            mastery_status: passed ? 'mastered' : 'in_progress',
-            mastered_at: passed ? new Date().toISOString() : null,
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', progressId);
-
-        if (updateError) {
-          console.error('[TopicTutorPage] Failed to update progress:', updateError);
-          toast.error("Failed to save progress. Please try again.");
-        } else {
-          console.log('[TopicTutorPage] Progress updated successfully');
-          
-          // VERIFICATION: Confirm the update actually persisted
-          const { data: verifyData } = await supabase
-            .from('chapter_topic_progress')
-            .select('mastery_status, mastery_score')
-            .eq('id', progressId)
-            .single();
-          
-          if (verifyData) {
-            console.log(`[TopicTutorPage] Verified: status=${verifyData.mastery_status}, score=${verifyData.mastery_score}`);
-            if (passed && verifyData.mastery_status !== 'mastered') {
-              console.error('[TopicTutorPage] CRITICAL: Update verification failed! Status should be mastered');
-              // Retry the update
-              await supabase
-                .from('chapter_topic_progress')
-                .update({
-                  mastery_status: 'mastered',
-                  mastery_score: score,
-                  mastered_at: new Date().toISOString()
-                })
-                .eq('id', progressId);
-            }
-          }
-        }
-
-        // Unlock next topic if passed
-        if (passed) {
-          await unlockNextTopic();
-          
-          // Award EduCoins
-          try {
+      if (passed) {
+        // Award EduCoins for mastery
+        try {
+          const progressId = topicProgressIdRef.current || topicProgressId;
+          if (progressId) {
             await supabase.functions.invoke('award-educoins', {
               body: { source_type: 'topic_mastery', source_id: progressId, amount: 10 }
             });
-          } catch (e) {
-            console.log('[TopicTutorPage] EduCoins award failed (non-critical):', e);
           }
-
-          console.log(`[TopicTutorPage] Mastery achieved: subject=${props.subject}, topic=${props.topicName}, score=${score}`);
+        } catch (e) {
+          console.log('[TopicTutorPage] EduCoins award failed (non-critical):', e);
         }
+
+        console.log(`[TopicTutorPage] Mastery achieved (server updated): subject=${subject}, topic=${topicName}, score=${score}`);
+        toast.success("🏆 Topic mastered! Next topic unlocked!");
+        
+        // Handle chapter completion if this was the last topic
+        await handleChapterCompletionCheck();
       }
 
       onTopicComplete(passed, score);
     } catch (error: any) {
-      console.error('[TopicTutorPage] Error updating topic progress:', error);
+      console.error('[TopicTutorPage] Error in handleMasteryTestComplete:', error);
       toast.error("An error occurred. Please try again.");
     }
-  }, [topicProgressId, profile.id, onTopicComplete]);
+  }, [topicProgressId, onTopicComplete, topicName, subject]);
 
-  const unlockNextTopic = useCallback(async () => {
-    // Use props from ref to avoid stale closure
+  // Check if chapter is complete (no more locked topics)
+  const handleChapterCompletionCheck = async () => {
     const props = propsRef.current;
     
     try {
-      // Small delay to ensure previous update is committed
-      await new Promise(resolve => setTimeout(resolve, 100));
-      
-      console.log(`[TopicTutorPage] Attempting to unlock next topic after chapter=${props.chapterIndex}, topic=${props.topicIndex}`);
-      
-      // Get next topic in this chapter using maybeSingle
-      const { data: nextTopic, error } = await supabase
+      // Check if there's a next topic in this chapter
+      const { data: nextTopic } = await supabase
         .from('chapter_topic_progress')
         .select('id, mastery_status')
         .eq('student_textbook_id', props.studentTextbookId)
@@ -377,28 +252,8 @@ export default function TopicTutorPage({
         .eq('topic_index', props.topicIndex + 1)
         .maybeSingle();
 
-      if (error) {
-        console.error('[TopicTutorPage] Error finding next topic:', error);
-        return;
-      }
-
-      if (nextTopic && nextTopic.mastery_status === 'locked') {
-        const { error: updateError } = await supabase
-          .from('chapter_topic_progress')
-          .update({ 
-            mastery_status: 'unlocked',
-            updated_at: new Date().toISOString()
-          })
-          .eq('id', nextTopic.id);
-        
-        if (!updateError) {
-          console.log('[TopicTutorPage] Next topic unlocked successfully');
-          toast.success("🎉 Next topic unlocked!");
-        } else {
-          console.error('[TopicTutorPage] Failed to unlock next topic:', updateError);
-        }
-      } else if (!nextTopic) {
-        // No more topics in this chapter - this chapter is complete
+      if (!nextTopic) {
+        // No more topics in this chapter - chapter is complete
         console.log('[TopicTutorPage] No more topics in chapter - chapter complete');
         toast.success("🏆 Chapter completed! Great work!");
         
@@ -419,13 +274,11 @@ export default function TopicTutorPage({
             .eq('id', props.studentTextbookId);
           console.log('[TopicTutorPage] Updated completed_chapters count');
         }
-      } else {
-        console.log(`[TopicTutorPage] Next topic exists but is already ${nextTopic.mastery_status}`);
       }
     } catch (error) {
-      console.error('[TopicTutorPage] Error unlocking next topic:', error);
+      console.error('[TopicTutorPage] Error checking chapter completion:', error);
     }
-  }, []);
+  };
 
   // PHASE 2 FIX: Ensure proper navigation with fallback
   const handleTutorClose = useCallback(() => {
@@ -533,6 +386,10 @@ export default function TopicTutorPage({
         topic={topicName}
         onComplete={(score, passed) => handleMasteryTestComplete(score, passed)}
         onClose={() => setShowMasteryTest(false)}
+        // PHASE 10: Pass textbook context for server-side chapter_topic_progress sync
+        studentTextbookId={studentTextbookId}
+        chapterIndex={chapterIndex}
+        topicIndex={topicIndex}
       />
     );
   }
