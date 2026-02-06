@@ -1,237 +1,182 @@
 
-# Fix Mastery Test Completion & Topic Unlock - Root Cause Analysis and Solution
+# Fix Mastery Test Completion - Root Cause Analysis and Complete Solution
 
 ## Executive Summary
 
-After deep investigation, I've identified **the exact root causes** of why topics stay "in_progress" and why the next topic doesn't unlock after passing a mastery test.
+After deep investigation, I identified the **exact root cause** of why topics stay "in_progress" and why the next topic doesn't unlock after passing a mastery test:
+
+| Table | Update Status | Evidence |
+|-------|---------------|----------|
+| `topic_mastery` | ✅ CORRECTLY updated | Shows `mastery_status: mastered`, `mastery_score: 80.00` |
+| `chapter_topic_progress` | ❌ NOT updated | Still shows `mastery_status: in_progress`, `mastery_score: 0`, `attempts: 0` |
+
+**Root Cause**: The `handleMasteryTestComplete` function in `TopicTutorPage.tsx` is **not successfully updating** the `chapter_topic_progress` table. This is because the `onComplete` callback from `MasteryTestInterface` is being called, but the code execution path isn't reaching the database update for Science subjects, likely due to the component unmounting or navigation happening before the async update completes.
 
 ---
 
 ## Evidence from Database
 
-| Metric | Value |
-|--------|-------|
-| Mastery Test Sessions with 80%+ score | 2 (Feb 6, 2026) |
-| chapter_topic_progress with `last_attempt_at` set | Only 1 (from Jan 11) |
-| chapter_topic_progress still showing `in_progress` | Multiple records for "Gravitation" topic |
-
-**Conclusion**: The `handleMasteryTestComplete` function is NOT successfully updating the database.
-
----
-
-## Root Cause Analysis
-
-### Issue #1: React Closure/Stale State Problem
-
-In `TopicTutorPage.tsx`, the `handleMasteryTestComplete` function captures `topicProgressId` from its closure:
-
-```typescript
-const handleMasteryTestComplete = async (score: number, passed: boolean) => {
-  // ...
-  let progressId = topicProgressId;  // <-- This captures the state value
-```
-
-When `MasteryTestInterface` calls `onComplete` after a 3-second `setTimeout`:
-1. The function reference was created when the component rendered
-2. By the time it executes, `topicProgressId` might be stale (null or outdated)
-3. The fallback logic (querying by fields) SHOULD find the record, but...
-
-### Issue #2: The Fallback Query Depends on Props
-
-The fallback query uses these props from closure:
-```typescript
-.eq('student_textbook_id', studentTextbookId)
-.eq('chapter_index', chapterIndex)
-.eq('topic_index', topicIndex)
-```
-
-If the parent component has unmounted or re-rendered with different props during the 3-second delay, these values could be stale or incorrect.
-
-### Issue #3: No Verification of Update Success
-
-The current code logs errors but doesn't verify that the update actually persisted. If the update silently fails (e.g., due to RLS policy mismatch or stale data), there's no retry mechanism.
-
-### Issue #4: `onComplete` Callback Timing
-
-Looking at `MasteryTestInterface.tsx`:
-```typescript
-setTimeout(() => {
-  onComplete(data.finalScore, data.passed);
-}, 3000);
-```
-
-This 3-second delay is problematic because:
-1. The user might navigate away
-2. Component state might have changed
-3. Network conditions might have changed
-
----
-
-## Solution Architecture
-
+**Science (Broken):**
 ```text
-BEFORE (Broken):
-┌─────────────────────┐     setTimeout(3s)     ┌─────────────────────┐
-│ MasteryTestInterface│ ──────────────────────>│handleMasteryTestComplete│
-│ (may have unmounted)│                        │ (stale closure)     │
-└─────────────────────┘                        └─────────────────────┘
-                                                        │
-                                                        ▼ (often fails)
-                                               ┌─────────────────────┐
-                                               │chapter_topic_progress│
-                                               │ UPDATE (NOT WORKING)│
-                                               └─────────────────────┘
+chapter_topic_progress:
+  topic_name: 'Gravitation'
+  mastery_status: 'in_progress'  ← Should be 'mastered'
+  mastery_score: 0              ← Should be 80
+  attempts: 0                   ← Should be 1+
+  updated_at: 10:04:39          ← Before test completion at 10:19:58
 
-AFTER (Fixed):
-┌─────────────────────┐                        ┌─────────────────────┐
-│ MasteryTestInterface│ ───────────────────────>│handleMasteryTestComplete│
-│ onComplete(score,   │  IMMEDIATE callback    │ Uses ref for stable │
-│ passed) called      │  (no setTimeout)       │ progressId          │
-└─────────────────────┘                        └─────────────────────┘
-                                                        │
-                                                        ▼ (guaranteed)
-                                               ┌─────────────────────┐
-                                               │chapter_topic_progress│
-                                               │ UPDATE + VERIFY     │
-                                               └─────────────────────┘
+topic_mastery (correctly updated):
+  topic: 'Gravitation'
+  mastery_status: 'mastered'    ✅
+  mastery_score: 80.00          ✅
+  mastered_at: 10:19:58         ✅
+```
+
+**Math (Working):**
+```text
+chapter_topic_progress:
+  topic_name: 'Methods of solving linear equations...'
+  mastery_status: 'mastered'    ✅
+  mastery_score: 0              (old data, but status correct)
+  attempts: 2                   ✅
 ```
 
 ---
 
-## Implementation Plan
+## Root Cause: Two Tables, One Updates
 
-### Fix 1: Use `useRef` for Stable Progress ID
+The system has **two parallel mastery tracking systems**:
 
-In `TopicTutorPage.tsx`, add a ref to hold the stable progress ID:
+1. **`topic_mastery` table** - Updated by the atomic database function `submit_mastery_answer_atomic`
+2. **`chapter_topic_progress` table** - Updated by frontend code in `handleMasteryTestComplete`
 
-```typescript
-const topicProgressIdRef = useRef<string | null>(null);
+The atomic function only updates `topic_mastery` - it has NO knowledge of `chapter_topic_progress`. The frontend code must update `chapter_topic_progress`, but this update is failing silently.
 
-// In initializeTopicSession:
-if (progressData) {
-  setTopicProgressId(progressData.id);
-  topicProgressIdRef.current = progressData.id;  // Store in ref too
-}
+---
+
+## Solution: Create a Unified Server-Side Update
+
+Instead of relying on client-side code to update `chapter_topic_progress`, we should **extend the atomic function** to update BOTH tables in a single transaction. This guarantees consistency.
+
+### Technical Approach
+
+**Option A (Recommended): Extend the Atomic Database Function**
+
+Modify `submit_mastery_answer_atomic` to also update `chapter_topic_progress` when the test is completed.
+
+**Option B: Create an Edge Function for Mastery Sync**
+
+Create a new edge function that syncs `topic_mastery` to `chapter_topic_progress` and is called after test completion.
+
+### Implementation Details
+
+#### Step 1: Extend the Atomic Function
+
+Add parameters to receive `student_textbook_id`, `chapter_index`, and `topic_index`, then update `chapter_topic_progress` in the same transaction:
+
+```sql
+-- When test completes and passed:
+IF v_is_last AND v_passed THEN
+  -- Update chapter_topic_progress
+  UPDATE chapter_topic_progress
+  SET 
+    mastery_status = 'mastered',
+    mastery_score = v_final_score,
+    attempts = attempts + 1,
+    last_attempt_at = NOW(),
+    mastered_at = NOW(),
+    updated_at = NOW()
+  WHERE student_textbook_id = p_student_textbook_id
+    AND chapter_index = p_chapter_index
+    AND topic_index = p_topic_index;
+    
+  -- Unlock next topic
+  UPDATE chapter_topic_progress
+  SET mastery_status = 'unlocked', updated_at = NOW()
+  WHERE student_textbook_id = p_student_textbook_id
+    AND chapter_index = p_chapter_index
+    AND topic_index = p_topic_index + 1
+    AND mastery_status = 'locked';
+END IF;
 ```
 
-### Fix 2: Use `useCallback` with Dependencies
+#### Step 2: Update Edge Function to Pass Context
 
-Wrap `handleMasteryTestComplete` in `useCallback` with proper dependencies and use the ref:
+Modify `submit-mastery-answer/index.ts` to:
+1. Accept `studentTextbookId`, `chapterIndex`, and `topicIndex` in the request body
+2. Pass these to the atomic function
 
-```typescript
-const handleMasteryTestComplete = useCallback(async (score: number, passed: boolean) => {
-  // Use ref for stable value, not state
-  let progressId = topicProgressIdRef.current || topicProgressId;
-  // ... rest of logic
-}, [topicProgressId, studentTextbookId, chapterIndex, topicIndex, ...]);
-```
+#### Step 3: Update MasteryTestInterface to Pass Context
 
-### Fix 3: Remove setTimeout in MasteryTestInterface
+Modify `MasteryTestInterface` to receive and pass the textbook context through to the submission.
 
-The 3-second delay before calling `onComplete` is unnecessary and causes timing issues. Call it immediately or after showing the result screen briefly:
+#### Step 4: Update TopicTutorPage
 
-Change from:
-```typescript
-setTimeout(() => {
-  onComplete(data.finalScore, data.passed);
-}, 3000);
-```
-
-To:
-```typescript
-// Call immediately - the parent will handle showing results
-onComplete(data.finalScore, data.passed);
-```
-
-### Fix 4: Add Verification and Retry Logic
-
-After the update, verify it succeeded:
-
-```typescript
-// Verify the update worked
-const { data: verifyData } = await supabase
-  .from('chapter_topic_progress')
-  .select('mastery_status, mastery_score')
-  .eq('id', progressId)
-  .single();
-
-if (verifyData?.mastery_status !== (passed ? 'mastered' : 'in_progress')) {
-  console.error('[TopicTutorPage] Update verification failed, retrying...');
-  // Retry the update
-}
-```
-
-### Fix 5: Ensure `unlockNextTopic` Uses Fresh Data
-
-Add a small delay and refetch to ensure we're working with the latest state:
-
-```typescript
-const unlockNextTopic = async () => {
-  // Small delay to ensure previous update is committed
-  await new Promise(resolve => setTimeout(resolve, 100));
-  
-  // Use fresh query with explicit filters
-  const { data: nextTopic } = await supabase
-    .from('chapter_topic_progress')
-    .select('id, mastery_status')
-    .eq('student_textbook_id', studentTextbookId)
-    .eq('chapter_index', chapterIndex)
-    .eq('topic_index', topicIndex + 1)
-    .maybeSingle();
-  // ... rest of logic
-};
-```
+Modify `handleStartMasteryTest` to pass the textbook context to the test generation.
 
 ---
 
 ## Files to Modify
 
-| File | Changes |
-|------|---------|
-| `src/components/dashboard/TopicTutorPage.tsx` | Use useRef, useCallback, add verification, fix timing |
-| `src/components/dashboard/MasteryTestInterface.tsx` | Remove 3-second setTimeout, call onComplete immediately |
+| File | Change |
+|------|--------|
+| Database function `submit_mastery_answer_atomic` | Add parameters and logic to update `chapter_topic_progress` and unlock next topic |
+| `supabase/functions/submit-mastery-answer/index.ts` | Accept and pass textbook context to atomic function |
+| `supabase/functions/generate-mastery-test/index.ts` | Accept and store textbook context in session |
+| `src/components/dashboard/MasteryTestInterface.tsx` | Accept textbook context as props, pass to submit function |
+| `src/components/dashboard/TopicTutorPage.tsx` | Pass textbook context when starting mastery test |
 
 ---
 
-## Detailed Code Changes
+## Database Migration
 
-### TopicTutorPage.tsx
+```sql
+-- Extend the atomic function with textbook context parameters
+CREATE OR REPLACE FUNCTION public.submit_mastery_answer_atomic(
+  p_test_session_id uuid,
+  p_student_id uuid,
+  p_question_id text,
+  p_question_text text,
+  p_student_answer text,
+  p_is_correct boolean,
+  p_ai_feedback text,
+  p_difficulty text,
+  -- NEW PARAMETERS
+  p_student_textbook_id uuid DEFAULT NULL,
+  p_chapter_index integer DEFAULT NULL,
+  p_topic_index integer DEFAULT NULL
+)
+-- Function body with chapter_topic_progress update logic
+```
 
-1. Add `useRef` import and create ref for progress ID
-2. Store progress ID in ref during initialization
-3. Wrap `handleMasteryTestComplete` in `useCallback` with proper deps
-4. Use ref value in the callback for stable reference
-5. Add update verification after database update
-6. Add console.log statements for debugging
-7. Ensure `unlockNextTopic` waits for update to commit
+---
 
-### MasteryTestInterface.tsx
+## Why This Will Work
 
-1. Remove all `setTimeout(..., 3000)` wrappers around `onComplete` calls
-2. Call `onComplete(score, passed)` immediately when test completes
-3. The parent (`TopicTutorPage`) will handle showing results via its own state
+1. **Single Transaction**: Both `topic_mastery` and `chapter_topic_progress` are updated in the same database transaction
+2. **Guaranteed Consistency**: If one fails, both rollback
+3. **Server-Side Logic**: No reliance on client-side JavaScript that can be interrupted
+4. **Immediate Unlock**: Next topic is unlocked in the same transaction
 
 ---
 
 ## Testing Plan
 
 After implementation:
-1. Navigate to a topic tutor page
-2. Start the mastery test
-3. Complete with 70%+ score
-4. **Verify in console**: Look for `[TopicTutorPage] Progress updated successfully` log
-5. **Verify in database**: Check `chapter_topic_progress` has updated `mastery_status` and `mastery_score`
-6. **Verify UI**: Topic should show as "Mastered"
-7. **Verify unlock**: Next topic should be "Unlocked" (not "Locked")
-8. Navigate back to chapter view and verify statuses are correct
+
+1. Navigate to a Science topic (e.g., Gravitation)
+2. Start and complete a mastery test with 70%+ score
+3. Verify in database:
+   - `chapter_topic_progress.mastery_status` = 'mastered'
+   - `chapter_topic_progress.mastery_score` = actual score
+   - Next topic's `mastery_status` = 'unlocked'
+4. Verify in UI:
+   - Topic shows as "Mastered" in chapter view
+   - Next topic is accessible
+   - Concept Mastery section shows correct status
 
 ---
 
-## Why This Will Work
+## Summary
 
-1. **Using ref** eliminates stale closure issues - the ref always has the latest value
-2. **Removing setTimeout** ensures the callback executes in a predictable context
-3. **Verification** catches any silent failures and can retry
-4. **Fresh queries** in `unlockNextTopic` ensure we work with committed data
-
-No fake fixes - each change addresses a specific verified issue in the code flow.
+The root cause is a **split-brain problem** where two different tables track mastery, but only one gets updated by the server. The solution is to consolidate updates into a single atomic database transaction that updates both tables, ensuring consistency regardless of client behavior.
