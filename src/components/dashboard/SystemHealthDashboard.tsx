@@ -5,6 +5,8 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { 
   Database, 
   Users, 
@@ -17,9 +19,12 @@ import {
   RefreshCw,
   BookOpen,
   Target,
-  Zap
+  Zap,
+  CalendarIcon
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
+import { format, startOfDay, endOfDay } from "date-fns";
 
 interface SystemMetrics {
   totalStudents: number;
@@ -30,18 +35,18 @@ interface SystemMetrics {
   avgCalibrationQuality: number;
   lastCalibration: string | null;
   systemStatus: "healthy" | "warning" | "critical";
-  // New real-time metrics
-  sessionsToday: number;
-  testsToday: number;
-  signupsToday: number;
+  // Activity metrics for selected range
+  sessionsInRange: number;
+  testsInRange: number;
+  signupsInRange: number;
   activeSessions: number;
-  sessionsThisWeek: number;
-  testsThisWeek: number;
   totalSessions: number;
   totalTests: number;
 }
 
 export const SystemHealthDashboard = () => {
+  const [dateFrom, setDateFrom] = useState<Date>(startOfDay(new Date()));
+  const [dateTo, setDateTo] = useState<Date>(endOfDay(new Date()));
   const [metrics, setMetrics] = useState<SystemMetrics>({
     totalStudents: 0,
     activeExperts: 0,
@@ -51,12 +56,10 @@ export const SystemHealthDashboard = () => {
     avgCalibrationQuality: 0,
     lastCalibration: null,
     systemStatus: "warning",
-    sessionsToday: 0,
-    testsToday: 0,
-    signupsToday: 0,
+    sessionsInRange: 0,
+    testsInRange: 0,
+    signupsInRange: 0,
     activeSessions: 0,
-    sessionsThisWeek: 0,
-    testsThisWeek: 0,
     totalSessions: 0,
     totalTests: 0
   });
@@ -64,16 +67,15 @@ export const SystemHealthDashboard = () => {
 
   useEffect(() => {
     fetchSystemMetrics();
-    const interval = setInterval(fetchSystemMetrics, 60000); // Refresh every minute
+    const interval = setInterval(fetchSystemMetrics, 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [dateFrom, dateTo]);
 
   const fetchSystemMetrics = async () => {
     try {
       const now = new Date();
-      // Use UTC dates to avoid timezone mismatch with database timestamps
-      const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
-      const weekStart = new Date(todayStart.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const rangeStart = startOfDay(dateFrom);
+      const rangeEnd = endOfDay(dateTo);
       const oneHourAgo = new Date(now.getTime() - 60 * 60 * 1000);
 
       // Batch all queries using Promise.all to avoid request abortion
@@ -97,25 +99,21 @@ export const SystemHealthDashboard = () => {
         supabase.from("economic_data").select("id", { count: "exact", head: true }).eq("verification_status", "verified"),
       ]);
 
-      // Second batch for activity metrics
+      // Second batch for activity metrics using selected date range
       const [
-        sessionsTodayResult,
-        sessionsWeekResult,
+        sessionsInRangeResult,
         totalSessionsResult,
         activeSessionsResult,
-        testsTodayResult,
-        testsWeekResult,
+        testsInRangeResult,
         totalTestsResult,
-        signupsTodayResult,
+        signupsInRangeResult,
       ] = await Promise.all([
-        supabase.from("teaching_sessions").select("id", { count: "exact", head: true }).gte("started_at", todayStart.toISOString()),
-        supabase.from("teaching_sessions").select("id", { count: "exact", head: true }).gte("started_at", weekStart.toISOString()),
+        supabase.from("teaching_sessions").select("id", { count: "exact", head: true }).gte("started_at", rangeStart.toISOString()).lte("started_at", rangeEnd.toISOString()),
         supabase.from("teaching_sessions").select("id", { count: "exact", head: true }),
         supabase.from("teaching_sessions").select("id", { count: "exact", head: true }).is("completed_at", null).gte("started_at", oneHourAgo.toISOString()),
-        supabase.from("mastery_test_sessions").select("id", { count: "exact", head: true }).eq("status", "completed").gte("completed_at", todayStart.toISOString()),
-        supabase.from("mastery_test_sessions").select("id", { count: "exact", head: true }).eq("status", "completed").gte("completed_at", weekStart.toISOString()),
+        supabase.from("mastery_test_sessions").select("id", { count: "exact", head: true }).eq("status", "completed").gte("completed_at", rangeStart.toISOString()).lte("completed_at", rangeEnd.toISOString()),
         supabase.from("mastery_test_sessions").select("id", { count: "exact", head: true }).eq("status", "completed"),
-        supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", todayStart.toISOString()),
+        supabase.from("profiles").select("id", { count: "exact", head: true }).gte("created_at", rangeStart.toISOString()).lte("created_at", rangeEnd.toISOString()),
       ]);
 
       const totalFacts = (constitutionalResult.count || 0) + (historicalResult.count || 0) + (caseResult.count || 0) + (economicResult.count || 0);
@@ -149,12 +147,10 @@ export const SystemHealthDashboard = () => {
         avgCalibrationQuality: avgQuality,
         lastCalibration: lastCalib,
         systemStatus: status,
-        sessionsToday: sessionsTodayResult.count || 0,
-        testsToday: testsTodayResult.count || 0,
-        signupsToday: signupsTodayResult.count || 0,
+        sessionsInRange: sessionsInRangeResult.count || 0,
+        testsInRange: testsInRangeResult.count || 0,
+        signupsInRange: signupsInRangeResult.count || 0,
         activeSessions: activeSessionsResult.count || 0,
-        sessionsThisWeek: sessionsWeekResult.count || 0,
-        testsThisWeek: testsWeekResult.count || 0,
         totalSessions: totalSessionsResult.count || 0,
         totalTests: totalTestsResult.count || 0
       });
@@ -222,17 +218,65 @@ export const SystemHealthDashboard = () => {
         </Alert>
       )}
 
-      {/* Today's Activity - NEW SECTION */}
+      {/* Date Range Selector + Activity */}
+      <div className="flex flex-wrap items-center gap-2 mb-2">
+        <span className="text-sm font-medium text-muted-foreground">Activity from</span>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal", !dateFrom && "text-muted-foreground")}>
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {format(dateFrom, "MMM d, yyyy")}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={dateFrom}
+              onSelect={(d) => d && setDateFrom(startOfDay(d))}
+              initialFocus
+              className={cn("p-3 pointer-events-auto")}
+            />
+          </PopoverContent>
+        </Popover>
+        <span className="text-sm font-medium text-muted-foreground">to</span>
+        <Popover>
+          <PopoverTrigger asChild>
+            <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal", !dateTo && "text-muted-foreground")}>
+              <CalendarIcon className="mr-2 h-4 w-4" />
+              {format(dateTo, "MMM d, yyyy")}
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent className="w-auto p-0" align="start">
+            <Calendar
+              mode="single"
+              selected={dateTo}
+              onSelect={(d) => d && setDateTo(endOfDay(d))}
+              initialFocus
+              className={cn("p-3 pointer-events-auto")}
+            />
+          </PopoverContent>
+        </Popover>
+        <Button variant="ghost" size="sm" onClick={() => { setDateFrom(startOfDay(new Date())); setDateTo(endOfDay(new Date())); }}>
+          Today
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => { const d = new Date(); setDateFrom(startOfDay(new Date(d.getTime() - 7 * 86400000))); setDateTo(endOfDay(d)); }}>
+          Last 7 days
+        </Button>
+        <Button variant="ghost" size="sm" onClick={() => { const d = new Date(); setDateFrom(startOfDay(new Date(d.getTime() - 30 * 86400000))); setDateTo(endOfDay(d)); }}>
+          Last 30 days
+        </Button>
+      </div>
+
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-l-4 border-l-primary">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium">Sessions Today</CardTitle>
+            <CardTitle className="text-sm font-medium">Sessions</CardTitle>
             <BookOpen className="h-4 w-4 text-primary" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics.sessionsToday}</div>
+            <div className="text-2xl font-bold">{metrics.sessionsInRange}</div>
             <p className="text-xs text-muted-foreground">
-              {metrics.sessionsThisWeek} this week • {metrics.totalSessions} total
+              {metrics.totalSessions} total
             </p>
           </CardContent>
         </Card>
@@ -254,9 +298,9 @@ export const SystemHealthDashboard = () => {
             <Target className="h-4 w-4 text-orange-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics.testsToday}</div>
+            <div className="text-2xl font-bold">{metrics.testsInRange}</div>
             <p className="text-xs text-muted-foreground">
-              {metrics.testsThisWeek} this week • {metrics.totalTests} total
+              {metrics.totalTests} total
             </p>
           </CardContent>
         </Card>
@@ -267,8 +311,8 @@ export const SystemHealthDashboard = () => {
             <Users className="h-4 w-4 text-purple-500" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{metrics.signupsToday}</div>
-            <p className="text-xs text-muted-foreground">Registered today</p>
+            <div className="text-2xl font-bold">{metrics.signupsInRange}</div>
+            <p className="text-xs text-muted-foreground">In selected range</p>
           </CardContent>
         </Card>
       </div>
