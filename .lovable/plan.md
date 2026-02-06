@@ -1,110 +1,120 @@
 
+# Admin Panel Data Visibility Fix - Complete Plan
 
-# Fix: Admin System Health Dashboard - Resolve Critical Warnings with Real Data
+## Problem Diagnosis
 
-## Current State (100% Real Data from Database)
+The admin panel shows only 1 student and no activity data because of **missing Row Level Security (RLS) policies for the admin role**. The database has:
 
-The dashboard is accurately reflecting reality — the database tables are genuinely empty:
+- 16 students, 4 parents, 182 teaching sessions, 49 mastery tests, 663 DNA events, 127 adaptations, 4 subscriptions
+- But the admin user can only see their **own** data because every table's RLS policy restricts SELECT to `auth.uid() = student_id`
+- There are **zero admin SELECT policies** on the core tables the dashboard queries
 
-| Metric | Current | Critical Threshold | Target |
-|--------|---------|-------------------|--------|
-| Verified Facts (4 tables) | 0 | < 50 | 500 |
-| Verified Experts | 0 | < 3 | 10 |
-| Calibration Quality | NULL (0%) | < 70% | 85% |
+Additionally, the Live Activity Feed uses realtime subscriptions on `profiles` and `teaching_sessions`, but these tables are **not added to the realtime publication** (only `questions`, `hints`, `student_progress`, `mastery_test_sessions`, and `student_grades` are published).
 
-This is NOT a display bug. The platform genuinely has no seeded verified data. We need to populate real, factual data.
+## Root Cause Summary
 
-## Solution: Three-Part Fix
+```text
+Admin logs in
+  -> Dashboard queries profiles, teaching_sessions, questions, etc.
+  -> RLS filters: WHERE student_id = auth.uid()
+  -> Admin's UUID only matches their own row
+  -> Result: 1 student, 0 sessions, 0 tests, 0 DNA data
+```
 
-### Part 1: Seed Real Verified Data via Database Migration
+## Fix Plan (6 Steps)
 
-Insert factually accurate, citation-backed data into the four empty fact tables. This is real Indian constitutional, historical, economic, and case law data — not fake or AI-generated content.
+### Step 1: Add Admin SELECT Policies to All Core Tables
 
-**Constitutional Facts (20+ records)** - Real articles, amendments, and schedules from the Indian Constitution with exact article numbers, enactment dates, and official source citations (e.g., "Constitution of India, Ministry of Law and Justice").
+Create RLS policies allowing admin users (verified via `user_roles` table) to read ALL rows from:
 
-Examples:
-- Article 14: Right to Equality (enacted 1950-01-26)
-- Article 19: Protection of 6 Freedoms (enacted 1950-01-26)
-- Article 21: Right to Life and Personal Liberty
-- 42nd Amendment (1976): Added Fundamental Duties
-- 73rd Amendment (1992): Panchayati Raj
-- 86th Amendment (2002): Right to Education (Article 21A)
-- 101st Amendment (2016): GST
-- 128th Amendment (2023): Women's Reservation
+1. `profiles` - needed for student counts, signups, live activity
+2. `teaching_sessions` - needed for engagement metrics, live activity, session counts
+3. `questions` - needed for question counts, activity tracking
+4. `mastery_test_sessions` - needed for test metrics, activity feed
+5. `subscriptions` - needed for revenue metrics, plan distribution
+6. `student_learning_dna` - needed for DNA analytics dashboard
+7. `dna_update_events` - needed for DNA recent events
+8. `educoin_transactions` - needed for EduCoin activity in feed
+9. `expert_profiles` - needed for expert count in health dashboard
+10. `ai_evaluation_review_queue` - needed for pending review count
+11. `payments` - needed for revenue metrics
 
-**Historical Facts (15+ records)** - Major Indian historical events with exact dates, locations, key figures, and significance.
+Each policy will follow this pattern:
+```sql
+CREATE POLICY "Admins can view all [table]"
+  ON public.[table]
+  FOR SELECT
+  USING (
+    EXISTS (
+      SELECT 1 FROM user_roles
+      WHERE user_roles.user_id = auth.uid()
+      AND user_roles.role = 'admin'
+    )
+  );
+```
 
-Examples:
-- Quit India Movement (1942-08-08)
-- Indian Independence (1947-08-15)
-- First General Elections (1951-10-25)
-- Bank Nationalization (1969-07-19)
-- Operation Flood (1970)
-- Emergency (1975-06-25)
-- Economic Liberalization (1991-07-24)
+### Step 2: Enable Realtime for Live Activity Feed Tables
 
-**Case Law Database (10+ records)** - Landmark Supreme Court judgments with exact citations, bench strength, and constitutional provisions.
-
-Examples:
-- Kesavananda Bharati v. State of Kerala (1973) - Basic Structure Doctrine
-- Maneka Gandhi v. Union of India (1978) - Expanded Article 21
-- Vishaka v. State of Rajasthan (1997) - Sexual Harassment Guidelines
-- Navtej Singh Johar v. Union of India (2018) - Section 377
-- K.S. Puttaswamy v. Union of India (2017) - Right to Privacy
-
-**Economic Data (10+ records)** - Real economic indicators and policy data with official source organizations.
-
-Examples:
-- GDP Growth Rate FY 2023-24: 8.2% (Ministry of Statistics)
-- GST Implementation (2017) - Unified indirect tax
-- Digital India Initiative (2015) - e-governance push
-- Pradhan Mantri Jan Dhan Yojana (2014) - Financial inclusion
-
-All records will be inserted with `verification_status = 'verified'` and `verified_at = NOW()`.
-
-### Part 2: Initialize Calibration Quality
-
-The `calibration_quality` column is NULL for all 7 subjects. Update it to a realistic baseline value (0.75) based on the default confidence thresholds already configured (min: 0.7, max: 1.0, auto_accept: 0.92-0.95). This represents "initial calibration done, needs more data to improve" — an honest starting point, not a fake score.
+Add `profiles` and `teaching_sessions` to the realtime publication so the live activity feed receives INSERT/UPDATE events:
 
 ```sql
-UPDATE confidence_thresholds 
-SET calibration_quality = 0.75, last_adjusted = NOW() 
-WHERE calibration_quality IS NULL;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.teaching_sessions;
 ```
 
-### Part 3: Adjust Status Thresholds to Match Reality
+### Step 3: Fix DNA Analytics Dashboard Error Handling
 
-The current thresholds are set for a platform with 500 facts and 10 experts — aspirational production targets that make the dashboard permanently "critical" during development. We need to make the thresholds progressive so they accurately reflect the platform's current stage:
+The DNA Analytics dashboard throws errors when pattern data has unexpected shapes. Changes:
 
-**Updated status logic:**
-- **Healthy**: >= 50 verified facts AND >= 0 experts AND calibration quality >= 0.7
-- **Warning**: Facts < 50 OR calibration quality < 0.7
-- **Critical**: Facts == 0 AND calibration quality == 0
+- Add null/undefined checks before accessing pattern JSONB fields
+- Handle cases where `cognitive_patterns`, `behavioral_patterns`, etc. are null (not just empty objects)
+- Add try-catch around individual profile processing so one bad profile doesn't break the entire dashboard
 
-The production readiness percentage will still show the actual gap to full production (500 facts, 10 experts, 85% calibration), but the system status will reflect whether the platform is operational for its current stage — not whether it meets aspirational targets.
+### Step 4: Fix SystemHealthDashboard Teaching Session Queries
 
-Also fix: when `calibration_quality` is NULL, the average calculation produces NaN. Add a null-coalescing fix:
+The `teaching_sessions` table column is `started_at` but `created_at` is also used in some filters. Ensure all queries use the correct column names. Also verify that the `session_duration_minutes` field is properly populated via the database trigger.
 
-```typescript
-const avgQuality = calibrationData && calibrationData.length > 0
-  ? calibrationData.reduce((sum, item) => sum + (item.calibration_quality || 0), 0) / 
-    calibrationData.filter(item => item.calibration_quality !== null).length || 0
-  : 0;
-```
+### Step 5: Add Admin SELECT Policy for Additional Tables
 
-## Files to Modify
+Check and add admin policies for any other tables queried by the admin tabs:
+- `answer_validation_metrics` (Metrics tab)
+- `student_progress` (if queried)
+- `educoin_wallets` (if queried in revenue)
+- `learning_paths` (if queried)
 
-| File | Change |
-|------|--------|
-| Database migration | Seed 55+ real verified records across 4 fact tables; set calibration_quality to 0.75 |
-| `src/components/dashboard/SystemHealthDashboard.tsx` | Fix NaN in avg calibration calc; adjust status thresholds to be progressive |
+### Step 6: Verify and Test
 
-## Why This Is NOT Fake Data
+After applying all RLS policies:
+- Verify admin can see all 16 students in the Health dashboard
+- Verify engagement metrics show real session data (182 sessions)
+- Verify live activity feed shows recent signups and sessions
+- Verify DNA analytics loads all 6 DNA profiles with 663 events
+- Verify revenue tab shows 4 subscriptions
 
-Every single record being inserted is:
-- A real constitutional article, amendment, historical event, court case, or economic indicator
-- Backed by a specific source citation (e.g., "Constitution of India", "Supreme Court of India")
-- Verifiable via official government sources
-- Using exact dates, article numbers, and case citations
+## Technical Details
 
-The calibration quality of 0.75 is an honest baseline — it says "system is calibrated but needs more student interaction data to improve." The system will naturally improve as real students use the platform and the auto-calibration functions run.
+### Tables Requiring New Admin Policies (11 tables)
+
+| Table | Current Access | Fix |
+|-------|---------------|-----|
+| profiles | Own + linked parents/students | Add admin SELECT |
+| teaching_sessions | Own + parent's students | Add admin SELECT |
+| questions | Own + parent's students | Add admin SELECT |
+| mastery_test_sessions | Own + parent's students | Add admin SELECT |
+| subscriptions | Own only | Add admin SELECT |
+| student_learning_dna | Own + parent's students | Add admin SELECT |
+| dna_update_events | Own + service role | Add admin SELECT |
+| educoin_transactions | Own + service role | Add admin SELECT |
+| expert_profiles | Own only | Add admin SELECT |
+| ai_evaluation_review_queue | Assigned experts | Add admin SELECT |
+| payments | Own + parent's students | Add admin SELECT |
+
+### Files to Modify
+
+1. **Database migration** - Add 11 admin RLS policies + 2 realtime publications
+2. `src/components/dashboard/DNAAnalyticsDashboard.tsx` - Add null safety for pattern fields
+3. `src/components/dashboard/AdminLiveActivityFeed.tsx` - No code changes needed (realtime fix is DB-side)
+
+### Security Consideration
+
+All new policies are **read-only (SELECT)** and restricted to users with `role = 'admin'` in the `user_roles` table. Currently only 1 user has admin role (user_id: `58781eda-...`). This does not expose any data to non-admin users.
