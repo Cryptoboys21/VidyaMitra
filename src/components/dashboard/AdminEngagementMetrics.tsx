@@ -311,9 +311,9 @@ export const AdminEngagementMetrics = () => {
                         return (
                           <div className="bg-popover border rounded-lg p-3 shadow-lg">
                             <p className="font-semibold">{label}</p>
-                            <p className="text-sm text-blue-600">Sessions: {payload[0].value}</p>
-                            <p className="text-sm text-green-600">Users: {payload[1].value}</p>
-                            <p className="text-sm text-purple-600">Tests: {payload[2].value}</p>
+                            <p className="text-sm text-blue-600">Sessions: {payload[0]?.value ?? 0}</p>
+                            <p className="text-sm text-green-600">Users: {payload[1]?.value ?? 0}</p>
+                            <p className="text-sm text-purple-600">Tests: {payload[2]?.value ?? 0}</p>
                           </div>
                         );
                       }
