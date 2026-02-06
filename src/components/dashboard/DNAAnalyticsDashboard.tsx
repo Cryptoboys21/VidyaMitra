@@ -184,6 +184,20 @@ export const DNAAnalyticsDashboard = () => {
     }
   };
 
+  const safePatternData = (data: unknown): Record<string, number> => {
+    if (!data || typeof data !== 'object' || Array.isArray(data)) return {};
+    return data as Record<string, number>;
+  };
+
+  const getProfileCategories = (profile: any) => [
+    { data: safePatternData(profile.cognitive_patterns), category: 'cognitive' },
+    { data: safePatternData(profile.error_mastery_patterns), category: 'error_mastery' },
+    { data: safePatternData(profile.behavioral_patterns), category: 'behavioral' },
+    { data: safePatternData(profile.affective_patterns), category: 'affective' },
+    { data: safePatternData(profile.meta_cognitive_patterns), category: 'meta_cognitive' },
+    { data: safePatternData(profile.performance_patterns), category: 'performance' }
+  ];
+
   const aggregatePatterns = (profiles: any[]): PatternAggregate[] => {
     const patternMap = new Map<string, { 
       confidences: number[], 
@@ -192,21 +206,13 @@ export const DNAAnalyticsDashboard = () => {
     }>();
 
     profiles.forEach(profile => {
-      // Process each category
-      const categories = [
-        { data: profile.cognitive_patterns, category: 'cognitive' },
-        { data: profile.error_mastery_patterns, category: 'error_mastery' },
-        { data: profile.behavioral_patterns, category: 'behavioral' },
-        { data: profile.affective_patterns, category: 'affective' },
-        { data: profile.meta_cognitive_patterns, category: 'meta_cognitive' },
-        { data: profile.performance_patterns, category: 'performance' }
-      ];
+      try {
+        const categories = getProfileCategories(profile);
 
-      categories.forEach(({ data, category }) => {
-        if (data && typeof data === 'object') {
+        categories.forEach(({ data, category }) => {
           Object.entries(data).forEach(([pattern, confidence]) => {
             const conf = Number(confidence);
-            if (conf > 0.5) { // Only patterns that differ from baseline
+            if (!isNaN(conf) && conf > 0.5) {
               const key = `${category}:${pattern}`;
               if (!patternMap.has(key)) {
                 patternMap.set(key, { confidences: [], category, count: 0 });
@@ -216,8 +222,10 @@ export const DNAAnalyticsDashboard = () => {
               entry.count++;
             }
           });
-        }
-      });
+        });
+      } catch (e) {
+        console.warn('Skipping profile with invalid pattern data:', profile.id, e);
+      }
     });
 
     // Convert to array and sort by occurrence
@@ -247,23 +255,19 @@ export const DNAAnalyticsDashboard = () => {
     };
 
     profiles.forEach(profile => {
-      // Calculate average deviation from 0.5 for each category
-      const categories = [
-        { data: profile.cognitive_patterns, key: 'cognitive' },
-        { data: profile.error_mastery_patterns, key: 'error_mastery' },
-        { data: profile.behavioral_patterns, key: 'behavioral' },
-        { data: profile.affective_patterns, key: 'affective' },
-        { data: profile.meta_cognitive_patterns, key: 'meta_cognitive' },
-        { data: profile.performance_patterns, key: 'performance' }
-      ];
+      try {
+        const categories = getProfileCategories(profile);
 
-      categories.forEach(({ data, key }) => {
-        if (data && typeof data === 'object') {
-          const values = Object.values(data) as number[];
-          const avgDeviation = values.reduce((sum, v) => sum + Math.abs(v - 0.5), 0) / values.length;
-          categoryScores[key].push(avgDeviation);
-        }
-      });
+        categories.forEach(({ data, category }) => {
+          const values = Object.values(data).map(Number).filter(v => !isNaN(v));
+          if (values.length > 0) {
+            const avgDeviation = values.reduce((sum, v) => sum + Math.abs(v - 0.5), 0) / values.length;
+            categoryScores[category].push(avgDeviation);
+          }
+        });
+      } catch (e) {
+        console.warn('Skipping profile in category distribution:', profile.id, e);
+      }
     });
 
     // Calculate average score per category
@@ -295,9 +299,9 @@ export const DNAAnalyticsDashboard = () => {
 
     profiles.forEach(profile => {
       const allPatterns = {
-        ...profile.cognitive_patterns,
-        ...profile.behavioral_patterns,
-        ...profile.affective_patterns
+        ...safePatternData(profile.cognitive_patterns),
+        ...safePatternData(profile.behavioral_patterns),
+        ...safePatternData(profile.affective_patterns)
       };
 
       Object.entries(segments).forEach(([segmentName, segment]) => {
