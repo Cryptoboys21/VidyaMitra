@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { DateRangeFilter } from "./DateRangeFilter";
 import { 
   Users, 
   TrendingUp, 
@@ -16,7 +17,7 @@ import {
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { LineChart, Line, XAxis, YAxis, ResponsiveContainer, Tooltip, AreaChart, Area } from "recharts";
-import { format, subDays, startOfDay, endOfDay } from "date-fns";
+import { format, subDays, startOfDay, endOfDay, eachDayOfInterval } from "date-fns";
 
 interface EngagementMetrics {
   dau: number;
@@ -31,6 +32,8 @@ interface EngagementMetrics {
 }
 
 export const AdminEngagementMetrics = () => {
+  const [dateFrom, setDateFrom] = useState<Date>(startOfDay(subDays(new Date(), 30)));
+  const [dateTo, setDateTo] = useState<Date>(endOfDay(new Date()));
   const [metrics, setMetrics] = useState<EngagementMetrics>({
     dau: 0,
     wau: 0,
@@ -48,29 +51,32 @@ export const AdminEngagementMetrics = () => {
     setLoading(true);
     try {
       const now = new Date();
-      const todayStart = startOfDay(now);
-      const weekStart = subDays(now, 7);
-      const monthStart = subDays(now, 30);
+      const rangeStart = dateFrom;
+      const rangeEnd = dateTo;
 
-      // Fetch sessions for analysis
+      // Fetch sessions for selected range
       const { data: sessions } = await supabase
         .from("teaching_sessions")
         .select("id, student_id, started_at, completed_at, session_duration_minutes")
-        .gte("started_at", monthStart.toISOString())
+        .gte("started_at", rangeStart.toISOString())
+        .lte("started_at", rangeEnd.toISOString())
         .order("started_at", { ascending: true });
 
-      // Fetch tests for analysis
+      // Fetch tests for selected range
       const { data: tests } = await supabase
         .from("mastery_test_sessions")
         .select("id, student_id, created_at, completed_at, status")
-        .gte("created_at", monthStart.toISOString());
+        .gte("created_at", rangeStart.toISOString())
+        .lte("created_at", rangeEnd.toISOString());
 
       if (!sessions) {
         setLoading(false);
         return;
       }
 
-      // Calculate DAU/WAU/MAU
+      // Calculate DAU/WAU/MAU within range
+      const todayStart = startOfDay(now);
+      const weekStart = subDays(now, 7);
       const todaySessions = sessions.filter(s => new Date(s.started_at) >= todayStart);
       const weekSessions = sessions.filter(s => new Date(s.started_at) >= weekStart);
       
@@ -98,10 +104,12 @@ export const AdminEngagementMetrics = () => {
       // Total active minutes
       const totalActiveMinutes = completedSessions.reduce((sum, s) => sum + (s.session_duration_minutes || 0), 0);
 
-      // Daily trend (last 7 days)
+      // Daily trend for the selected range
       const dailyTrend: Array<{ date: string; sessions: number; users: number; tests: number }> = [];
-      for (let i = 6; i >= 0; i--) {
-        const date = subDays(now, i);
+      const days = eachDayOfInterval({ start: rangeStart, end: rangeEnd > now ? now : rangeEnd });
+      const displayDays = days.slice(-14); // Show max 14 days in chart
+      
+      displayDays.forEach(date => {
         const dayStart = startOfDay(date);
         const dayEnd = endOfDay(date);
         
@@ -123,7 +131,7 @@ export const AdminEngagementMetrics = () => {
           users: dayUsers.size,
           tests: dayTests.length
         });
-      }
+      });
 
       // Peak hours analysis
       const hourCounts: Record<number, number> = {};
@@ -181,7 +189,7 @@ export const AdminEngagementMetrics = () => {
     fetchEngagementMetrics();
     const interval = setInterval(fetchEngagementMetrics, 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [dateFrom, dateTo]);
 
   const formatMinutes = (minutes: number) => {
     if (minutes < 60) return `${minutes.toFixed(0)} min`;
@@ -192,15 +200,23 @@ export const AdminEngagementMetrics = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">User Engagement</h2>
-          <p className="text-muted-foreground">Active users and engagement patterns</p>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">User Engagement</h2>
+            <p className="text-muted-foreground">Active users and engagement patterns</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={fetchEngagementMetrics} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchEngagementMetrics} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <DateRangeFilter
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onDateFromChange={setDateFrom}
+          onDateToChange={setDateTo}
+        />
       </div>
 
       {/* Active Users */}

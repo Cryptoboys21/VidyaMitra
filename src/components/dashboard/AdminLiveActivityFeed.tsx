@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Button } from "@/components/ui/button";
+import { DateRangeFilter } from "./DateRangeFilter";
 import { 
   Activity, 
   UserPlus, 
@@ -14,7 +15,7 @@ import {
   RefreshCw,
   Circle
 } from "lucide-react";
-import { formatDistanceToNow } from "date-fns";
+import { formatDistanceToNow, startOfDay, endOfDay, subDays } from "date-fns";
 
 interface ActivityEvent {
   id: string;
@@ -25,44 +26,45 @@ interface ActivityEvent {
 }
 
 export const AdminLiveActivityFeed = () => {
+  const [dateFrom, setDateFrom] = useState<Date>(startOfDay(subDays(new Date(), 1)));
+  const [dateTo, setDateTo] = useState<Date>(endOfDay(new Date()));
   const [activities, setActivities] = useState<ActivityEvent[]>([]);
   const [isLive, setIsLive] = useState(true);
   const [loading, setLoading] = useState(true);
 
   const fetchRecentActivity = useCallback(async () => {
     try {
-      const now = new Date();
-      const twentyFourHoursAgo = new Date(now.getTime() - 24 * 60 * 60 * 1000);
       
       // Fetch recent signups
       const { data: signups } = await supabase
         .from("profiles")
         .select("id, email, full_name, created_at")
-        .gte("created_at", twentyFourHoursAgo.toISOString())
+        .gte("created_at", dateFrom.toISOString())
+        .lte("created_at", dateTo.toISOString())
         .order("created_at", { ascending: false })
         .limit(10);
 
-      // Fetch recent teaching sessions
       const { data: sessions } = await supabase
         .from("teaching_sessions")
         .select("id, subject, topic, started_at, completed_at, student_id")
-        .gte("started_at", twentyFourHoursAgo.toISOString())
+        .gte("started_at", dateFrom.toISOString())
+        .lte("started_at", dateTo.toISOString())
         .order("started_at", { ascending: false })
         .limit(20);
 
-      // Fetch recent mastery tests
       const { data: tests } = await supabase
         .from("mastery_test_sessions")
         .select("id, subject, topic, score, status, completed_at, created_at")
-        .gte("created_at", twentyFourHoursAgo.toISOString())
+        .gte("created_at", dateFrom.toISOString())
+        .lte("created_at", dateTo.toISOString())
         .order("created_at", { ascending: false })
         .limit(10);
 
-      // Fetch recent EduCoin transactions
       const { data: educoins } = await supabase
         .from("educoin_transactions")
         .select("id, amount, source_type, description, created_at")
-        .gte("created_at", twentyFourHoursAgo.toISOString())
+        .gte("created_at", dateFrom.toISOString())
+        .lte("created_at", dateTo.toISOString())
         .order("created_at", { ascending: false })
         .limit(10);
 
@@ -133,7 +135,7 @@ export const AdminLiveActivityFeed = () => {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [dateFrom, dateTo]);
 
   useEffect(() => {
     fetchRecentActivity();
@@ -251,31 +253,30 @@ export const AdminLiveActivityFeed = () => {
 
   return (
     <Card className="h-full">
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-4">
-        <div>
-          <CardTitle className="flex items-center gap-2">
-            <Circle className={`h-3 w-3 ${isLive ? "fill-green-500 text-green-500 animate-pulse" : "fill-gray-400 text-gray-400"}`} />
-            Live Activity Feed
-          </CardTitle>
-          <CardDescription>Real-time platform activity (last 24 hours)</CardDescription>
+      <CardHeader className="flex flex-col space-y-4 pb-4">
+        <div className="flex flex-row items-center justify-between">
+          <div>
+            <CardTitle className="flex items-center gap-2">
+              <Circle className={`h-3 w-3 ${isLive ? "fill-green-500 text-green-500 animate-pulse" : "fill-gray-400 text-gray-400"}`} />
+              Live Activity Feed
+            </CardTitle>
+            <CardDescription>Platform activity for selected range</CardDescription>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button variant="outline" size="sm" onClick={() => setIsLive(!isLive)}>
+              {isLive ? "Pause" : "Resume"}
+            </Button>
+            <Button variant="outline" size="sm" onClick={fetchRecentActivity} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setIsLive(!isLive)}
-          >
-            {isLive ? "Pause" : "Resume"}
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={fetchRecentActivity}
-            disabled={loading}
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? "animate-spin" : ""}`} />
-          </Button>
-        </div>
+        <DateRangeFilter
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onDateFromChange={setDateFrom}
+          onDateToChange={setDateTo}
+        />
       </CardHeader>
       <CardContent>
         <ScrollArea className="h-[400px] pr-4">

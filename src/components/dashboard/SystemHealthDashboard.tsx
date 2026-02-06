@@ -5,8 +5,7 @@ import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DateRangeFilter } from "./DateRangeFilter";
 import { 
   Database, 
   Users, 
@@ -19,12 +18,10 @@ import {
   RefreshCw,
   BookOpen,
   Target,
-  Zap,
-  CalendarIcon
+  Zap
 } from "lucide-react";
 import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
-import { format, startOfDay, endOfDay } from "date-fns";
+import { startOfDay, endOfDay } from "date-fns";
 
 interface SystemMetrics {
   totalStudents: number;
@@ -219,53 +216,12 @@ export const SystemHealthDashboard = () => {
       )}
 
       {/* Date Range Selector + Activity */}
-      <div className="flex flex-wrap items-center gap-2 mb-2">
-        <span className="text-sm font-medium text-muted-foreground">Activity from</span>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal", !dateFrom && "text-muted-foreground")}>
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {format(dateFrom, "MMM d, yyyy")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="single"
-              selected={dateFrom}
-              onSelect={(d) => d && setDateFrom(startOfDay(d))}
-              initialFocus
-              className={cn("p-3 pointer-events-auto")}
-            />
-          </PopoverContent>
-        </Popover>
-        <span className="text-sm font-medium text-muted-foreground">to</span>
-        <Popover>
-          <PopoverTrigger asChild>
-            <Button variant="outline" size="sm" className={cn("w-[140px] justify-start text-left font-normal", !dateTo && "text-muted-foreground")}>
-              <CalendarIcon className="mr-2 h-4 w-4" />
-              {format(dateTo, "MMM d, yyyy")}
-            </Button>
-          </PopoverTrigger>
-          <PopoverContent className="w-auto p-0" align="start">
-            <Calendar
-              mode="single"
-              selected={dateTo}
-              onSelect={(d) => d && setDateTo(endOfDay(d))}
-              initialFocus
-              className={cn("p-3 pointer-events-auto")}
-            />
-          </PopoverContent>
-        </Popover>
-        <Button variant="ghost" size="sm" onClick={() => { setDateFrom(startOfDay(new Date())); setDateTo(endOfDay(new Date())); }}>
-          Today
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => { const d = new Date(); setDateFrom(startOfDay(new Date(d.getTime() - 7 * 86400000))); setDateTo(endOfDay(d)); }}>
-          Last 7 days
-        </Button>
-        <Button variant="ghost" size="sm" onClick={() => { const d = new Date(); setDateFrom(startOfDay(new Date(d.getTime() - 30 * 86400000))); setDateTo(endOfDay(d)); }}>
-          Last 30 days
-        </Button>
-      </div>
+      <DateRangeFilter
+        dateFrom={dateFrom}
+        dateTo={dateTo}
+        onDateFromChange={setDateFrom}
+        onDateToChange={setDateTo}
+      />
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
         <Card className="border-l-4 border-l-primary">
