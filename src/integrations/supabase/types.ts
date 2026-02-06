@@ -2099,6 +2099,7 @@ export type Database = {
       mastery_test_sessions: {
         Row: {
           auto_submitted_count: number | null
+          chapter_index: number | null
           completed_at: string | null
           correct_answers: number | null
           created_at: string | null
@@ -2114,13 +2115,16 @@ export type Database = {
           started_at: string | null
           status: string | null
           student_id: string
+          student_textbook_id: string | null
           subject: string
           topic: string
+          topic_index: number | null
           topic_mastery_id: string | null
           total_questions: number
         }
         Insert: {
           auto_submitted_count?: number | null
+          chapter_index?: number | null
           completed_at?: string | null
           correct_answers?: number | null
           created_at?: string | null
@@ -2136,13 +2140,16 @@ export type Database = {
           started_at?: string | null
           status?: string | null
           student_id: string
+          student_textbook_id?: string | null
           subject: string
           topic: string
+          topic_index?: number | null
           topic_mastery_id?: string | null
           total_questions?: number
         }
         Update: {
           auto_submitted_count?: number | null
+          chapter_index?: number | null
           completed_at?: string | null
           correct_answers?: number | null
           created_at?: string | null
@@ -2158,12 +2165,21 @@ export type Database = {
           started_at?: string | null
           status?: string | null
           student_id?: string
+          student_textbook_id?: string | null
           subject?: string
           topic?: string
+          topic_index?: number | null
           topic_mastery_id?: string | null
           total_questions?: number
         }
         Relationships: [
+          {
+            foreignKeyName: "mastery_test_sessions_student_textbook_id_fkey"
+            columns: ["student_textbook_id"]
+            isOneToOne: false
+            referencedRelation: "student_textbooks"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "mastery_test_sessions_topic_mastery_id_fkey"
             columns: ["topic_mastery_id"]
