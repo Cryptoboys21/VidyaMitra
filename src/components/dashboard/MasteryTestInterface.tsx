@@ -459,6 +459,10 @@ export default function MasteryTestInterface({
     setIsSubmitting(true);
 
     try {
+      console.log('[MasteryTestInterface] Submitting answer with textbook context:', {
+        studentTextbookId, chapterIndex, topicIndex, questionId: currentQuestion.id
+      });
+
       const { data, error } = await supabase.functions.invoke('submit-mastery-answer', {
         body: {
           testSessionId,
