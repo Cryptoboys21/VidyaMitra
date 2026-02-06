@@ -367,10 +367,51 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
     const errorType = verificationResult.error_type || 'none';
     const errorSeverity = verificationResult.error_severity || 'medium';
 
+    // ============= SERVER-SIDE FALLBACK: Resolve textbook context if not provided =============
+    let resolvedTextbookId = studentTextbookId || null;
+    let resolvedChapterIndex = chapterIndex !== undefined ? chapterIndex : null;
+    let resolvedTopicIndex = topicIndex !== undefined ? topicIndex : null;
+
+    if (!resolvedTextbookId && testSession.topic && testSession.subject) {
+      console.log(`[submit-mastery-answer] Textbook context missing from frontend, resolving from DB for topic="${testSession.topic}", subject="${testSession.subject}"`);
+      
+      try {
+        // Find the student's active textbook for this subject
+        const { data: studentTextbooks } = await supabase
+          .from('student_textbooks')
+          .select('id')
+          .eq('student_id', user.id)
+          .eq('is_active', true)
+          .limit(10);
+
+        if (studentTextbooks && studentTextbooks.length > 0) {
+          const textbookIds = studentTextbooks.map(t => t.id);
+          
+          // Find matching chapter_topic_progress record
+          const { data: progressMatch } = await supabase
+            .from('chapter_topic_progress')
+            .select('student_textbook_id, chapter_index, topic_index')
+            .eq('student_id', user.id)
+            .eq('topic_name', testSession.topic)
+            .in('student_textbook_id', textbookIds)
+            .maybeSingle();
+
+          if (progressMatch) {
+            resolvedTextbookId = progressMatch.student_textbook_id;
+            resolvedChapterIndex = progressMatch.chapter_index;
+            resolvedTopicIndex = progressMatch.topic_index;
+            console.log(`[submit-mastery-answer] ✅ Resolved textbook context from DB: textbookId=${resolvedTextbookId}, chapter=${resolvedChapterIndex}, topic=${resolvedTopicIndex}`);
+          } else {
+            console.log(`[submit-mastery-answer] ⚠️ No matching chapter_topic_progress found for topic="${testSession.topic}"`);
+          }
+        }
+      } catch (lookupError) {
+        console.error('[submit-mastery-answer] Error looking up textbook context (non-critical):', lookupError);
+      }
+    }
+
     // Use atomic database function to handle all operations in a single transaction
-    // This prevents data corruption if any operation fails partway through
-    // PHASE 10: Pass textbook context to update chapter_topic_progress in same transaction
-    console.log(`[submit-mastery-answer] Calling atomic function with textbook context: textbookId=${studentTextbookId}, chapter=${chapterIndex}, topic=${topicIndex}`);
+    console.log(`[submit-mastery-answer] Calling atomic function with textbook context: textbookId=${resolvedTextbookId}, chapter=${resolvedChapterIndex}, topic=${resolvedTopicIndex}`);
     
     const { data: result, error: atomicError } = await supabase
       .rpc('submit_mastery_answer_atomic', {
@@ -382,10 +423,9 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         p_is_correct: isCorrect,
         p_ai_feedback: feedback,
         p_difficulty: difficulty || 'medium',
-        // PHASE 10: Textbook context for chapter_topic_progress sync
-        p_student_textbook_id: studentTextbookId || null,
-        p_chapter_index: chapterIndex !== undefined ? chapterIndex : null,
-        p_topic_index: topicIndex !== undefined ? topicIndex : null
+        p_student_textbook_id: resolvedTextbookId,
+        p_chapter_index: resolvedChapterIndex,
+        p_topic_index: resolvedTopicIndex
       });
 
     if (atomicError) {
