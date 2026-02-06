@@ -290,23 +290,7 @@ export default function TopicTutorPage({
             console.log('[TopicTutorPage] EduCoins award failed (non-critical):', e);
           }
 
-          // Log mastery event for analytics
-          try {
-            await supabase.from('tutor_sessions').insert({
-              student_id: profile.id,
-              subject: subject,
-              topic: topicName,
-              status: 'completed',
-              messages_count: 1,
-              started_at: new Date().toISOString(),
-              completed_at: new Date().toISOString(),
-              session_duration_minutes: 5,
-              concepts_covered: [`Mastered with ${score}% score`]
-            });
-            console.log('[TopicTutorPage] Mastery event logged for analytics');
-          } catch (logError) {
-            console.error('[TopicTutorPage] Failed to log mastery event (non-critical):', logError);
-          }
+          console.log(`[TopicTutorPage] Mastery achieved: subject=${subject}, topic=${topicName}, score=${score}`);
         }
       }
 
