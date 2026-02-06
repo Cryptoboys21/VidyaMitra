@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { DateRangeFilter } from "./DateRangeFilter";
 import { 
   GraduationCap, 
   Clock, 
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { BarChart, Bar, XAxis, YAxis, ResponsiveContainer, Tooltip, Cell } from "recharts";
+import { startOfDay, endOfDay, subDays } from "date-fns";
 
 interface TutorMetrics {
   totalSessions: number;
@@ -35,6 +37,8 @@ const SUBJECT_COLORS = [
 ];
 
 export const TutorAnalyticsDashboard = () => {
+  const [dateFrom, setDateFrom] = useState<Date>(startOfDay(subDays(new Date(), 30)));
+  const [dateTo, setDateTo] = useState<Date>(endOfDay(new Date()));
   const [metrics, setMetrics] = useState<TutorMetrics>({
     totalSessions: 0,
     completedSessions: 0,
@@ -52,13 +56,15 @@ export const TutorAnalyticsDashboard = () => {
     setLoading(true);
     try {
       const now = new Date();
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-      const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
+      const todayStart = startOfDay(now);
+      const weekStart = subDays(now, 7);
 
-      // Fetch all teaching sessions
+      // Fetch teaching sessions for selected range
       const { data: sessions } = await supabase
         .from("teaching_sessions")
         .select("id, subject, topic, started_at, completed_at, session_duration_minutes")
+        .gte("started_at", dateFrom.toISOString())
+        .lte("started_at", dateTo.toISOString())
         .order("started_at", { ascending: false });
 
       // Fetch questions count
@@ -151,7 +157,7 @@ export const TutorAnalyticsDashboard = () => {
     fetchTutorMetrics();
     const interval = setInterval(fetchTutorMetrics, 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [dateFrom, dateTo]);
 
   const chartConfig = {
     sessions: {
@@ -162,15 +168,23 @@ export const TutorAnalyticsDashboard = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Tutor Analytics</h2>
-          <p className="text-muted-foreground">AI tutor performance and usage patterns</p>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">Tutor Analytics</h2>
+            <p className="text-muted-foreground">AI tutor performance and usage patterns</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={fetchTutorMetrics} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchTutorMetrics} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <DateRangeFilter
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onDateFromChange={setDateFrom}
+          onDateToChange={setDateTo}
+        />
       </div>
 
       {/* Key Metrics */}

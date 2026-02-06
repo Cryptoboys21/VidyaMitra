@@ -4,6 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { DateRangeFilter } from "./DateRangeFilter";
 import { 
   IndianRupee, 
   Users, 
@@ -16,6 +17,7 @@ import {
 } from "lucide-react";
 import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis } from "recharts";
+import { startOfDay, endOfDay, subDays } from "date-fns";
 
 interface RevenueMetrics {
   totalRevenue: number;
@@ -42,6 +44,8 @@ const PLAN_COLORS: Record<string, string> = {
 };
 
 export const AdminRevenueMetrics = () => {
+  const [dateFrom, setDateFrom] = useState<Date>(startOfDay(new Date(new Date().getFullYear(), new Date().getMonth(), 1)));
+  const [dateTo, setDateTo] = useState<Date>(endOfDay(new Date()));
   const [metrics, setMetrics] = useState<RevenueMetrics>({
     totalRevenue: 0,
     monthlyRevenue: 0,
@@ -57,8 +61,6 @@ export const AdminRevenueMetrics = () => {
   const fetchRevenueMetrics = async () => {
     setLoading(true);
     try {
-      const now = new Date();
-      const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
 
       // Fetch all payments
       const { data: payments } = await supabase
@@ -74,8 +76,11 @@ export const AdminRevenueMetrics = () => {
 
       // Calculate metrics
       const totalRevenue = payments?.reduce((sum, p) => sum + (p.amount || 0), 0) || 0;
-      const monthlyPayments = payments?.filter(p => new Date(p.created_at) >= startOfMonth) || [];
-      const monthlyRevenue = monthlyPayments.reduce((sum, p) => sum + (p.amount || 0), 0);
+      const rangePayments = payments?.filter(p => {
+        const d = new Date(p.created_at);
+        return d >= dateFrom && d <= dateTo;
+      }) || [];
+      const monthlyRevenue = rangePayments.reduce((sum, p) => sum + (p.amount || 0), 0);
 
       const activeSubscriptions = subscriptions?.filter(s => s.status === "active") || [];
       const planCounts: Record<string, number> = {};
@@ -110,7 +115,7 @@ export const AdminRevenueMetrics = () => {
     fetchRevenueMetrics();
     const interval = setInterval(fetchRevenueMetrics, 60000);
     return () => clearInterval(interval);
-  }, []);
+  }, [dateFrom, dateTo]);
 
   const formatCurrency = (amount: number) => {
     return new Intl.NumberFormat("en-IN", {
@@ -141,15 +146,23 @@ export const AdminRevenueMetrics = () => {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h2 className="text-2xl font-bold">Revenue & Subscriptions</h2>
-          <p className="text-muted-foreground">Financial metrics and subscription analytics</p>
+      <div className="flex flex-col gap-4">
+        <div className="flex items-center justify-between">
+          <div>
+            <h2 className="text-2xl font-bold">Revenue & Subscriptions</h2>
+            <p className="text-muted-foreground">Financial metrics and subscription analytics</p>
+          </div>
+          <Button variant="outline" size="sm" onClick={fetchRevenueMetrics} disabled={loading}>
+            <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
+            Refresh
+          </Button>
         </div>
-        <Button variant="outline" size="sm" onClick={fetchRevenueMetrics} disabled={loading}>
-          <RefreshCw className={`h-4 w-4 mr-2 ${loading ? "animate-spin" : ""}`} />
-          Refresh
-        </Button>
+        <DateRangeFilter
+          dateFrom={dateFrom}
+          dateTo={dateTo}
+          onDateFromChange={setDateFrom}
+          onDateToChange={setDateTo}
+        />
       </div>
 
       {/* Key Revenue Metrics */}
@@ -172,7 +185,7 @@ export const AdminRevenueMetrics = () => {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold">{formatCurrency(metrics.monthlyRevenue)}</div>
-            <p className="text-xs text-muted-foreground">Monthly recurring revenue</p>
+            <p className="text-xs text-muted-foreground">Revenue in selected range</p>
           </CardContent>
         </Card>
 
