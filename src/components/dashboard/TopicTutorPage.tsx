@@ -179,9 +179,25 @@ export default function TopicTutorPage({
 
   const handleStartMasteryTest = useCallback(async () => {
     setGeneratingTest(true);
+    
+    // Defensive logging: detect if textbook context is missing
+    if (!studentTextbookId) {
+      console.warn('[TopicTutorPage] ⚠️ studentTextbookId is falsy when starting mastery test!', { studentTextbookId, chapterIndex, topicIndex });
+    } else {
+      console.log('[TopicTutorPage] Starting mastery test with textbook context:', { studentTextbookId, chapterIndex, topicIndex });
+    }
+    
     try {
       const { data, error } = await supabase.functions.invoke('generate-mastery-test', {
-        body: { topic: topicName, subject, questionCount: 5 }
+        body: { 
+          topic: topicName, 
+          subject, 
+          questionCount: 5,
+          // PHASE 11: Pass textbook context so it gets stored in the session
+          studentTextbookId,
+          chapterIndex,
+          topicIndex
+        }
       });
       
       if (error) throw error;
@@ -195,7 +211,7 @@ export default function TopicTutorPage({
     } finally {
       setGeneratingTest(false);
     }
-  }, [topicName, subject]);
+  }, [topicName, subject, studentTextbookId, chapterIndex, topicIndex]);
 
   const handleMasteryTestComplete = useCallback(async (score: number, passed: boolean) => {
     console.log(`[TopicTutorPage] handleMasteryTestComplete called: score=${score}, passed=${passed}`);

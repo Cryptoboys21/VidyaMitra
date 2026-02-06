@@ -52,6 +52,11 @@ serve(async (req) => {
     const regenerate = body.regenerate === true; // Strict check - strings/numbers/undefined don't count
     const subject = body.subject;
     const topic = body.topic;
+    // PHASE 11: Textbook context to store in session for reliable server-side resolution
+    const reqStudentTextbookId = body.studentTextbookId || null;
+    const reqChapterIndex = body.chapterIndex !== undefined ? body.chapterIndex : null;
+    const reqTopicIndex = body.topicIndex !== undefined ? body.topicIndex : null;
+    console.log(`[MASTERY-TEST] Received textbook context: textbookId=${reqStudentTextbookId}, chapter=${reqChapterIndex}, topic=${reqTopicIndex}`);
     
     // Debug logging for regenerate parameter
     console.log(`[MASTERY-TEST] Raw body.regenerate: ${JSON.stringify(body.regenerate)} (type: ${typeof body.regenerate})`);
@@ -542,7 +547,7 @@ Return questions in this exact JSON format:
 
     console.log(`[MASTERY-TEST] Creating test session in database...`);
     
-    // Create test session
+    // Create test session - PHASE 11: Store textbook context for reliable server-side resolution
     const { data: testSession, error: sessionError } = await supabase
       .from('mastery_test_sessions')
       .insert({
@@ -556,6 +561,9 @@ Return questions in this exact JSON format:
         integrity_score: 100,
         integrity_flags: {},
         auto_submitted_count: 0,
+        student_textbook_id: reqStudentTextbookId,
+        chapter_index: reqChapterIndex,
+        topic_index: reqTopicIndex,
       })
       .select()
       .single();

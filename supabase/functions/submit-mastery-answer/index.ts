@@ -369,14 +369,23 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
 
     // ============= SERVER-SIDE FALLBACK: Resolve textbook context if not provided =============
     let resolvedTextbookId = studentTextbookId || null;
-    let resolvedChapterIndex = chapterIndex !== undefined ? chapterIndex : null;
-    let resolvedTopicIndex = topicIndex !== undefined ? topicIndex : null;
+    let resolvedChapterIndex = chapterIndex !== undefined && chapterIndex !== null ? chapterIndex : null;
+    let resolvedTopicIndex = topicIndex !== undefined && topicIndex !== null ? topicIndex : null;
 
+    // LAYER 1: Try to read textbook context stored in the session itself
+    if (!resolvedTextbookId && testSession.student_textbook_id) {
+      resolvedTextbookId = testSession.student_textbook_id;
+      resolvedChapterIndex = testSession.chapter_index;
+      resolvedTopicIndex = testSession.topic_index;
+      console.log(`[submit-mastery-answer] ✅ Resolved textbook context from SESSION: textbookId=${resolvedTextbookId}, chapter=${resolvedChapterIndex}, topic=${resolvedTopicIndex}`);
+    }
+
+    // LAYER 2: If still missing, look up from chapter_topic_progress (handles duplicate topic names)
     if (!resolvedTextbookId && testSession.topic && testSession.subject) {
-      console.log(`[submit-mastery-answer] Textbook context missing from frontend, resolving from DB for topic="${testSession.topic}", subject="${testSession.subject}"`);
+      console.log(`[submit-mastery-answer] Textbook context missing, resolving from DB for topic="${testSession.topic}", subject="${testSession.subject}"`);
       
       try {
-        // Find the student's active textbook for this subject
+        // Find the student's active textbooks
         const { data: studentTextbooks } = await supabase
           .from('student_textbooks')
           .select('id')
@@ -387,22 +396,31 @@ Be fair but thorough. Give credit for partially correct answers if they demonstr
         if (studentTextbooks && studentTextbooks.length > 0) {
           const textbookIds = studentTextbooks.map(t => t.id);
           
-          // Find matching chapter_topic_progress record
-          const { data: progressMatch } = await supabase
+          // FIXED: Use .limit(1) instead of .maybeSingle() to handle duplicate topic names
+          // Prioritize 'in_progress' status (the topic actively being studied)
+          const { data: progressMatches, error: progressError } = await supabase
             .from('chapter_topic_progress')
-            .select('student_textbook_id, chapter_index, topic_index')
+            .select('student_textbook_id, chapter_index, topic_index, mastery_status')
             .eq('student_id', user.id)
             .eq('topic_name', testSession.topic)
             .in('student_textbook_id', textbookIds)
-            .maybeSingle();
+            .in('mastery_status', ['in_progress', 'unlocked'])
+            .order('mastery_status', { ascending: true }) // 'in_progress' sorts before 'unlocked'
+            .limit(1);
+
+          if (progressError) {
+            console.error('[submit-mastery-answer] Error querying chapter_topic_progress:', progressError);
+          }
+
+          const progressMatch = progressMatches?.[0] || null;
 
           if (progressMatch) {
             resolvedTextbookId = progressMatch.student_textbook_id;
             resolvedChapterIndex = progressMatch.chapter_index;
             resolvedTopicIndex = progressMatch.topic_index;
-            console.log(`[submit-mastery-answer] ✅ Resolved textbook context from DB: textbookId=${resolvedTextbookId}, chapter=${resolvedChapterIndex}, topic=${resolvedTopicIndex}`);
+            console.log(`[submit-mastery-answer] ✅ Resolved textbook context from DB: textbookId=${resolvedTextbookId}, chapter=${resolvedChapterIndex}, topic=${resolvedTopicIndex}, status=${progressMatch.mastery_status}`);
           } else {
-            console.log(`[submit-mastery-answer] ⚠️ No matching chapter_topic_progress found for topic="${testSession.topic}"`);
+            console.log(`[submit-mastery-answer] ⚠️ No matching chapter_topic_progress found for topic="${testSession.topic}" with status in_progress/unlocked`);
           }
         }
       } catch (lookupError) {
