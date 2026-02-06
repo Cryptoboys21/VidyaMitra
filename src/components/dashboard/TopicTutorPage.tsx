@@ -111,18 +111,21 @@ export default function TopicTutorPage({
     try {
       setLoading(true);
 
-      // Get or create topic progress record
+      // Get or create topic progress record using maybeSingle to avoid errors
       const { data: progressData, error: progressError } = await supabase
         .from('chapter_topic_progress')
         .select('id, mastery_status')
         .eq('student_textbook_id', studentTextbookId)
         .eq('chapter_index', chapterIndex)
         .eq('topic_index', topicIndex)
-        .single();
+        .maybeSingle();
 
-      if (progressError && progressError.code !== 'PGRST116') throw progressError;
+      if (progressError) {
+        console.error('[TopicTutorPage] Error fetching progress:', progressError);
+      }
 
       if (progressData) {
+        console.log(`[TopicTutorPage] Found progress record: ${progressData.id}, status: ${progressData.mastery_status}`);
         setTopicProgressId(progressData.id);
         
         // Update status to in_progress if not already mastered
@@ -132,6 +135,8 @@ export default function TopicTutorPage({
             .update({ mastery_status: 'in_progress' })
             .eq('id', progressData.id);
         }
+      } else {
+        console.log('[TopicTutorPage] No progress record found, will create on mastery test completion');
       }
 
       // Determine the correct tutor type based on subject
@@ -190,31 +195,118 @@ export default function TopicTutorPage({
       setTestCompleted(true);
       setShowMasteryTest(false);
 
-      if (topicProgressId) {
+      console.log(`[TopicTutorPage] Mastery test complete: score=${score}, passed=${passed}, topicProgressId=${topicProgressId}`);
+
+      let progressId = topicProgressId;
+      let currentAttempts = 0;
+
+      // If we don't have a progress ID, try to find or create the record
+      if (!progressId) {
+        console.log('[TopicTutorPage] No topicProgressId - attempting to find by fields');
+        
+        const { data: matchingProgress, error: findError } = await supabase
+          .from('chapter_topic_progress')
+          .select('id, attempts')
+          .eq('student_textbook_id', studentTextbookId)
+          .eq('chapter_index', chapterIndex)
+          .eq('topic_index', topicIndex)
+          .maybeSingle();
+          
+        if (!findError && matchingProgress) {
+          progressId = matchingProgress.id;
+          currentAttempts = matchingProgress.attempts || 0;
+          setTopicProgressId(progressId);
+          console.log(`[TopicTutorPage] Found progress by fields: ${progressId}`);
+        } else {
+          console.log('[TopicTutorPage] No progress record found, creating new one');
+          // Create a new progress record
+          const { data: newProgress, error: createError } = await supabase
+            .from('chapter_topic_progress')
+            .insert({
+              student_id: profile.id,
+              student_textbook_id: studentTextbookId,
+              chapter_index: chapterIndex,
+              chapter_title: chapterTitle,
+              topic_index: topicIndex,
+              topic_name: topicName,
+              mastery_status: passed ? 'mastered' : 'in_progress',
+              mastery_score: score,
+              attempts: 1,
+              last_attempt_at: new Date().toISOString(),
+              mastered_at: passed ? new Date().toISOString() : null
+            })
+            .select()
+            .single();
+          
+          if (!createError && newProgress) {
+            progressId = newProgress.id;
+            setTopicProgressId(progressId);
+            console.log(`[TopicTutorPage] Created new progress record: ${progressId}`);
+          } else {
+            console.error('[TopicTutorPage] Failed to create progress:', createError);
+          }
+        }
+      } else {
+        // Get current attempts count
         const { data: currentProgress } = await supabase
           .from('chapter_topic_progress')
           .select('attempts')
-          .eq('id', topicProgressId)
+          .eq('id', progressId)
           .single();
+        currentAttempts = currentProgress?.attempts || 0;
+      }
 
-        await supabase
+      // Update the progress record if we have an ID
+      if (progressId) {
+        const { error: updateError } = await supabase
           .from('chapter_topic_progress')
           .update({
             mastery_score: score,
-            attempts: (currentProgress?.attempts || 0) + 1,
+            attempts: currentAttempts + 1,
             last_attempt_at: new Date().toISOString(),
             mastery_status: passed ? 'mastered' : 'in_progress',
-            mastered_at: passed ? new Date().toISOString() : null
+            mastered_at: passed ? new Date().toISOString() : null,
+            updated_at: new Date().toISOString()
           })
-          .eq('id', topicProgressId);
+          .eq('id', progressId);
 
+        if (updateError) {
+          console.error('[TopicTutorPage] Failed to update progress:', updateError);
+          toast.error("Failed to save progress. Please try again.");
+        } else {
+          console.log('[TopicTutorPage] Progress updated successfully');
+        }
+
+        // Unlock next topic if passed
         if (passed) {
           await unlockNextTopic();
+          
+          // Award EduCoins
           try {
             await supabase.functions.invoke('award-educoins', {
-              body: { source_type: 'topic_mastery', source_id: topicProgressId, amount: 10 }
+              body: { source_type: 'topic_mastery', source_id: progressId, amount: 10 }
             });
-          } catch (e) {}
+          } catch (e) {
+            console.log('[TopicTutorPage] EduCoins award failed (non-critical):', e);
+          }
+
+          // Log mastery event for analytics
+          try {
+            await supabase.from('tutor_sessions').insert({
+              student_id: profile.id,
+              subject: subject,
+              topic: topicName,
+              status: 'completed',
+              messages_count: 1,
+              started_at: new Date().toISOString(),
+              completed_at: new Date().toISOString(),
+              session_duration_minutes: 5,
+              concepts_covered: [`Mastered with ${score}% score`]
+            });
+            console.log('[TopicTutorPage] Mastery event logged for analytics');
+          } catch (logError) {
+            console.error('[TopicTutorPage] Failed to log mastery event (non-critical):', logError);
+          }
         }
       }
 
@@ -226,29 +318,43 @@ export default function TopicTutorPage({
 
   const unlockNextTopic = async () => {
     try {
-      // Get next topic in this chapter
+      console.log(`[TopicTutorPage] Attempting to unlock next topic after chapter=${chapterIndex}, topic=${topicIndex}`);
+      
+      // Get next topic in this chapter using maybeSingle
       const { data: nextTopic, error } = await supabase
         .from('chapter_topic_progress')
         .select('id, mastery_status')
         .eq('student_textbook_id', studentTextbookId)
         .eq('chapter_index', chapterIndex)
         .eq('topic_index', topicIndex + 1)
-        .single();
+        .maybeSingle();
 
-      if (error && error.code !== 'PGRST116') throw error;
+      if (error) {
+        console.error('[TopicTutorPage] Error finding next topic:', error);
+        return;
+      }
 
       if (nextTopic && nextTopic.mastery_status === 'locked') {
-        await supabase
+        const { error: updateError } = await supabase
           .from('chapter_topic_progress')
-          .update({ mastery_status: 'unlocked' })
+          .update({ 
+            mastery_status: 'unlocked',
+            updated_at: new Date().toISOString()
+          })
           .eq('id', nextTopic.id);
         
-        toast.success("🎉 Next topic unlocked!");
+        if (!updateError) {
+          console.log('[TopicTutorPage] Next topic unlocked successfully');
+          toast.success("🎉 Next topic unlocked!");
+        } else {
+          console.error('[TopicTutorPage] Failed to unlock next topic:', updateError);
+        }
       } else if (!nextTopic) {
-        // No more topics in this chapter - check if chapter is complete
+        // No more topics in this chapter - this chapter is complete
+        console.log('[TopicTutorPage] No more topics in chapter - chapter complete');
         toast.success("🏆 Chapter completed! Great work!");
         
-        // Update completed_chapters in student_textbooks
+        // Update completed_chapters counter in student_textbooks
         const { data: textbook } = await supabase
           .from('student_textbooks')
           .select('completed_chapters')
@@ -263,10 +369,13 @@ export default function TopicTutorPage({
               current_chapter_index: chapterIndex + 1
             })
             .eq('id', studentTextbookId);
+          console.log('[TopicTutorPage] Updated completed_chapters count');
         }
+      } else {
+        console.log(`[TopicTutorPage] Next topic exists but is already ${nextTopic.mastery_status}`);
       }
     } catch (error) {
-      console.error('Error unlocking next topic:', error);
+      console.error('[TopicTutorPage] Error unlocking next topic:', error);
     }
   };
 
