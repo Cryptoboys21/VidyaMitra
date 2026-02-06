@@ -398,9 +398,13 @@ export default function MasteryTestInterface({
               }
             }
             
-            setTimeout(() => {
-              onComplete(data.finalScore, data.passed);
-            }, 3000);
+            // CRITICAL FIX: Call onComplete immediately without setTimeout to prevent stale closure issues
+            console.log(`[MasteryTestInterface] Calling onComplete immediately: score=${data.finalScore}, passed=${data.passed}`);
+            onComplete(data.finalScore, data.passed);
+            return; // Skip the timeout below
+            // setTimeout(() => {
+            //   onComplete(data.finalScore, data.passed);
+            // }, 3000); // REMOVED: setTimeout was causing stale closure issues
           }
         }
       }
@@ -514,15 +518,19 @@ export default function MasteryTestInterface({
               setEduCoinsAwarded(coinData.coinsAwarded);
               toast.success(`🎉 You earned ${coinData.coinsAwarded} EduCoins!`, { duration: 5000 });
             }
-          } catch (e) {
-            console.error('Failed to award EduCoins:', e);
+              } catch (e) {
+                console.error('Failed to award EduCoins:', e);
+              }
+            }
+            
+            // CRITICAL FIX: Call onComplete immediately without setTimeout
+            console.log(`[MasteryTestInterface] Calling onComplete immediately: score=${data.finalScore}, passed=${data.passed}`);
+            onComplete(data.finalScore, data.passed);
+            return;
+            // setTimeout(() => {
+            //   onComplete(data.finalScore, data.passed);
+            // }, 3000); // REMOVED: setTimeout was causing stale closure issues
           }
-        }
-        
-        setTimeout(() => {
-          onComplete(data.finalScore, data.passed);
-        }, 3000);
-      }
 
     } catch (error: unknown) {
       console.error('Error submitting answer:', error);
@@ -578,9 +586,13 @@ export default function MasteryTestInterface({
         }
       }
       
-      setTimeout(() => {
-        onComplete(calculatedScore, didPass);
-      }, 3000);
+      // CRITICAL FIX: Call onComplete immediately without setTimeout
+      console.log(`[MasteryTestInterface] View Results - calling onComplete immediately: score=${calculatedScore}, passed=${didPass}`);
+      onComplete(calculatedScore, didPass);
+      return;
+      // setTimeout(() => {
+      //   onComplete(calculatedScore, didPass);
+      // }, 3000); // REMOVED: setTimeout was causing stale closure issues
       
       return; // Don't call handleExamTimeExpired
     }
