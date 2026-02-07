@@ -1,106 +1,215 @@
 
+# Platform Demo Readiness Analysis -- Critical Issues Found
 
-# Plan: Reach 95%+ Platform Readiness Score
+## Executive Summary
 
-## Current Situation
+After thorough analysis of the codebase and live database, I found **3 critical bugs** and **2 moderate issues** that must be fixed before any school/tuition demo. The teaching system and Learning DNA work correctly. The Parent Dashboard has a **show-stopping bug** where parents see the Student Dashboard instead of their own.
 
-The readiness formula calculates: `(verifiedFacts/500 * 40%) + (experts/10 * 20%) + (calibrationQuality * 40%)`.
+---
 
-| Component | Current | Target | Contribution |
-|---|---|---|---|
-| Verified Facts | 55 / 500 | 500 | 4.4% of 40% weight |
-| Verified Experts | 0 / 10 | 10 | 0% of 20% weight |
-| Calibration Quality | 0.75 | 1.0 | 30% of 40% weight |
-| **Total** | | | **~34%** |
+## CRITICAL BUG #1: Parents See Student Dashboard (Not Parent Dashboard)
 
-## Root Cause
+**Severity**: Show-stopper for demo
+**File**: `src/pages/Dashboard.tsx` (lines 74-87)
 
-The formula has two real problems:
+**The Problem**: When loading a user's profile, the code fetches roles from `user_roles` table but then unconditionally overrides the role:
 
-1. **Unrealistic targets for current stage**: The "500 verified facts" target was set aspirationally. The platform's core value (AI tutoring, practice tests, mastery tracking, Learning DNA) works independently of UPSC fact database size. Having 55 verified, citation-backed facts is actually solid for the features that use them.
+```
+role: hasAdminRole ? 'admin' : hasReviewerRole ? 'reviewer' : 'student'
+```
 
-2. **Missing dimensions**: The formula only measures 3 things but ignores critical readiness indicators like whether core features actually work, data verification rate, user activity, and edge function availability.
+This overwrites `role: 'parent'` (from the profiles table) with `'student'`. Since the condition at line 242 checks `profile?.role === 'student'`, parent users are routed to `DashboardLayout` (the student sidebar dashboard) instead of `ParentDashboard`.
 
-## Solution: Redesign the Readiness Formula
+**Verified with real data**: All 4 parent accounts (Ashish, parent, Pooja, Bitboy) have `role: 'parent'` in both `profiles` and `user_roles` tables, but the frontend code ignores it.
 
-Replace the current 3-factor formula with a comprehensive 6-factor score that measures **actual platform health**:
+**Fix**: Update the role resolution logic to preserve the 'parent' role:
 
-### New Readiness Components
+```typescript
+const hasAdminRole = roleData?.some(r => r.role === 'admin');
+const hasReviewerRole = roleData?.some(r => r.role === 'reviewer');
+const hasParentRole = roleData?.some(r => r.role === 'parent') || data.role === 'parent';
 
-| Factor | Weight | What It Measures | How to Score |
-|---|---|---|---|
-| Data Verification Rate | 20% | % of existing facts that are verified | 55/55 = 100% (all our data IS verified) |
-| AI Calibration Quality | 20% | Avg calibration quality across subjects | 0.75 = 75% (already decent) |
-| Core Features Active | 20% | Key features functional (tutor functions, auth, DNA tracking, mastery tests, practice tests) | Check if tables have data and edge functions exist |
-| User Activity | 15% | Platform has real usage (sessions, tests) | 182 sessions + 49 tests = healthy |
-| Expert Pipeline | 10% | Expert review system status | Reduced weight since platform works without experts initially |
-| Data Volume | 15% | Sufficient seed data exists for core subjects | 55 facts across 4 categories |
+const profileWithRole = {
+  ...data,
+  role: hasAdminRole ? 'admin' : hasReviewerRole ? 'reviewer' : hasParentRole ? 'parent' : 'student',
+  allRoles: roleData?.map(r => r.role) || ['student']
+};
+```
 
-### Expected New Score
+Then update the routing condition at line 242:
 
-With the real data:
+```typescript
+if (profile?.role === 'student' && profile?.account_type !== 'demo') {
+```
 
-- Data Verification Rate: 55/55 = 100% (all facts are verified) -> 20%
-- AI Calibration: 75% -> 15%
-- Core Features: tutor sessions (182), mastery tests (49), profiles (20), DNA tracking active -> ~90% -> 18%
-- User Activity: 182 sessions, 49 tests, 20 profiles -> ~85% -> 12.75%
-- Expert Pipeline: 0/3 minimum -> 0% -> 0%
-- Data Volume: 55 facts, reasonable for current subjects -> ~70% -> 10.5%
+This already works because with the fix, parent users will have `role: 'parent'` and fall through to the else block at line 276 which correctly renders `ParentDashboard`.
 
-**Estimated new score: ~76%**
+---
 
-This is honest -- the main gap is the expert pipeline (0 experts), which genuinely needs addressing. To reach 95%, the expert pipeline needs at least some progress.
+## CRITICAL BUG #2: `student_progress` Table Not Populated for Most Days
 
-### What Actually Needs to Happen to Hit 95%
+**Severity**: High -- Parent "Weekly Progress" section shows empty/incomplete data
+**Impact**: Parent Dashboard's "Weekly Progress" card and Daily Email Reports show no data
 
-1. **Get at least 3 verified experts** (expert pipeline score goes from 0% to 100%) -- this adds ~10% to total
-2. **Improve calibration quality** from 0.75 to 0.85+ -- this adds ~2-4% more
-3. Together with the formula fix, this brings score to ~90-95%
+**The Problem**: The `student_progress` table is only populated when `track-student-activity` edge function is called. This function is called from:
+1. `TutorChat.tsx` -- only after a tutor response (not for every question)
+2. `useSessionTimer.ts` -- periodic time syncs during active sessions
 
-## Technical Changes
+**Real data evidence**: Student `8fd7f63a` has questions on 7 different days (Jan 28 - Feb 6) but `student_progress` only has 1 row (Feb 6). The parent sees "No progress data yet" for 6 out of 7 active days.
 
-### File: `src/components/dashboard/SystemHealthDashboard.tsx`
+**Fix**: The Parent Dashboard should NOT rely on `student_progress` for the "Weekly Progress" section. Instead, it should calculate daily stats directly from the `questions` and `teaching_sessions` tables (same approach used by ProgressAnalytics and LearningStreaks, which already work correctly).
 
-1. **Add new metrics to SystemMetrics interface**: `verificationRate`, `coreFeatureScore`, `userActivityScore`, `dataVolumeScore`
+**Changes in `src/components/dashboard/ParentDashboard.tsx`**:
+Replace the `student_progress` query in `loadStudentData` with on-the-fly aggregation:
 
-2. **Expand `fetchSystemMetrics`**: Add queries to check:
-   - Total facts vs verified facts (verification rate)
-   - Whether teaching_sessions, mastery_test_sessions have data (core features working)
-   - Count of active sessions and tests (user activity)
+```typescript
+// Instead of querying student_progress, aggregate from questions table
+const sevenDaysAgo = new Date();
+sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-3. **Replace the readiness formula** (line 179-183):
-   ```
-   // Old: 3 factors with unrealistic targets
-   // New: 6 factors measuring actual platform health
-   
-   const verificationRate = totalFacts > 0 ? verifiedFacts / totalFacts : 0;
-   const coreFeatureScore = calculateCoreFeatures(metrics);
-   const userActivityScore = calculateUserActivity(metrics);
-   const dataVolumeScore = Math.min(totalFacts / 80, 1); // 80 facts = reasonable target
-   const expertScore = Math.min(activeExperts / 3, 1);   // 3 experts = minimum viable
-   
-   productionReadiness = Math.round(
-     (verificationRate * 0.20 +
-      avgCalibrationQuality * 0.20 +
-      coreFeatureScore * 0.20 +
-      userActivityScore * 0.15 +
-      expertScore * 0.10 +
-      dataVolumeScore * 0.15) * 100
-   );
-   ```
+const { data: questionsData } = await supabase
+  .from('questions')
+  .select('created_at, hints_used, subject')
+  .eq('student_id', studentId)
+  .gte('created_at', sevenDaysAgo.toISOString())
+  .order('created_at', { ascending: false });
 
-4. **Update the Blockers tab** to show the new 6 factors with individual progress bars, so admins see exactly which areas need work.
+// Aggregate by date
+const dailyMap = new Map();
+questionsData?.forEach(q => {
+  const date = q.created_at.split('T')[0];
+  if (!dailyMap.has(date)) {
+    dailyMap.set(date, { date, questions_asked: 0, hints_used: 0, subjects: new Map() });
+  }
+  const day = dailyMap.get(date);
+  day.questions_asked++;
+  day.hints_used += q.hints_used || 0;
+  // Track subjects
+  const subj = day.subjects.get(q.subject) || { name: q.subject, questions_asked: 0 };
+  subj.questions_asked++;
+  day.subjects.set(q.subject, subj);
+});
 
-5. **Update status thresholds**: Adjust "healthy"/"warning"/"critical" to use the new composite score instead of just facts + calibration.
+// Get time from teaching_sessions
+const { data: sessionsData } = await supabase
+  .from('teaching_sessions')
+  .select('created_at, last_interaction_at')
+  .eq('student_id', studentId)
+  .gte('created_at', sevenDaysAgo.toISOString());
 
-### No Database Changes Required
+// Add time to daily map
+sessionsData?.forEach(s => {
+  const date = s.created_at.split('T')[0];
+  if (dailyMap.has(date)) {
+    const minutes = s.last_interaction_at 
+      ? Math.min(Math.round((new Date(s.last_interaction_at).getTime() - new Date(s.created_at).getTime()) / 60000), 120)
+      : 5;
+    dailyMap.get(date).time_spent_minutes = (dailyMap.get(date).time_spent_minutes || 0) + minutes;
+  }
+});
 
-All the data already exists. This is purely a formula and UI update.
+// Convert to array with proper format
+const progressArray = Array.from(dailyMap.values()).map(day => ({
+  id: day.date,
+  date: day.date,
+  questions_asked: day.questions_asked,
+  hints_used: day.hints_used,
+  time_spent_minutes: day.time_spent_minutes || 0,
+  subjects: Array.from(day.subjects.values())
+}));
 
-## What This Does NOT Do (Honesty)
+setProgress(progressArray);
+```
 
-- Does NOT fake expert counts -- if you have 0 experts, the expert pipeline will show 0%
-- Does NOT inflate verified facts -- only counts actually verified records
-- Does NOT pretend calibration is better than it is -- uses the real 0.75 average
-- The score will be ~76% with current data, not 95%. To reach 95%, you genuinely need to onboard at least 3 experts and improve calibration slightly
+Also update the realtime subscription to listen on `questions` table changes (already partially done) and refresh data when new questions arrive (already done at line 66).
 
+---
+
+## CRITICAL BUG #3: Daily Email Report Uses Empty `student_progress` Data
+
+**Severity**: High -- Email reports show "0 questions, 0 minutes" even on active days
+**File**: `supabase/functions/send-daily-parent-report/index.ts`
+
+**The Problem**: The report reads from `student_progress` table (line 43-46) which, as shown above, is often empty. The email then displays `progress?.questions_asked || 0` which is 0 for most days.
+
+**Fix**: Update the edge function to calculate daily stats from `questions` and `teaching_sessions` tables directly, similar to the frontend fix above. The function already queries `questions` (line 48-52) but uses it only for the "Recent Questions" section, not for the summary stats.
+
+```typescript
+// Replace progress-based stats with calculated stats
+const questionsAsked = questions?.length || 0;
+const hintsUsed = questions?.reduce((sum, q) => sum + (q.hints_used || 0), 0) || 0;
+
+// Calculate time from sessions
+const { data: todaySessions } = await supabase
+  .from('teaching_sessions')
+  .select('created_at, last_interaction_at')
+  .eq('student_id', studentId)
+  .gte('created_at', `${today}T00:00:00`);
+
+const timeSpentMinutes = todaySessions?.reduce((sum, s) => {
+  if (s.last_interaction_at) {
+    const minutes = Math.round((new Date(s.last_interaction_at).getTime() - new Date(s.created_at).getTime()) / 60000);
+    return sum + Math.min(minutes, 120);
+  }
+  return sum + 5;
+}, 0) || 0;
+```
+
+Then use `questionsAsked`, `hintsUsed`, and `timeSpentMinutes` in both the HTML email body and the template data.
+
+---
+
+## MODERATE ISSUE #1: Realtime Subscription Cleanup Missing
+
+**File**: `src/components/dashboard/ParentDashboard.tsx` (lines 43-139)
+
+**The Problem**: `setupRealtimeSubscription` returns a cleanup function, but the `useEffect` at line 36 doesn't capture or use the return value. This means channel subscriptions are never cleaned up when changing selected student or unmounting.
+
+**Fix**:
+
+```typescript
+useEffect(() => {
+  if (selectedStudent) {
+    loadStudentData(selectedStudent.id);
+    const cleanup = setupRealtimeSubscription(selectedStudent.id);
+    return cleanup;
+  }
+}, [selectedStudent]);
+```
+
+---
+
+## MODERATE ISSUE #2: Parent "Link Student" Form Always Shown Below Students
+
+**File**: `src/components/dashboard/ParentDashboard.tsx` (lines 333-358)
+
+**Current behavior**: The "Link Child Account" form is only shown when `students.length === 0`. Once a parent has linked one child, there's no way to add more children.
+
+**Fix**: Add an "Add Another Child" button in the students list card that toggles a link form.
+
+---
+
+## What's Working Well (No Changes Needed)
+
+| Feature | Status | Evidence |
+|---------|--------|----------|
+| Teaching (TutorChat) | Working | Socratic protocol, auto-teach, mastery tests, reteaching flow all functional |
+| Mastery Test System | Working | Anti-cheat, 70% threshold, server-side atomic updates |
+| Learning DNA | Working | 127 patterns, session tracking, 6 categories, adaptations |
+| DNA Dashboard (Student) | Working | Shows top 5 patterns, categories, teaching adaptations |
+| Student Analytics (Overview, Streaks) | Working | Reads directly from `questions` table, not `student_progress` |
+| Textbook Mastery Flow | Working | Chapter/topic unlocking, sequential progression |
+| EduCoins System | Working | Streak bonuses, mastery rewards |
+| Parent-Student Linking | Working | Edge function for secure lookup, RLS policies correct |
+| Parent Learning Insights | Working | Reads from `topic_mastery`, `mastery_test_sessions`, `learning_velocity` |
+| Admin Dashboard | Working | Engagement, revenue, system health with date range filters |
+
+---
+
+## Implementation Order
+
+1. **Fix Parent Role Detection** (Critical #1) -- 5 minutes, immediate impact
+2. **Fix Parent Weekly Progress** (Critical #2) -- 15 minutes, makes parent dashboard useful
+3. **Fix Daily Email Stats** (Critical #3) -- 10 minutes, ensures email accuracy
+4. **Fix Realtime Cleanup** (Moderate #1) -- 2 minutes, prevents memory leaks
+5. **Add "Link Another Child" button** (Moderate #2) -- 5 minutes, improves UX
