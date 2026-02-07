@@ -4,6 +4,7 @@ import { DashboardHome } from "./DashboardHome";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Menu, LogOut, MessageSquare, BookOpen, Target, Coins, Brain, Settings } from "lucide-react";
+import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import { supabase } from "@/integrations/supabase/client";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
@@ -191,10 +192,13 @@ export function DashboardLayout({ profile }: DashboardLayoutProps) {
             <h2 className="font-medium capitalize">{currentView}</h2>
           </div>
 
-          <Button variant="ghost" size="sm" onClick={handleLogout}>
-            <LogOut className="h-4 w-4 mr-2" />
-            Logout
-          </Button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <Button variant="ghost" size="sm" onClick={handleLogout}>
+              <LogOut className="h-4 w-4 mr-2" />
+              Logout
+            </Button>
+          </div>
         </header>
 
         {/* Content Area */}
