@@ -76,14 +76,15 @@ export default function Dashboard() {
         .select('role')
         .eq('user_id', userId);
       
-      // Check if user has admin or reviewer role (prioritize admin > reviewer > student)
+      // Check if user has admin, reviewer, or parent role (prioritize admin > reviewer > parent > student)
       const hasAdminRole = roleData?.some(r => r.role === 'admin');
       const hasReviewerRole = roleData?.some(r => r.role === 'reviewer');
+      const hasParentRole = roleData?.some(r => r.role === 'parent') || data.role === 'parent';
       
       // Merge role into profile data
       const profileWithRole = {
         ...data,
-        role: hasAdminRole ? 'admin' : hasReviewerRole ? 'reviewer' : 'student',
+        role: hasAdminRole ? 'admin' : hasReviewerRole ? 'reviewer' : hasParentRole ? 'parent' : 'student',
         allRoles: roleData?.map(r => r.role) || ['student']
       };
       
