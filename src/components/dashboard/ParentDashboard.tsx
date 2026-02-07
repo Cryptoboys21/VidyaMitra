@@ -28,6 +28,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
   const [studentEmail, setStudentEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [realtimeNotifications, setRealtimeNotifications] = useState<any[]>([]);
+  const [showLinkForm, setShowLinkForm] = useState(false);
 
   useEffect(() => {
     loadStudents();
@@ -36,7 +37,8 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
   useEffect(() => {
     if (selectedStudent) {
       loadStudentData(selectedStudent.id);
-      setupRealtimeSubscription(selectedStudent.id);
+      const cleanup = setupRealtimeSubscription(selectedStudent.id);
+      return cleanup;
     }
   }, [selectedStudent]);
 
@@ -162,16 +164,64 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
 
   const loadStudentData = async (studentId: string) => {
     try {
-      // Load progress
-      const { data: progressData, error: progressError } = await supabase
-        .from('student_progress')
-        .select('*')
-        .eq('student_id', studentId)
-        .order('date', { ascending: false })
-        .limit(7);
+      // Aggregate weekly progress from raw questions + sessions (student_progress table is unreliable)
+      const sevenDaysAgo = new Date();
+      sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
 
-      if (progressError) throw progressError;
-      setProgress(progressData || []);
+      const { data: recentQuestions, error: rqError } = await supabase
+        .from('questions')
+        .select('created_at, hints_used, subject')
+        .eq('student_id', studentId)
+        .gte('created_at', sevenDaysAgo.toISOString())
+        .order('created_at', { ascending: false });
+
+      if (rqError) throw rqError;
+
+      const { data: recentSessions } = await supabase
+        .from('teaching_sessions')
+        .select('created_at, last_interaction_at')
+        .eq('student_id', studentId)
+        .gte('created_at', sevenDaysAgo.toISOString());
+
+      // Aggregate by date
+      const dailyMap = new Map<string, { date: string; questions_asked: number; hints_used: number; time_spent_minutes: number; subjects: Map<string, { name: string; questions_asked: number }> }>();
+      recentQuestions?.forEach(q => {
+        const date = q.created_at.split('T')[0];
+        if (!dailyMap.has(date)) {
+          dailyMap.set(date, { date, questions_asked: 0, hints_used: 0, time_spent_minutes: 0, subjects: new Map() });
+        }
+        const day = dailyMap.get(date)!;
+        day.questions_asked++;
+        day.hints_used += q.hints_used || 0;
+        const subj = day.subjects.get(q.subject) || { name: q.subject, questions_asked: 0 };
+        subj.questions_asked++;
+        day.subjects.set(q.subject, subj);
+      });
+
+      recentSessions?.forEach(s => {
+        const date = s.created_at.split('T')[0];
+        if (!dailyMap.has(date)) {
+          dailyMap.set(date, { date, questions_asked: 0, hints_used: 0, time_spent_minutes: 0, subjects: new Map() });
+        }
+        const day = dailyMap.get(date)!;
+        const minutes = s.last_interaction_at
+          ? Math.min(Math.round((new Date(s.last_interaction_at).getTime() - new Date(s.created_at).getTime()) / 60000), 120)
+          : 5;
+        day.time_spent_minutes += minutes;
+      });
+
+      const progressArray = Array.from(dailyMap.values())
+        .sort((a, b) => b.date.localeCompare(a.date))
+        .map(day => ({
+          id: day.date,
+          date: day.date,
+          questions_asked: day.questions_asked,
+          hints_used: day.hints_used,
+          time_spent_minutes: day.time_spent_minutes,
+          subjects: Array.from(day.subjects.values())
+        }));
+
+      setProgress(progressArray);
 
       // Load recent questions with hints
       const { data: questionsData, error: questionsError } = await supabase
@@ -330,7 +380,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         </Card>
       )}
 
-      {students.length === 0 ? (
+      {students.length === 0 || showLinkForm ? (
         <Card>
           <CardHeader>
             <CardTitle>{t('parentDashboard.linkChildAccount')}</CardTitle>
@@ -349,17 +399,33 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                   required
                 />
               </div>
-              <Button type="submit" disabled={loading}>
-                {loading ? t('parentDashboard.linking') : t('parentDashboard.linkStudent')}
-              </Button>
+              <div className="flex gap-2">
+                <Button type="submit" disabled={loading}>
+                  {loading ? t('parentDashboard.linking') : t('parentDashboard.linkStudent')}
+                </Button>
+                {students.length > 0 && (
+                  <Button type="button" variant="outline" onClick={() => setShowLinkForm(false)}>
+                    Cancel
+                  </Button>
+                )}
+              </div>
             </form>
           </CardContent>
         </Card>
-      ) : (
+      ) : null}
+
+      {students.length > 0 && (
         <>
           <Card>
             <CardHeader>
-              <CardTitle>{t('parentDashboard.yourChildren')}</CardTitle>
+              <CardTitle className="flex justify-between items-center">
+                <span>{t('parentDashboard.yourChildren')}</span>
+                {!showLinkForm && (
+                  <Button variant="outline" size="sm" onClick={() => setShowLinkForm(true)}>
+                    + Add Another Child
+                  </Button>
+                )}
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-2">
@@ -372,7 +438,6 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                     >
                       {student.full_name} ({t('parentDashboard.grade')} {student.grade})
                     </Button>
-                    {/* PHASE 3: Unlink student button */}
                     <Button
                       variant="ghost"
                       size="sm"
@@ -389,7 +454,6 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                             
                             toast.success(`${student.full_name} has been unlinked from your account`);
                             
-                            // Clear selected student if they were unlinked
                             if (selectedStudent?.id === student.id) {
                               setSelectedStudent(null);
                             }

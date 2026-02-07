@@ -38,30 +38,43 @@ serve(async (req) => {
 
     if (studentError) throw studentError;
 
-    // Get today's progress
     const today = new Date().toISOString().split('T')[0];
-    const { data: progress, error: progressError } = await supabase
-      .from('student_progress')
-      .select('*')
-      .eq('student_id', studentId)
-      .eq('date', today)
-      .maybeSingle();
 
-    // Get today's questions
-    const { data: questions, error: questionsError } = await supabase
+    // Get today's questions (primary data source)
+    const { data: questions } = await supabase
       .from('questions')
       .select('*')
       .eq('student_id', studentId)
       .gte('created_at', `${today}T00:00:00`)
       .order('created_at', { ascending: false });
 
+    // Get today's teaching sessions for time calculation
+    const { data: todaySessions } = await supabase
+      .from('teaching_sessions')
+      .select('created_at, last_interaction_at')
+      .eq('student_id', studentId)
+      .gte('created_at', `${today}T00:00:00`);
+
     // Get today's practice sessions
-    const { data: sessions, error: sessionsError } = await supabase
+    const { data: sessions } = await supabase
       .from('practice_sessions')
       .select('*')
       .eq('student_id', studentId)
       .gte('started_at', `${today}T00:00:00`)
       .order('started_at', { ascending: false });
+
+    // Calculate stats from raw data (not student_progress which is unreliable)
+    const questionsAsked = questions?.length || 0;
+    const hintsUsed = questions?.reduce((sum: number, q: any) => sum + (q.hints_used || 0), 0) || 0;
+    const timeSpentMinutes = todaySessions?.reduce((sum: number, s: any) => {
+      if (s.last_interaction_at) {
+        const minutes = Math.round(
+          (new Date(s.last_interaction_at).getTime() - new Date(s.created_at).getTime()) / 60000
+        );
+        return sum + Math.min(minutes, 120);
+      }
+      return sum + 5;
+    }, 0) || 0;
 
     const emailBody = `
 <!DOCTYPE html>
@@ -90,7 +103,7 @@ serve(async (req) => {
       
       <div class="stat-card">
         <div class="stat-label">Questions Asked</div>
-        <div class="stat-value">${questions?.length || 0}</div>
+        <div class="stat-value">${questionsAsked}</div>
       </div>
       
       <div class="stat-card">
@@ -100,17 +113,17 @@ serve(async (req) => {
       
       <div class="stat-card">
         <div class="stat-label">Time Spent</div>
-        <div class="stat-value">${progress?.time_spent_minutes || 0} minutes</div>
+        <div class="stat-value">${timeSpentMinutes} minutes</div>
       </div>
       
       <div class="stat-card">
         <div class="stat-label">Hints Used</div>
-        <div class="stat-value">${progress?.hints_used || 0}</div>
+        <div class="stat-value">${hintsUsed}</div>
       </div>
 
       ${sessions && sessions.length > 0 ? `
         <h3>Practice Session Results</h3>
-        ${sessions.map(session => `
+        ${sessions.map((session: any) => `
           <div class="question-item">
             <strong>${session.subject}</strong> - ${session.exam_type || 'General'}<br>
             <span style="color: ${session.score >= (session.total_questions * 0.6) ? 'green' : 'orange'}">
@@ -122,7 +135,7 @@ serve(async (req) => {
 
       ${questions && questions.length > 0 ? `
         <h3>Recent Questions</h3>
-        ${questions.slice(0, 5).map(q => `
+        ${questions.slice(0, 5).map((q: any) => `
           <div class="question-item">
             <strong>${q.subject}</strong><br>
             ${q.question_text ? q.question_text.substring(0, 100) + '...' : 'Image question'}
@@ -141,10 +154,12 @@ serve(async (req) => {
 </html>
     `;
 
-    // Prepare subjects covered
-    const subjectsCovered = progress?.subjects 
-      ? (progress.subjects as Array<{ subject: string; count: number }>)
-      : [];
+    // Prepare subjects covered from questions
+    const subjectMap = new Map<string, number>();
+    questions?.forEach((q: any) => {
+      subjectMap.set(q.subject, (subjectMap.get(q.subject) || 0) + 1);
+    });
+    const subjectsCovered = Array.from(subjectMap.entries()).map(([subject, count]) => ({ subject, count }));
 
     // Prepare recent questions
     const recentQuestions = (questions || []).slice(0, 5).map((q: any) => ({
@@ -185,9 +200,9 @@ serve(async (req) => {
         parentName: parent.full_name,
         studentName: student.full_name,
         date: today,
-        questionsAsked: progress?.questions_asked || 0,
-        timeSpentMinutes: progress?.time_spent_minutes || 0,
-        hintsUsed: progress?.hints_used || 0,
+        questionsAsked,
+        timeSpentMinutes,
+        hintsUsed,
         subjectsCovered,
         recentQuestions,
         practiceTests,
