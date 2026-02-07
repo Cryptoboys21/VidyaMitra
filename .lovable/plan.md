@@ -1,215 +1,167 @@
 
-# Platform Demo Readiness Analysis -- Critical Issues Found
+# Plan: Comprehensive Parent Dashboard Overhaul
 
-## Executive Summary
+## What's Being Built
 
-After thorough analysis of the codebase and live database, I found **3 critical bugs** and **2 moderate issues** that must be fixed before any school/tuition demo. The teaching system and Learning DNA work correctly. The Parent Dashboard has a **show-stopping bug** where parents see the Student Dashboard instead of their own.
+A complete redesign of the Parent Dashboard with tabbed navigation, detailed subject-wise breakdowns, mastery test analytics (including cheating/integrity tracking), Learning DNA patterns visualization, and grade predictions -- all pulling from real database tables with existing RLS policies.
 
----
+## Current State
 
-## CRITICAL BUG #1: Parents See Student Dashboard (Not Parent Dashboard)
+The Parent Dashboard currently shows:
+- A flat list of "Weekly Progress" cards (last 7 days only, no monthly view)
+- Recent questions list
+- ParentLearningInsights (basic overview cards)
+- GradeTrendChart (already works)
+- LearningVelocityReport (already works)
+- BaselineGradeDisplay (already works)
 
-**Severity**: Show-stopper for demo
-**File**: `src/pages/Dashboard.tsx` (lines 74-87)
+**What's missing:**
+- No daily/weekly/monthly toggle for study data
+- No subject-wise time and question breakdown charts
+- No mastery test detail view (attempts per topic, integrity/cheating flags, scores per attempt)
+- No Learning DNA patterns for parents (exists for students but not exposed to parents)
+- Grade predictions exist but are buried without clear parent-friendly presentation
+- No proper tabbed navigation -- everything is in a single scroll
 
-**The Problem**: When loading a user's profile, the code fetches roles from `user_roles` table but then unconditionally overrides the role:
+## Database Readiness
 
+All required data exists and has parent RLS policies:
+- `questions` table: subject, created_at, hints_used (parent SELECT policy exists)
+- `teaching_sessions`: subject, topic, time tracking (parent SELECT policy exists)
+- `mastery_test_sessions`: score, attempts, `integrity_score`, `integrity_flags` (e.g. `{copy_attempted: 5}`), `is_flagged` (parent SELECT policy exists)
+- `student_learning_dna`: 6 pattern categories, top_5_patterns (parent SELECT policy exists)
+- `grade_predictions`: predicted_grade, confidence_score, subject (parent SELECT policy exists)
+- `topic_mastery`: mastery_status, mastery_score (parent SELECT policy exists)
+
+**No database changes or new RLS policies needed.**
+
+## Implementation
+
+### 1. Create `ParentStudyAnalytics.tsx` (New Component)
+
+Subject-wise study analytics with daily/weekly/monthly toggle.
+
+**Data sources:** `questions` + `teaching_sessions` tables
+
+**Features:**
+- Three period tabs: Daily (today), Weekly (7 days), Monthly (30 days)
+- Summary cards: Total questions, total study time, subjects studied, hints used
+- Subject-wise breakdown table: subject name, questions asked, time spent, hints used
+- Bar chart showing daily study time by subject (using Recharts, already installed)
+- Study time trend line chart
+
+**Key logic:**
 ```
-role: hasAdminRole ? 'admin' : hasReviewerRole ? 'reviewer' : 'student'
-```
-
-This overwrites `role: 'parent'` (from the profiles table) with `'student'`. Since the condition at line 242 checks `profile?.role === 'student'`, parent users are routed to `DashboardLayout` (the student sidebar dashboard) instead of `ParentDashboard`.
-
-**Verified with real data**: All 4 parent accounts (Ashish, parent, Pooja, Bitboy) have `role: 'parent'` in both `profiles` and `user_roles` tables, but the frontend code ignores it.
-
-**Fix**: Update the role resolution logic to preserve the 'parent' role:
-
-```typescript
-const hasAdminRole = roleData?.some(r => r.role === 'admin');
-const hasReviewerRole = roleData?.some(r => r.role === 'reviewer');
-const hasParentRole = roleData?.some(r => r.role === 'parent') || data.role === 'parent';
-
-const profileWithRole = {
-  ...data,
-  role: hasAdminRole ? 'admin' : hasReviewerRole ? 'reviewer' : hasParentRole ? 'parent' : 'student',
-  allRoles: roleData?.map(r => r.role) || ['student']
-};
-```
-
-Then update the routing condition at line 242:
-
-```typescript
-if (profile?.role === 'student' && profile?.account_type !== 'demo') {
-```
-
-This already works because with the fix, parent users will have `role: 'parent'` and fall through to the else block at line 276 which correctly renders `ParentDashboard`.
-
----
-
-## CRITICAL BUG #2: `student_progress` Table Not Populated for Most Days
-
-**Severity**: High -- Parent "Weekly Progress" section shows empty/incomplete data
-**Impact**: Parent Dashboard's "Weekly Progress" card and Daily Email Reports show no data
-
-**The Problem**: The `student_progress` table is only populated when `track-student-activity` edge function is called. This function is called from:
-1. `TutorChat.tsx` -- only after a tutor response (not for every question)
-2. `useSessionTimer.ts` -- periodic time syncs during active sessions
-
-**Real data evidence**: Student `8fd7f63a` has questions on 7 different days (Jan 28 - Feb 6) but `student_progress` only has 1 row (Feb 6). The parent sees "No progress data yet" for 6 out of 7 active days.
-
-**Fix**: The Parent Dashboard should NOT rely on `student_progress` for the "Weekly Progress" section. Instead, it should calculate daily stats directly from the `questions` and `teaching_sessions` tables (same approach used by ProgressAnalytics and LearningStreaks, which already work correctly).
-
-**Changes in `src/components/dashboard/ParentDashboard.tsx`**:
-Replace the `student_progress` query in `loadStudentData` with on-the-fly aggregation:
-
-```typescript
-// Instead of querying student_progress, aggregate from questions table
-const sevenDaysAgo = new Date();
-sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-
-const { data: questionsData } = await supabase
+// Query questions within selected period
+const { data } = await supabase
   .from('questions')
   .select('created_at, hints_used, subject')
   .eq('student_id', studentId)
-  .gte('created_at', sevenDaysAgo.toISOString())
-  .order('created_at', { ascending: false });
+  .gte('created_at', periodStart.toISOString());
 
-// Aggregate by date
-const dailyMap = new Map();
-questionsData?.forEach(q => {
-  const date = q.created_at.split('T')[0];
-  if (!dailyMap.has(date)) {
-    dailyMap.set(date, { date, questions_asked: 0, hints_used: 0, subjects: new Map() });
-  }
-  const day = dailyMap.get(date);
-  day.questions_asked++;
-  day.hints_used += q.hints_used || 0;
-  // Track subjects
-  const subj = day.subjects.get(q.subject) || { name: q.subject, questions_asked: 0 };
-  subj.questions_asked++;
-  day.subjects.set(q.subject, subj);
+// Group by subject for breakdown
+const subjectMap = new Map();
+data?.forEach(q => {
+  const entry = subjectMap.get(q.subject) || { questions: 0, hints: 0 };
+  entry.questions++;
+  entry.hints += q.hints_used || 0;
+  subjectMap.set(q.subject, entry);
 });
+```
 
-// Get time from teaching_sessions
-const { data: sessionsData } = await supabase
-  .from('teaching_sessions')
-  .select('created_at, last_interaction_at')
+### 2. Create `ParentMasteryAnalytics.tsx` (New Component)
+
+Detailed mastery test analytics with integrity tracking.
+
+**Data source:** `mastery_test_sessions` table
+
+**Features:**
+- Summary: Total tests taken, pass rate, average score, average integrity score
+- Subject-wise test breakdown: tests per subject, pass rate per subject, avg score
+- Per-topic detail: Number of attempts to pass, scores per attempt, integrity flags
+- **Integrity/Cheating section:**
+  - Shows integrity score (0-100) per test
+  - Lists specific integrity violations from `integrity_flags` JSON (e.g., "Copy attempted: 5 times", "Tab switches detected")
+  - Color-coded: green (100), yellow (70-99), red (below 70)
+  - Flag count summary: "X tests had integrity concerns out of Y total"
+- Accordion/expandable rows per topic showing each attempt with score and integrity
+
+**Key logic:**
+```
+const { data: tests } = await supabase
+  .from('mastery_test_sessions')
+  .select('subject, topic, score, status, integrity_score, integrity_flags, is_flagged, correct_answers, total_questions, completed_at')
   .eq('student_id', studentId)
-  .gte('created_at', sevenDaysAgo.toISOString());
+  .eq('status', 'completed')
+  .order('completed_at', { ascending: false });
 
-// Add time to daily map
-sessionsData?.forEach(s => {
-  const date = s.created_at.split('T')[0];
-  if (dailyMap.has(date)) {
-    const minutes = s.last_interaction_at 
-      ? Math.min(Math.round((new Date(s.last_interaction_at).getTime() - new Date(s.created_at).getTime()) / 60000), 120)
-      : 5;
-    dailyMap.get(date).time_spent_minutes = (dailyMap.get(date).time_spent_minutes || 0) + minutes;
-  }
-});
-
-// Convert to array with proper format
-const progressArray = Array.from(dailyMap.values()).map(day => ({
-  id: day.date,
-  date: day.date,
-  questions_asked: day.questions_asked,
-  hints_used: day.hints_used,
-  time_spent_minutes: day.time_spent_minutes || 0,
-  subjects: Array.from(day.subjects.values())
-}));
-
-setProgress(progressArray);
+// Group by subject > topic for nested view
+// Count attempts per topic, identify weak subjects
 ```
 
-Also update the realtime subscription to listen on `questions` table changes (already partially done) and refresh data when new questions arrive (already done at line 66).
+### 3. Create `ParentDNAInsights.tsx` (New Component)
 
----
+Parent-friendly Learning DNA visualization.
 
-## CRITICAL BUG #3: Daily Email Report Uses Empty `student_progress` Data
+**Data source:** `student_learning_dna` table (direct query, no edge function needed -- RLS allows parent access)
 
-**Severity**: High -- Email reports show "0 questions, 0 minutes" even on active days
-**File**: `supabase/functions/send-daily-parent-report/index.ts`
+**Features:**
+- Top 5 learning patterns displayed with confidence bars and plain-English explanations
+- 6-category radar chart (cognitive, error mastery, behavioral, affective, meta-cognitive, performance) showing average confidence per category
+- Pattern interpretation in parent-friendly language (e.g., "fast_pacing" displayed as "Prefers Fast-Paced Learning", "careless_calc" as "Tends to make calculation errors")
+- Activity summary: total interactions, sessions, study minutes from DNA record
 
-**The Problem**: The report reads from `student_progress` table (line 43-46) which, as shown above, is often empty. The email then displays `progress?.questions_asked || 0` which is 0 for most days.
-
-**Fix**: Update the edge function to calculate daily stats from `questions` and `teaching_sessions` tables directly, similar to the frontend fix above. The function already queries `questions` (line 48-52) but uses it only for the "Recent Questions" section, not for the summary stats.
-
-```typescript
-// Replace progress-based stats with calculated stats
-const questionsAsked = questions?.length || 0;
-const hintsUsed = questions?.reduce((sum, q) => sum + (q.hints_used || 0), 0) || 0;
-
-// Calculate time from sessions
-const { data: todaySessions } = await supabase
-  .from('teaching_sessions')
-  .select('created_at, last_interaction_at')
-  .eq('student_id', studentId)
-  .gte('created_at', `${today}T00:00:00`);
-
-const timeSpentMinutes = todaySessions?.reduce((sum, s) => {
-  if (s.last_interaction_at) {
-    const minutes = Math.round((new Date(s.last_interaction_at).getTime() - new Date(s.created_at).getTime()) / 60000);
-    return sum + Math.min(minutes, 120);
-  }
-  return sum + 5;
-}, 0) || 0;
+**Pattern name mapping** (reuse from LearningDNADashboard patterns):
+```
+const PATTERN_LABELS = {
+  fast_pacing: 'Prefers Fast-Paced Learning',
+  visual_diagram: 'Visual/Diagram Learner',
+  careless_calc: 'Prone to Calculation Errors',
+  underconfidence: 'Tends to Underestimate Abilities',
+  evening_peak: 'Most Productive in Evening',
+  // ... etc
+};
 ```
 
-Then use `questionsAsked`, `hintsUsed`, and `timeSpentMinutes` in both the HTML email body and the template data.
+### 4. Create `ParentGradePredictions.tsx` (New Component)
 
----
+Clear grade prediction display per subject.
 
-## MODERATE ISSUE #1: Realtime Subscription Cleanup Missing
+**Data source:** `grade_predictions` table
 
-**File**: `src/components/dashboard/ParentDashboard.tsx` (lines 43-139)
+**Features:**
+- Card per subject showing: baseline grade, predicted grade, predicted improvement, confidence score
+- Color coding: green for improvement, red for decline
+- Simple progress bars showing baseline vs predicted
+- "Based on X interactions" context from `based_on_metrics` JSON
 
-**The Problem**: `setupRealtimeSubscription` returns a cleanup function, but the `useEffect` at line 36 doesn't capture or use the return value. This means channel subscriptions are never cleaned up when changing selected student or unmounting.
+### 5. Refactor `ParentDashboard.tsx`
 
-**Fix**:
+Replace the current flat scroll layout with a tabbed navigation system.
 
-```typescript
-useEffect(() => {
-  if (selectedStudent) {
-    loadStudentData(selectedStudent.id);
-    const cleanup = setupRealtimeSubscription(selectedStudent.id);
-    return cleanup;
-  }
-}, [selectedStudent]);
-```
+**New tab structure:**
+1. **Overview** -- Summary cards (total study time, questions, test pass rate, top pattern) + recent activity notifications
+2. **Study Activity** -- ParentStudyAnalytics component (daily/weekly/monthly)
+3. **Mastery Tests** -- ParentMasteryAnalytics component (attempts, scores, integrity)
+4. **Learning DNA** -- ParentDNAInsights component (patterns, radar chart)
+5. **Grades & Predictions** -- BaselineGradeDisplay + GradeTrendChart + ParentGradePredictions
+6. **Settings** -- DailyReportSettings + EmailPreferences (moved from main view)
 
----
+**Remove from main view:** The current flat "Weekly Progress" cards and "Recent Questions" list (replaced by proper tabbed components).
 
-## MODERATE ISSUE #2: Parent "Link Student" Form Always Shown Below Students
+**Keep:** Student selector, link child form, realtime notifications (shown in Overview tab).
 
-**File**: `src/components/dashboard/ParentDashboard.tsx` (lines 333-358)
+## Files to Create
+- `src/components/dashboard/ParentStudyAnalytics.tsx`
+- `src/components/dashboard/ParentMasteryAnalytics.tsx`
+- `src/components/dashboard/ParentDNAInsights.tsx`
+- `src/components/dashboard/ParentGradePredictions.tsx`
 
-**Current behavior**: The "Link Child Account" form is only shown when `students.length === 0`. Once a parent has linked one child, there's no way to add more children.
+## Files to Modify
+- `src/components/dashboard/ParentDashboard.tsx` -- Refactor to tabbed layout, integrate new components
 
-**Fix**: Add an "Add Another Child" button in the students list card that toggles a link form.
-
----
-
-## What's Working Well (No Changes Needed)
-
-| Feature | Status | Evidence |
-|---------|--------|----------|
-| Teaching (TutorChat) | Working | Socratic protocol, auto-teach, mastery tests, reteaching flow all functional |
-| Mastery Test System | Working | Anti-cheat, 70% threshold, server-side atomic updates |
-| Learning DNA | Working | 127 patterns, session tracking, 6 categories, adaptations |
-| DNA Dashboard (Student) | Working | Shows top 5 patterns, categories, teaching adaptations |
-| Student Analytics (Overview, Streaks) | Working | Reads directly from `questions` table, not `student_progress` |
-| Textbook Mastery Flow | Working | Chapter/topic unlocking, sequential progression |
-| EduCoins System | Working | Streak bonuses, mastery rewards |
-| Parent-Student Linking | Working | Edge function for secure lookup, RLS policies correct |
-| Parent Learning Insights | Working | Reads from `topic_mastery`, `mastery_test_sessions`, `learning_velocity` |
-| Admin Dashboard | Working | Engagement, revenue, system health with date range filters |
-
----
-
-## Implementation Order
-
-1. **Fix Parent Role Detection** (Critical #1) -- 5 minutes, immediate impact
-2. **Fix Parent Weekly Progress** (Critical #2) -- 15 minutes, makes parent dashboard useful
-3. **Fix Daily Email Stats** (Critical #3) -- 10 minutes, ensures email accuracy
-4. **Fix Realtime Cleanup** (Moderate #1) -- 2 minutes, prevents memory leaks
-5. **Add "Link Another Child" button** (Moderate #2) -- 5 minutes, improves UX
+## What This Will NOT Do
+- Will not fabricate data -- if a student has no mastery tests, it shows "No tests taken yet"
+- Will not create fake DNA patterns -- if DNA has 0 interactions, it shows "Not enough data yet"
+- Will not invent grade predictions -- if no predictions exist, shows prompt to use the platform more
+- All data comes from real tables with verified RLS policies for parent access
