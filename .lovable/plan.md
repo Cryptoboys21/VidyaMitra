@@ -1,167 +1,105 @@
 
-# Plan: Comprehensive Parent Dashboard Overhaul
 
-## What's Being Built
+# Make AI Tutors More Conversational and Study-Focused
 
-A complete redesign of the Parent Dashboard with tabbed navigation, detailed subject-wise breakdowns, mastery test analytics (including cheating/integrity tracking), Learning DNA patterns visualization, and grade predictions -- all pulling from real database tables with existing RLS policies.
+## What This Changes
 
-## Current State
+Currently, the tutors operate in a "lesson delivery" mode -- they teach a topic in one big response, then ask if there are doubts. This plan makes them feel like a natural **back-and-forth study conversation** while keeping all existing logic (mastery tests, DNA tracking, auto-continuation, doubt checks, etc.) intact.
 
-The Parent Dashboard currently shows:
-- A flat list of "Weekly Progress" cards (last 7 days only, no monthly view)
-- Recent questions list
-- ParentLearningInsights (basic overview cards)
-- GradeTrendChart (already works)
-- LearningVelocityReport (already works)
-- BaselineGradeDisplay (already works)
+## Key Principles
 
-**What's missing:**
-- No daily/weekly/monthly toggle for study data
-- No subject-wise time and question breakdown charts
-- No mastery test detail view (attempts per topic, integrity/cheating flags, scores per attempt)
-- No Learning DNA patterns for parents (exists for students but not exposed to parents)
-- Grade predictions exist but are buried without clear parent-friendly presentation
-- No proper tabbed navigation -- everything is in a single scroll
+- **No existing logic removed** -- mastery tests, DNA tracking, session auto-save, comprehension checks, reteaching flow all stay exactly as they are
+- **Study-only enforcement** -- a new shared prompt module ensures tutors refuse off-topic conversation
+- **No fake answers** -- tutors continue to use verified data, textbook context, and reference materials as before
+- **Changes are in the system prompts only** -- the edge function structure, API calls, and response handling stay the same
 
-## Database Readiness
+---
 
-All required data exists and has parent RLS policies:
-- `questions` table: subject, created_at, hints_used (parent SELECT policy exists)
-- `teaching_sessions`: subject, topic, time tracking (parent SELECT policy exists)
-- `mastery_test_sessions`: score, attempts, `integrity_score`, `integrity_flags` (e.g. `{copy_attempted: 5}`), `is_flagged` (parent SELECT policy exists)
-- `student_learning_dna`: 6 pattern categories, top_5_patterns (parent SELECT policy exists)
-- `grade_predictions`: predicted_grade, confidence_score, subject (parent SELECT policy exists)
-- `topic_mastery`: mastery_status, mastery_score (parent SELECT policy exists)
+## What Will Change
 
-**No database changes or new RLS policies needed.**
+### 1. New Shared Module: Conversational Guardrails
 
-## Implementation
+Create `supabase/functions/_shared/conversationalGuardrails.ts` containing:
 
-### 1. Create `ParentStudyAnalytics.tsx` (New Component)
+- **Study-only filter prompt**: Clear instructions for the AI to detect and reject non-study conversations (personal questions, general chat, jokes, entertainment, politics, etc.)
+- **Polite deflection templates**: Friendly responses that redirect back to the subject ("I'd love to chat, but let's focus on your studies! What topic shall we work on?")
+- **Conversational tone instructions**: Guidelines to make responses feel like a friendly mentor chat rather than a textbook -- use shorter paragraphs, ask follow-up questions, react to what the student said before teaching
 
-Subject-wise study analytics with daily/weekly/monthly toggle.
+### 2. Update Tutor System Prompts (Edge Functions)
 
-**Data sources:** `questions` + `teaching_sessions` tables
+For each tutor edge function (tutor-math, tutor-physics, tutor-chemistry, tutor-biology, tutor-english, tutor-hindi, tutor-science, tutor-economics, tutor-history, tutor-geography, tutor-social-science, tutor-computer-science, tutor-accountancy, tutor-business-studies, tutor-environmental-studies, tutor-general-knowledge, tutor-cat, tutor-cfa, tutor-cma, tutor-company-secretary, tutor-anatomy, tutor-pharmacology, tutor-data-structures, tutor-operating-systems, tutor-taxation, tutor-financial-accounting, tutor-art-concepts, tutor-jee-math, tutor-neet-biology, and all UPSC/MPSC tutors):
 
-**Features:**
-- Three period tabs: Daily (today), Weekly (7 days), Monthly (30 days)
-- Summary cards: Total questions, total study time, subjects studied, hints used
-- Subject-wise breakdown table: subject name, questions asked, time spent, hints used
-- Bar chart showing daily study time by subject (using Recharts, already installed)
-- Study time trend line chart
+**Add to system prompts:**
+- Import and append the conversational guardrails
+- Add a "Conversational Style" section that tells the tutor to:
+  - Respond naturally to what the student said (acknowledge their words before teaching)
+  - Use shorter, digestible chunks instead of walls of text (for follow-up messages, not initial teaching)
+  - Ask clarifying questions when the student's doubt is vague
+  - Show personality (use the tutor's persona name naturally)
+  - React empathetically to student frustration or confusion
 
-**Key logic:**
-```
-// Query questions within selected period
-const { data } = await supabase
-  .from('questions')
-  .select('created_at, hints_used, subject')
-  .eq('student_id', studentId)
-  .gte('created_at', periodStart.toISOString());
+**Add strict off-topic boundary:**
+- If the student asks anything unrelated to the subject, respond with a polite one-liner redirecting them back to study
+- Categories to block: personal life, entertainment, general chat, politics, other unrelated topics
+- Exception: motivational/exam-stress conversations are allowed as they relate to studying
 
-// Group by subject for breakdown
-const subjectMap = new Map();
-data?.forEach(q => {
-  const entry = subjectMap.get(q.subject) || { questions: 0, hints: 0 };
-  entry.questions++;
-  entry.hints += q.hints_used || 0;
-  subjectMap.set(q.subject, entry);
-});
-```
+### 3. Update TutorChat Component (Frontend)
 
-### 2. Create `ParentMasteryAnalytics.tsx` (New Component)
+Minor UI enhancements to support conversational feel:
 
-Detailed mastery test analytics with integrity tracking.
+- Add suggested conversation starters (beyond the existing 2 quick replies) such as: "I'm stuck on homework", "Explain this differently", "Give me a practice problem", "How is this useful in real life?"
+- These are study-focused quick actions that encourage engagement
 
-**Data source:** `mastery_test_sessions` table
+---
 
-**Features:**
-- Summary: Total tests taken, pass rate, average score, average integrity score
-- Subject-wise test breakdown: tests per subject, pass rate per subject, avg score
-- Per-topic detail: Number of attempts to pass, scores per attempt, integrity flags
-- **Integrity/Cheating section:**
-  - Shows integrity score (0-100) per test
-  - Lists specific integrity violations from `integrity_flags` JSON (e.g., "Copy attempted: 5 times", "Tab switches detected")
-  - Color-coded: green (100), yellow (70-99), red (below 70)
-  - Flag count summary: "X tests had integrity concerns out of Y total"
-- Accordion/expandable rows per topic showing each attempt with score and integrity
+## What Will NOT Change
 
-**Key logic:**
-```
-const { data: tests } = await supabase
-  .from('mastery_test_sessions')
-  .select('subject, topic, score, status, integrity_score, integrity_flags, is_flagged, correct_answers, total_questions, completed_at')
-  .eq('student_id', studentId)
-  .eq('status', 'completed')
-  .order('completed_at', { ascending: false });
+- The `sendMessage` function logic in TutorChat.tsx
+- Mastery test flow (generation, comprehension checks, reteaching)
+- Session management (auto-save, continuation at 180 messages)
+- DNA tracking and learning profile updates
+- Voice recording/transcription flow
+- Rate limiting and error handling
+- Auto-teaching trigger on new topics
+- The `[[LESSON_COMPLETE]]` and `[TRIGGER_MASTERY_TEST]` marker system
+- Backend doubt check appending logic
+- Language enforcement
 
-// Group by subject > topic for nested view
-// Count attempts per topic, identify weak subjects
+---
+
+## Technical Details
+
+### File: `supabase/functions/_shared/conversationalGuardrails.ts` (NEW)
+
+Exports two functions:
+- `getConversationalStyle(tutorName: string, subject: string): string` -- returns prompt text for conversational tone
+- `getStudyBoundaryPrompt(subject: string): string` -- returns prompt text for off-topic rejection
+
+### Tutor Edge Function Updates (Pattern)
+
+For each tutor, the change is minimal -- import the new module and append its output to the existing system prompt:
+
+```text
+// Added to system prompt string:
+${getConversationalStyle(tutorName, subject)}
+${getStudyBoundaryPrompt(subject)}
 ```
 
-### 3. Create `ParentDNAInsights.tsx` (New Component)
+This is appended AFTER all existing prompt content, so it does not interfere with teaching methodology, Socratic protocol, or any markers.
 
-Parent-friendly Learning DNA visualization.
+### TutorChat.tsx Quick Replies Update
 
-**Data source:** `student_learning_dna` table (direct query, no edge function needed -- RLS allows parent access)
+Expand the `QUICK_REPLIES` array from 2 to 5 study-focused options:
+- "Explain again" (existing)
+- "Show example" (existing)
+- "Give me a practice problem"
+- "How is this useful in real life?"
+- "I'm stuck, help me"
 
-**Features:**
-- Top 5 learning patterns displayed with confidence bars and plain-English explanations
-- 6-category radar chart (cognitive, error mastery, behavioral, affective, meta-cognitive, performance) showing average confidence per category
-- Pattern interpretation in parent-friendly language (e.g., "fast_pacing" displayed as "Prefers Fast-Paced Learning", "careless_calc" as "Tends to make calculation errors")
-- Activity summary: total interactions, sessions, study minutes from DNA record
+### Estimated Scope
 
-**Pattern name mapping** (reuse from LearningDNADashboard patterns):
-```
-const PATTERN_LABELS = {
-  fast_pacing: 'Prefers Fast-Paced Learning',
-  visual_diagram: 'Visual/Diagram Learner',
-  careless_calc: 'Prone to Calculation Errors',
-  underconfidence: 'Tends to Underestimate Abilities',
-  evening_peak: 'Most Productive in Evening',
-  // ... etc
-};
-```
+- 1 new shared file
+- ~35 tutor edge functions updated (adding 2 import lines + 2 prompt lines each)
+- 1 frontend file updated (TutorChat.tsx quick replies)
+- All existing tests and flows remain unaffected
 
-### 4. Create `ParentGradePredictions.tsx` (New Component)
-
-Clear grade prediction display per subject.
-
-**Data source:** `grade_predictions` table
-
-**Features:**
-- Card per subject showing: baseline grade, predicted grade, predicted improvement, confidence score
-- Color coding: green for improvement, red for decline
-- Simple progress bars showing baseline vs predicted
-- "Based on X interactions" context from `based_on_metrics` JSON
-
-### 5. Refactor `ParentDashboard.tsx`
-
-Replace the current flat scroll layout with a tabbed navigation system.
-
-**New tab structure:**
-1. **Overview** -- Summary cards (total study time, questions, test pass rate, top pattern) + recent activity notifications
-2. **Study Activity** -- ParentStudyAnalytics component (daily/weekly/monthly)
-3. **Mastery Tests** -- ParentMasteryAnalytics component (attempts, scores, integrity)
-4. **Learning DNA** -- ParentDNAInsights component (patterns, radar chart)
-5. **Grades & Predictions** -- BaselineGradeDisplay + GradeTrendChart + ParentGradePredictions
-6. **Settings** -- DailyReportSettings + EmailPreferences (moved from main view)
-
-**Remove from main view:** The current flat "Weekly Progress" cards and "Recent Questions" list (replaced by proper tabbed components).
-
-**Keep:** Student selector, link child form, realtime notifications (shown in Overview tab).
-
-## Files to Create
-- `src/components/dashboard/ParentStudyAnalytics.tsx`
-- `src/components/dashboard/ParentMasteryAnalytics.tsx`
-- `src/components/dashboard/ParentDNAInsights.tsx`
-- `src/components/dashboard/ParentGradePredictions.tsx`
-
-## Files to Modify
-- `src/components/dashboard/ParentDashboard.tsx` -- Refactor to tabbed layout, integrate new components
-
-## What This Will NOT Do
-- Will not fabricate data -- if a student has no mastery tests, it shows "No tests taken yet"
-- Will not create fake DNA patterns -- if DNA has 0 interactions, it shows "Not enough data yet"
-- Will not invent grade predictions -- if no predictions exist, shows prompt to use the platform more
-- All data comes from real tables with verified RLS policies for parent access
