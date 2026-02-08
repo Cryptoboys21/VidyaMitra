@@ -86,55 +86,73 @@ serve(async (req) => {
     
     console.log(`[generate-science-diagram] Calling AI image generation...`);
     
-    const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
-      method: 'POST',
-      headers: {
-        'Authorization': `Bearer ${lovableApiKey}`,
-        'Content-Type': 'application/json'
-      },
-      body: JSON.stringify({
-        model: 'google/gemini-2.5-flash-image',
-        messages: [{ role: 'user', content: diagramPrompt }],
-        modalities: ['image', 'text']
-      })
-    });
+    const maxRetries = 3;
+    let imageUrl: string | undefined;
+    let caption = `Educational diagram: ${topic}`;
     
-    if (!aiResponse.ok) {
-      const errorText = await aiResponse.text();
-      console.error(`AI service error: ${aiResponse.status}`, errorText);
+    for (let attempt = 1; attempt <= maxRetries; attempt++) {
+      console.log(`[generate-science-diagram] Attempt ${attempt}/${maxRetries}`);
       
-      if (aiResponse.status === 429) {
-        return new Response(JSON.stringify({ 
-          error: 'Rate limit exceeded. Please try again later.',
-          fallback: true 
-        }), {
-          status: 429,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+      const aiResponse = await fetch('https://ai.gateway.lovable.dev/v1/chat/completions', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${lovableApiKey}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify({
+          model: 'google/gemini-2.5-flash-image',
+          messages: [{ role: 'user', content: diagramPrompt + '\n\nIMPORTANT: You MUST generate an image. Do not respond with text only.' }],
+          modalities: ['image', 'text']
+        })
+      });
+      
+      if (!aiResponse.ok) {
+        const errorText = await aiResponse.text();
+        console.error(`AI service error: ${aiResponse.status}`, errorText);
+        
+        if (aiResponse.status === 429) {
+          return new Response(JSON.stringify({ 
+            error: 'Rate limit exceeded. Please try again later.',
+            fallback: true 
+          }), {
+            status: 429,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          });
+        }
+        
+        if (aiResponse.status === 402) {
+          return new Response(JSON.stringify({ 
+            error: 'AI credits exhausted. Please contact support.',
+            fallback: true 
+          }), {
+            status: 402,
+            headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+          });
+        }
+        
+        if (attempt === maxRetries) {
+          throw new Error(`AI service error: ${aiResponse.status}`);
+        }
+        continue;
       }
       
-      if (aiResponse.status === 402) {
-        return new Response(JSON.stringify({ 
-          error: 'AI credits exhausted. Please contact support.',
-          fallback: true 
-        }), {
-          status: 402,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
-        });
+      const data = await aiResponse.json();
+      imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
+      caption = data.choices?.[0]?.message?.content || caption;
+      
+      if (imageUrl) {
+        console.log(`[generate-science-diagram] Image received on attempt ${attempt}`);
+        break;
       }
       
-      throw new Error(`AI service error: ${aiResponse.status}`);
+      console.warn(`[generate-science-diagram] Attempt ${attempt}: No image in response, retrying...`);
     }
     
-    const data = await aiResponse.json();
-    const imageUrl = data.choices?.[0]?.message?.images?.[0]?.image_url?.url;
-    const caption = data.choices?.[0]?.message?.content || `Educational diagram: ${topic}`;
-    
     if (!imageUrl) {
-      console.error('[generate-science-diagram] No image in AI response:', JSON.stringify(data).slice(0, 500));
+      console.error('[generate-science-diagram] No image after all retries');
       return new Response(JSON.stringify({ 
-        error: 'No image generated. AI returned text only.',
-        caption: caption,
+        error: 'Failed to generate diagram image after multiple attempts. Please try again.',
+        caption,
         fallback: true 
       }), {
         status: 500,
