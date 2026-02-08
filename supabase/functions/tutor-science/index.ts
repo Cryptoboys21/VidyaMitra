@@ -7,6 +7,7 @@ import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.t
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 import { DIAGRAM_GENERATION_INSTRUCTION, getSubjectForDiagram } from '../_shared/diagramInstruction.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',

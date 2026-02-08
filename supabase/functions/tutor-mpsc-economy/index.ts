@@ -2,6 +2,7 @@ import "https://deno.land/x/xhr@0.1.0/mod.ts";
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { initializeDNAContext, trackDNAInteraction } from '../_shared/tutorDNAIntegration.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -45,7 +46,9 @@ ${verifiedData}
 **CRITICAL**: Maharashtra ~15% of national GDP, among top 3 per capita income, key industries: Automobiles, pharma, IT, textiles.
 ${dnaContext}
 
-End with: "कोणताही प्रश्न असल्यास विचारा!" or "Ask any follow-up questions!"`;
+End with: "कोणताही प्रश्न असल्यास विचारा!" or "Ask any follow-up questions!"
+${getConversationalStyle('MPSC Economy Tutor', 'MPSC Economy')}
+${getStudyBoundaryPrompt('MPSC Economy')}`;
 
     if (userId) trackDNAInteraction(supabase, userId, { tutorType: 'tutor-mpsc-economy', subject: 'MPSC Economy', topic: 'Maharashtra Economy', userMessage: latestMessage, sessionId: `mpsc-economy-${Date.now()}`, messageCount: messages.length, academicLevel: 'competitive-exam' }).catch(console.error);
 

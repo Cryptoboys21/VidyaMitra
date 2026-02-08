@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { initializeDNAContext, trackDNAInteraction } from '../_shared/tutorDNAIntegration.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -52,7 +53,9 @@ serve(async (req) => {
 **Response Language:** ${language}
 ${dnaContext}
 
-**DISCLAIMERS:** Add [AI-GENERATED: Expert review pending] for complex evaluations.`;
+**DISCLAIMERS:** Add [AI-GENERATED: Expert review pending] for complex evaluations.
+${getConversationalStyle('UPSC Polity Tutor', 'UPSC Polity & Governance')}
+${getStudyBoundaryPrompt('UPSC Polity & Governance')}`;
 
     if (userId) trackDNAInteraction(supabase, userId, { tutorType: 'tutor-upsc-polity-verified', subject: 'UPSC Polity Verified', topic: 'Constitutional Law', userMessage: latestMessage, sessionId: `upsc-polity-verified-${Date.now()}`, messageCount: messages.length, academicLevel: 'competitive-exam' }).catch(console.error);
 

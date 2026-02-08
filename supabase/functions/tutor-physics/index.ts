@@ -7,6 +7,7 @@ import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.t
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 import { DIAGRAM_GENERATION_INSTRUCTION, getSubjectForDiagram } from '../_shared/diagramInstruction.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -337,7 +338,9 @@ Respond EXCLUSIVELY in ${userLanguage}. All explanations in ${userLanguage}.
 
 Current Topic: ${topic || 'General Physics'}
 Academic Level: ${academicLevel || 'High School'}
-${imageUrl ? 'Note: Student has shared an image - analyze it carefully.' : ''}`;
+${imageUrl ? 'Note: Student has shared an image - analyze it carefully.' : ''}
+${getConversationalStyle('Dr. Priya Sharma', 'Physics')}
+${getStudyBoundaryPrompt('Physics')}`;
 
     const userPrompt = userMessage || `I need help with this physics problem: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 
