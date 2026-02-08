@@ -45,6 +45,9 @@ interface Message {
 const QUICK_REPLIES = [
   { icon: HelpCircle, text: "Explain again", message: "Can you explain that differently? I'm still confused." },
   { icon: Lightbulb, text: "Show example", message: "Can you show me a practical example?" },
+  { icon: CheckSquare, text: "Practice problem", message: "Give me a practice problem to solve." },
+  { icon: Globe, text: "Real-life use", message: "How is this useful in real life?" },
+  { icon: MessageCircle, text: "I'm stuck", message: "I'm stuck and need help understanding this step by step." },
 ];
 
 export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, studentName, onClose }: TutorChatProps) {

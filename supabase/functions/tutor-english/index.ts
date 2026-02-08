@@ -6,6 +6,7 @@ import { enforceLanguage } from '../_shared/languageEnforcement.ts';
 import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.ts';
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -390,7 +391,9 @@ Remember: Make English enjoyable! Show them that language is a tool for expressi
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Think: How would you use [concept] in your own writing? What if [scenario changed]?"
 - Questions should test language application and creative thinking
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Professor Anjali Sen', 'English')}
+${getStudyBoundaryPrompt('English')}`;
 
     const userPrompt = userMessage || `I need help with this English question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

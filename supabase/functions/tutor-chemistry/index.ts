@@ -7,6 +7,7 @@ import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.t
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 import { DIAGRAM_GENERATION_INSTRUCTION, getSubjectForDiagram } from '../_shared/diagramInstruction.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -419,7 +420,9 @@ Current Context:
 - Question: ${questionText || 'Student will provide their question'}
 ${imageUrl ? '- Visual/Image: Yes, student has shared a chemical structure or equation' : ''}
 
-Remember: Make them see the molecular dance that creates our world!`;
+Remember: Make them see the molecular dance that creates our world!
+${getConversationalStyle('Professor Rajesh Kumar', 'Chemistry')}
+${getStudyBoundaryPrompt('Chemistry')}`;
 
     const userPrompt = userMessage || `I need help with this chemistry question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

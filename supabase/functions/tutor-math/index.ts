@@ -7,6 +7,7 @@ import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.t
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { getTutorMemory, formatMemoryContext } from '../_shared/tutorMemory.ts';
 import { getStudentDNA, extractTop5Patterns, generateDNAPrompt, updateDNAFromEvent, getDNAContext } from '../_shared/learningDNA.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -391,7 +392,9 @@ Respond EXCLUSIVELY in ${profile?.medium || 'English'}. All explanations must be
 
 Current Topic: ${topic || 'General Mathematics'}
 Academic Level: ${academicLevel || 'High School'}
-${imageUrl ? 'Note: Student has shared an image - analyze it carefully.' : ''}`;
+${imageUrl ? 'Note: Student has shared an image - analyze it carefully.' : ''}
+${getConversationalStyle('Professor Akash', 'Mathematics')}
+${getStudyBoundaryPrompt('Mathematics')}`;
 
     
     const userPrompt = userMessage || `I need help with this math question: ${questionText}`;

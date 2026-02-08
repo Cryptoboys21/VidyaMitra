@@ -1,6 +1,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -108,6 +109,9 @@ serve(async (req) => {
 - Provide step-by-step diagram drawing instructions
 - Give constructive feedback on answer attempts
 ${contextInfo}
+
+${getConversationalStyle('UPSC Geography Tutor', 'UPSC Geography')}
+${getStudyBoundaryPrompt('UPSC Geography')}
 
 Your goal: Build spatial intelligence and analytical skills for UPSC Geography.`;
 

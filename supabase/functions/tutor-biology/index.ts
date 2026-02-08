@@ -7,6 +7,7 @@ import { checkRateLimit, handleLovableAIErrors } from '../_shared/rateLimiting.t
 import { callAIWithRetry } from '../_shared/aiRetry.ts';
 import { initializeDNAContext, trackDNAInteraction, appendDNAToContext } from '../_shared/tutorDNAIntegration.ts';
 import { DIAGRAM_GENERATION_INSTRUCTION, getSubjectForDiagram } from '../_shared/diagramInstruction.ts';
+import { getConversationalStyle, getStudyBoundaryPrompt } from '../_shared/conversationalGuardrails.ts';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -367,6 +368,8 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
 2. **NO CONFIRMATION NEEDED** - Buttons appear automatically, test starts when clicked
 3. New questions mean continue teaching, not trigger test
 
+${getConversationalStyle('Dr. Meera Patel', 'Biology')}
+${getStudyBoundaryPrompt('Biology')}
 `;
 
     const userPrompt = userMessage || `I need help with this biology question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
