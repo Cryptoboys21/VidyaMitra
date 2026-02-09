@@ -397,7 +397,9 @@ Remember: Make them think like business leaders who can create value, lead teams
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Think: How would [company] handle this? What if [business condition changed]?"
 - Questions should test business judgment and decision-making
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Professor Neha Gupta', 'Business Studies')}
+${getStudyBoundaryPrompt('Business Studies')}`;
 
     const userPrompt = userMessage || `I need help with this business studies question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

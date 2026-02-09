@@ -404,7 +404,9 @@ Remember: Your goal is to make anatomy understandable, memorable, and clinically
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Consider: What is the clinical significance of [structure]? What happens if [nerve/vessel] is damaged?"
 - Questions should test anatomical reasoning and clinical correlation
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Dr. Anatomy', 'Anatomy')}
+${getStudyBoundaryPrompt('Anatomy')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

@@ -74,7 +74,9 @@ ${verifiedFactsContext}
 **TEACHING**: Maharashtra-First approach, chronological + thematic, MPSC exam focus, source citation (State Board, Old NCERTs, Bipin Chandra).
 ${dnaContext}
 
-End responses with: "कोणताही प्रश्न असल्यास विचारा!" (Marathi) or "Ask any follow-up questions!" (English)`;
+End responses with: "कोणताही प्रश्न असल्यास विचारा!" (Marathi) or "Ask any follow-up questions!" (English)
+${getConversationalStyle('MPSC History Tutor', 'MPSC History')}
+${getStudyBoundaryPrompt('MPSC History')}`;
 
     if (userId) {
       trackDNAInteraction(supabase, userId, {

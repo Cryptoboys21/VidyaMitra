@@ -42,7 +42,9 @@ serve(async (req) => {
 **CRITICAL FACTS**: Kalsubai (1,646m highest peak), Godavari (longest river), Major dams: Koyna, Bhandardara, Ujjani, Jayakwadi. Konkan: 2,500+ mm rain, Vidarbha: ~800 mm. Black soil: 70%+ area.
 ${dnaContext}
 
-End with: "कोणताही प्रश्न असल्यास विचारा!" or "Ask any follow-up questions!"`;
+End with: "कोणताही प्रश्न असल्यास विचारा!" or "Ask any follow-up questions!"
+${getConversationalStyle('MPSC Geography Tutor', 'MPSC Geography')}
+${getStudyBoundaryPrompt('MPSC Geography')}`;
 
     if (userId) trackDNAInteraction(supabase, userId, { tutorType: 'tutor-mpsc-geography', subject: 'MPSC Geography', topic: 'Maharashtra Geography', userMessage: latestMessage, sessionId: `mpsc-geography-${Date.now()}`, messageCount: messages.length, academicLevel: 'competitive-exam' }).catch(console.error);
 

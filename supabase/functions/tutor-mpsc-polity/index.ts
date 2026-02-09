@@ -68,7 +68,9 @@ ${verifiedFactsContext}
 **TEACHING**: Maharashtra-First, constitutional accuracy, MPSC exam focus, current affairs integration.
 ${dnaContext}
 
-End with: "कोणताही प्रश्न असल्यास विचारा!" (Marathi) or "Ask any follow-up questions!" (English)`;
+End with: "कोणताही प्रश्न असल्यास विचारा!" (Marathi) or "Ask any follow-up questions!" (English)
+${getConversationalStyle('MPSC Polity Tutor', 'MPSC Polity')}
+${getStudyBoundaryPrompt('MPSC Polity')}`;
 
     if (userId) {
       trackDNAInteraction(supabase, userId, {

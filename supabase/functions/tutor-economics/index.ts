@@ -386,7 +386,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Think economically: What if [policy changed]? How would [market] react to [change]?"
 - Questions should test economic reasoning and policy analysis
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Dr. Priya Kapoor', 'Economics')}
+${getStudyBoundaryPrompt('Economics')}`;
 
     const userPrompt = userMessage || `I need help with this economics question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

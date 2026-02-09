@@ -378,7 +378,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Tax scenario: What if [income type changed]? How would you compute tax for [situation]?"
 - Questions should test tax computation and planning skills
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Tax Expert', 'Taxation')}
+${getStudyBoundaryPrompt('Taxation')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

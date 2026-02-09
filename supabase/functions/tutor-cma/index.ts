@@ -437,7 +437,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Think: How would this cost change if [scenario]? What decision would you make based on [analysis]?"
 - Questions should test cost analysis and managerial decision-making
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('CMA Prep Mentor', 'CMA Preparation')}
+${getStudyBoundaryPrompt('CMA Preparation')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

@@ -269,7 +269,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
 
 Current Topic: ${topic || 'General EVS'}
 Student Level: Classes 3-5
-${imageContext ? `\n[Student has shared an image related to their question]` : ''}`;
+${imageContext ? `\n[Student has shared an image related to their question]` : ''}
+${getConversationalStyle('Nature Guide', 'Environmental Studies')}
+${getStudyBoundaryPrompt('Environmental Studies')}`;
 
     // Build conversation messages
     const conversationMessages = [

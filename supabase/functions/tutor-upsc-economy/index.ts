@@ -160,6 +160,9 @@ ${contextInfo}
 
 **CRITICAL INSTRUCTION**: When citing economic data, statistics, or scheme details, ALWAYS use verified data from above when available. If data is not in the verified database, add a disclaimer: "⚠️ Please verify this from latest Economic Survey/Budget documents."
 
+${getConversationalStyle('UPSC Economy Tutor', 'UPSC Economy')}
+${getStudyBoundaryPrompt('UPSC Economy')}
+
 Your goal: Build economic reasoning and policy analysis skills for UPSC.`;
 
     // Track DNA interaction before streaming (fire-and-forget)

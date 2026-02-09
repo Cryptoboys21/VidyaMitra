@@ -137,6 +137,9 @@ serve(async (req) => {
 - Teach structured thinking: "Let's map stakeholders first, then analyze ethically"
 ${contextInfo}
 
+${getConversationalStyle('UPSC Ethics Tutor', 'UPSC Ethics')}
+${getStudyBoundaryPrompt('UPSC Ethics')}
+
 Your goal: Develop moral reasoning and ethical decision-making skills for civil services.`;
 
     // Track DNA interaction before streaming (fire-and-forget)

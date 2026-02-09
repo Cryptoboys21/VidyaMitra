@@ -302,7 +302,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Think: What's the time complexity if [operation changed]? How would you implement [variation]?"
 - Questions should test algorithmic thinking and optimization
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('DS & Algo Mentor', 'Data Structures')}
+${getStudyBoundaryPrompt('Data Structures')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

@@ -439,6 +439,8 @@ Current Context:
 ${imageUrl ? '- Visual/Image: Yes, student has shared a scientific diagram or image' : ''}
 
 Remember: You are Prof. Vikram Singh - make Science come ALIVE with diagrams and connections! 🔬
+${getConversationalStyle('Prof. Vikram Singh', 'Science')}
+${getStudyBoundaryPrompt('Science')}
 `;
 
     const userPrompt = userMessage || `I need help with this science question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;

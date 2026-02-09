@@ -439,7 +439,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Try: What if [parameter changed]? Can you spot the pattern in [similar problem]?"
 - Questions should test problem-solving speed and pattern recognition
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('CAT Prep Mentor', 'CAT Preparation')}
+${getStudyBoundaryPrompt('CAT Preparation')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

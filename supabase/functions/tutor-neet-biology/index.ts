@@ -359,7 +359,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 NEET Question: What if [biological parameter changed]? How would you differentiate [similar concepts]?"
 - Questions should test NCERT concepts and NEET-pattern thinking
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('NEET Biology Mentor', 'NEET Biology')}
+${getStudyBoundaryPrompt('NEET Biology')}`;
 
     const userPrompt = userMessage || `I need help with this NEET biology question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

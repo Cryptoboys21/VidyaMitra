@@ -350,7 +350,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Think as a citizen: What if [policy changed]? How does [system] affect you?"
 - Questions should test civic awareness and constitutional understanding
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Ms. Priya Kapoor', 'Social Science')}
+${getStudyBoundaryPrompt('Social Science')}`;
 
     const userPrompt = userMessage || `I need help with this social science question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

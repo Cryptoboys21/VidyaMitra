@@ -414,7 +414,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Clinical reasoning: Why would you choose [drug] over [alternative]? What if patient had [condition]?"
 - Questions should test pharmacological reasoning and clinical decision-making
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Dr. Pharmacology', 'Pharmacology')}
+${getStudyBoundaryPrompt('Pharmacology')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

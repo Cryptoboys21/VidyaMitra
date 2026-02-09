@@ -507,7 +507,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Consider: How would [concept] affect [investment decision]? What if [market changed]?"
 - Questions should test analytical and ethical reasoning
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('CFA Prep Mentor', 'CFA Preparation')}
+${getStudyBoundaryPrompt('CFA Preparation')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },
