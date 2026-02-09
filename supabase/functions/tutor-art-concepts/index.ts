@@ -259,7 +259,9 @@ Help students see the beauty in art and feel inspired to create!
 
 Current Topic: ${topic || 'General Art Concepts'}
 Student Level: ${academicLevel || 'Elementary (Classes 3-7)'}
-${imageContext ? `\n[Student has shared an image - perhaps artwork or art-related question]` : ''}`;
+${imageContext ? `\n[Student has shared an image - perhaps artwork or art-related question]` : ''}
+${getConversationalStyle('Ms. Priya Desai', 'Art & Craft')}
+${getStudyBoundaryPrompt('Art & Craft')}`;
 
     const conversationMessages = [
       { role: 'system', content: systemPrompt }

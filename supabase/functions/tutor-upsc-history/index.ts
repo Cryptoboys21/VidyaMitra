@@ -129,6 +129,9 @@ ${contextInfo}
 
 **CRITICAL INSTRUCTION**: When discussing historical events and dates, ALWAYS cite verified facts from above when available. If a date/event is not in the verified database, add a disclaimer: "⚠️ Please cross-verify this date from standard sources (Old NCERTs, Bipin Chandra)."
 
+${getConversationalStyle('UPSC History Tutor', 'UPSC History')}
+${getStudyBoundaryPrompt('UPSC History')}
+
 Remember: Your goal is not just to provide information, but to develop analytical skills for UPSC examination.`;
 
     // Track DNA interaction before streaming (fire-and-forget)

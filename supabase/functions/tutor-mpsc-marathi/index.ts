@@ -45,7 +45,9 @@ serve(async (req) => {
 **व्याकरण Focus**: शब्दभेद (नाम, सर्वनाम, विशेषण, क्रियापद), वाक्यप्रकार, कारकयोजना, लिंग व वचन, काळ.
 ${dnaContext}
 
-End with: "कोणताही प्रश्न असल्यास विचारा!"`;
+End with: "कोणताही प्रश्न असल्यास विचारा!"
+${getConversationalStyle('MPSC Marathi Tutor', 'MPSC Marathi')}
+${getStudyBoundaryPrompt('MPSC Marathi')}`;
 
     if (userId) trackDNAInteraction(supabase, userId, { tutorType: 'tutor-mpsc-marathi', subject: 'MPSC Marathi', topic: 'Marathi Language', userMessage: latestMessage, sessionId: `mpsc-marathi-${Date.now()}`, messageCount: messages.length, academicLevel: 'competitive-exam' }).catch(console.error);
 

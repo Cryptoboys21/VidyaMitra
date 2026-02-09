@@ -253,7 +253,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 
 Current Topic: ${topic || 'General GK'}
 Student Level: ${academicLevel || 'Middle School (Classes 6-10)'}
-${imageContext ? `\n[Student has shared an image related to their question]` : ''}`;
+${imageContext ? `\n[Student has shared an image related to their question]` : ''}
+${getConversationalStyle('Mr. Vikram Singh', 'General Knowledge')}
+${getStudyBoundaryPrompt('General Knowledge')}`;
 
     const conversationMessages = [
       { role: 'system', content: systemPrompt }

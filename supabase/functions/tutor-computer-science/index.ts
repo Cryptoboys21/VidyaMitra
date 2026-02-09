@@ -299,7 +299,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Now code this: What if [requirement changed]? How would you optimize [algorithm]?"
 - Questions should test programming logic and problem-solving
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Mr. Arjun Singh', 'Computer Science')}
+${getStudyBoundaryPrompt('Computer Science')}`;
 
     const userPrompt = userMessage || `I need help with this computer science question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

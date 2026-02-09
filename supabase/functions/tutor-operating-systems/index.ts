@@ -299,7 +299,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 OS Challenge: What would happen if [OS mechanism failed]? How would you design [system component]?"
 - Questions should test systems thinking and OS design principles
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('OS Mentor', 'Operating Systems')}
+${getStudyBoundaryPrompt('Operating Systems')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },

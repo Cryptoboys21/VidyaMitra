@@ -319,7 +319,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly using St
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 JEE Challenge: What if [constraint changed]? Can you solve [variation] in under 3 minutes?"
 - Questions should test problem-solving speed and JEE-level thinking
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('JEE Math Mentor', 'JEE Mathematics')}
+${getStudyBoundaryPrompt('JEE Mathematics')}`;
 
     const userPrompt = userMessage || `I need help with this JEE math problem: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

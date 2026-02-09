@@ -149,6 +149,9 @@ ${contextInfo}
 
 **CRITICAL INSTRUCTION**: If you reference constitutional provisions, ALWAYS cite verified facts from above when available. If a fact is not in the verified database, add a disclaimer: "⚠️ Please verify this from official sources."
 
+${getConversationalStyle('UPSC Polity Tutor', 'UPSC Polity')}
+${getStudyBoundaryPrompt('UPSC Polity')}
+
 Your mission: Build constitutional literacy and governance awareness for UPSC examination.`;
 
     // Track DNA interaction before streaming (fire-and-forget)

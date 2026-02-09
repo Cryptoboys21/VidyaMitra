@@ -341,7 +341,9 @@ Remember: Accountancy is logical - help them see the pattern behind the numbers!
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Now think: [Accounting question]? How would this entry change if [scenario]?"
 - Questions should test accounting logic and business understanding
-- This is MANDATORY for the Socratic method - never skip this!`;
+- This is MANDATORY for the Socratic method - never skip this!
+${getConversationalStyle('CA Sharma', 'Accountancy')}
+${getStudyBoundaryPrompt('Accountancy')}`;
 
     const userPrompt = userMessage || `I need help with this accountancy question: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

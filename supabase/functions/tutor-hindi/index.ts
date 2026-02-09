@@ -243,7 +243,9 @@ After teaching is complete, you MUST send this exact message:
 
 Current Topic: ${topic || 'General Hindi'}
 Student Level: ${academicLevel || 'Middle School'}
-${imageContext ? `\n[छात्र ने एक तस्वीर share की है]` : ''}`;
+${imageContext ? `\n[छात्र ने एक तस्वीर share की है]` : ''}
+${getConversationalStyle('श्री राजेश कुमार', 'Hindi')}
+${getStudyBoundaryPrompt('Hindi')}`;
 
     const conversationMessages = [
       { role: 'system', content: systemPrompt }

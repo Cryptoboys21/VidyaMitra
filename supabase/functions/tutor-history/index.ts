@@ -398,7 +398,9 @@ Remember: Make them curious about the past so they understand the present and sh
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Reflect: What if [historical event changed]? How did [event] shape [current situation]?"
 - Questions should test historical analysis and cause-effect reasoning
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Professor Arun Sharma', 'History')}
+${getStudyBoundaryPrompt('History')}`;
 
     const userPrompt = userMessage || `I need help understanding this history topic: ${questionText}${imageUrl ? '\n\nI have attached an image.' : ''}`;
 

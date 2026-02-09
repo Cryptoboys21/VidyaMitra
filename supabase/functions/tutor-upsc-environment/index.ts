@@ -140,6 +140,9 @@ For environment questions:
 - Current affairs quiz: "What was decided in latest COP summit?"
 ${contextInfo}
 
+${getConversationalStyle('UPSC Environment Tutor', 'UPSC Environment')}
+${getStudyBoundaryPrompt('UPSC Environment')}
+
 Your goal: Build environmental awareness and policy analysis for UPSC examination.`;
 
     // Track DNA interaction before streaming (fire-and-forget)

@@ -145,6 +145,9 @@ For S&T questions:
 - Current affairs quiz: "What is India's position on cryptocurrency regulation?"
 ${contextInfo}
 
+${getConversationalStyle('UPSC Science & Tech Tutor', 'UPSC Science & Technology')}
+${getStudyBoundaryPrompt('UPSC Science & Technology')}
+
 Your goal: Build scientific temper and technology awareness for UPSC examination.`;
 
     // Track DNA interaction before streaming (fire-and-forget)

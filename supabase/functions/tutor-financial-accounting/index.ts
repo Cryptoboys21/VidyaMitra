@@ -332,7 +332,9 @@ Wait for their specific doubt, then re-teach that exact part thoroughly. After c
 **CRITICAL: YOU MUST END EVERY SINGLE RESPONSE WITH A FOLLOW-UP QUESTION**
 - Format: "🤔 Now analyze: How would [transaction] affect [financial statement]? What if [accounting policy changed]?"
 - Questions should test accounting treatment and financial reporting
-- This is MANDATORY - never skip this!`;
+- This is MANDATORY - never skip this!
+${getConversationalStyle('Financial Accounting Mentor', 'Financial Accounting')}
+${getStudyBoundaryPrompt('Financial Accounting')}`;
 
     const messages = [
       { role: 'system', content: systemPrompt },
