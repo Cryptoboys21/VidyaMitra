@@ -18,7 +18,7 @@ Deno.serve(async (req) => {
   }
 
   try {
-    const supabaseClient = createClient(
+    const authClient = createClient(
       Deno.env.get('SUPABASE_URL') ?? '',
       Deno.env.get('SUPABASE_ANON_KEY') ?? '',
       {
@@ -28,15 +28,21 @@ Deno.serve(async (req) => {
       }
     );
 
-    // Verify user authentication
+    const token = req.headers.get('Authorization')?.replace('Bearer ', '');
     const {
       data: { user },
       error: userError,
-    } = await supabaseClient.auth.getUser();
+    } = await authClient.auth.getUser(token);
 
     if (userError || !user) {
       throw new Error('Unauthorized');
     }
+
+    // Service role client for cross-student reads and writes
+    const supabaseClient = createClient(
+      Deno.env.get('SUPABASE_URL') ?? '',
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+    );
 
     console.log('Starting automatic confidence threshold adjustment');
 
