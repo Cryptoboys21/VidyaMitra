@@ -198,8 +198,22 @@ export const CalibrationMonitoringDashboard = () => {
     return <Badge variant="destructive">Poor</Badge>;
   };
 
+  const parseConfidenceRange = (range: any): { min: number; max: number } => {
+    if (typeof range === 'object' && range !== null && 'min' in range && 'max' in range) {
+      return { min: range.min, max: range.max };
+    }
+    // Parse string format like "[0.8, 0.9)"
+    const str = String(range);
+    const match = str.match(/\[([\d.]+),\s*([\d.]+)\)/);
+    if (match) {
+      return { min: parseFloat(match[1]), max: parseFloat(match[2]) };
+    }
+    return { min: 0, max: 1 };
+  };
+
   const calculateCalibrationGap = (accuracy: number, confidenceRange: any) => {
-    const midpoint = (confidenceRange.min + confidenceRange.max) / 2;
+    const parsed = parseConfidenceRange(confidenceRange);
+    const midpoint = (parsed.min + parsed.max) / 2;
     return Math.abs(accuracy - midpoint * 100);
   };
 
@@ -254,11 +268,11 @@ export const CalibrationMonitoringDashboard = () => {
           </CardHeader>
           <CardContent>
             <div className="flex items-center gap-2">
-              <CheckCircle className="h-5 w-5 text-green-500" />
-              <span className="text-sm font-medium">All Active</span>
+              <Clock className="h-5 w-5 text-muted-foreground" />
+              <span className="text-sm font-medium">Manual Only</span>
             </div>
             <p className="text-xs text-muted-foreground">
-              3 cron jobs running
+              No cron jobs configured — use manual controls below
             </p>
           </CardContent>
         </Card>
@@ -273,7 +287,7 @@ export const CalibrationMonitoringDashboard = () => {
               {calibrationData[0] ? new Date(calibrationData[0].created_at).toLocaleString() : 'Never'}
             </div>
             <p className="text-xs text-muted-foreground">
-              Next run in ~{Math.ceil((new Date().getHours() + 6) % 24)} hours
+              Run manually using controls below
             </p>
           </CardContent>
         </Card>
@@ -283,7 +297,7 @@ export const CalibrationMonitoringDashboard = () => {
       <Card>
         <CardHeader>
           <CardTitle>Manual Controls</CardTitle>
-          <CardDescription>Run calibration tasks manually (automated jobs run on schedule)</CardDescription>
+          <CardDescription>Run calibration tasks manually</CardDescription>
         </CardHeader>
         <CardContent>
           <div className="flex flex-wrap gap-3">
@@ -312,12 +326,11 @@ export const CalibrationMonitoringDashboard = () => {
             </Button>
           </div>
           <div className="mt-4 p-4 bg-muted rounded-lg">
-            <h4 className="text-sm font-semibold mb-2">Automated Schedule:</h4>
+            <h4 className="text-sm font-semibold mb-2">How it works:</h4>
             <ul className="text-sm space-y-1 text-muted-foreground">
-              <li>• <strong>Auto-Assignment:</strong> Every hour</li>
-              <li>• <strong>Calibration:</strong> Every 6 hours</li>
-              <li>• <strong>Sliding Window:</strong> Daily at 2 AM</li>
-              <li>• <strong>Threshold Adjustment:</strong> Daily at 3 AM</li>
+              <li>• <strong>Run Calibration:</strong> Analyzes student performance data to measure AI accuracy</li>
+              <li>• <strong>Auto-Assign Reviews:</strong> Distributes pending reviews to available experts</li>
+              <li>• <strong>Adjust Thresholds:</strong> Updates confidence thresholds based on calibration results</li>
             </ul>
           </div>
         </CardContent>
@@ -382,16 +395,23 @@ export const CalibrationMonitoringDashboard = () => {
             </CardHeader>
             <CardContent>
               <div className="space-y-4">
-                {calibrationData.slice(0, 10).map((data) => {
+              {calibrationData.length === 0 ? (
+                <div className="text-center py-8 text-muted-foreground">
+                  <Target className="h-10 w-10 mx-auto mb-3 opacity-50" />
+                  <p className="font-medium">No calibration data yet</p>
+                  <p className="text-sm mt-1">Run calibration above to generate accuracy data from student performance</p>
+                </div>
+              ) : calibrationData.slice(0, 10).map((data) => {
                   const gap = calculateCalibrationGap(data.actual_accuracy, data.reported_confidence_range);
                   const isWellCalibrated = gap < 10;
+                  const parsed = parseConfidenceRange(data.reported_confidence_range);
                   
                   return (
                     <div key={data.id} className="flex items-center justify-between p-3 border rounded-lg">
                       <div>
                         <h4 className="font-semibold">{data.subject}</h4>
                         <p className="text-sm text-muted-foreground">
-                          Confidence: {(data.reported_confidence_range.min * 100).toFixed(0)}%-{(data.reported_confidence_range.max * 100).toFixed(0)}% | 
+                          Confidence: {(parsed.min * 100).toFixed(0)}%-{(parsed.max * 100).toFixed(0)}% | 
                           Actual: {data.actual_accuracy.toFixed(1)}%
                         </p>
                       </div>
