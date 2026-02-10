@@ -1,105 +1,69 @@
 
+# Fix AI Learning Section - Real Data and Working Calibration
 
-# Make AI Tutors More Conversational and Study-Focused
+## Problems Found
 
-## What This Changes
+### 1. "Run Calibration" throws Error: Unauthorized (500)
+The `calibrate-ai-confidence` edge function uses the logged-in user's auth token (anon key) to query `mastery_question_responses`. But RLS only lets each student see their own rows. The calibration function needs to see ALL students' data to calculate accuracy across the platform -- so it must use the `SUPABASE_SERVICE_ROLE_KEY` instead.
 
-Currently, the tutors operate in a "lesson delivery" mode -- they teach a topic in one big response, then ask if there are doubts. This plan makes them feel like a natural **back-and-forth study conversation** while keeping all existing logic (mastery tests, DNA tracking, auto-continuation, doubt checks, etc.) intact.
+### 2. No INSERT policies on calibration tables
+- `ai_confidence_calibration` has only a SELECT policy (public read). There is no INSERT or UPSERT policy, so the function cannot write calibration results.
+- `algorithm_metrics` has only a SELECT policy. No INSERT policy, so logging calibration runs fails silently.
 
-## Key Principles
+### 3. Threshold data is real but stale
+The `confidence_thresholds` table has 7 seeded subjects (Math, Physics, Chemistry, UPSC Polity/History/Geography/Economy) with identical default values. This data is real but has never been updated by an actual calibration run because the calibration function always fails.
 
-- **No existing logic removed** -- mastery tests, DNA tracking, session auto-save, comprehension checks, reteaching flow all stay exactly as they are
-- **Study-only enforcement** -- a new shared prompt module ensures tutors refuse off-topic conversation
-- **No fake answers** -- tutors continue to use verified data, textbook context, and reference materials as before
-- **Changes are in the system prompts only** -- the edge function structure, API calls, and response handling stay the same
+### 4. Dashboard shows misleading "3 cron jobs running"
+This is hardcoded text. No actual cron jobs exist. The dashboard should honestly reflect whether automated calibration is active or not.
+
+### 5. `adjust-confidence-thresholds` also fails
+Same auth pattern issue -- it reads from `ai_confidence_calibration` (which is empty because calibration never succeeded) and would also fail on writes due to missing policies.
 
 ---
 
-## What Will Change
+## Fix Plan
 
-### 1. New Shared Module: Conversational Guardrails
+### Step 1: Database Migration -- Add missing RLS policies
+- Add INSERT policy on `ai_confidence_calibration` for `service_role` (or authenticated admins)
+- Add INSERT policy on `algorithm_metrics` for `service_role` (or authenticated users)
+- These are system-generated metrics, not user-facing writes, so service_role access is appropriate
 
-Create `supabase/functions/_shared/conversationalGuardrails.ts` containing:
+### Step 2: Fix `calibrate-ai-confidence` edge function
+- Switch from `SUPABASE_ANON_KEY` to `SUPABASE_SERVICE_ROLE_KEY` for database operations
+- Keep user auth check (only admins should trigger this) but use service role client for data queries
+- This lets the function read ALL mastery responses across all students and write calibration results
 
-- **Study-only filter prompt**: Clear instructions for the AI to detect and reject non-study conversations (personal questions, general chat, jokes, entertainment, politics, etc.)
-- **Polite deflection templates**: Friendly responses that redirect back to the subject ("I'd love to chat, but let's focus on your studies! What topic shall we work on?")
-- **Conversational tone instructions**: Guidelines to make responses feel like a friendly mentor chat rather than a textbook -- use shorter paragraphs, ask follow-up questions, react to what the student said before teaching
+### Step 3: Fix `adjust-confidence-thresholds` edge function
+- Same fix: use `SUPABASE_SERVICE_ROLE_KEY` for database reads/writes
+- Keep admin auth verification
 
-### 2. Update Tutor System Prompts (Edge Functions)
+### Step 4: Fix `calculate-sliding-calibration` edge function
+- Same pattern: needs service role to read review queue data and write to `calibration_windows`
 
-For each tutor edge function (tutor-math, tutor-physics, tutor-chemistry, tutor-biology, tutor-english, tutor-hindi, tutor-science, tutor-economics, tutor-history, tutor-geography, tutor-social-science, tutor-computer-science, tutor-accountancy, tutor-business-studies, tutor-environmental-studies, tutor-general-knowledge, tutor-cat, tutor-cfa, tutor-cma, tutor-company-secretary, tutor-anatomy, tutor-pharmacology, tutor-data-structures, tutor-operating-systems, tutor-taxation, tutor-financial-accounting, tutor-art-concepts, tutor-jee-math, tutor-neet-biology, and all UPSC/MPSC tutors):
+### Step 5: Update dashboard to show honest status
+- Remove hardcoded "3 cron jobs running" and "All Active" status
+- Replace with actual status derived from data: show "Manual Only" since no cron jobs are configured
+- Show "No calibration data yet" honestly when `ai_confidence_calibration` is empty instead of displaying misleading zeros
 
-**Add to system prompts:**
-- Import and append the conversational guardrails
-- Add a "Conversational Style" section that tells the tutor to:
-  - Respond naturally to what the student said (acknowledge their words before teaching)
-  - Use shorter, digestible chunks instead of walls of text (for follow-up messages, not initial teaching)
-  - Ask clarifying questions when the student's doubt is vague
-  - Show personality (use the tutor's persona name naturally)
-  - React empathetically to student frustration or confusion
-
-**Add strict off-topic boundary:**
-- If the student asks anything unrelated to the subject, respond with a polite one-liner redirecting them back to study
-- Categories to block: personal life, entertainment, general chat, politics, other unrelated topics
-- Exception: motivational/exam-stress conversations are allowed as they relate to studying
-
-### 3. Update TutorChat Component (Frontend)
-
-Minor UI enhancements to support conversational feel:
-
-- Add suggested conversation starters (beyond the existing 2 quick replies) such as: "I'm stuck on homework", "Explain this differently", "Give me a practice problem", "How is this useful in real life?"
-- These are study-focused quick actions that encourage engagement
+### Step 6: Handle empty data gracefully in UI
+- When calibration data is empty, show a clear message: "Run calibration to generate data"
+- When `reported_confidence_range` is a string (not an object with .min/.max), parse it correctly to prevent `undefined` errors in `calculateCalibrationGap`
+- The confidence range is stored as a string like `[0.8, 0.9)` but the UI tries to access `.min` and `.max` properties
 
 ---
 
 ## What Will NOT Change
+- The calibration algorithm logic itself (bucketing, accuracy calculation) stays the same
+- Threshold management UI and edit functionality stays the same
+- The `confidence_thresholds` seeded data stays (it will be updated once calibration runs successfully)
+- All other admin tabs remain untouched
 
-- The `sendMessage` function logic in TutorChat.tsx
-- Mastery test flow (generation, comprehension checks, reteaching)
-- Session management (auto-save, continuation at 180 messages)
-- DNA tracking and learning profile updates
-- Voice recording/transcription flow
-- Rate limiting and error handling
-- Auto-teaching trigger on new topics
-- The `[[LESSON_COMPLETE]]` and `[TRIGGER_MASTERY_TEST]` marker system
-- Backend doubt check appending logic
-- Language enforcement
+## Technical Summary
 
----
-
-## Technical Details
-
-### File: `supabase/functions/_shared/conversationalGuardrails.ts` (NEW)
-
-Exports two functions:
-- `getConversationalStyle(tutorName: string, subject: string): string` -- returns prompt text for conversational tone
-- `getStudyBoundaryPrompt(subject: string): string` -- returns prompt text for off-topic rejection
-
-### Tutor Edge Function Updates (Pattern)
-
-For each tutor, the change is minimal -- import the new module and append its output to the existing system prompt:
-
-```text
-// Added to system prompt string:
-${getConversationalStyle(tutorName, subject)}
-${getStudyBoundaryPrompt(subject)}
-```
-
-This is appended AFTER all existing prompt content, so it does not interfere with teaching methodology, Socratic protocol, or any markers.
-
-### TutorChat.tsx Quick Replies Update
-
-Expand the `QUICK_REPLIES` array from 2 to 5 study-focused options:
-- "Explain again" (existing)
-- "Show example" (existing)
-- "Give me a practice problem"
-- "How is this useful in real life?"
-- "I'm stuck, help me"
-
-### Estimated Scope
-
-- 1 new shared file
-- ~35 tutor edge functions updated (adding 2 import lines + 2 prompt lines each)
-- 1 frontend file updated (TutorChat.tsx quick replies)
-- All existing tests and flows remain unaffected
-
+| File | Change |
+|------|--------|
+| Database migration | Add INSERT policies for `ai_confidence_calibration` and `algorithm_metrics` |
+| `calibrate-ai-confidence/index.ts` | Use service role key for DB operations |
+| `adjust-confidence-thresholds/index.ts` | Use service role key for DB operations |
+| `calculate-sliding-calibration/index.ts` | Use service role key for DB operations |
+| `CalibrationMonitoringDashboard.tsx` | Fix confidence range parsing, honest automation status, handle empty states |
