@@ -571,6 +571,120 @@ export type Database = {
           },
         ]
       }
+      classroom_students: {
+        Row: {
+          classroom_id: string
+          id: string
+          is_active: boolean
+          joined_at: string
+          roll_number: string | null
+          student_id: string
+        }
+        Insert: {
+          classroom_id: string
+          id?: string
+          is_active?: boolean
+          joined_at?: string
+          roll_number?: string | null
+          student_id: string
+        }
+        Update: {
+          classroom_id?: string
+          id?: string
+          is_active?: boolean
+          joined_at?: string
+          roll_number?: string | null
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classroom_students_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      classroom_teachers: {
+        Row: {
+          assigned_at: string
+          classroom_id: string
+          id: string
+          is_active: boolean
+          is_class_teacher: boolean
+          subject: string
+          teacher_id: string
+        }
+        Insert: {
+          assigned_at?: string
+          classroom_id: string
+          id?: string
+          is_active?: boolean
+          is_class_teacher?: boolean
+          subject: string
+          teacher_id: string
+        }
+        Update: {
+          assigned_at?: string
+          classroom_id?: string
+          id?: string
+          is_active?: boolean
+          is_class_teacher?: boolean
+          subject?: string
+          teacher_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classroom_teachers_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      classrooms: {
+        Row: {
+          academic_year: string
+          created_at: string
+          grade: number
+          id: string
+          institute_id: string
+          is_active: boolean
+          name: string
+          section: string
+        }
+        Insert: {
+          academic_year?: string
+          created_at?: string
+          grade: number
+          id?: string
+          institute_id: string
+          is_active?: boolean
+          name: string
+          section: string
+        }
+        Update: {
+          academic_year?: string
+          created_at?: string
+          grade?: number
+          id?: string
+          institute_id?: string
+          is_active?: boolean
+          name?: string
+          section?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "classrooms_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
+            referencedRelation: "institutes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       concept_explanations: {
         Row: {
           academic_level: string
@@ -1746,6 +1860,106 @@ export type Database = {
         }
         Relationships: []
       }
+      homework_assignments: {
+        Row: {
+          classroom_id: string
+          created_at: string
+          description: string
+          due_date: string
+          id: string
+          instructions: string | null
+          is_active: boolean
+          max_marks: number
+          subject: string
+          teacher_id: string
+          title: string
+        }
+        Insert: {
+          classroom_id: string
+          created_at?: string
+          description: string
+          due_date: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          max_marks?: number
+          subject: string
+          teacher_id: string
+          title: string
+        }
+        Update: {
+          classroom_id?: string
+          created_at?: string
+          description?: string
+          due_date?: string
+          id?: string
+          instructions?: string | null
+          is_active?: boolean
+          max_marks?: number
+          subject?: string
+          teacher_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_assignments_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_submissions: {
+        Row: {
+          ai_feedback: string | null
+          ai_grade: number | null
+          ai_graded_at: string | null
+          answer_text: string
+          homework_id: string
+          id: string
+          status: string
+          student_id: string
+          submitted_at: string
+          teacher_override_grade: number | null
+          teacher_remarks: string | null
+        }
+        Insert: {
+          ai_feedback?: string | null
+          ai_grade?: number | null
+          ai_graded_at?: string | null
+          answer_text: string
+          homework_id: string
+          id?: string
+          status?: string
+          student_id: string
+          submitted_at?: string
+          teacher_override_grade?: number | null
+          teacher_remarks?: string | null
+        }
+        Update: {
+          ai_feedback?: string | null
+          ai_grade?: number | null
+          ai_graded_at?: string | null
+          answer_text?: string
+          homework_id?: string
+          id?: string
+          status?: string
+          student_id?: string
+          submitted_at?: string
+          teacher_override_grade?: number | null
+          teacher_remarks?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_submissions_homework_id_fkey"
+            columns: ["homework_id"]
+            isOneToOne: false
+            referencedRelation: "homework_assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       impact_analytics: {
         Row: {
           actual_grade_improvement: number | null
@@ -1791,6 +2005,89 @@ export type Database = {
           test_pass_rate?: number | null
           topics_mastered?: number | null
           weak_areas_cleared?: number | null
+        }
+        Relationships: []
+      }
+      institute_members: {
+        Row: {
+          id: string
+          institute_id: string
+          is_active: boolean
+          joined_at: string
+          role: string
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          institute_id: string
+          is_active?: boolean
+          joined_at?: string
+          role: string
+          user_id: string
+        }
+        Update: {
+          id?: string
+          institute_id?: string
+          is_active?: boolean
+          joined_at?: string
+          role?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "institute_members_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
+            referencedRelation: "institutes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      institutes: {
+        Row: {
+          address: string | null
+          board_affiliation: string | null
+          city: string | null
+          contact_email: string
+          contact_phone: string | null
+          created_at: string
+          id: string
+          institute_type: string
+          is_active: boolean
+          name: string
+          owner_user_id: string
+          state: string | null
+          updated_at: string
+        }
+        Insert: {
+          address?: string | null
+          board_affiliation?: string | null
+          city?: string | null
+          contact_email: string
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          institute_type: string
+          is_active?: boolean
+          name: string
+          owner_user_id: string
+          state?: string | null
+          updated_at?: string
+        }
+        Update: {
+          address?: string | null
+          board_affiliation?: string | null
+          city?: string | null
+          contact_email?: string
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          institute_type?: string
+          is_active?: boolean
+          name?: string
+          owner_user_id?: string
+          state?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -4974,6 +5271,10 @@ export type Database = {
           total_chapters: number
         }[]
       }
+      get_classroom_institute: {
+        Args: { _classroom_id: string }
+        Returns: string
+      }
       get_educoin_wallet_summary: {
         Args: { p_user_id: string }
         Returns: {
@@ -5011,6 +5312,22 @@ export type Database = {
       initialize_student_dna: {
         Args: { p_student_id: string }
         Returns: string
+      }
+      is_classroom_student: {
+        Args: { _classroom_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_classroom_teacher: {
+        Args: { _classroom_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_institute_member: {
+        Args: { _institute_id: string; _user_id: string }
+        Returns: boolean
+      }
+      is_institute_owner: {
+        Args: { _institute_id: string; _user_id: string }
+        Returns: boolean
       }
       redeem_educoins: {
         Args: {
@@ -5071,7 +5388,13 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "student" | "parent" | "admin" | "reviewer"
+      app_role:
+        | "student"
+        | "parent"
+        | "admin"
+        | "reviewer"
+        | "institute_admin"
+        | "teacher"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -5199,7 +5522,14 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["student", "parent", "admin", "reviewer"],
+      app_role: [
+        "student",
+        "parent",
+        "admin",
+        "reviewer",
+        "institute_admin",
+        "teacher",
+      ],
     },
   },
 } as const

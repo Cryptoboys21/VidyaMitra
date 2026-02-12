@@ -27,6 +27,7 @@ import Privacy from "./pages/Privacy";
 import NotFound from "./pages/NotFound";
 import BecomeExpert from "./pages/BecomeExpert";
 import EduCoins from "./pages/EduCoins";
+import Pratibimb from "./pages/Pratibimb";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -68,6 +69,7 @@ const AppContent = () => {
         <Route path="/privacy" element={<Privacy />} />
         <Route path="/become-expert" element={<BecomeExpert />} />
         <Route path="/educoins" element={<EduCoins />} />
+        <Route path="/pratibimb" element={<Pratibimb />} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         <Route path="*" element={<NotFound />} />
       </Routes>
