@@ -38,6 +38,7 @@ export const Navigation = () => {
     { label: t('nav.pricing'), href: "/pricing" },
     { label: t('nav.tryDemo'), href: "/demo" },
     { label: t('nav.howItWorks'), href: "/how-it-works" },
+    { label: "Pratibimb", href: "/pratibimb" },
   ];
 
   useEffect(() => {
