@@ -10,6 +10,7 @@ import { AdminDashboard } from "@/components/dashboard/AdminDashboard";
 import { ExpertOnboardingFlow } from "@/components/dashboard/ExpertOnboardingFlow";
 import { ExpertReviewDashboard } from "@/components/dashboard/ExpertReviewDashboard";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
+import { InstituteDashboard } from "@/components/dashboard/InstituteDashboard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
@@ -76,15 +77,25 @@ export default function Dashboard() {
         .select('role')
         .eq('user_id', userId);
       
-      // Check if user has admin, reviewer, or parent role (prioritize admin > reviewer > parent > student)
+      // Check if user has admin, reviewer, institute_admin, teacher, or parent role
+      // Priority: admin > institute_admin > reviewer > teacher > parent > student
       const hasAdminRole = roleData?.some(r => r.role === 'admin');
+      const hasInstituteAdminRole = roleData?.some(r => r.role === 'institute_admin') || data.role === 'institute_admin';
       const hasReviewerRole = roleData?.some(r => r.role === 'reviewer');
+      const hasTeacherRole = roleData?.some(r => r.role === 'teacher') || data.role === 'teacher';
       const hasParentRole = roleData?.some(r => r.role === 'parent') || data.role === 'parent';
       
-      // Merge role into profile data
+      // Merge role into profile data with priority hierarchy
+      const resolvedRole = hasAdminRole ? 'admin' 
+        : hasInstituteAdminRole ? 'institute_admin'
+        : hasReviewerRole ? 'reviewer' 
+        : hasTeacherRole ? 'teacher'
+        : hasParentRole ? 'parent' 
+        : 'student';
+      
       const profileWithRole = {
         ...data,
-        role: hasAdminRole ? 'admin' : hasReviewerRole ? 'reviewer' : hasParentRole ? 'parent' : 'student',
+        role: resolvedRole,
         allRoles: roleData?.map(r => r.role) || ['student']
       };
       
@@ -215,6 +226,11 @@ export default function Dashboard() {
         onComplete={() => setShowOnboarding(false)} 
       />
     );
+  }
+
+  // Show Institute Admin Dashboard
+  if (profile?.role === 'institute_admin') {
+    return <InstituteDashboard profile={profile} />;
   }
 
   // Show UPSC Dashboard for UPSC/MPSC students

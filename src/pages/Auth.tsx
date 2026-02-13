@@ -26,7 +26,7 @@ export default function Auth() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [fullName, setFullName] = useState('');
-  const [role, setRole] = useState<'student' | 'parent'>('student');
+  const [role, setRole] = useState<'student' | 'parent' | 'institute_admin' | 'teacher'>('student');
 
   // Step 2: Country & Education Level
   const [country, setCountry] = useState('India');
@@ -374,18 +374,23 @@ export default function Auth() {
                       <div className="space-y-2">
                         <Label htmlFor="role" className="text-sm font-medium">{t('auth.role')}</Label>
                         <div className="grid grid-cols-2 gap-3">
-                          {['student', 'parent'].map((r) => (
+                          {[
+                            { value: 'student', icon: '🎓', label: t('auth.student') },
+                            { value: 'parent', icon: '👨‍👩‍👧', label: t('auth.parent') },
+                            { value: 'institute_admin', icon: '🏫', label: 'Institute Admin' },
+                            { value: 'teacher', icon: '👩‍🏫', label: 'Teacher' },
+                          ].map((r) => (
                             <button
-                              key={r}
+                              key={r.value}
                               type="button"
-                              onClick={() => setRole(r as 'student' | 'parent')}
+                              onClick={() => setRole(r.value as typeof role)}
                               className={`p-3 rounded-lg border text-sm font-medium transition-all ${
-                                role === r 
+                                role === r.value
                                   ? 'border-primary bg-primary/10 text-primary' 
                                   : 'border-border bg-transparent text-muted-foreground hover:border-primary/50'
                               }`}
                             >
-                              {r === 'student' ? '🎓 ' : '👨‍👩‍👧 '}{t(`auth.${r}`)}
+                              {r.icon} {r.label}
                             </button>
                           ))}
                         </div>
