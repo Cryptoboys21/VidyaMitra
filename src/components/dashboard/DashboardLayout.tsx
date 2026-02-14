@@ -14,6 +14,7 @@ import ProgressAnalytics from "./ProgressAnalytics";
 import { AdaptiveRoadmapDashboard } from "./AdaptiveRoadmapDashboard";
 import { EduCoinsWallet } from "./EduCoinsWallet";
 import { LearningDNADashboard } from "./LearningDNADashboard";
+import { StudentHomeworkTab } from "./StudentHomeworkTab";
 import LanguageSelector from "./LanguageSelector";
 import PaymentIntegration from "./PaymentIntegration";
 import BoardGradeDisplay from "./BoardGradeDisplay";
@@ -118,6 +119,19 @@ export function DashboardLayout({ profile }: DashboardLayoutProps) {
               </p>
             </div>
             <EduCoinsWallet userId={profile.id} />
+          </div>
+        );
+
+      case "homework":
+        return (
+          <div className="space-y-6">
+            <div>
+              <h1 className="text-2xl font-bold">Homework</h1>
+              <p className="text-muted-foreground">
+                View and submit your assigned homework
+              </p>
+            </div>
+            <StudentHomeworkTab studentId={profile.id} />
           </div>
         );
 

@@ -23,6 +23,7 @@ export type DashboardView =
   | "roadmap"
   | "rewards"
   | "dna"
+  | "homework"
   | "settings";
 
 interface NavItem {
@@ -38,6 +39,7 @@ const navItems: NavItem[] = [
   { id: "roadmap", label: "Roadmap", icon: Target },
   { id: "progress", label: "Progress", icon: BarChart3 },
   { id: "dna", label: "Learning DNA", icon: Brain },
+  { id: "homework", label: "Homework", icon: BookOpen },
   { id: "rewards", label: "EduCoins", icon: Coins },
   { id: "settings", label: "Settings", icon: Settings },
 ];
