@@ -41,7 +41,7 @@ export const PratibimbCTA = () => {
               { icon: Users, text: "Free for first 50 students" },
               { icon: Shield, text: "Student data encrypted" },
               { icon: Zap, text: "Setup in under 10 minutes" },
-              { icon: CheckCircle2, text: "CBSE & State Board ready" },
+              { icon: CheckCircle2, text: "All Indian & International Boards supported" },
             ].map((badge) => (
               <div key={badge.text} className="flex items-center gap-1.5">
                 <badge.icon className="w-4 h-4 text-primary" />
