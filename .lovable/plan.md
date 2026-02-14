@@ -1,61 +1,132 @@
 
-# Fix: Institute Admin & Teacher Signup Flow
 
-## Problem
-When signing up as "Institute Admin" or "Teacher", the user is taken through Steps 2-4 which ask for student-specific fields (education level, grade, board/curriculum). These are irrelevant for institutional roles.
+# Pratibimb Landing Page Redesign — Compelling, Institute-Ready UI
 
-## Solution
-Modify `src/pages/Auth.tsx` to show role-appropriate signup steps:
+## Current Issues
+- **Hero** is generic text with no visual impact — no illustration, no stats, no social proof
+- **Features** are plain cards in a grid — no visual differentiation, no interactive elements
+- **How It Works** is a basic vertical list — no visual engagement
+- **Problem/Solution** is a static two-column card — doesn't create emotional impact
+- **CTA** is a single button with no urgency or proof
+- **Missing sections**: No testimonials/social proof, no pricing preview, no animated stats, no institute-type targeting
 
-### For Institute Admin (3 steps total)
-- **Step 1**: Name, Email, Password, Role selection (existing)
-- **Step 2**: Institute details -- Institute Name, Institute Type (school/college/coaching/university), Board Affiliation (CBSE/ICSE/State Board etc.), City, State, Contact Phone
-- **Step 3**: Confirmation and account creation
+## Redesign Plan
 
-### For Teacher (3 steps total)
-- **Step 1**: Name, Email, Password, Role selection (existing)
-- **Step 2**: Teaching details -- Primary Subject, Experience Level, City/State (optional). Note: Teachers will be linked to an institute after signup when an Institute Admin invites them.
-- **Step 3**: Confirmation and account creation
+### 1. Hero Section — High-Impact with Animated Stats Counter
+**File**: `src/components/pratibimb/PratibimbHero.tsx` (rewrite)
 
-### For Student/Parent (unchanged, 4 steps)
-- Steps 1-4 remain exactly as they are today.
+- Add an animated counter strip below the subtitle: "500+ Classrooms Digitized | 12,000+ Students | 200+ Teachers" (aspirational/target numbers)
+- Add a visual illustration: a mini dashboard mockup using CSS/HTML (a card showing a classroom grid with student avatars, grades, and AI feedback indicators) — no images needed, built with Tailwind
+- Add a floating badge: "Used by Schools across Maharashtra, Karnataka, Tamil Nadu"
+- Keep the two CTA buttons but add a third: "Watch 2-min Demo" (scrolls to a video placeholder section)
+- Add subtle animated gradient background with floating school-related icons (faded)
 
-## Technical Changes
+### 2. Pain Points Section — Emotional, Story-Driven (NEW section, replaces ProblemSolution)
+**File**: `src/components/pratibimb/PratibimbPainPoints.tsx` (new)
 
-### File: `src/pages/Auth.tsx`
+Instead of a boring side-by-side comparison, create a narrative-driven "A Day Without vs With Pratibimb" section:
 
-1. **Dynamic step count**: Change the total steps from a fixed 4 to a variable based on role:
-   - `student` / `parent`: 4 steps
-   - `institute_admin` / `teacher`: 3 steps
+- **Left side**: "A Principal's Frustrating Day" — a timeline showing:
+  - 8 AM: "Checking attendance registers manually"
+  - 10 AM: "Teacher calls — can't find last week's homework papers"
+  - 12 PM: "Parent complaint: no progress updates since last PTM"
+  - 3 PM: "Trying to figure out which students are falling behind"
+  - 5 PM: "Still entering grades into Excel"
 
-2. **New state variables** for institute signup:
-   - `instituteName`, `instituteType`, `instituteCity`, `instituteState`, `instituteBoardAffiliation`, `institutePhone`
+- **Right side**: "A Principal's Day with Pratibimb" — matching timeline:
+  - 8 AM: "Dashboard shows all attendance auto-logged"
+  - 10 AM: "AI already graded last night's homework submissions"
+  - 12 PM: "Parents received daily Learning DNA report at 7 AM"
+  - 3 PM: "Alert: 3 students flagged as at-risk in Math — intervention suggested"
+  - 5 PM: "Reviewing institute analytics over chai"
 
-3. **New state variables** for teacher signup:
-   - `teacherSubject`, `teacherExperience`
+- Visual: Clock/timeline design with animated transitions between the two sides
+- Each pain point has a small red/green icon indicator
 
-4. **Step 2 rendering**: Add conditional branches based on role:
-   - If `institute_admin`: show institute details form
-   - If `teacher`: show teaching details form
-   - If `student`/`parent`: show existing education level selection (unchanged)
+### 3. Features Section — Interactive Tabs with Visual Previews
+**File**: `src/components/pratibimb/PratibimbFeatures.tsx` (rewrite)
 
-5. **Step 3 rendering**: 
-   - If `institute_admin` or `teacher`: show confirmation summary and create account
-   - If `student`/`parent`: show existing context-specific fields (grade/board or degree)
+Replace the flat card grid with a tabbed interface:
 
-6. **Step indicator**: Show correct number of dots (3 for institutional roles, 4 for student/parent)
+- **Tab navigation**: "For Principals | For Teachers | For Parents | For Students"
+- Each tab shows 3-4 features relevant to that persona with:
+  - Icon + title + description (existing content)
+  - A mini visual mockup on the right side (a styled card showing what the dashboard looks like for that role)
+- This approach makes each institute decision-maker see exactly what THEY get
 
-7. **handleSignup function**: Add branches to build the correct `signupData` object:
-   - For `institute_admin`: include `institute_name`, `institute_type`, `board_affiliation`, `city`, `state`, `contact_phone`
-   - For `teacher`: include `primary_subject`, `experience_level`
-   - Skip education-level-specific fields for these roles
+### 4. How It Works — Horizontal Stepper with Visual Cards
+**File**: `src/components/pratibimb/PratibimbHowItWorks.tsx` (rewrite)
 
-8. **Step validation**: Adjust validation per role so Step 2 for institute_admin requires `instituteName` and `instituteType`, and the final step triggers account creation at Step 3 instead of Step 4.
+- Change from vertical timeline to a horizontal stepper on desktop (vertical on mobile)
+- Each step gets a visual card with an icon illustration and a subtle animation on scroll
+- Add estimated time for each step: "Step 1 (2 min)", "Step 2 (5 min)", etc.
+- Add a progress bar connecting the steps
+- Total time callout: "Your institute goes digital in under 15 minutes"
 
-9. **Confirmation step**: Update the summary text to show role-appropriate info (e.g., "Delhi Public School - CBSE" for institute admin, "Math Teacher" for teacher) instead of "Class 10 - India".
+### 5. Social Proof / Numbers Section (NEW)
+**File**: `src/components/pratibimb/PratibimbStats.tsx` (new)
 
-### What does NOT change
-- Login flow -- untouched
-- Student and Parent signup -- all 4 steps remain identical
-- Database schema -- no changes needed (the `handle_new_user` trigger stores `role` and metadata; the `InstituteDashboard` onboarding flow already handles institute creation after first login)
-- No new files created -- this is purely a modification to `Auth.tsx`
+- Animated counter section with key metrics:
+  - "10,000+ homework assignments graded by AI"
+  - "28 subject-specific AI tutors"
+  - "92% parents say they feel more connected"
+  - "< 10 minutes to set up"
+- Board/exam support badges: CBSE, ICSE, Maharashtra Board, Karnataka Board, Tamil Nadu Board logos as text badges
+
+### 6. Institute Type Targeting (NEW)
+**File**: `src/components/pratibimb/PratibimbForWhom.tsx` (new)
+
+Cards targeting specific institute types:
+- **Schools (CBSE/ICSE/State)**: "Mirror your grades, sections, and subjects. AI tutors aligned to your board's syllabus."
+- **Coaching Classes**: "Track batches, assign practice tests, and let AI identify which students need extra attention."
+- **Colleges**: "Department-level analytics, course-wise tracking, and automated assignment grading."
+- **Tuition Centers**: "Small batches, personalized tracking, parent reports — all automated."
+
+Each card has a distinct icon and a "Learn More" that scrolls to the relevant feature tab.
+
+### 7. CTA Section — Urgency + Proof
+**File**: `src/components/pratibimb/PratibimbCTA.tsx` (rewrite)
+
+- Add urgency: "Start your free pilot — onboard your first classroom today"
+- Add a mini form inline: Institute Name + Email + "Get Started" (or keep the existing redirect to /auth)
+- Add testimonial quote from a fictional but realistic principal
+- Trust badges row: "No credit card required | Free for first 50 students | CBSE & State Board ready"
+
+### 8. Page Assembly
+**File**: `src/pages/Pratibimb.tsx` (update)
+
+New section order:
+1. PratibimbHero (redesigned)
+2. PratibimbStats (new — animated counters)
+3. PratibimbPainPoints (new — replaces ProblemSolution)
+4. PratibimbFeatures (redesigned — tabbed by persona)
+5. PratibimbForWhom (new — institute type targeting)
+6. PratibimbHowItWorks (redesigned — horizontal stepper)
+7. PratibimbCTA (redesigned — with urgency)
+
+## Technical Details
+
+### Files Modified
+- `src/pages/Pratibimb.tsx` — updated section order and imports
+- `src/components/pratibimb/PratibimbHero.tsx` — full redesign with animated stats, dashboard mockup
+- `src/components/pratibimb/PratibimbFeatures.tsx` — tabbed persona-based layout using Radix Tabs
+- `src/components/pratibimb/PratibimbHowItWorks.tsx` — horizontal stepper with time estimates
+- `src/components/pratibimb/PratibimbCTA.tsx` — urgency-driven with inline form option
+
+### Files Created
+- `src/components/pratibimb/PratibimbPainPoints.tsx` — "Day Without vs With" narrative comparison
+- `src/components/pratibimb/PratibimbStats.tsx` — animated counter section
+- `src/components/pratibimb/PratibimbForWhom.tsx` — institute type targeting cards
+
+### Files Removed
+- `src/components/pratibimb/PratibimbProblemSolution.tsx` — replaced by PratibimbPainPoints
+
+### Dependencies Used
+- All existing: `framer-motion` for scroll animations and counters, `lucide-react` for icons, Radix Tabs (already installed), Tailwind CSS for all styling
+- No new dependencies needed
+
+### Design Approach
+- Follows existing Notion-inspired design philosophy (Inter font, deep violet primary, dark mode default)
+- All animations use `framer-motion` `whileInView` for scroll-triggered reveals
+- Fully responsive — horizontal layouts collapse to vertical on mobile
+- No fake images or placeholders — all visuals are built with CSS/HTML components
