@@ -1,28 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { Building2, ArrowRight, Users, BookOpen, GraduationCap, Brain, CheckCircle2, Star } from "lucide-react";
-import { motion, useMotionValue, useTransform, animate } from "framer-motion";
-import { useEffect, useRef } from "react";
-
-const AnimatedCounter = ({ target, suffix = "+", label }: { target: number; suffix?: string; label: string }) => {
-  const count = useMotionValue(0);
-  const rounded = useTransform(count, (v) => `${Math.round(v).toLocaleString()}${suffix}`);
-  const ref = useRef<HTMLSpanElement>(null);
-
-  useEffect(() => {
-    const controls = animate(count, target, { duration: 2, ease: "easeOut" });
-    return controls.stop;
-  }, [count, target]);
-
-  return (
-    <div className="text-center">
-      <motion.span ref={ref} className="text-3xl md:text-4xl font-bold text-primary block">
-        {rounded}
-      </motion.span>
-      <span className="text-sm text-muted-foreground mt-1 block">{label}</span>
-    </div>
-  );
-};
+import { motion } from "framer-motion";
 
 const DashboardMockup = () => (
   <motion.div
@@ -164,17 +143,20 @@ export const PratibimbHero = () => {
           <DashboardMockup />
         </div>
 
-        {/* Animated Counter Strip */}
+        {/* Feature Highlight Strip */}
         <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.6 }}
-          className="mt-16 grid grid-cols-2 md:grid-cols-4 gap-6 max-w-3xl mx-auto py-8 px-6 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-sm"
+          className="mt-16 flex flex-wrap items-center justify-center gap-4 md:gap-6 max-w-3xl mx-auto py-6 px-6 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-sm text-sm font-medium text-muted-foreground"
         >
-          <AnimatedCounter target={500} label="Classrooms Digitized" />
-          <AnimatedCounter target={12000} label="Students Learning" />
-          <AnimatedCounter target={200} label="Teachers Onboarded" />
-          <AnimatedCounter target={28} label="AI Subject Tutors" />
+          {["28 AI Subject Tutors", "CBSE, ICSE & State Boards", "AI-Powered Grading", "Daily Parent Reports"].map((item, i) => (
+            <span key={item} className="flex items-center gap-2">
+              {i > 0 && <span className="hidden md:inline text-border">|</span>}
+              <CheckCircle2 className="w-4 h-4 text-primary" />
+              {item}
+            </span>
+          ))}
         </motion.div>
       </div>
     </section>
