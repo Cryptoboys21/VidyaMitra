@@ -5,8 +5,8 @@ import { motion } from "framer-motion";
 const instituteTypes = [
   {
     icon: School,
-    title: "Schools (CBSE / ICSE / State)",
-    description: "Mirror your grades, sections, and subjects. AI tutors aligned to your board's syllabus. Automated homework grading saves teachers 3+ hours daily.",
+    title: "Schools (CBSE / ICSE / State / IB / IGCSE)",
+    description: "Mirror your grades, sections, and subjects. AI tutors aligned to your board's syllabus — including international curricula like IB and Cambridge IGCSE. Automated homework grading saves teachers 3+ hours daily.",
     highlight: "Board-aligned AI tutors",
   },
   {

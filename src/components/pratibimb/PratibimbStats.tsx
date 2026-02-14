@@ -3,12 +3,18 @@ import { Brain, Globe, FileCheck, Bell } from "lucide-react";
 
 const capabilities = [
   { icon: Brain, label: "28 Subject-Specific AI Tutors", description: "From Math to UPSC Polity" },
-  { icon: Globe, label: "8+ Boards Supported", description: "CBSE, ICSE, State Boards & Competitive Exams" },
+  { icon: Globe, label: "35+ Boards & Curricula Supported", description: "CBSE, ICSE, All Indian State Boards, IB, IGCSE & Competitive Exams" },
   { icon: FileCheck, label: "Automated AI Grading", description: "Homework graded overnight by AI" },
   { icon: Bell, label: "Daily Parent Reports", description: "Learning DNA reports sent every morning" },
 ];
 
-const boards = ["CBSE", "ICSE", "Maharashtra Board", "Karnataka Board", "Tamil Nadu Board", "UPSC", "JEE", "NEET"];
+const boards = [
+  "CBSE", "ICSE", "IB", "IGCSE",
+  "Maharashtra", "Karnataka", "Tamil Nadu", "Kerala",
+  "Andhra Pradesh", "Telangana", "Gujarat", "Rajasthan",
+  "UP Board", "Bihar", "West Bengal", "MP Board",
+  "UPSC", "JEE", "NEET",
+];
 
 export const PratibimbStats = () => {
   return (

@@ -135,7 +135,7 @@ export const PratibimbHero = () => {
             </div>
 
             <p className="text-sm text-muted-foreground">
-              Built for Indian education • CBSE, ICSE, State Boards supported • No hardware required
+              Built for Indian & International education • CBSE, ICSE, All State Boards, IB, IGCSE supported • No hardware required
             </p>
           </motion.div>
 
@@ -150,7 +150,7 @@ export const PratibimbHero = () => {
           transition={{ duration: 0.6, delay: 0.6 }}
           className="mt-16 flex flex-wrap items-center justify-center gap-4 md:gap-6 max-w-3xl mx-auto py-6 px-6 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-sm text-sm font-medium text-muted-foreground"
         >
-          {["28 AI Subject Tutors", "CBSE, ICSE & State Boards", "AI-Powered Grading", "Daily Parent Reports"].map((item, i) => (
+          {["28 AI Subject Tutors", "CBSE, ICSE, All State Boards & International Curricula", "AI-Powered Grading", "Daily Parent Reports"].map((item, i) => (
             <span key={item} className="flex items-center gap-2">
               {i > 0 && <span className="hidden md:inline text-border">|</span>}
               <CheckCircle2 className="w-4 h-4 text-primary" />

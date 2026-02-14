@@ -2,7 +2,7 @@ import { motion } from "framer-motion";
 import { X, Check, Clock } from "lucide-react";
 
 const withoutPratibimb = [
-  { time: "8 AM", text: "Checking attendance registers manually" },
+  { time: "8 AM", text: "No idea which students did yesterday's homework" },
   { time: "10 AM", text: "Teacher calls — can't find last week's homework papers" },
   { time: "12 PM", text: "Parent complaint: no progress updates since last PTM" },
   { time: "3 PM", text: "Trying to figure out which students are falling behind" },
@@ -10,7 +10,7 @@ const withoutPratibimb = [
 ];
 
 const withPratibimb = [
-  { time: "8 AM", text: "Dashboard shows all attendance auto-logged" },
+  { time: "8 AM", text: "Dashboard shows all homework submissions graded overnight by AI" },
   { time: "10 AM", text: "AI already graded last night's homework submissions" },
   { time: "12 PM", text: "Parents received daily Learning DNA report at 7 AM" },
   { time: "3 PM", text: "Alert: 3 students flagged as at-risk — intervention suggested" },
