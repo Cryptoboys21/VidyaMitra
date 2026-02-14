@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import { 
   Building2, Users, GraduationCap, BookOpen, Plus, Trash2, 
-  School, BarChart3, UserPlus, Mail, RefreshCw
+  School, BarChart3, UserPlus, Mail, RefreshCw, ClipboardList
 } from "lucide-react";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
@@ -60,12 +60,40 @@ interface ClassroomStudent {
   is_active: boolean;
 }
 
+interface ProfileInfo {
+  id: string;
+  full_name: string;
+  email: string;
+}
+
+interface HomeworkAssignment {
+  id: string;
+  title: string;
+  subject: string;
+  classroom_id: string;
+  created_at: string;
+  due_date: string | null;
+  max_marks: number;
+}
+
+interface HomeworkSubmission {
+  id: string;
+  homework_id: string;
+  student_id: string;
+  status: string;
+  ai_grade: number | null;
+  teacher_override_grade: number | null;
+}
+
 export function InstituteDashboard({ profile }: InstituteDashboardProps) {
   const navigate = useNavigate();
   const [institute, setInstitute] = useState<Institute | null>(null);
   const [classrooms, setClassrooms] = useState<Classroom[]>([]);
   const [teachers, setTeachers] = useState<ClassroomTeacher[]>([]);
   const [students, setStudents] = useState<ClassroomStudent[]>([]);
+  const [profilesMap, setProfilesMap] = useState<Record<string, ProfileInfo>>({});
+  const [homeworkAssignments, setHomeworkAssignments] = useState<HomeworkAssignment[]>([]);
+  const [homeworkSubmissions, setHomeworkSubmissions] = useState<HomeworkSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("overview");
 
@@ -122,20 +150,72 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
 
       setInstitute(inst);
 
-      // Load classrooms, teachers, students in parallel
-      const [classroomsRes, teachersRes, studentsRes] = await Promise.all([
-        supabase.from("classrooms").select("*").eq("institute_id", inst.id).eq("is_active", true).order("grade").order("section"),
-        supabase.from("classroom_teachers").select("*").in("classroom_id", 
-          (await supabase.from("classrooms").select("id").eq("institute_id", inst.id)).data?.map(c => c.id) || []
-        ).eq("is_active", true),
-        supabase.from("classroom_students").select("*").in("classroom_id",
-          (await supabase.from("classrooms").select("id").eq("institute_id", inst.id)).data?.map(c => c.id) || []
-        ).eq("is_active", true),
+      // Load classrooms first
+      const { data: classroomData } = await supabase
+        .from("classrooms")
+        .select("*")
+        .eq("institute_id", inst.id)
+        .eq("is_active", true)
+        .order("grade")
+        .order("section");
+
+      const cls = classroomData || [];
+      setClassrooms(cls);
+      const classroomIds = cls.map(c => c.id);
+
+      if (classroomIds.length === 0) {
+        setTeachers([]);
+        setStudents([]);
+        setHomeworkAssignments([]);
+        setHomeworkSubmissions([]);
+        setLoading(false);
+        return;
+      }
+
+      // Load teachers, students, homework in parallel
+      const [teachersRes, studentsRes, homeworkRes] = await Promise.all([
+        supabase.from("classroom_teachers").select("*").in("classroom_id", classroomIds).eq("is_active", true),
+        supabase.from("classroom_students").select("*").in("classroom_id", classroomIds).eq("is_active", true),
+        supabase.from("homework_assignments").select("id, title, subject, classroom_id, created_at, due_date, max_marks").in("classroom_id", classroomIds).order("created_at", { ascending: false }),
       ]);
 
-      setClassrooms(classroomsRes.data || []);
-      setTeachers(teachersRes.data || []);
-      setStudents(studentsRes.data || []);
+      const teacherData = teachersRes.data || [];
+      const studentData = studentsRes.data || [];
+      const hwData = homeworkRes.data || [];
+
+      setTeachers(teacherData);
+      setStudents(studentData);
+      setHomeworkAssignments(hwData);
+
+      // Fetch profiles for all teacher and student IDs
+      const allUserIds = [
+        ...new Set([
+          ...teacherData.map(t => t.teacher_id),
+          ...studentData.map(s => s.student_id),
+        ])
+      ];
+
+      if (allUserIds.length > 0) {
+        const { data: profiles } = await supabase
+          .from("profiles")
+          .select("id, full_name, email")
+          .in("id", allUserIds);
+
+        const pMap: Record<string, ProfileInfo> = {};
+        (profiles || []).forEach(p => { pMap[p.id] = p; });
+        setProfilesMap(pMap);
+      }
+
+      // Fetch submissions for homework
+      if (hwData.length > 0) {
+        const hwIds = hwData.map(h => h.id);
+        const { data: subs } = await supabase
+          .from("homework_submissions")
+          .select("id, homework_id, student_id, status, ai_grade, teacher_override_grade")
+          .in("homework_id", hwIds);
+        setHomeworkSubmissions(subs || []);
+      }
+
     } catch (error: any) {
       console.error("Error loading institute data:", error);
       toast.error("Failed to load institute data");
@@ -166,7 +246,6 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
 
       if (error) throw error;
 
-      // Also add owner as institute member
       await supabase.from("institute_members").insert({
         institute_id: data.id,
         user_id: user.id,
@@ -212,7 +291,6 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
     }
 
     try {
-      // Find user by email via edge function
       const { data: result, error: fnError } = await supabase.functions.invoke("find-student-by-email", {
         body: { email: inviteTeacher.email }
       });
@@ -222,7 +300,6 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
         return;
       }
 
-      // Add as teacher to classroom
       const { error } = await supabase.from("classroom_teachers").insert({
         classroom_id: inviteTeacher.classroom_id,
         teacher_id: result.user_id,
@@ -239,7 +316,6 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
         return;
       }
 
-      // Also add as institute member if not already
       await supabase.from("institute_members").insert({
         institute_id: institute!.id,
         user_id: result.user_id,
@@ -286,7 +362,6 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
         return;
       }
 
-      // Also add as institute member
       await supabase.from("institute_members").insert({
         institute_id: institute!.id,
         user_id: result.user_id,
@@ -404,6 +479,15 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
 
   const getClassroomTeachers = (classroomId: string) => teachers.filter(t => t.classroom_id === classroomId);
   const getClassroomStudents = (classroomId: string) => students.filter(s => s.classroom_id === classroomId);
+  const getProfileName = (userId: string) => profilesMap[userId]?.full_name || "Unknown";
+  const getProfileEmail = (userId: string) => profilesMap[userId]?.email || "";
+
+  // Homework analytics helpers
+  const getSubmissionsForHomework = (hwId: string) => homeworkSubmissions.filter(s => s.homework_id === hwId);
+  const totalSubmissions = homeworkSubmissions.length;
+  const aiGradedCount = homeworkSubmissions.filter(s => s.ai_grade !== null).length;
+  const teacherReviewedCount = homeworkSubmissions.filter(s => s.teacher_override_grade !== null).length;
+  const pendingCount = homeworkSubmissions.filter(s => s.status === 'submitted' && s.ai_grade === null).length;
 
   return (
     <div className="min-h-screen bg-background">
@@ -432,6 +516,7 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
             <TabsTrigger value="classrooms"><School className="h-4 w-4 mr-1.5" />Classrooms</TabsTrigger>
             <TabsTrigger value="teachers"><GraduationCap className="h-4 w-4 mr-1.5" />Teachers</TabsTrigger>
             <TabsTrigger value="students"><Users className="h-4 w-4 mr-1.5" />Students</TabsTrigger>
+            <TabsTrigger value="homework"><ClipboardList className="h-4 w-4 mr-1.5" />Homework</TabsTrigger>
           </TabsList>
 
           {/* Overview Tab */}
@@ -463,10 +548,10 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
               </Card>
               <Card>
                 <CardHeader className="pb-2">
-                  <CardTitle className="text-sm font-medium text-muted-foreground">Academic Year</CardTitle>
+                  <CardTitle className="text-sm font-medium text-muted-foreground">Homework Assigned</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <div className="text-3xl font-bold">{classrooms[0]?.academic_year || "2025-26"}</div>
+                  <div className="text-3xl font-bold">{homeworkAssignments.length}</div>
                 </CardContent>
               </Card>
             </div>
@@ -561,7 +646,8 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Teacher ID</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
                       <TableHead>Classroom</TableHead>
                       <TableHead>Subject</TableHead>
                       <TableHead>Class Teacher</TableHead>
@@ -572,7 +658,8 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
                       const classroom = classrooms.find(c => c.id === teacher.classroom_id);
                       return (
                         <TableRow key={teacher.id}>
-                          <TableCell className="font-mono text-xs">{teacher.teacher_id.slice(0, 8)}...</TableCell>
+                          <TableCell className="font-medium">{getProfileName(teacher.teacher_id)}</TableCell>
+                          <TableCell className="text-muted-foreground text-sm">{getProfileEmail(teacher.teacher_id)}</TableCell>
                           <TableCell>{classroom?.name || "Unknown"}</TableCell>
                           <TableCell>{teacher.subject}</TableCell>
                           <TableCell>
@@ -583,7 +670,7 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
                     })}
                     {teachers.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                        <TableCell colSpan={5} className="text-center text-muted-foreground py-8">
                           No teachers assigned yet
                         </TableCell>
                       </TableRow>
@@ -611,7 +698,8 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
                 <Table>
                   <TableHeader>
                     <TableRow>
-                      <TableHead>Student ID</TableHead>
+                      <TableHead>Name</TableHead>
+                      <TableHead>Email</TableHead>
                       <TableHead>Classroom</TableHead>
                       <TableHead>Roll Number</TableHead>
                     </TableRow>
@@ -621,7 +709,8 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
                       const classroom = classrooms.find(c => c.id === student.classroom_id);
                       return (
                         <TableRow key={student.id}>
-                          <TableCell className="font-mono text-xs">{student.student_id.slice(0, 8)}...</TableCell>
+                          <TableCell className="font-medium">{getProfileName(student.student_id)}</TableCell>
+                          <TableCell className="text-muted-foreground text-sm">{getProfileEmail(student.student_id)}</TableCell>
                           <TableCell>{classroom?.name || "Unknown"}</TableCell>
                           <TableCell>{student.roll_number || "-"}</TableCell>
                         </TableRow>
@@ -629,7 +718,7 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
                     })}
                     {students.length === 0 && (
                       <TableRow>
-                        <TableCell colSpan={3} className="text-center text-muted-foreground py-8">
+                        <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
                           No students enrolled yet
                         </TableCell>
                       </TableRow>
@@ -638,6 +727,102 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
                 </Table>
               </div>
             )}
+          </TabsContent>
+
+          {/* Homework Tab */}
+          <TabsContent value="homework">
+            <div className="mb-6">
+              <h2 className="text-lg font-semibold mb-4">Homework Analytics</h2>
+              <div className="grid gap-4 md:grid-cols-4 mb-6">
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-muted-foreground">Total Assignments</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold">{homeworkAssignments.length}</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-muted-foreground">Total Submissions</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold">{totalSubmissions}</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-muted-foreground">AI Graded</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-primary">{aiGradedCount}</div>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader className="pb-2">
+                    <CardTitle className="text-sm font-medium text-muted-foreground">Teacher Reviewed</CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-3xl font-bold text-accent-foreground">{teacherReviewedCount}</div>
+                  </CardContent>
+                </Card>
+              </div>
+
+              {/* Homework list */}
+              <div className="rounded-md border">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Title</TableHead>
+                      <TableHead>Subject</TableHead>
+                      <TableHead>Classroom</TableHead>
+                      <TableHead>Max Marks</TableHead>
+                      <TableHead>Submissions</TableHead>
+                      <TableHead>AI Graded</TableHead>
+                      <TableHead>Teacher Reviewed</TableHead>
+                      <TableHead>Created</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {homeworkAssignments.map(hw => {
+                      const subs = getSubmissionsForHomework(hw.id);
+                      const classroom = classrooms.find(c => c.id === hw.classroom_id);
+                      const aiCount = subs.filter(s => s.ai_grade !== null).length;
+                      const teacherCount = subs.filter(s => s.teacher_override_grade !== null).length;
+                      return (
+                        <TableRow key={hw.id}>
+                          <TableCell className="font-medium">{hw.title}</TableCell>
+                          <TableCell>{hw.subject}</TableCell>
+                          <TableCell>{classroom?.name || "Unknown"}</TableCell>
+                          <TableCell>{hw.max_marks}</TableCell>
+                          <TableCell>{subs.length}</TableCell>
+                          <TableCell>
+                            <Badge variant={aiCount === subs.length && subs.length > 0 ? "default" : "outline"}>
+                              {aiCount}/{subs.length}
+                            </Badge>
+                          </TableCell>
+                          <TableCell>
+                            <Badge variant={teacherCount === subs.length && subs.length > 0 ? "default" : "outline"}>
+                              {teacherCount}/{subs.length}
+                            </Badge>
+                          </TableCell>
+                          <TableCell className="text-muted-foreground text-sm">
+                            {new Date(hw.created_at).toLocaleDateString()}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                    {homeworkAssignments.length === 0 && (
+                      <TableRow>
+                        <TableCell colSpan={8} className="text-center text-muted-foreground py-8">
+                          No homework assignments yet. Teachers can create homework from their dashboard.
+                        </TableCell>
+                      </TableRow>
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </div>
           </TabsContent>
         </Tabs>
       </div>

@@ -34,21 +34,17 @@ serve(async (req) => {
       });
     }
 
-    const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!, {
-      global: { headers: { Authorization: authHeader } },
-    });
-
     const token = authHeader.replace("Bearer ", "");
-    const { data: claimsData, error: claimsError } = await anonClient.auth.getClaims(token);
-    if (claimsError || !claimsData?.claims) {
+
+    // Use service role for DB operations and auth verification
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const { data: { user }, error: authError } = await supabase.auth.getUser(token);
+    if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
         status: 401,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
-
-    // Use service role for DB operations
-    const supabase = createClient(supabaseUrl, serviceRoleKey);
 
     // Fetch submission + homework details
     const { data: submission, error: subErr } = await supabase
