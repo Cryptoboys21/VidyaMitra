@@ -18,11 +18,11 @@ const PrincipalMockup = () => (
           { label: "10-B", height: "72%", color: "bg-primary/70" },
           { label: "9-A", height: "60%", color: "bg-accent" },
         ].map((bar) => (
-          <div key={bar.label} className="flex-1 flex flex-col items-center gap-1">
-            <div className="w-full rounded-t-sm relative" style={{ height: bar.height }}>
-              <div className={`absolute inset-0 ${bar.color} rounded-t-sm`} />
+          <div key={bar.label} className="flex-1 flex flex-col h-full items-center">
+            <div className="flex-1 w-full relative">
+              <div className={`absolute bottom-0 left-1/2 -translate-x-1/2 w-4/5 ${bar.color} rounded-t-sm`} style={{ height: bar.height }} />
             </div>
-            <span className="text-[9px] text-muted-foreground">{bar.label}</span>
+            <span className="text-[9px] text-muted-foreground mt-1">{bar.label}</span>
           </div>
         ))}
       </div>
