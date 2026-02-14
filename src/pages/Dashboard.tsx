@@ -11,6 +11,7 @@ import { ExpertOnboardingFlow } from "@/components/dashboard/ExpertOnboardingFlo
 import { ExpertReviewDashboard } from "@/components/dashboard/ExpertReviewDashboard";
 import { DashboardLayout } from "@/components/dashboard/DashboardLayout";
 import { InstituteDashboard } from "@/components/dashboard/InstituteDashboard";
+import { TeacherDashboard } from "@/components/dashboard/TeacherDashboard";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
@@ -231,6 +232,11 @@ export default function Dashboard() {
   // Show Institute Admin Dashboard
   if (profile?.role === 'institute_admin') {
     return <InstituteDashboard profile={profile} />;
+  }
+
+  // Show Teacher Dashboard
+  if (profile?.role === 'teacher') {
+    return <TeacherDashboard profile={profile} />;
   }
 
   // Show UPSC Dashboard for UPSC/MPSC students
