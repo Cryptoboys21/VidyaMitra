@@ -143,6 +143,16 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
       if (instError) throw instError;
 
       if (!inst) {
+        // Pre-fill institute form from signup metadata
+        const meta = user.user_metadata || {};
+        setNewInstitute({
+          name: meta.institute_name || "",
+          institute_type: meta.institute_type || "school",
+          board_affiliation: meta.board_affiliation || "",
+          city: meta.city || "",
+          state: meta.state || "",
+          contact_email: meta.contact_email || user.email || profile?.email || "",
+        });
         setShowCreateInstitute(true);
         setLoading(false);
         return;
