@@ -1,9 +1,11 @@
 import { Navigation } from "@/components/landing/Navigation";
 import { Footer } from "@/components/shared/Footer";
 import { PratibimbHero } from "@/components/pratibimb/PratibimbHero";
+import { PratibimbStats } from "@/components/pratibimb/PratibimbStats";
+import { PratibimbPainPoints } from "@/components/pratibimb/PratibimbPainPoints";
 import { PratibimbFeatures } from "@/components/pratibimb/PratibimbFeatures";
+import { PratibimbForWhom } from "@/components/pratibimb/PratibimbForWhom";
 import { PratibimbHowItWorks } from "@/components/pratibimb/PratibimbHowItWorks";
-import { PratibimbProblemSolution } from "@/components/pratibimb/PratibimbProblemSolution";
 import { PratibimbCTA } from "@/components/pratibimb/PratibimbCTA";
 import SEOHead from "@/components/shared/SEOHead";
 
@@ -17,9 +19,11 @@ const Pratibimb = () => {
       <Navigation />
       <main>
         <PratibimbHero />
+        <PratibimbStats />
+        <PratibimbPainPoints />
         <PratibimbFeatures />
+        <PratibimbForWhom />
         <PratibimbHowItWorks />
-        <PratibimbProblemSolution />
         <PratibimbCTA />
       </main>
       <Footer />
