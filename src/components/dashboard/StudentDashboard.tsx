@@ -86,6 +86,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const [selectedChapterTitle, setSelectedChapterTitle] = useState<string>("");
   const [selectedTopicIndex, setSelectedTopicIndex] = useState<number>(0);
   const [selectedTopicName, setSelectedTopicName] = useState<string>("");
+  const [chapterRefreshKey, setChapterRefreshKey] = useState(0);
 
   // Dynamic subjects based on education level and grade - ALL 28 TUTORS
   const getSubjectsByEducationLevel = (profile: any) => {
@@ -887,6 +888,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           
           {textbookView === 'chapter' && (
             <ChapterMasteryPage
+              key={chapterRefreshKey}
               profile={profile}
               studentTextbookId={selectedTextbookId}
               subject={selectedSubjectName}
@@ -915,6 +917,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                 if (passed) {
                   toast.success(`🎉 Topic mastered with ${score}%!`);
                 }
+                setChapterRefreshKey(prev => prev + 1);
                 setTextbookView('chapter');
               }}
             />
