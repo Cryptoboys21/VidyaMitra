@@ -32,15 +32,16 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Check if user is a parent OR institute_admin (both can look up users)
-    const [{ data: isParent }, { data: isInstituteAdmin }] = await Promise.all([
+    // Check if user is a parent, institute_admin, or teacher
+    const [{ data: isParent }, { data: isInstituteAdmin }, { data: isTeacher }] = await Promise.all([
       serviceClient.rpc('has_role', { _user_id: user.id, _role: 'parent' }),
       serviceClient.rpc('has_role', { _user_id: user.id, _role: 'institute_admin' }),
+      serviceClient.rpc('has_role', { _user_id: user.id, _role: 'teacher' }),
     ]);
 
-    if (!isParent && !isInstituteAdmin) {
+    if (!isParent && !isInstituteAdmin && !isTeacher) {
       return new Response(
-        JSON.stringify({ error: 'Only parents and institute admins can search for users' }),
+        JSON.stringify({ error: 'Only parents, teachers, and institute admins can search for users' }),
         { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
@@ -67,8 +68,8 @@ Deno.serve(async (req) => {
       );
     }
 
-    // For parent lookups, validate found account is a student
-    if (isParent && !isInstituteAdmin) {
+    // For parent/teacher lookups, validate found account is a student
+    if ((isParent || isTeacher) && !isInstituteAdmin) {
       const { data: isStudent } = await serviceClient
         .rpc('has_role', { _user_id: foundProfile.id, _role: 'student' });
 
