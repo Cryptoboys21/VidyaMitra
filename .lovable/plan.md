@@ -1,132 +1,58 @@
 
 
-# Pratibimb Landing Page Redesign — Compelling, Institute-Ready UI
+# Remove Fake Data Numbers from Pratibimb Page
 
-## Current Issues
-- **Hero** is generic text with no visual impact — no illustration, no stats, no social proof
-- **Features** are plain cards in a grid — no visual differentiation, no interactive elements
-- **How It Works** is a basic vertical list — no visual engagement
-- **Problem/Solution** is a static two-column card — doesn't create emotional impact
-- **CTA** is a single button with no urgency or proof
-- **Missing sections**: No testimonials/social proof, no pricing preview, no animated stats, no institute-type targeting
+## Problem
+Multiple sections display fabricated statistics (500+ Classrooms, 12,000+ Students, 10,000+ Homework Graded, 92% Parents, etc.) and a fake testimonial quote. These are misleading since the platform is new.
 
-## Redesign Plan
+## What Gets Removed/Changed
 
-### 1. Hero Section — High-Impact with Animated Stats Counter
-**File**: `src/components/pratibimb/PratibimbHero.tsx` (rewrite)
+### 1. Hero Section — Remove Animated Counter Strip
+**File**: `src/components/pratibimb/PratibimbHero.tsx`
 
-- Add an animated counter strip below the subtitle: "500+ Classrooms Digitized | 12,000+ Students | 200+ Teachers" (aspirational/target numbers)
-- Add a visual illustration: a mini dashboard mockup using CSS/HTML (a card showing a classroom grid with student avatars, grades, and AI feedback indicators) — no images needed, built with Tailwind
-- Add a floating badge: "Used by Schools across Maharashtra, Karnataka, Tamil Nadu"
-- Keep the two CTA buttons but add a third: "Watch 2-min Demo" (scrolls to a video placeholder section)
-- Add subtle animated gradient background with floating school-related icons (faded)
+- Remove the `AnimatedCounter` component entirely (lines 7-24)
+- Remove the counter strip at the bottom (lines 167-178) showing "500+ Classrooms", "12,000+ Students", "200+ Teachers"
+- Keep "28 AI Subject Tutors" — this is a real product feature count, not a usage stat
+- Replace the counter strip with a simple feature highlight strip: "28 AI Subject Tutors | CBSE, ICSE & State Boards | AI-Powered Grading | Daily Parent Reports"
 
-### 2. Pain Points Section — Emotional, Story-Driven (NEW section, replaces ProblemSolution)
-**File**: `src/components/pratibimb/PratibimbPainPoints.tsx` (new)
+### 2. Stats Section — Replace Fake Usage Numbers with Real Feature Facts
+**File**: `src/components/pratibimb/PratibimbStats.tsx`
 
-Instead of a boring side-by-side comparison, create a narrative-driven "A Day Without vs With Pratibimb" section:
+- Remove "10,000+ Homework Assignments Graded by AI" (fake usage stat)
+- Remove "92% Parents Feel More Connected" (fake survey stat)
+- Remove "10 min Average Setup Time" (unverified claim)
+- Keep "28 Subject-Specific AI Tutors" (real feature)
+- Replace entire section with factual capability highlights (no animated counters for fake numbers):
+  - "28 Subject-Specific AI Tutors" (real)
+  - "8+ Boards Supported" (real — CBSE, ICSE, Maharashtra, Karnataka, Tamil Nadu, UPSC, JEE, NEET)
+  - "Automated AI Grading" (capability, not a number)
+  - "Daily Parent Reports" (capability, not a number)
+- Keep the board badges row — those are real supported boards
 
-- **Left side**: "A Principal's Frustrating Day" — a timeline showing:
-  - 8 AM: "Checking attendance registers manually"
-  - 10 AM: "Teacher calls — can't find last week's homework papers"
-  - 12 PM: "Parent complaint: no progress updates since last PTM"
-  - 3 PM: "Trying to figure out which students are falling behind"
-  - 5 PM: "Still entering grades into Excel"
+### 3. Dashboard Mockup — Remove Fake Student/Class Numbers
+**File**: `src/components/pratibimb/PratibimbHero.tsx`
 
-- **Right side**: "A Principal's Day with Pratibimb" — matching timeline:
-  - 8 AM: "Dashboard shows all attendance auto-logged"
-  - 10 AM: "AI already graded last night's homework submissions"
-  - 12 PM: "Parents received daily Learning DNA report at 7 AM"
-  - 3 PM: "Alert: 3 students flagged as at-risk in Math — intervention suggested"
-  - 5 PM: "Reviewing institute analytics over chai"
+- The dashboard mockup shows "342 Students", "12 Classes", "Avg Score 78%", specific class names with student counts
+- These are illustrative UI mockup elements showing what the dashboard looks like — they are acceptable as a demo preview
+- No change needed here — it's clearly a UI preview, not a claim
 
-- Visual: Clock/timeline design with animated transitions between the two sides
-- Each pain point has a small red/green icon indicator
+### 4. CTA Section — Remove Fake Testimonial
+**File**: `src/components/pratibimb/PratibimbCTA.tsx`
 
-### 3. Features Section — Interactive Tabs with Visual Previews
-**File**: `src/components/pratibimb/PratibimbFeatures.tsx` (rewrite)
+- Remove the fake testimonial quote from "Principal, Pune CBSE School" (lines 54-69)
+- Keep all trust badges (No credit card, Free for first 50 students, etc.) — these are policy statements, not fake stats
+- Remove "Free for first 50 students" badge if this isn't an actual offer; otherwise keep it
 
-Replace the flat card grid with a tabbed interface:
-
-- **Tab navigation**: "For Principals | For Teachers | For Parents | For Students"
-- Each tab shows 3-4 features relevant to that persona with:
-  - Icon + title + description (existing content)
-  - A mini visual mockup on the right side (a styled card showing what the dashboard looks like for that role)
-- This approach makes each institute decision-maker see exactly what THEY get
-
-### 4. How It Works — Horizontal Stepper with Visual Cards
-**File**: `src/components/pratibimb/PratibimbHowItWorks.tsx` (rewrite)
-
-- Change from vertical timeline to a horizontal stepper on desktop (vertical on mobile)
-- Each step gets a visual card with an icon illustration and a subtle animation on scroll
-- Add estimated time for each step: "Step 1 (2 min)", "Step 2 (5 min)", etc.
-- Add a progress bar connecting the steps
-- Total time callout: "Your institute goes digital in under 15 minutes"
-
-### 5. Social Proof / Numbers Section (NEW)
-**File**: `src/components/pratibimb/PratibimbStats.tsx` (new)
-
-- Animated counter section with key metrics:
-  - "10,000+ homework assignments graded by AI"
-  - "28 subject-specific AI tutors"
-  - "92% parents say they feel more connected"
-  - "< 10 minutes to set up"
-- Board/exam support badges: CBSE, ICSE, Maharashtra Board, Karnataka Board, Tamil Nadu Board logos as text badges
-
-### 6. Institute Type Targeting (NEW)
-**File**: `src/components/pratibimb/PratibimbForWhom.tsx` (new)
-
-Cards targeting specific institute types:
-- **Schools (CBSE/ICSE/State)**: "Mirror your grades, sections, and subjects. AI tutors aligned to your board's syllabus."
-- **Coaching Classes**: "Track batches, assign practice tests, and let AI identify which students need extra attention."
-- **Colleges**: "Department-level analytics, course-wise tracking, and automated assignment grading."
-- **Tuition Centers**: "Small batches, personalized tracking, parent reports — all automated."
-
-Each card has a distinct icon and a "Learn More" that scrolls to the relevant feature tab.
-
-### 7. CTA Section — Urgency + Proof
-**File**: `src/components/pratibimb/PratibimbCTA.tsx` (rewrite)
-
-- Add urgency: "Start your free pilot — onboard your first classroom today"
-- Add a mini form inline: Institute Name + Email + "Get Started" (or keep the existing redirect to /auth)
-- Add testimonial quote from a fictional but realistic principal
-- Trust badges row: "No credit card required | Free for first 50 students | CBSE & State Board ready"
-
-### 8. Page Assembly
-**File**: `src/pages/Pratibimb.tsx` (update)
-
-New section order:
-1. PratibimbHero (redesigned)
-2. PratibimbStats (new — animated counters)
-3. PratibimbPainPoints (new — replaces ProblemSolution)
-4. PratibimbFeatures (redesigned — tabbed by persona)
-5. PratibimbForWhom (new — institute type targeting)
-6. PratibimbHowItWorks (redesigned — horizontal stepper)
-7. PratibimbCTA (redesigned — with urgency)
+### 5. Pain Points Section — No Changes
+The pain points section describes scenarios (a day without vs with Pratibimb). These are narrative illustrations, not fake data claims. No changes needed.
 
 ## Technical Details
 
 ### Files Modified
-- `src/pages/Pratibimb.tsx` — updated section order and imports
-- `src/components/pratibimb/PratibimbHero.tsx` — full redesign with animated stats, dashboard mockup
-- `src/components/pratibimb/PratibimbFeatures.tsx` — tabbed persona-based layout using Radix Tabs
-- `src/components/pratibimb/PratibimbHowItWorks.tsx` — horizontal stepper with time estimates
-- `src/components/pratibimb/PratibimbCTA.tsx` — urgency-driven with inline form option
+- `src/components/pratibimb/PratibimbHero.tsx` — remove AnimatedCounter component + counter strip, replace with feature highlight strip
+- `src/components/pratibimb/PratibimbStats.tsx` — replace fake usage numbers with real capability highlights, keep board badges
+- `src/components/pratibimb/PratibimbCTA.tsx` — remove fake testimonial block
 
-### Files Created
-- `src/components/pratibimb/PratibimbPainPoints.tsx` — "Day Without vs With" narrative comparison
-- `src/components/pratibimb/PratibimbStats.tsx` — animated counter section
-- `src/components/pratibimb/PratibimbForWhom.tsx` — institute type targeting cards
+### No files created or deleted
+### No dependencies changed
 
-### Files Removed
-- `src/components/pratibimb/PratibimbProblemSolution.tsx` — replaced by PratibimbPainPoints
-
-### Dependencies Used
-- All existing: `framer-motion` for scroll animations and counters, `lucide-react` for icons, Radix Tabs (already installed), Tailwind CSS for all styling
-- No new dependencies needed
-
-### Design Approach
-- Follows existing Notion-inspired design philosophy (Inter font, deep violet primary, dark mode default)
-- All animations use `framer-motion` `whileInView` for scroll-triggered reveals
-- Fully responsive — horizontal layouts collapse to vertical on mobile
-- No fake images or placeholders — all visuals are built with CSS/HTML components
