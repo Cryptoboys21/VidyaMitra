@@ -134,7 +134,7 @@ const HowItWorks = () => {
               title={t('howItWorks.title')}
               titleHighlight={t('howItWorks.titleHighlight')}
               subtitle={t('howItWorks.subtitle')}
-              badgeColor="bg-secondary/10 text-secondary"
+              badgeColor="bg-primary/10 text-primary"
             />
 
             {/* Stat bar */}
@@ -186,11 +186,13 @@ const HowItWorks = () => {
                     viewport={{ once: true }}
                     transition={{ delay: index * 0.15, duration: 0.5 }}
                   >
-                    <Card className="group relative p-8 overflow-hidden hover:shadow-xl transition-all duration-500 border-0 bg-card/80 backdrop-blur hover:-translate-y-2 h-full">
-                      <div className="absolute top-0 right-2 text-[80px] font-bold opacity-[0.06] leading-none font-display select-none pointer-events-none">
-                        {step.number}
+                    <Card className="group relative p-8 hover:shadow-xl transition-all duration-500 border-0 bg-card/80 backdrop-blur hover:-translate-y-2 h-full">
+                      <div className="overflow-hidden absolute inset-0 rounded-xl pointer-events-none">
+                        <div className="absolute top-0 right-2 text-[80px] font-bold opacity-[0.06] leading-none font-display select-none">
+                          {step.number}
+                        </div>
+                        <div className={`absolute inset-0 bg-gradient-to-br ${step.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`} />
                       </div>
-                      <div className={`absolute inset-0 bg-gradient-to-br ${step.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`} />
 
                       <div className="relative space-y-5">
                         <div className={`p-4 rounded-xl bg-gradient-to-br ${step.color} w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110`}>
@@ -213,8 +215,8 @@ const HowItWorks = () => {
                       </div>
 
                       {index < steps.length - 1 && (
-                        <div className="hidden lg:flex absolute -right-3 top-1/2 transform -translate-y-1/2 z-20">
-                          <div className="p-2 rounded-full bg-background shadow-soft">
+                        <div className="hidden lg:flex absolute -right-5 top-1/2 transform -translate-y-1/2 z-30">
+                          <div className="p-2 rounded-full bg-card shadow-md border">
                             <ArrowRight className="h-4 w-4 text-primary" />
                           </div>
                         </div>
@@ -313,10 +315,10 @@ const HowItWorks = () => {
                 viewport={{ once: true }}
               >
                 <Card className="p-8 md:p-10 bg-card/80 backdrop-blur">
-                  {/* Main flow */}
-                  <div className="grid grid-cols-1 md:grid-cols-4 gap-4 md:gap-6 items-center">
-                    {/* Locked */}
-                    <div className="text-center space-y-3">
+                  {/* Main flow - flexbox */}
+                  <div className="flex flex-col md:flex-row items-center justify-center gap-3 md:gap-0">
+                    {/* Step 1: Locked */}
+                    <div className="text-center space-y-3 flex-shrink-0">
                       <div className="w-16 h-16 mx-auto rounded-full bg-muted flex items-center justify-center border-2 border-muted-foreground/20">
                         <Lock className="h-7 w-7 text-muted-foreground" />
                       </div>
@@ -324,63 +326,58 @@ const HowItWorks = () => {
                       <p className="text-xs text-muted-foreground">Complete prerequisites first</p>
                     </div>
 
-                    <div className="hidden md:flex justify-center">
-                      <ArrowRight className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="flex md:hidden justify-center py-1">
-                      <ArrowDown className="h-6 w-6 text-primary" />
-                    </div>
+                    <div className="hidden md:flex items-center px-3"><ArrowRight className="h-5 w-5 text-muted-foreground/50" /></div>
+                    <div className="flex md:hidden py-1"><ArrowDown className="h-5 w-5 text-muted-foreground/50" /></div>
 
-                    {/* Learn */}
-                    <div className="text-center space-y-3">
+                    {/* Step 2: Learn */}
+                    <div className="text-center space-y-3 flex-shrink-0">
                       <div className="w-16 h-16 mx-auto rounded-full bg-secondary/10 flex items-center justify-center border-2 border-secondary/30">
                         <Brain className="h-7 w-7 text-secondary" />
                       </div>
-                      <h4 className="font-semibold text-sm">Learn with AI Tutor</h4>
+                      <h4 className="font-semibold text-sm">Learn with AI</h4>
                       <p className="text-xs text-muted-foreground">Socratic hints, not answers</p>
                     </div>
 
-                    <div className="hidden md:flex justify-center">
-                      <ArrowRight className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="flex md:hidden justify-center py-1">
-                      <ArrowDown className="h-6 w-6 text-primary" />
-                    </div>
+                    <div className="hidden md:flex items-center px-3"><ArrowRight className="h-5 w-5 text-muted-foreground/50" /></div>
+                    <div className="flex md:hidden py-1"><ArrowDown className="h-5 w-5 text-muted-foreground/50" /></div>
 
-                    {/* Test */}
-                    <div className="text-center space-y-3">
+                    {/* Step 3: Test */}
+                    <div className="text-center space-y-3 flex-shrink-0">
                       <div className="w-16 h-16 mx-auto rounded-full bg-accent/10 flex items-center justify-center border-2 border-accent/30">
                         <CheckCircle2 className="h-7 w-7 text-accent" />
                       </div>
-                      <h4 className="font-semibold text-sm">Take Mastery Test</h4>
+                      <h4 className="font-semibold text-sm">Mastery Test</h4>
                       <p className="text-xs text-muted-foreground">AI-generated, topic-specific</p>
                     </div>
 
-                    <div className="hidden md:flex justify-center">
-                      <ArrowRight className="h-6 w-6 text-primary" />
-                    </div>
-                    <div className="flex md:hidden justify-center py-1">
-                      <ArrowDown className="h-6 w-6 text-primary" />
-                    </div>
+                    <div className="hidden md:flex items-center px-3"><ArrowRight className="h-5 w-5 text-muted-foreground/50" /></div>
+                    <div className="flex md:hidden py-1"><ArrowDown className="h-5 w-5 text-muted-foreground/50" /></div>
 
-                    {/* Result split */}
-                    <div className="text-center space-y-3">
-                      <div className="grid grid-cols-2 gap-3">
-                        <div className="space-y-2">
-                          <div className="w-12 h-12 mx-auto rounded-full bg-success/10 flex items-center justify-center border-2 border-success/30">
-                            <Unlock className="h-5 w-5 text-success" />
-                          </div>
-                          <p className="text-[11px] font-semibold text-success">Pass (70%+)</p>
-                          <p className="text-[10px] text-muted-foreground">Next topic unlocks</p>
-                        </div>
-                        <div className="space-y-2">
-                          <div className="w-12 h-12 mx-auto rounded-full bg-destructive/10 flex items-center justify-center border-2 border-destructive/30">
-                            <RotateCcw className="h-5 w-5 text-destructive" />
-                          </div>
-                          <p className="text-[11px] font-semibold text-destructive">Below 70%</p>
-                          <p className="text-[10px] text-muted-foreground">More practice, retry</p>
-                        </div>
+                    {/* Step 4: Result */}
+                    <div className="text-center space-y-3 flex-shrink-0">
+                      <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center border-2 border-primary/30">
+                        <Trophy className="h-7 w-7 text-primary" />
                       </div>
+                      <h4 className="font-semibold text-sm">Result</h4>
+                      <p className="text-xs text-muted-foreground">Score determines next step</p>
+                    </div>
+                  </div>
+
+                  {/* Pass / Fail outcomes */}
+                  <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto">
+                    <div className="p-4 rounded-xl bg-success/10 border border-success/20 text-center space-y-2">
+                      <div className="w-10 h-10 mx-auto rounded-full bg-success/20 flex items-center justify-center">
+                        <Unlock className="h-5 w-5 text-success" />
+                      </div>
+                      <p className="text-sm font-semibold text-success">Pass (70%+)</p>
+                      <p className="text-xs text-muted-foreground">Next topic unlocks automatically</p>
+                    </div>
+                    <div className="p-4 rounded-xl bg-destructive/10 border border-destructive/20 text-center space-y-2">
+                      <div className="w-10 h-10 mx-auto rounded-full bg-destructive/20 flex items-center justify-center">
+                        <RotateCcw className="h-5 w-5 text-destructive" />
+                      </div>
+                      <p className="text-sm font-semibold text-destructive">Below 70%</p>
+                      <p className="text-xs text-muted-foreground">More practice → retry test</p>
                     </div>
                   </div>
 
@@ -418,7 +415,7 @@ const HowItWorks = () => {
                   viewport={{ once: true }}
                   transition={{ delay: 0 }}
                 >
-                  <Card className="p-6 h-full border-secondary/20 bg-secondary/5">
+                  <Card className="p-6 h-full border-secondary/20 bg-secondary/10">
                     <div className="flex items-center gap-3 mb-5">
                       <div className="p-2.5 rounded-lg bg-secondary/10">
                         <GraduationCap className="h-6 w-6 text-secondary" />
@@ -448,7 +445,7 @@ const HowItWorks = () => {
                   viewport={{ once: true }}
                   transition={{ delay: 0.1 }}
                 >
-                  <Card className="p-6 h-full border-primary/20 bg-primary/5">
+                  <Card className="p-6 h-full border-primary/20 bg-primary/10">
                     <div className="flex items-center gap-3 mb-5">
                       <div className="p-2.5 rounded-lg bg-primary/10">
                         <Eye className="h-6 w-6 text-primary" />
@@ -478,7 +475,7 @@ const HowItWorks = () => {
                   viewport={{ once: true }}
                   transition={{ delay: 0.2 }}
                 >
-                  <Card className="p-6 h-full border-accent/20 bg-accent/5">
+                  <Card className="p-6 h-full border-accent/20 bg-accent/10">
                     <div className="flex items-center gap-3 mb-5">
                       <div className="p-2.5 rounded-lg bg-accent/10">
                         <School className="h-6 w-6 text-accent" />
