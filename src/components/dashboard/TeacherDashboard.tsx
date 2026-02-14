@@ -8,11 +8,12 @@ import { Badge } from "@/components/ui/badge";
 import { toast } from "sonner";
 import {
   School, Users, BookOpen, Brain, BarChart3, RefreshCw,
-  GraduationCap, Clock, Activity, Target, ChevronRight
+  GraduationCap, Clock, Activity, Target, ChevronRight, FileText
 } from "lucide-react";
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 import { useNavigate } from "react-router-dom";
+import { TeacherHomeworkTab } from "./TeacherHomeworkTab";
 
 interface TeacherDashboardProps {
   profile: any;
@@ -309,6 +310,7 @@ export function TeacherDashboard({ profile }: TeacherDashboardProps) {
         <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="mb-6">
             <TabsTrigger value="classrooms"><School className="h-4 w-4 mr-1.5" />My Classrooms</TabsTrigger>
+            <TabsTrigger value="homework"><FileText className="h-4 w-4 mr-1.5" />Homework</TabsTrigger>
             <TabsTrigger value="activity"><Activity className="h-4 w-4 mr-1.5" />Student Activity</TabsTrigger>
             <TabsTrigger value="dna"><Brain className="h-4 w-4 mr-1.5" />Learning DNA</TabsTrigger>
             <TabsTrigger value="mastery"><Target className="h-4 w-4 mr-1.5" />Mastery Tests</TabsTrigger>
@@ -380,6 +382,11 @@ export function TeacherDashboard({ profile }: TeacherDashboardProps) {
                 );
               })}
             </div>
+          </TabsContent>
+
+          {/* Homework Tab */}
+          <TabsContent value="homework">
+            <TeacherHomeworkTab classrooms={classrooms} studentProfiles={studentProfiles} />
           </TabsContent>
 
           {/* Student Activity Tab */}

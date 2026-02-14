@@ -377,3 +377,6 @@ verify_jwt = true
 
 [functions.generate-science-diagram]
 verify_jwt = false
+
+[functions.grade-homework]
+verify_jwt = false
