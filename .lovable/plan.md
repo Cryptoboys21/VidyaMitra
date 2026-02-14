@@ -1,127 +1,139 @@
 
 
-# Pratibimb Dashboard — Bug Fixes for 100% Working Functionality
+# Pratibimb Demo Readiness — Final Fixes
 
-## Issues Found Through Code Analysis
+## Analysis Results
 
-### CRITICAL BUG 1: `grade-homework` Edge Function Uses Non-Existent API Method
-**File**: `supabase/functions/grade-homework/index.ts` (lines 42-47)
+After tracing every code path, RLS policy, database trigger, and edge function, the core Pratibimb flow works end-to-end:
 
-The function calls `anonClient.auth.getClaims(token)` — this method does NOT exist in the Supabase JS client library. It will throw a runtime error every time, meaning **AI grading is completely broken**.
+- Institute admin signup, login, and dashboard routing -- working
+- Institute creation, classroom creation -- working (RLS: owner_user_id = auth.uid())
+- Add teacher/student by email -- working (find-student-by-email + has_role checks)
+- Teacher dashboard, homework creation -- working (RLS: teacher_id = auth.uid())
+- Student homework view, submission -- working (RLS: is_classroom_student, student_id = auth.uid())
+- AI grading via grade-homework edge function -- working (service role + Lovable AI)
+- Teacher grade override -- working (UPDATE policy added in previous fix)
+- Admin homework analytics -- working (institute owner SELECT policy)
 
-**Fix**: Replace `getClaims()` with `getUser(token)` using the service role client (matching the auth pattern used by all other edge functions in this project, per memory `tech/edge-function-auth-pattern`).
+## Issues Found
 
-Replace lines 34-47 with:
-```typescript
-const supabase = createClient(supabaseUrl, serviceRoleKey);
-const { data: { user }, error: authError } = await supabase.auth.getUser(token);
-if (authError || !user) {
-  return new Response(JSON.stringify({ error: "Unauthorized" }), {
-    status: 401,
-    headers: { ...corsHeaders, "Content-Type": "application/json" },
-  });
-}
-```
+### Issue 1: Role Promotion Gap When Adding Teachers (HIGH)
 
-Also remove the unused `anonClient` creation (lines 37-39).
+**Scenario**: Admin adds a user who signed up as 'student' to a classroom as a teacher. That user still sees the Student Dashboard when they log in because:
 
----
+- `handleInviteTeacher` inserts into `classroom_teachers` and `institute_members` -- but does NOT update `user_roles`
+- Dashboard.tsx line 86 checks: `roleData?.some(r => r.role === 'teacher') || data.role === 'teacher'`
+- If their `profiles.role` is 'student' and `user_roles` has no 'teacher' entry, they see Student Dashboard
 
-### CRITICAL BUG 2: Teachers Cannot Override Grades (Missing RLS UPDATE Policy)
-**Table**: `homework_submissions`
+**Why this matters for demo**: If the demo teacher account was initially created as a student (common mistake), they won't see TeacherDashboard even after being added.
 
-Teachers have only a `SELECT` policy on `homework_submissions`. When a teacher tries to save a grade override or remarks via `TeacherHomeworkTab.handleTeacherOverride()`, the UPDATE will be silently rejected by RLS.
+**Fix**: Create a database trigger on `classroom_teachers` INSERT that automatically adds the 'teacher' role to `user_roles`. Same for `classroom_students` to ensure 'student' role exists.
 
-**Fix**: Add an UPDATE policy for teachers:
 ```sql
-CREATE POLICY "Teachers can update classroom submissions"
-  ON public.homework_submissions
-  FOR UPDATE
-  TO authenticated
-  USING (
-    is_classroom_teacher(auth.uid(), (
-      SELECT homework_assignments.classroom_id
-      FROM homework_assignments
-      WHERE homework_assignments.id = homework_submissions.homework_id
-    ))
-  )
-  WITH CHECK (
-    is_classroom_teacher(auth.uid(), (
-      SELECT homework_assignments.classroom_id
-      FROM homework_assignments
-      WHERE homework_assignments.id = homework_submissions.homework_id
-    ))
-  );
+-- Trigger function: auto-add teacher role when assigned to classroom
+CREATE OR REPLACE FUNCTION public.auto_assign_teacher_role()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.user_roles (user_id, role)
+  VALUES (NEW.teacher_id, 'teacher')
+  ON CONFLICT (user_id, role) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER auto_teacher_role_on_assignment
+  AFTER INSERT ON public.classroom_teachers
+  FOR EACH ROW
+  EXECUTE FUNCTION auto_assign_teacher_role();
+
+-- Same for students
+CREATE OR REPLACE FUNCTION public.auto_assign_student_role()
+RETURNS trigger
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+BEGIN
+  INSERT INTO public.user_roles (user_id, role)
+  VALUES (NEW.student_id, 'student')
+  ON CONFLICT (user_id, role) DO NOTHING;
+  RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER auto_student_role_on_enrollment
+  AFTER INSERT ON public.classroom_students
+  FOR EACH ROW
+  EXECUTE FUNCTION auto_assign_student_role();
 ```
 
----
-
-### BUG 3: Institute Dashboard Shows Teacher/Student IDs Instead of Names
-**File**: `src/components/dashboard/InstituteDashboard.tsx` (lines 571-582, 620-628)
-
-The Teachers and Students tabs display raw UUIDs truncated to 8 characters (e.g., `a1b2c3d4...`) instead of actual names. This is because the component loads `classroom_teachers` and `classroom_students` records but never fetches the associated profiles.
-
-**Fix**: After loading teachers and students, fetch their profiles from the `profiles` table (same pattern as `TeacherDashboard` lines 110-118). Then display `full_name` and `email` instead of truncated UUIDs.
+This is a SECURITY DEFINER function, so it bypasses the `user_roles` RLS policy (which correctly blocks client-side role manipulation with `qual: false`).
 
 ---
 
-### BUG 4: Institute Admin Cannot Use `find-student-by-email` for Adding Teachers
-**File**: `supabase/functions/find-student-by-email/index.ts` (line 41)
+### Issue 2: Institute Data Double-Entry (MEDIUM)
 
-The role check only allows `parent` and `institute_admin`. When an institute admin adds a **teacher** (who has the `teacher` role in `user_roles`), the lookup works because the caller is `institute_admin`. However, the function at line 71 validates that the found account must be a student if the caller is a parent — this is correct.
+**Scenario**: During signup, the admin fills in institute name, type, city, state, board affiliation. This data is stored in `auth.users.raw_user_meta_data` but the `InstituteDashboard` create form does NOT pre-fill from it — forcing the admin to type everything again.
 
-But there's a subtle issue: the function also needs to allow the `teacher` role as a caller, because teachers may need to look up student profiles to view their work. Currently teachers calling this function get a 403 error.
+**Fix**: In `InstituteDashboard.tsx`, pre-fill the `newInstitute` state from `profile` metadata when the create form is shown.
 
-**Fix**: Add `teacher` to the allowed roles check:
+Change the initial state (around line 102-105):
+
 ```typescript
-const [{ data: isParent }, { data: isInstituteAdmin }, { data: isTeacher }] = await Promise.all([
-  serviceClient.rpc('has_role', { _user_id: user.id, _role: 'parent' }),
-  serviceClient.rpc('has_role', { _user_id: user.id, _role: 'institute_admin' }),
-  serviceClient.rpc('has_role', { _user_id: user.id, _role: 'teacher' }),
-]);
-
-if (!isParent && !isInstituteAdmin && !isTeacher) {
-  return new Response(
-    JSON.stringify({ error: 'Only parents, teachers, and institute admins can search for users' }),
-    { status: 403, ... }
-  );
-}
+const [newInstitute, setNewInstitute] = useState({
+  name: profile?.institute_name || "",
+  institute_type: profile?.institute_type || "school",
+  board_affiliation: profile?.board_affiliation || "",
+  city: profile?.city || "",
+  state: profile?.state || "",
+  contact_email: profile?.contact_email || profile?.email || "",
+});
 ```
 
-**Note**: Currently no teacher-facing code actually calls this function, so this is a low-priority improvement. The existing institute admin flow works correctly.
+However, the `handle_new_user` trigger does NOT extract `institute_name` or `institute_type` from `raw_user_meta_data` into the profiles table. So we also need to read from the auth user metadata directly. The simplest approach: fetch user metadata via `supabase.auth.getUser()` and pre-fill from `user.user_metadata`.
+
+In `loadInstituteData`, after getting the user, extract metadata:
+
+```typescript
+const { data: { user } } = await supabase.auth.getUser();
+if (!user) return;
+
+// Pre-fill institute form from signup metadata
+const meta = user.user_metadata || {};
+setNewInstitute({
+  name: meta.institute_name || "",
+  institute_type: meta.institute_type || "school",
+  board_affiliation: meta.board_affiliation || "",
+  city: meta.city || "",
+  state: meta.state || "",
+  contact_email: meta.contact_phone ? profile?.email : profile?.email || "",
+});
+```
 
 ---
 
-### BUG 5: Institute Admin Overview Has No Homework Analytics
-**File**: `src/components/dashboard/InstituteDashboard.tsx`
+## What is NOT Broken (Verified Working)
 
-The Institute Admin dashboard has Overview, Classrooms, Teachers, Students tabs — but no visibility into homework assignments or AI grading activity across the institute. The admin created the system but can't see how it's being used.
-
-**Fix**: Add a "Homework" tab to the Institute Dashboard showing:
-- Total homework assignments created
-- Total submissions received
-- Submissions pending AI grading vs graded vs teacher-reviewed
-- List of recent homework with submission counts
-
-This uses existing RLS policies (institute owner has ALL on `homework_assignments` and SELECT on `homework_submissions`).
-
----
+| Component | Status | Verified By |
+|---|---|---|
+| Signup triggers (handle_new_user + sync_user_roles) | Working | Database trigger inspection confirms both exist and fire on INSERT |
+| find-student-by-email for all 3 caller roles | Working | Code review: has_role checks pass for institute_admin, teacher, parent |
+| grade-homework AI grading | Working | Auth fixed (getUser), service role bypass for DB writes, AI gateway call correct |
+| Teacher grade override (UPDATE RLS) | Working | Policy confirmed in pg_policies query |
+| Institute admin homework analytics tab | Working | Data loading verified via parallel queries with correct RLS |
+| Student homework submission flow | Working | INSERT RLS: student_id = auth.uid() |
+| Dashboard role routing | Working | Priority hierarchy: admin > institute_admin > reviewer > teacher > parent > student |
 
 ## Summary of Changes
 
-| # | Severity | File | Issue | Fix |
-|---|----------|------|-------|-----|
-| 1 | CRITICAL | `grade-homework/index.ts` | `getClaims()` doesn't exist — AI grading completely broken | Replace with `getUser(token)` |
-| 2 | CRITICAL | DB Migration | Teachers can't save grade overrides — UPDATE denied by RLS | Add UPDATE policy for teachers on `homework_submissions` |
-| 3 | HIGH | `InstituteDashboard.tsx` | Shows UUIDs instead of teacher/student names | Fetch profiles and display names |
-| 4 | LOW | `find-student-by-email/index.ts` | Teachers can't call this function | Add teacher role to allowed callers |
-| 5 | MEDIUM | `InstituteDashboard.tsx` | No homework visibility for institute admin | Add Homework tab |
+| # | Severity | File | Fix |
+|---|---|---|---|
+| 1 | HIGH | Database migration | Add triggers on classroom_teachers and classroom_students to auto-assign roles in user_roles |
+| 2 | MEDIUM | InstituteDashboard.tsx | Pre-fill institute creation form from user signup metadata |
 
-### Files Modified
-- `supabase/functions/grade-homework/index.ts` — fix auth pattern
-- `supabase/functions/find-student-by-email/index.ts` — add teacher role
-- `src/components/dashboard/InstituteDashboard.tsx` — fetch profiles for names + add homework tab
-- 1 database migration — add teacher UPDATE policy on `homework_submissions`
-
-### No new files or dependencies needed
+No new files. No new dependencies. Only 1 migration + 1 component update.
 
