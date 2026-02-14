@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
-import { ArrowRight, Shield, Zap, HeartHandshake, CreditCard, Users, CheckCircle2 } from "lucide-react";
+import { ArrowRight, Shield, Zap, CreditCard, Users, CheckCircle2 } from "lucide-react";
 import { motion } from "framer-motion";
 
 export const PratibimbCTA = () => {
@@ -50,23 +50,6 @@ export const PratibimbCTA = () => {
             ))}
           </div>
 
-          {/* Testimonial */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            whileInView={{ opacity: 1 }}
-            viewport={{ once: true }}
-            transition={{ delay: 0.3 }}
-            className="mt-8 p-6 rounded-2xl border border-border/50 bg-card/50 max-w-lg mx-auto"
-          >
-            <p className="text-sm italic text-muted-foreground leading-relaxed">
-              "We used to spend 2 hours daily just tracking homework. With Pratibimb, 
-              AI grades everything overnight and parents get reports before school starts."
-            </p>
-            <div className="mt-3 flex items-center justify-center gap-2">
-              <HeartHandshake className="w-4 h-4 text-primary" />
-              <span className="text-xs font-medium">— Principal, Pune CBSE School</span>
-            </div>
-          </motion.div>
         </motion.div>
       </div>
     </section>
