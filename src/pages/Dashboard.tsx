@@ -109,9 +109,8 @@ export default function Dashboard() {
       
       setShowUPSCDashboard(isUPSCStudent);
       
-      // Check if this is first login (show onboarding for new users)
-      const accountAge = new Date().getTime() - new Date(data.created_at).getTime();
-      const isNewUser = accountAge < 5 * 60 * 1000; // Created less than 5 minutes ago
+      // Check if onboarding is needed (persistent flag)
+      const isNewUser = data.onboarding_completed === false;
       setShowOnboarding(isNewUser);
     } catch (error: any) {
       toast.error("Failed to load profile");

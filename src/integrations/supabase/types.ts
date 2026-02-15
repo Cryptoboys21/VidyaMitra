@@ -2889,6 +2889,7 @@ export type Database = {
           grade: number | null
           id: string
           medium: string | null
+          onboarding_completed: boolean | null
           preferred_currency: string | null
           preferred_language: string | null
           preferred_services: string[] | null
@@ -2916,6 +2917,7 @@ export type Database = {
           grade?: number | null
           id: string
           medium?: string | null
+          onboarding_completed?: boolean | null
           preferred_currency?: string | null
           preferred_language?: string | null
           preferred_services?: string[] | null
@@ -2943,6 +2945,7 @@ export type Database = {
           grade?: number | null
           id?: string
           medium?: string | null
+          onboarding_completed?: boolean | null
           preferred_currency?: string | null
           preferred_language?: string | null
           preferred_services?: string[] | null
