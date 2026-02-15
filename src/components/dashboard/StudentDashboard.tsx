@@ -105,7 +105,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     }
     
     // For college/university students (ALL 28 subjects available)
-    if (education_level === 'college' || education_level === 'competitive_exam' || education_level === 'competitive-exam') {
+    if (education_level === 'college' || education_level === 'undergraduate' || education_level === 'postgraduate' || education_level === 'competitive_exam' || education_level === 'competitive-exam') {
       return [
         'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi',
         'Computer Science', 'Data Structures', 'Operating Systems',
@@ -220,13 +220,31 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
   const loadSubscription = async () => {
     try {
-      const { data, error } = await supabase
+      let { data, error } = await supabase
         .from('subscriptions')
         .select('*')
         .eq('user_id', profile.id)
         .maybeSingle();
 
       if (error) throw error;
+      
+      // Create free subscription if none exists
+      if (!data) {
+        const { data: newSub, error: createError } = await supabase
+          .from('subscriptions')
+          .insert({
+            user_id: profile.id,
+            plan_type: 'free',
+            questions_limit: 10,
+            questions_used: 0,
+            status: 'active'
+          })
+          .select()
+          .single();
+        if (createError) throw createError;
+        data = newSub;
+      }
+      
       setSubscription(data);
     } catch (error: any) {
       console.error('Error loading subscription:', error);
@@ -989,7 +1007,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                       {/* Only show exam mode for Grade 11+, college, and professional students */}
                       {(profile.grade >= 11 || profile.education_level === 'college' || 
                         profile.education_level === 'professional' || 
-                        profile.education_level === 'competitive-exam') && (
+                        profile.education_level === 'competitive_exam' || profile.education_level === 'competitive-exam') && (
                         <>
                           <div className="relative">
                             <div className="absolute inset-0 flex items-center">
@@ -1281,8 +1299,29 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
             <SessionDetails
               sessionId={selectedSessionId}
               onBack={() => setSelectedSessionId(null)}
-              onResume={() => {
-                // Find the question and open chat
+              onResume={async () => {
+                // Load the question associated with this session
+                try {
+                  const { data: sessionData } = await supabase
+                    .from('teaching_sessions')
+                    .select('question_id')
+                    .eq('id', selectedSessionId)
+                    .maybeSingle();
+                  
+                  if (sessionData?.question_id) {
+                    const { data: questionData } = await supabase
+                      .from('questions')
+                      .select('*')
+                      .eq('id', sessionData.question_id)
+                      .maybeSingle();
+                    
+                    if (questionData) {
+                      setCurrentQuestion(questionData);
+                    }
+                  }
+                } catch (err) {
+                  console.error('Error loading session question:', err);
+                }
                 setActiveTab('questions');
                 setShowChat(true);
               }}
