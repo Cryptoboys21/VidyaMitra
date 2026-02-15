@@ -9,7 +9,7 @@ export default function LiveSocialProof() {
     activeStudents: 0,
     questionsAsked: 0,
     countries: 15,
-    rating: 4.9,
+    rating: 0,
   });
 
   useEffect(() => {
@@ -81,10 +81,10 @@ export default function LiveSocialProof() {
           <div className="text-center space-y-2">
             <div className="flex items-center justify-center text-4xl md:text-5xl font-bold text-yellow-600">
               <Star className="h-8 w-8 mr-2 fill-yellow-600" />
-              {stats.rating}
+              Early Access
             </div>
             <p className="text-sm md:text-base text-muted-foreground">
-              {t('liveSocialProof.rating')}
+              Beta Program
             </p>
           </div>
         </div>

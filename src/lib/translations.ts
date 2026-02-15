@@ -91,7 +91,7 @@ export const translations = {
       yearlySavingsAmount: "₹1,78,800",
       ctaPrimary: "Upload Your Syllabus - See Learning Path in 60 Seconds",
       ctaSecondary: "Try 3 Free Questions →",
-      trustLine: "Join 15,000+ students • 4.9/5 rating • No credit card required",
+      trustLine: "Join our early access community • No credit card required",
       featurePills: {
         adaptsToYou: "Adapts to you",
         voiceEnabled: "Voice enabled",
@@ -342,7 +342,7 @@ export const translations = {
       title: "Students & Parents",
       titleHighlight: "Share Their Stories",
       subtitle: "From struggling to succeeding. Real families, real improvements.",
-      bottomCta: "Join 15,000+ students already improving with VidyaMitra",
+      bottomCta: "Join our early access community and start improving today",
       bottomCtaDesc: "Start your 7-day free trial today. No credit card required.",
       bottomCtaStat: "92% of students report improved grades within 60 days",
       cards: [
@@ -1130,7 +1130,7 @@ export const translations = {
       yearlySavingsAmount: "₹1,78,800",
       ctaPrimary: "अपना पाठ्यक्रम अपलोड करें - 60 सेकंड में सीखने का रास्ता देखें",
       ctaSecondary: "3 मुफ्त प्रश्न आज़माएं →",
-      trustLine: "15,000+ छात्र शामिल हों • 4.9/5 रेटिंग • क्रेडिट कार्ड की आवश्यकता नहीं",
+      trustLine: "हमारे अर्ली एक्सेस समुदाय में शामिल हों • क्रेडिट कार्ड की आवश्यकता नहीं",
       featurePills: {
         adaptsToYou: "आपके अनुसार ढलता है",
         voiceEnabled: "वॉइस सक्षम",
@@ -1383,7 +1383,7 @@ export const translations = {
       title: "छात्र और माता-पिता",
       titleHighlight: "अपनी कहानियां साझा करते हैं",
       subtitle: "संघर्ष से सफलता तक। वास्तविक परिवार, वास्तविक सुधार।",
-      bottomCta: "LearnAI के साथ पहले से ही सुधार कर रहे 15,000+ छात्रों में शामिल हों",
+      bottomCta: "हमारे अर्ली एक्सेस समुदाय में शामिल हों और आज ही सुधार शुरू करें",
       bottomCtaDesc: "आज अपना 7-दिन का मुफ्त परीक्षण शुरू करें। क्रेडिट कार्ड आवश्यक नहीं।",
       bottomCtaStat: "92% छात्र 60 दिनों में सुधारे गए ग्रेड की रिपोर्ट करते हैं",
       cards: [
@@ -1957,7 +1957,7 @@ export const translations = {
       cta: "मोफत शिकायला सुरुवात करा",
       tryDemo: "डेमो वापरून पहा",
       badge: "🎓 एकमेव AI जो शिकवतो, कधीही फक्त उत्तरे देत नाही",
-      trustLine: "15,000+ विद्यार्थी सामील झाले • 4.9/5 रेटिंग • क्रेडिट कार्डची आवश्यकता नाही",
+      trustLine: "आमच्या अर्ली एक्सेस समुदायात सामील व्हा • क्रेडिट कार्डची आवश्यकता नाही",
       featurePills: {
         adaptsToYou: "तुमच्यानुसार जुळवून घेतो",
         voiceEnabled: "व्हॉइस सक्षम",
