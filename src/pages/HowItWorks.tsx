@@ -10,7 +10,8 @@ import {
   ArrowRight, ArrowDown, MessageCircle, Lightbulb, Brain, Sparkles, Trophy,
   BookOpen, Globe, Languages, Dna, RefreshCw, Route, Coins, Target,
   Users, Eye, TrendingUp, School, ClipboardList, LineChart,
-  Bot, Shield, Repeat, RotateCcw, X, Monitor, Smartphone, Tablet
+  Bot, Shield, Repeat, RotateCcw, X, Monitor, Smartphone, Tablet,
+  FileText, Clock, Star
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -109,98 +110,236 @@ const teacherBenefits = [
   { icon: Bot, text: "AI identifies struggling students before exams" },
 ];
 
-/* CSS Device Mockup Components */
+/* ============================================
+   RICH CSS DEVICE MOCKUP COMPONENTS
+   ============================================ */
+
+/* Step 1: Phone showing textbook upload with chapter extraction */
 const PhoneMockup = () => (
-  <div className="mx-auto w-20 h-36 rounded-xl border-2 border-foreground/15 bg-card relative overflow-hidden shadow-sm">
-    <div className="w-8 h-1 bg-foreground/10 rounded-full mx-auto mt-1" />
-    <div className="p-2 mt-2 space-y-1.5">
-      <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 2, repeat: Infinity }} className="w-full h-1.5 bg-primary/30 rounded" />
-      <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 2, repeat: Infinity, delay: 0.3 }} className="w-3/4 h-1.5 bg-primary/20 rounded" />
-      <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 2, repeat: Infinity, delay: 0.6 }} className="w-full h-1.5 bg-primary/30 rounded" />
-      <div className="flex justify-center mt-2">
-        <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>
-          <Camera className="h-5 w-5 text-primary/50" />
-        </motion.div>
+  <div className="mx-auto w-28 h-48 rounded-2xl border-[3px] border-foreground/20 bg-card relative overflow-hidden shadow-lg">
+    {/* Phone notch */}
+    <div className="w-12 h-2 bg-foreground/15 rounded-full mx-auto mt-1.5" />
+    {/* Screen content */}
+    <div className="p-2.5 mt-1.5 space-y-2">
+      {/* Document icon */}
+      <div className="flex items-center gap-1.5 mb-1">
+        <div className="w-6 h-7 rounded bg-primary/20 flex items-center justify-center">
+          <FileText className="h-3.5 w-3.5 text-primary" />
+        </div>
+        <div className="flex-1 space-y-1">
+          <div className="w-full h-1.5 bg-foreground/10 rounded" />
+          <div className="w-2/3 h-1.5 bg-foreground/8 rounded" />
+        </div>
       </div>
-      <motion.div animate={{ scaleX: [0, 1] }} transition={{ duration: 1.5, repeat: Infinity }} className="w-full h-0.5 bg-primary/40 rounded origin-left mt-1" />
-    </div>
-  </div>
-);
-
-const LaptopMockup = ({ children }: { children: React.ReactNode }) => (
-  <div className="mx-auto w-full max-w-[140px]">
-    <div className="rounded-t-lg border-2 border-b-0 border-foreground/15 bg-card p-1.5 overflow-hidden">
-      <div className="flex gap-0.5 mb-1.5">
-        <div className="w-1 h-1 rounded-full bg-destructive/40" />
-        <div className="w-1 h-1 rounded-full bg-yellow-400/40" />
-        <div className="w-1 h-1 rounded-full bg-success/40" />
-      </div>
-      {children}
-    </div>
-    <div className="h-1.5 bg-foreground/10 rounded-b-lg mx-2" />
-  </div>
-);
-
-const TimelineMockup = () => (
-  <LaptopMockup>
-    <div className="space-y-1">
-      {[0, 1, 2, 3].map(i => (
-        <motion.div
-          key={i}
-          initial={{ scaleX: 0 }}
-          whileInView={{ scaleX: 1 }}
-          viewport={{ once: true }}
-          transition={{ delay: i * 0.2 + 0.5, duration: 0.4 }}
-          className="origin-left"
-        >
-          <div className="flex items-center gap-1">
-            <div className="w-1.5 h-1.5 rounded-full bg-primary/60 flex-shrink-0" />
-            <div className={`h-1 rounded bg-primary/${20 + i * 10}`} style={{ width: `${50 + i * 12}%` }} />
+      {/* Scanning animation */}
+      <motion.div
+        animate={{ y: [0, 60, 0] }}
+        transition={{ duration: 3, repeat: Infinity, ease: "easeInOut" }}
+        className="w-full h-[2px] bg-primary/60 rounded shadow-[0_0_8px_hsl(var(--primary)/0.4)]"
+      />
+      {/* Extracted chapters */}
+      <div className="space-y-1.5 mt-1">
+        <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 0.5, duration: 0.5 }} className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm bg-success/30 flex items-center justify-center">
+            <CheckCircle2 className="h-2 w-2 text-success" />
           </div>
+          <div className="flex-1 h-1.5 bg-primary/25 rounded" />
         </motion.div>
-      ))}
-    </div>
-  </LaptopMockup>
-);
-
-const ChatMockup = () => (
-  <div className="mx-auto w-24 h-32 rounded-lg border-2 border-foreground/15 bg-card overflow-hidden p-1.5">
-    <div className="space-y-1">
-      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 0.5 }} className="w-3/4 h-2 bg-muted rounded-lg rounded-bl-none" />
-      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 0.8 }} className="w-2/3 h-2 bg-primary/20 rounded-lg rounded-br-none ml-auto" />
-      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 1.1 }} className="w-3/4 h-2 bg-muted rounded-lg rounded-bl-none" />
-    </div>
-    <div className="mt-2">
-      <div className="w-full bg-muted/50 rounded-full h-1.5 overflow-hidden">
-        <motion.div
-          animate={{ width: ["0%", "75%"] }}
-          transition={{ delay: 1.4, duration: 1 }}
-          className="h-full bg-primary/50 rounded-full"
-        />
+        <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 0.8, duration: 0.5 }} className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm bg-success/30 flex items-center justify-center">
+            <CheckCircle2 className="h-2 w-2 text-success" />
+          </div>
+          <div className="flex-1 h-1.5 bg-primary/20 rounded" />
+        </motion.div>
+        <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 1.1, duration: 0.5 }} className="flex items-center gap-1.5">
+          <div className="w-3 h-3 rounded-sm bg-success/30 flex items-center justify-center">
+            <CheckCircle2 className="h-2 w-2 text-success" />
+          </div>
+          <div className="flex-1 h-1.5 bg-primary/15 rounded" />
+        </motion.div>
       </div>
-      <p className="text-[6px] text-muted-foreground text-center mt-0.5">75% Mastery</p>
+      {/* Bottom status */}
+      <div className="mt-1.5 text-center">
+        <span className="text-[7px] font-bold text-success">✓ 12 Chapters Found</span>
+      </div>
     </div>
   </div>
 );
 
-const DashboardMockup = () => (
-  <LaptopMockup>
-    <div className="space-y-1">
-      <div className="flex gap-0.5 items-end h-10">
-        {[40, 55, 35, 70, 60, 80, 75].map((h, i) => (
-          <motion.div
-            key={i}
-            initial={{ height: 0 }}
-            whileInView={{ height: `${h}%` }}
-            viewport={{ once: true }}
-            transition={{ delay: i * 0.1 + 0.5, duration: 0.4 }}
-            className={`flex-1 rounded-t ${i >= 5 ? 'bg-success/50' : 'bg-primary/30'}`}
-          />
+/* Step 2: Laptop showing AI-generated study calendar */
+const TimelineMockup = () => (
+  <div className="mx-auto w-full max-w-[200px]">
+    {/* Laptop screen */}
+    <div className="rounded-t-xl border-[3px] border-b-0 border-foreground/20 bg-card p-2.5 overflow-hidden shadow-lg">
+      {/* Browser dots */}
+      <div className="flex gap-1 mb-2">
+        <div className="w-1.5 h-1.5 rounded-full bg-destructive/50" />
+        <div className="w-1.5 h-1.5 rounded-full bg-yellow-400/50" />
+        <div className="w-1.5 h-1.5 rounded-full bg-success/50" />
+      </div>
+      {/* Calendar header */}
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[7px] font-bold text-foreground/70">March 2026</span>
+        <Calendar className="h-2.5 w-2.5 text-primary/60" />
+      </div>
+      {/* Day labels */}
+      <div className="grid grid-cols-7 gap-0.5 mb-1">
+        {['M','T','W','T','F','S','S'].map((d, i) => (
+          <span key={i} className="text-[5px] text-muted-foreground text-center font-medium">{d}</span>
         ))}
       </div>
-      <div className="w-full h-px bg-foreground/10" />
+      {/* Calendar grid with study blocks */}
+      <div className="grid grid-cols-7 gap-0.5">
+        {Array.from({ length: 28 }, (_, i) => {
+          const isStudy = [0, 2, 4, 7, 9, 11, 14, 16, 18, 21, 23, 25].includes(i);
+          const isTest = [6, 13, 20, 27].includes(i);
+          return (
+            <motion.div
+              key={i}
+              animate={{ opacity: [0, 1] }}
+              transition={{ delay: i * 0.04 + 0.3 }}
+              className={`h-3 rounded-sm text-center flex items-center justify-center ${
+                isTest ? 'bg-accent/40' : isStudy ? 'bg-primary/25' : 'bg-muted/40'
+              }`}
+            >
+              <span className="text-[5px] text-foreground/50">{i + 1}</span>
+            </motion.div>
+          );
+        })}
+      </div>
+      {/* Legend */}
+      <div className="flex gap-2 mt-1.5 justify-center">
+        <div className="flex items-center gap-0.5">
+          <div className="w-2 h-2 rounded-sm bg-primary/25" />
+          <span className="text-[5px] text-muted-foreground">Study</span>
+        </div>
+        <div className="flex items-center gap-0.5">
+          <div className="w-2 h-2 rounded-sm bg-accent/40" />
+          <span className="text-[5px] text-muted-foreground">Test</span>
+        </div>
+      </div>
     </div>
-  </LaptopMockup>
+    {/* Laptop base */}
+    <div className="h-2 bg-foreground/10 rounded-b-xl mx-4" />
+  </div>
+);
+
+/* Step 3: Tablet showing chat + progress */
+const ChatMockup = () => (
+  <div className="mx-auto w-36 h-48 rounded-xl border-[3px] border-foreground/20 bg-card overflow-hidden shadow-lg relative">
+    {/* Camera dot */}
+    <div className="w-1.5 h-1.5 rounded-full bg-foreground/10 mx-auto mt-1" />
+    <div className="p-2 mt-1 space-y-1.5">
+      {/* Student message */}
+      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 0.3 }} className="flex gap-1 items-start">
+        <div className="w-3 h-3 rounded-full bg-muted flex-shrink-0 mt-0.5" />
+        <div className="px-2 py-1 bg-muted/70 rounded-lg rounded-bl-sm max-w-[80%]">
+          <span className="text-[6px] text-foreground/80">What is photosynthesis?</span>
+        </div>
+      </motion.div>
+      {/* AI hint */}
+      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 0.8 }} className="flex gap-1 items-start justify-end">
+        <div className="px-2 py-1 bg-primary/15 border border-primary/20 rounded-lg rounded-br-sm max-w-[80%]">
+          <span className="text-[6px] text-foreground/80">🌱 Think about what plants need from sunlight...</span>
+        </div>
+        <div className="w-3 h-3 rounded-full bg-primary/30 flex-shrink-0 mt-0.5 flex items-center justify-center">
+          <Bot className="w-2 h-2 text-primary" />
+        </div>
+      </motion.div>
+      {/* Student reply */}
+      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 1.3 }} className="flex gap-1 items-start">
+        <div className="w-3 h-3 rounded-full bg-muted flex-shrink-0 mt-0.5" />
+        <div className="px-2 py-1 bg-muted/70 rounded-lg rounded-bl-sm max-w-[80%]">
+          <span className="text-[6px] text-foreground/80">Chloroplasts absorb light!</span>
+        </div>
+      </motion.div>
+      {/* AI celebration */}
+      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 1.8 }} className="flex gap-1 items-start justify-end">
+        <div className="px-2 py-1 bg-success/15 border border-success/20 rounded-lg rounded-br-sm max-w-[80%]">
+          <span className="text-[6px] text-success font-semibold">🎉 Correct! +25 EduCoins</span>
+        </div>
+        <div className="w-3 h-3 rounded-full bg-primary/30 flex-shrink-0 mt-0.5 flex items-center justify-center">
+          <Bot className="w-2 h-2 text-primary" />
+        </div>
+      </motion.div>
+    </div>
+    {/* Progress bar at bottom */}
+    <div className="absolute bottom-0 left-0 right-0 p-2 bg-card/90 backdrop-blur-sm border-t border-border">
+      <div className="flex items-center justify-between mb-0.5">
+        <span className="text-[6px] font-bold text-foreground/70">Mastery</span>
+        <span className="text-[6px] font-bold text-primary">75%</span>
+      </div>
+      <div className="w-full bg-muted rounded-full h-1.5 overflow-hidden">
+        <motion.div
+          animate={{ width: ["0%", "75%"] }}
+          transition={{ delay: 2.2, duration: 1.2, ease: "easeOut" }}
+          className="h-full bg-primary rounded-full"
+        />
+      </div>
+    </div>
+  </div>
+);
+
+/* Step 4: Laptop showing parent dashboard with bar chart */
+const DashboardMockup = () => (
+  <div className="mx-auto w-full max-w-[200px]">
+    {/* Laptop screen */}
+    <div className="rounded-t-xl border-[3px] border-b-0 border-foreground/20 bg-card p-2.5 overflow-hidden shadow-lg">
+      {/* Browser dots */}
+      <div className="flex gap-1 mb-2">
+        <div className="w-1.5 h-1.5 rounded-full bg-destructive/50" />
+        <div className="w-1.5 h-1.5 rounded-full bg-yellow-400/50" />
+        <div className="w-1.5 h-1.5 rounded-full bg-success/50" />
+      </div>
+      {/* Dashboard header */}
+      <div className="flex items-center justify-between mb-2">
+        <span className="text-[7px] font-bold text-foreground/70">📊 Parent Dashboard</span>
+        <div className="flex items-center gap-0.5">
+          <Star className="h-2 w-2 text-accent" />
+          <span className="text-[6px] font-bold text-accent">A+</span>
+        </div>
+      </div>
+      {/* Score cards row */}
+      <div className="flex gap-1 mb-2">
+        <div className="flex-1 bg-success/10 rounded p-1 text-center">
+          <span className="text-[8px] font-bold text-success block">87%</span>
+          <span className="text-[5px] text-muted-foreground">Mastery</span>
+        </div>
+        <div className="flex-1 bg-primary/10 rounded p-1 text-center">
+          <span className="text-[8px] font-bold text-primary block">12</span>
+          <span className="text-[5px] text-muted-foreground">Topics</span>
+        </div>
+        <div className="flex-1 bg-accent/10 rounded p-1 text-center">
+          <span className="text-[8px] font-bold text-accent block">🔥 5</span>
+          <span className="text-[5px] text-muted-foreground">Streak</span>
+        </div>
+      </div>
+      {/* Bar chart */}
+      <div className="space-y-0.5">
+        <span className="text-[5px] text-muted-foreground">Subject Scores</span>
+        <div className="flex gap-1 items-end h-12">
+          {[
+            { h: 60, label: 'Math', color: 'bg-primary/40' },
+            { h: 85, label: 'Sci', color: 'bg-success/50' },
+            { h: 45, label: 'Eng', color: 'bg-accent/40' },
+            { h: 72, label: 'Hist', color: 'bg-primary/30' },
+            { h: 90, label: 'Bio', color: 'bg-success/60' },
+          ].map((bar, i) => (
+            <div key={i} className="flex-1 flex flex-col items-center gap-0.5">
+              <motion.div
+                animate={{ height: [`0%`, `${bar.h}%`] }}
+                transition={{ delay: i * 0.15 + 0.5, duration: 0.6, ease: "easeOut" }}
+                className={`w-full rounded-t ${bar.color}`}
+              />
+              <span className="text-[5px] text-muted-foreground">{bar.label}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+    {/* Laptop base */}
+    <div className="h-2 bg-foreground/10 rounded-b-xl mx-4" />
+  </div>
 );
 
 const deviceMockups = [
@@ -241,57 +380,39 @@ const HowItWorks = () => {
             />
 
             {/* Stat bar */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="flex flex-wrap justify-center gap-4 md:gap-8 mb-24"
-            >
+            <div className="flex flex-wrap justify-center gap-4 md:gap-8 mb-24">
               {platformStats.map((stat, i) => (
-                <motion.div
+                <div
                   key={i}
-                  initial={{ opacity: 0, scale: 0.9 }}
-                  whileInView={{ opacity: 1, scale: 1 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
                   className="flex items-center gap-2 px-5 py-3 rounded-full border bg-card/80 backdrop-blur shadow-sm"
                 >
                   <span className="text-xl font-bold text-primary font-display">{stat.value}</span>
                   <span className="text-sm text-muted-foreground">{stat.label}</span>
-                </motion.div>
+                </div>
               ))}
-            </motion.div>
+            </div>
 
             {/* Section 2: 4-Step Journey */}
             <div className="mb-32">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                className="text-center mb-12"
-              >
+              <div className="text-center mb-12">
                 <h2 className="text-3xl md:text-4xl font-bold font-display">
                   Your Journey in <span className="text-primary">4 Simple Steps</span>
                 </h2>
                 <p className="text-muted-foreground mt-3 max-w-2xl mx-auto">
                   From uploading your textbook to watching your grades improve — here's how it works.
                 </p>
-              </motion.div>
+              </div>
 
               <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 relative max-w-7xl mx-auto">
                 <div className="hidden lg:block absolute top-24 left-[15%] right-[15%] h-0.5 bg-gradient-to-r from-primary/30 via-accent/30 to-success/30" />
 
                 {steps.map((step, index) => (
-                  <motion.div
+                  <div
                     key={index}
-                    initial={{ opacity: 0, y: 40, scale: 0.95 }}
-                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: index * 0.15, duration: 0.5, type: "spring", stiffness: 100 }}
                     className="relative"
                   >
                     <Card className="group relative p-6 hover:shadow-xl transition-all duration-500 border bg-card/90 backdrop-blur hover:-translate-y-2 h-full">
-                      <div className="h-40 flex items-center justify-center mb-5 rounded-lg bg-muted/30 border border-dashed border-foreground/10 relative overflow-hidden">
+                      <div className="h-52 flex items-center justify-center mb-5 rounded-lg bg-muted/30 border border-dashed border-foreground/10 relative overflow-hidden">
                         <div className="absolute inset-0 bg-gradient-to-b from-transparent to-muted/20" />
                         <div className="relative z-10">
                           {deviceMockups[index]}
@@ -310,26 +431,21 @@ const HowItWorks = () => {
                       </span>
 
                       {index < steps.length - 1 && (
-                        <div className="hidden lg:flex absolute -right-5 top-24 z-30">
+                        <div className="hidden lg:flex absolute -right-5 top-28 z-30">
                           <div className="p-2 rounded-full bg-card shadow-md border">
                             <ArrowRight className="h-4 w-4 text-primary" />
                           </div>
                         </div>
                       )}
                     </Card>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </div>
 
             {/* Section 3: What Happens Inside a Session */}
             <div className="mb-32 max-w-3xl mx-auto">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                className="text-center mb-12"
-              >
+              <div className="text-center mb-12">
                 <span className="px-4 py-2 rounded-full bg-accent/10 text-accent text-sm font-semibold font-display inline-block mb-4">
                   💬 See It In Action
                 </span>
@@ -339,16 +455,12 @@ const HowItWorks = () => {
                 <p className="text-muted-foreground mt-3 max-w-xl mx-auto">
                   Our AI tutor never gives you the answer. It guides you to discover it yourself — just like the best human teachers.
                 </p>
-              </motion.div>
+              </div>
 
               <div className="space-y-4">
                 {sessionSteps.map((step, i) => (
-                  <motion.div
+                  <div
                     key={i}
-                    initial={{ opacity: 0, x: step.type === 'student' ? -30 : 30 }}
-                    whileInView={{ opacity: 1, x: 0 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.12, duration: 0.4 }}
                     className={`flex ${step.type === 'student' ? 'justify-start' : 'justify-end'}`}
                   >
                     <div className={`max-w-[85%] space-y-1.5`}>
@@ -373,41 +485,27 @@ const HowItWorks = () => {
                         )}
                       </div>
                     </div>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
 
-              <motion.p
-                initial={{ opacity: 0 }}
-                whileInView={{ opacity: 1 }}
-                viewport={{ once: true }}
-                className="text-center text-sm text-muted-foreground mt-8 italic"
-              >
+              <p className="text-center text-sm text-muted-foreground mt-8 italic">
                 This is the Socratic method — the student discovers the answer, building real understanding that lasts.
-              </motion.p>
+              </p>
             </div>
 
             {/* Section 4: Learn → Test → Unlock Cycle */}
             <div className="mb-32 max-w-4xl mx-auto">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                className="text-center mb-12"
-              >
+              <div className="text-center mb-12">
                 <h2 className="text-3xl md:text-4xl font-bold font-display">
                   The Mastery <span className="text-primary">Learning Cycle</span>
                 </h2>
                 <p className="text-muted-foreground mt-3 max-w-xl mx-auto">
                   No shortcuts. No skipping. Every topic must be truly understood before moving forward.
                 </p>
-              </motion.div>
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-              >
+              <div>
                 <Card className="p-8 md:p-10 bg-card/80 backdrop-blur">
                   <div className="flex flex-col md:flex-row items-center justify-center gap-3 md:gap-0">
                     <div className="text-center space-y-3 flex-shrink-0">
@@ -476,32 +574,22 @@ const HowItWorks = () => {
                     </span>
                   </div>
                 </Card>
-              </motion.div>
+              </div>
             </div>
 
             {/* Section 5: Who Benefits and How */}
             <div className="mb-32">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                className="text-center mb-12"
-              >
+              <div className="text-center mb-12">
                 <h2 className="text-3xl md:text-4xl font-bold font-display">
                   Built for <span className="text-primary">Everyone in Education</span>
                 </h2>
                 <p className="text-muted-foreground mt-3 max-w-2xl mx-auto">
                   Students learn better. Parents see everything. Teachers save hours.
                 </p>
-              </motion.div>
+              </div>
 
               <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0 }}
-                >
+                <div>
                   <Card className="p-6 h-full border-violet-300 dark:border-violet-700/50 bg-violet-50 dark:bg-violet-950/30">
                     <div className="flex items-center gap-3 mb-5">
                       <div className="p-2.5 rounded-lg bg-violet-100 dark:bg-violet-900/40">
@@ -523,14 +611,9 @@ const HowItWorks = () => {
                       </Button>
                     </Link>
                   </Card>
-                </motion.div>
+                </div>
 
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.1 }}
-                >
+                <div>
                   <Card className="p-6 h-full border-primary/20 bg-primary/10">
                     <div className="flex items-center gap-3 mb-5">
                       <div className="p-2.5 rounded-lg bg-primary/10">
@@ -552,14 +635,9 @@ const HowItWorks = () => {
                       </Button>
                     </Link>
                   </Card>
-                </motion.div>
+                </div>
 
-                <motion.div
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: 0.2 }}
-                >
+                <div>
                   <Card className="p-6 h-full border-accent/20 bg-accent/10">
                     <div className="flex items-center gap-3 mb-5">
                       <div className="p-2.5 rounded-lg bg-accent/10">
@@ -581,51 +659,37 @@ const HowItWorks = () => {
                       </Button>
                     </Link>
                   </Card>
-                </motion.div>
+                </div>
               </div>
             </div>
 
             {/* Section 6: Platform Capabilities */}
             <div className="mb-32">
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                whileInView={{ opacity: 1, y: 0 }}
-                viewport={{ once: true }}
-                className="text-center mb-12"
-              >
+              <div className="text-center mb-12">
                 <h2 className="text-3xl md:text-4xl font-bold font-display">
                   Platform <span className="text-primary">Capabilities</span>
                 </h2>
                 <p className="text-muted-foreground mt-3 max-w-xl mx-auto">
                   Everything you need for complete academic excellence — all in one platform.
                 </p>
-              </motion.div>
+              </div>
 
               <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4 max-w-6xl mx-auto">
                 {capabilities.map((cap, i) => (
-                  <motion.div
+                  <div
                     key={i}
-                    initial={{ opacity: 0, scale: 0.95 }}
-                    whileInView={{ opacity: 1, scale: 1 }}
-                    viewport={{ once: true }}
-                    transition={{ delay: i * 0.05 }}
                     className="group p-4 rounded-xl border bg-card/60 hover:bg-card hover:shadow-md transition-all duration-300 text-center space-y-2"
                   >
                     <cap.icon className="h-6 w-6 mx-auto text-primary group-hover:scale-110 transition-transform" />
                     <p className="text-xs font-semibold leading-tight">{cap.label}</p>
                     <p className="text-[10px] text-muted-foreground leading-snug">{cap.desc}</p>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             </div>
 
             {/* Bottom CTA Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="text-center mb-16"
-            >
+            <div className="text-center mb-16">
               <Card className="inline-block p-8 bg-gradient-to-r from-primary/10 to-secondary/10 border-2 border-primary/20">
                 <p className="text-2xl font-bold font-display mb-2">
                   {t('howItWorks.bottomCta')}
@@ -642,7 +706,7 @@ const HowItWorks = () => {
                   </Button>
                 </Link>
               </Card>
-            </motion.div>
+            </div>
           </div>
         </section>
 
