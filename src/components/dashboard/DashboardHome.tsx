@@ -55,15 +55,29 @@ export function DashboardHome({ profile, onNavigate }: DashboardHomeProps) {
 
       setWeeklyProgress(count || 0);
 
-      // Estimate study time based on questions (approx 5 min per question)
+      // Calculate actual study time from teaching_sessions
       const today = new Date().toISOString().split("T")[0];
-      const { count: todayCount } = await supabase
-        .from("questions")
-        .select("id", { count: "exact", head: true })
+      const { data: todaySessions } = await supabase
+        .from("teaching_sessions")
+        .select("session_duration_minutes")
         .eq("student_id", profile.id)
-        .gte("created_at", today);
-      
-      setTodayMinutes((todayCount || 0) * 5);
+        .gte("started_at", today);
+
+      if (todaySessions && todaySessions.length > 0) {
+        const totalMinutes = todaySessions.reduce(
+          (sum, s) => sum + (s.session_duration_minutes || 0),
+          0
+        );
+        setTodayMinutes(totalMinutes);
+      } else {
+        // Fallback: estimate from question count
+        const { count: todayCount } = await supabase
+          .from("questions")
+          .select("id", { count: "exact", head: true })
+          .eq("student_id", profile.id)
+          .gte("created_at", today);
+        setTodayMinutes((todayCount || 0) * 5);
+      }
 
       // Get streak from consecutive days with questions
       const { data: recentDays } = await supabase

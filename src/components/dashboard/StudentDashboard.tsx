@@ -105,7 +105,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     }
     
     // For college/university students (ALL 28 subjects available)
-    if (education_level === 'college' || education_level === 'competitive-exam') {
+    if (education_level === 'college' || education_level === 'competitive_exam' || education_level === 'competitive-exam') {
       return [
         'Math', 'Physics', 'Chemistry', 'Biology', 'English', 'Hindi',
         'Computer Science', 'Data Structures', 'Operating Systems',
@@ -158,7 +158,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const academicLevel = (() => {
     if (profile.education_level === 'professional') return 'professional';
     if (profile.education_level === 'college') return 'college';
-    if (profile.education_level === 'competitive-exam') return 'competitive-exam';
+    if (profile.education_level === 'competitive_exam' || profile.education_level === 'competitive-exam') return 'competitive-exam';
     return `grade-${profile.grade}`; // grade-1, grade-2, etc.
   })();
 
@@ -388,18 +388,20 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       }
 
       if (!quotaCheck.allowed) {
+        const used = quotaCheck.subscription?.questions_used ?? 0;
+        const limit = quotaCheck.subscription?.questions_limit ?? 0;
         toast.error(
-          `Question limit reached! You've used ${quotaCheck.questionsUsed} of ${quotaCheck.questionsLimit} questions. ` +
+          `Question limit reached! You've used ${used} of ${limit} questions. ` +
           `Please upgrade your plan to continue learning.`,
           { duration: 6000 }
         );
         setLoading(false);
-        setActiveTab('subscription'); // Redirect to subscription tab
+        setActiveTab('upgrade'); // Redirect to upgrade tab
         return;
       }
 
       // Log remaining quota for user awareness
-      const remaining = quotaCheck.questionsLimit - quotaCheck.questionsUsed;
+      const remaining = (quotaCheck.subscription?.questions_limit ?? 0) - (quotaCheck.subscription?.questions_used ?? 0);
       if (remaining <= 5 && remaining > 0) {
         toast.warning(`${remaining} questions remaining in your plan`, { duration: 4000 });
       }
@@ -787,6 +789,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   <Brain className="h-4 w-4" /> {t('dashboard.tabDNA')}
                 </div>
               </SelectItem>
+              <SelectItem value="review">
+                <div className="flex items-center gap-2">
+                  <Brain className="h-4 w-4" /> {t('dashboard.tabReview')}
+                </div>
+              </SelectItem>
             </SelectContent>
           </Select>
         </div>
@@ -853,10 +860,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
           </TabsList>
           <ScrollBar orientation="horizontal" />
         </ScrollArea>
-
-        <TabsContent value="velocity" className="space-y-6">
-          <LearningVelocityReport studentId={profile.id} />
-        </TabsContent>
 
 
         <TabsContent value="textbook" className="space-y-6">

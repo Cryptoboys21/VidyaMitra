@@ -23,6 +23,13 @@ const languages = [
   { code: "Malayalam", name: "മലയാളം", flag: "🇮🇳" },
   { code: "Marathi", name: "मराठी", flag: "🇮🇳" },
   { code: "Bengali", name: "বাংলা", flag: "🇮🇳" },
+  { code: "Gujarati", name: "ગુજરાતી", flag: "🇮🇳" },
+  { code: "Punjabi", name: "ਪੰਜਾਬੀ", flag: "🇮🇳" },
+  { code: "Spanish", name: "Español", flag: "🇪🇸" },
+  { code: "French", name: "Français", flag: "🇫🇷" },
+  { code: "German", name: "Deutsch", flag: "🇩🇪" },
+  { code: "Chinese", name: "中文", flag: "🇨🇳" },
+  { code: "Arabic", name: "العربية", flag: "🇸🇦" },
 ];
 
 export const Navigation = () => {
