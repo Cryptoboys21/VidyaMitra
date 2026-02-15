@@ -5235,12 +5235,12 @@ export type Database = {
           p_user_id: string
         }
         Returns: {
-          coins_awarded: number
-          error_message: string
-          monthly_earned: number
-          monthly_limit_reached: boolean
-          new_balance: number
-          success: boolean
+          out_coins_awarded: number
+          out_error_message: string
+          out_monthly_earned: number
+          out_monthly_limit_reached: boolean
+          out_new_balance: number
+          out_success: boolean
         }[]
       }
       calculate_grade_improvement: {
