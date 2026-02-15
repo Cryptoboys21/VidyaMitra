@@ -1,65 +1,58 @@
 
 
-# Fix: How It Works Page — UI Issues (All 4 Bugs + Full Polish)
+# Fix: How It Works Page — 3 Verified UI Issues
 
-## Issues Found (Verified from Code + Screenshots)
+## Issues Found (Verified from Live Screenshots)
 
-### Issue 1: Hero Badge Invisible in Light Mode
-**Line 137:** `badgeColor="bg-secondary/10 text-secondary"` -- The `text-secondary` color is too faint in light mode (it's a muted color). The badge "From Index Photo to Learning in 5 Minutes" becomes nearly invisible against the white background.
+### Issue 1: "Learn with AI" Brain Icon Invisible in Light Mode
+**Location:** Mastery Learning Cycle, Step 2 (line 333-339)
+**Root Cause:** `text-secondary` on the Brain icon and `bg-secondary/10` on its circle. In light mode, `--secondary` is `220 14% 96%` (basically white). A white icon on a nearly-white circle = invisible.
+**Verified:** Screenshot clearly shows the Brain icon is completely invisible while Lock, CheckCircle2, and Trophy icons are all visible because they use `text-muted-foreground`, `text-accent`, and `text-primary` respectively.
 
-**Fix:** Change badge color to use `text-primary` and `bg-primary/10` which has strong contrast in both dark and light modes.
+**Fix:** Change the "Learn with AI" step to use `text-primary` and `bg-primary/10` instead of secondary colors. Primary is purple — always visible in both modes.
 
-### Issue 2: 4-Step Journey Arrows Cut Off
-**Lines 215-221:** The arrow circles are positioned with `absolute -right-3` which places them partially outside the card. Combined with the card having `overflow-hidden` (line 189), the arrow gets clipped.
+### Issue 2: "For Students" Card — Icons and Background Invisible  
+**Location:** Built for Everyone section (lines 418-438)
+**Root Cause:** Same secondary color problem. The card uses `bg-secondary/10` (invisible), the GraduationCap icon (line 421) uses `text-secondary` (invisible), and all 5 bullet-point icons (line 428) use `text-secondary` (invisible). The button also uses `text-secondary` (line 434) making it nearly invisible.
+**Verified:** Screenshot shows the Students card has no visible background, no visible icons, and barely visible button compared to the Parents (purple) and Teachers (accent) cards.
 
-**Fix:** Remove `overflow-hidden` from the card. Move the gradient overlay approach to use a separate inner div for the overflow-hidden content, keeping the arrow outside the card boundary. Also increase the z-index.
+**Fix:** Change all secondary color references in the Students card to use a visible color. Use `text-violet-600 dark:text-violet-400` for icons and `bg-violet-50 dark:bg-violet-950/30` for backgrounds — this ensures strong visibility in both themes while keeping the Students card visually distinct from the Parents (primary/purple) card.
 
-### Issue 3: Mastery Learning Cycle Section is Messy
-**Lines 317-385:** The layout uses `grid-cols-1 md:grid-cols-4` but has 7 children (4 circles + 3 arrow separators). This makes the grid look uneven because arrows and circles don't align to the 4-column grid properly. The result split (pass/fail) at the end also cramps two boxes into one grid cell.
+### Issue 3: 4-Step Journey Section — User Wants More Visual Impact
+**Location:** Lines 178-227
+**Current State:** Plain text cards with step numbers, description, and a small monospace "visual" text block. Functional but flat.
+**User Request:** "Something more attractive with computer and mobile mockups and show it with animation"
 
-**Fix:** Redesign as a clean horizontal flow using flexbox instead of grid. Use a step-by-step linear layout with:
-- 4 main step circles connected by styled arrows
-- Below the last step, show the pass/fail branch as two distinct outcome cards
-- On mobile, stack vertically with down arrows
-- Add color progression (gray -> blue -> purple -> green/red) for visual clarity
+**Fix:** Redesign each step card to include a CSS-based device mockup illustration:
+- Step 01 (Upload Index): A phone frame with a camera icon and "scanning" animation (pulsing lines)
+- Step 02 (AI Timeline): A laptop frame showing a calendar/timeline visualization
+- Step 03 (Learn-Test-Unlock): A tablet frame showing chat bubbles with a progress bar
+- Step 04 (Parent Dashboard): A laptop frame showing a bar chart dashboard
 
-### Issue 4: Student Card Background Not Visible
-**Line 421:** `bg-secondary/5` -- The 5% opacity is too low to be visible in light mode. The card looks like it has no background, making it look "off" compared to the Parents and Teachers cards.
+These are pure CSS/div-based mockups (no images needed). Each card gets a staggered entrance animation using framer-motion that's already imported. The mockups sit at the top of each card replacing the current gradient icon circle.
 
-**Fix:** Increase opacity to `bg-secondary/10` and add a subtle inner border or stronger background to match the visual weight of the other two cards.
+### Issue 4: CTA Badge "Cutting Behind Background"
+**Location:** Line 125 — the section wrapper has `overflow-hidden`
+**Root Cause:** The `overflow-hidden` on the parent section can clip content that extends beyond its bounds in certain viewport sizes or when decorative blur elements overlap. The badge at the top sits inside this container.
 
-### Bonus Issue 5: Consistency Check on All Cards
-The Parents card uses `bg-primary/5` (line 451) and Teachers card uses `bg-accent/5` (line 481) -- all three suffer from the same low-opacity issue in light mode. Fix all three together.
+**Fix:** Remove `overflow-hidden` from the section. The decorative blur circles (lines 126-127) can use `pointer-events-none` and be contained via `overflow-hidden` on individual decorative containers instead, preventing any clipping of actual content.
 
 ## Technical Changes
 
 ### File: `src/pages/HowItWorks.tsx`
 
-**Change 1 - Badge color (line 137):**
-- From: `badgeColor="bg-secondary/10 text-secondary"`
-- To: `badgeColor="bg-primary/10 text-primary"`
-
-**Change 2 - Card overflow + arrow fix (line 189, 215-221):**
-- Remove `overflow-hidden` from Card className
-- Move gradient overlay div to clip within its own bounds
-- Change arrow position from `-right-3` to `-right-5` to ensure it sits cleanly between cards
-- Add `bg-card` (solid) instead of `bg-background` for the arrow circle to ensure visibility in both themes
-
-**Change 3 - Mastery cycle redesign (lines 309-395):**
-- Replace `grid grid-cols-1 md:grid-cols-4` with a flexbox-based linear flow
-- Use `flex flex-col md:flex-row items-center justify-center gap-4` for the main steps
-- Each step is a circle + label unit
-- Arrows connect them horizontally on desktop, vertically on mobile
-- Pass/Fail outcome rendered as two cards below the last step, centered with a branching visual
-
-**Change 4 - Card backgrounds (lines 421, 451, 481):**
-- Student: `bg-secondary/5` -> `bg-secondary/10`
-- Parents: `bg-primary/5` -> `bg-primary/10`
-- Teachers: `bg-accent/5` -> `bg-accent/10`
+1. **Line 125:** Remove `overflow-hidden` from section, add it only to a decorative wrapper div
+2. **Lines 333-339:** Change `bg-secondary/10` to `bg-primary/10`, `border-secondary/30` to `border-primary/30`, `text-secondary` to `text-primary` for Learn with AI step
+3. **Lines 178-227:** Redesign 4-step cards with CSS device mockups (phone/laptop/tablet frames using divs and borders) and enhanced framer-motion animations (scale + fade + stagger)
+4. **Lines 418-438:** Replace all `secondary` color references in Students card:
+   - Card: `bg-secondary/10 border-secondary/20` to visible violet shades
+   - Icon: `text-secondary` to visible violet  
+   - Bullet icons: `text-secondary` to visible violet
+   - Button: `text-secondary border-secondary/30` to visible violet
 
 ## What This Does NOT Change
 - No translation file changes
-- No backend changes
-- No new dependencies
-- No changes to other pages
+- No backend/database changes  
+- No new dependencies (uses existing framer-motion and CSS only)
+- No changes to other pages or components
 
