@@ -10,7 +10,7 @@ import {
   ArrowRight, ArrowDown, MessageCircle, Lightbulb, Brain, Sparkles, Trophy,
   BookOpen, Globe, Languages, Dna, RefreshCw, Route, Coins, Target,
   Users, Eye, TrendingUp, School, ClipboardList, LineChart,
-  Bot, Shield, Repeat, RotateCcw, X
+  Bot, Shield, Repeat, RotateCcw, X, Monitor, Smartphone, Tablet
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -109,6 +109,107 @@ const teacherBenefits = [
   { icon: Bot, text: "AI identifies struggling students before exams" },
 ];
 
+/* CSS Device Mockup Components */
+const PhoneMockup = () => (
+  <div className="mx-auto w-20 h-36 rounded-xl border-2 border-foreground/15 bg-card relative overflow-hidden shadow-sm">
+    <div className="w-8 h-1 bg-foreground/10 rounded-full mx-auto mt-1" />
+    <div className="p-2 mt-2 space-y-1.5">
+      <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 2, repeat: Infinity }} className="w-full h-1.5 bg-primary/30 rounded" />
+      <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 2, repeat: Infinity, delay: 0.3 }} className="w-3/4 h-1.5 bg-primary/20 rounded" />
+      <motion.div animate={{ opacity: [0.3, 1, 0.3] }} transition={{ duration: 2, repeat: Infinity, delay: 0.6 }} className="w-full h-1.5 bg-primary/30 rounded" />
+      <div className="flex justify-center mt-2">
+        <motion.div animate={{ scale: [1, 1.2, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>
+          <Camera className="h-5 w-5 text-primary/50" />
+        </motion.div>
+      </div>
+      <motion.div animate={{ scaleX: [0, 1] }} transition={{ duration: 1.5, repeat: Infinity }} className="w-full h-0.5 bg-primary/40 rounded origin-left mt-1" />
+    </div>
+  </div>
+);
+
+const LaptopMockup = ({ children }: { children: React.ReactNode }) => (
+  <div className="mx-auto w-full max-w-[140px]">
+    <div className="rounded-t-lg border-2 border-b-0 border-foreground/15 bg-card p-1.5 overflow-hidden">
+      <div className="flex gap-0.5 mb-1.5">
+        <div className="w-1 h-1 rounded-full bg-destructive/40" />
+        <div className="w-1 h-1 rounded-full bg-yellow-400/40" />
+        <div className="w-1 h-1 rounded-full bg-success/40" />
+      </div>
+      {children}
+    </div>
+    <div className="h-1.5 bg-foreground/10 rounded-b-lg mx-2" />
+  </div>
+);
+
+const TimelineMockup = () => (
+  <LaptopMockup>
+    <div className="space-y-1">
+      {[0, 1, 2, 3].map(i => (
+        <motion.div
+          key={i}
+          initial={{ scaleX: 0 }}
+          whileInView={{ scaleX: 1 }}
+          viewport={{ once: true }}
+          transition={{ delay: i * 0.2 + 0.5, duration: 0.4 }}
+          className="origin-left"
+        >
+          <div className="flex items-center gap-1">
+            <div className="w-1.5 h-1.5 rounded-full bg-primary/60 flex-shrink-0" />
+            <div className={`h-1 rounded bg-primary/${20 + i * 10}`} style={{ width: `${50 + i * 12}%` }} />
+          </div>
+        </motion.div>
+      ))}
+    </div>
+  </LaptopMockup>
+);
+
+const ChatMockup = () => (
+  <div className="mx-auto w-24 h-32 rounded-lg border-2 border-foreground/15 bg-card overflow-hidden p-1.5">
+    <div className="space-y-1">
+      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 0.5 }} className="w-3/4 h-2 bg-muted rounded-lg rounded-bl-none" />
+      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 0.8 }} className="w-2/3 h-2 bg-primary/20 rounded-lg rounded-br-none ml-auto" />
+      <motion.div animate={{ opacity: [0, 1] }} transition={{ delay: 1.1 }} className="w-3/4 h-2 bg-muted rounded-lg rounded-bl-none" />
+    </div>
+    <div className="mt-2">
+      <div className="w-full bg-muted/50 rounded-full h-1.5 overflow-hidden">
+        <motion.div
+          animate={{ width: ["0%", "75%"] }}
+          transition={{ delay: 1.4, duration: 1 }}
+          className="h-full bg-primary/50 rounded-full"
+        />
+      </div>
+      <p className="text-[6px] text-muted-foreground text-center mt-0.5">75% Mastery</p>
+    </div>
+  </div>
+);
+
+const DashboardMockup = () => (
+  <LaptopMockup>
+    <div className="space-y-1">
+      <div className="flex gap-0.5 items-end h-10">
+        {[40, 55, 35, 70, 60, 80, 75].map((h, i) => (
+          <motion.div
+            key={i}
+            initial={{ height: 0 }}
+            whileInView={{ height: `${h}%` }}
+            viewport={{ once: true }}
+            transition={{ delay: i * 0.1 + 0.5, duration: 0.4 }}
+            className={`flex-1 rounded-t ${i >= 5 ? 'bg-success/50' : 'bg-primary/30'}`}
+          />
+        ))}
+      </div>
+      <div className="w-full h-px bg-foreground/10" />
+    </div>
+  </LaptopMockup>
+);
+
+const deviceMockups = [
+  <PhoneMockup />,
+  <TimelineMockup />,
+  <ChatMockup />,
+  <DashboardMockup />,
+];
+
 const HowItWorks = () => {
   const { t } = useTranslation();
   const steps = (t('howItWorks.steps') as any[]).map((step, idx) => ({
@@ -122,9 +223,11 @@ const HowItWorks = () => {
     <div className="min-h-screen">
       <Navigation />
       <main className="pt-32">
-        <section className="relative overflow-hidden">
-          <div className="absolute bottom-0 left-0 w-96 h-96 bg-secondary/10 rounded-full blur-3xl" />
-          <div className="absolute top-20 right-0 w-72 h-72 bg-primary/5 rounded-full blur-3xl" />
+        <section className="relative">
+          <div className="absolute inset-0 overflow-hidden pointer-events-none">
+            <div className="absolute bottom-0 left-0 w-96 h-96 bg-secondary/10 rounded-full blur-3xl" />
+            <div className="absolute top-20 right-0 w-72 h-72 bg-primary/5 rounded-full blur-3xl" />
+          </div>
 
           <div className="container mx-auto px-4 relative z-10">
             {/* Section 1: Hero + Stats */}
@@ -175,47 +278,39 @@ const HowItWorks = () => {
                 </p>
               </motion.div>
 
-              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6 relative max-w-7xl mx-auto">
-                <div className="hidden lg:block absolute top-1/2 left-[12%] right-[12%] h-0.5 bg-gradient-to-r from-primary via-secondary to-success opacity-20" style={{ transform: 'translateY(-50%)' }} />
+              <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8 relative max-w-7xl mx-auto">
+                <div className="hidden lg:block absolute top-24 left-[15%] right-[15%] h-0.5 bg-gradient-to-r from-primary/30 via-accent/30 to-success/30" />
 
                 {steps.map((step, index) => (
                   <motion.div
                     key={index}
-                    initial={{ opacity: 0, y: 30 }}
-                    whileInView={{ opacity: 1, y: 0 }}
+                    initial={{ opacity: 0, y: 40, scale: 0.95 }}
+                    whileInView={{ opacity: 1, y: 0, scale: 1 }}
                     viewport={{ once: true }}
-                    transition={{ delay: index * 0.15, duration: 0.5 }}
+                    transition={{ delay: index * 0.15, duration: 0.5, type: "spring", stiffness: 100 }}
+                    className="relative"
                   >
-                    <Card className="group relative p-8 hover:shadow-xl transition-all duration-500 border-0 bg-card/80 backdrop-blur hover:-translate-y-2 h-full">
-                      <div className="overflow-hidden absolute inset-0 rounded-xl pointer-events-none">
-                        <div className="absolute top-0 right-2 text-[80px] font-bold opacity-[0.06] leading-none font-display select-none">
-                          {step.number}
+                    <Card className="group relative p-6 hover:shadow-xl transition-all duration-500 border bg-card/90 backdrop-blur hover:-translate-y-2 h-full">
+                      <div className="h-40 flex items-center justify-center mb-5 rounded-lg bg-muted/30 border border-dashed border-foreground/10 relative overflow-hidden">
+                        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-muted/20" />
+                        <div className="relative z-10">
+                          {deviceMockups[index]}
                         </div>
-                        <div className={`absolute inset-0 bg-gradient-to-br ${step.color} opacity-0 group-hover:opacity-10 transition-opacity duration-500`} />
                       </div>
 
-                      <div className="relative space-y-5">
-                        <div className={`p-4 rounded-xl bg-gradient-to-br ${step.color} w-fit shadow-soft group-hover:shadow-glow transition-all duration-500 group-hover:scale-110`}>
-                          <div className="text-primary-foreground">{step.icon}</div>
-                        </div>
-
-                        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10">
-                          <span className="text-xs font-semibold text-primary font-display">Step {step.number}</span>
-                        </div>
-                        <h3 className="text-xl font-semibold font-display leading-snug">{step.title}</h3>
-                        <p className="text-sm text-muted-foreground leading-relaxed">{step.description}</p>
-
-                        <div className="p-3 rounded-lg bg-muted/50 border">
-                          <p className="text-xs font-mono text-center">{step.visual}</p>
-                        </div>
-
-                        <span className="inline-block text-xs font-semibold text-success bg-success/10 px-3 py-1 rounded-full">
-                          ⚡ {step.time}
-                        </span>
+                      <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 mb-3">
+                        <span className="text-xs font-semibold text-primary font-display">Step {step.number}</span>
                       </div>
+
+                      <h3 className="text-lg font-semibold font-display leading-snug mb-2">{step.title}</h3>
+                      <p className="text-sm text-muted-foreground leading-relaxed mb-3">{step.description}</p>
+
+                      <span className="inline-block text-xs font-semibold text-success bg-success/10 px-3 py-1 rounded-full">
+                        ⚡ {step.time}
+                      </span>
 
                       {index < steps.length - 1 && (
-                        <div className="hidden lg:flex absolute -right-5 top-1/2 transform -translate-y-1/2 z-30">
+                        <div className="hidden lg:flex absolute -right-5 top-24 z-30">
                           <div className="p-2 rounded-full bg-card shadow-md border">
                             <ArrowRight className="h-4 w-4 text-primary" />
                           </div>
@@ -308,16 +403,13 @@ const HowItWorks = () => {
                 </p>
               </motion.div>
 
-              {/* Flow diagram */}
               <motion.div
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
               >
                 <Card className="p-8 md:p-10 bg-card/80 backdrop-blur">
-                  {/* Main flow - flexbox */}
                   <div className="flex flex-col md:flex-row items-center justify-center gap-3 md:gap-0">
-                    {/* Step 1: Locked */}
                     <div className="text-center space-y-3 flex-shrink-0">
                       <div className="w-16 h-16 mx-auto rounded-full bg-muted flex items-center justify-center border-2 border-muted-foreground/20">
                         <Lock className="h-7 w-7 text-muted-foreground" />
@@ -329,10 +421,9 @@ const HowItWorks = () => {
                     <div className="hidden md:flex items-center px-3"><ArrowRight className="h-5 w-5 text-muted-foreground/50" /></div>
                     <div className="flex md:hidden py-1"><ArrowDown className="h-5 w-5 text-muted-foreground/50" /></div>
 
-                    {/* Step 2: Learn */}
                     <div className="text-center space-y-3 flex-shrink-0">
-                      <div className="w-16 h-16 mx-auto rounded-full bg-secondary/10 flex items-center justify-center border-2 border-secondary/30">
-                        <Brain className="h-7 w-7 text-secondary" />
+                      <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center border-2 border-primary/30">
+                        <Brain className="h-7 w-7 text-primary" />
                       </div>
                       <h4 className="font-semibold text-sm">Learn with AI</h4>
                       <p className="text-xs text-muted-foreground">Socratic hints, not answers</p>
@@ -341,7 +432,6 @@ const HowItWorks = () => {
                     <div className="hidden md:flex items-center px-3"><ArrowRight className="h-5 w-5 text-muted-foreground/50" /></div>
                     <div className="flex md:hidden py-1"><ArrowDown className="h-5 w-5 text-muted-foreground/50" /></div>
 
-                    {/* Step 3: Test */}
                     <div className="text-center space-y-3 flex-shrink-0">
                       <div className="w-16 h-16 mx-auto rounded-full bg-accent/10 flex items-center justify-center border-2 border-accent/30">
                         <CheckCircle2 className="h-7 w-7 text-accent" />
@@ -353,7 +443,6 @@ const HowItWorks = () => {
                     <div className="hidden md:flex items-center px-3"><ArrowRight className="h-5 w-5 text-muted-foreground/50" /></div>
                     <div className="flex md:hidden py-1"><ArrowDown className="h-5 w-5 text-muted-foreground/50" /></div>
 
-                    {/* Step 4: Result */}
                     <div className="text-center space-y-3 flex-shrink-0">
                       <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center border-2 border-primary/30">
                         <Trophy className="h-7 w-7 text-primary" />
@@ -363,7 +452,6 @@ const HowItWorks = () => {
                     </div>
                   </div>
 
-                  {/* Pass / Fail outcomes */}
                   <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-4 max-w-lg mx-auto">
                     <div className="p-4 rounded-xl bg-success/10 border border-success/20 text-center space-y-2">
                       <div className="w-10 h-10 mx-auto rounded-full bg-success/20 flex items-center justify-center">
@@ -408,37 +496,35 @@ const HowItWorks = () => {
               </motion.div>
 
               <div className="grid md:grid-cols-3 gap-6 max-w-6xl mx-auto">
-                {/* Students */}
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
                   viewport={{ once: true }}
                   transition={{ delay: 0 }}
                 >
-                  <Card className="p-6 h-full border-secondary/20 bg-secondary/10">
+                  <Card className="p-6 h-full border-violet-300 dark:border-violet-700/50 bg-violet-50 dark:bg-violet-950/30">
                     <div className="flex items-center gap-3 mb-5">
-                      <div className="p-2.5 rounded-lg bg-secondary/10">
-                        <GraduationCap className="h-6 w-6 text-secondary" />
+                      <div className="p-2.5 rounded-lg bg-violet-100 dark:bg-violet-900/40">
+                        <GraduationCap className="h-6 w-6 text-violet-600 dark:text-violet-400" />
                       </div>
                       <h3 className="text-lg font-bold font-display">For Students</h3>
                     </div>
                     <ul className="space-y-3">
                       {studentBenefits.map((b, i) => (
                         <li key={i} className="flex items-start gap-2.5">
-                          <b.icon className="h-4 w-4 text-secondary mt-0.5 flex-shrink-0" />
+                          <b.icon className="h-4 w-4 text-violet-600 dark:text-violet-400 mt-0.5 flex-shrink-0" />
                           <span className="text-sm text-muted-foreground">{b.text}</span>
                         </li>
                       ))}
                     </ul>
                     <Link to="/demo" className="inline-block mt-5">
-                      <Button variant="outline" size="sm" className="text-secondary border-secondary/30 hover:bg-secondary/10">
+                      <Button variant="outline" size="sm" className="text-violet-600 dark:text-violet-400 border-violet-300 dark:border-violet-700/50 hover:bg-violet-100 dark:hover:bg-violet-900/40">
                         Try Free Demo <ArrowRight className="ml-1 h-3 w-3" />
                       </Button>
                     </Link>
                   </Card>
                 </motion.div>
 
-                {/* Parents */}
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
@@ -468,7 +554,6 @@ const HowItWorks = () => {
                   </Card>
                 </motion.div>
 
-                {/* Teachers */}
                 <motion.div
                   initial={{ opacity: 0, y: 20 }}
                   whileInView={{ opacity: 1, y: 0 }}
