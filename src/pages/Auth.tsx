@@ -109,14 +109,15 @@ export default function Auth() {
         } else {
           toast.error(error.message);
         }
-        throw error;
+        setLoading(false);
+        return;
       }
 
       toast.success(t('auth.success.welcomeBack'));
       await handleDemoConversion();
       navigate(redirectTo || '/dashboard');
     } catch (error: any) {
-      toast.error(error.message);
+      console.error('Login error:', error.message);
     } finally {
       setLoading(false);
     }
@@ -224,7 +225,8 @@ export default function Auth() {
         } else {
           toast.error(error.message);
         }
-        throw error;
+        setLoading(false);
+        return;
       }
 
       // Handle referral code if present
@@ -275,7 +277,7 @@ export default function Auth() {
         navigate(redirectTo || '/dashboard');
       }, 1000);
     } catch (error: any) {
-      toast.error(error.message);
+      console.error('Signup error:', error.message);
     } finally {
       setLoading(false);
     }
