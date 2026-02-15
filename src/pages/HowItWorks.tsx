@@ -4,7 +4,8 @@ import { PageHero } from "@/components/shared/PageHero";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CTA } from "@/components/landing/CTA";
-import { motion } from "framer-motion";
+import { motion, useInView } from "framer-motion";
+import { useRef } from "react";
 import {
   Camera, Calendar, GraduationCap, BarChart3, Lock, Unlock, CheckCircle2,
   ArrowRight, ArrowDown, MessageCircle, Lightbulb, Brain, Sparkles, Trophy,
@@ -358,6 +359,9 @@ const HowItWorks = () => {
     color: stepColors[idx]
   }));
 
+  const sessionRef = useRef(null);
+  const sessionInView = useInView(sessionRef, { once: true, margin: "-100px" });
+
   return (
     <div className="min-h-screen">
       <Navigation />
@@ -457,10 +461,13 @@ const HowItWorks = () => {
                 </p>
               </div>
 
-              <div className="space-y-4">
+              <div className="space-y-4" ref={sessionRef}>
                 {sessionSteps.map((step, i) => (
-                  <div
+                  <motion.div
                     key={i}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={sessionInView ? { opacity: 1, y: 0 } : { opacity: 0, y: 20 }}
+                    transition={{ delay: i * 0.5, duration: 0.4, ease: "easeOut" }}
                     className={`flex ${step.type === 'student' ? 'justify-start' : 'justify-end'}`}
                   >
                     <div className={`max-w-[85%] space-y-1.5`}>
@@ -485,7 +492,7 @@ const HowItWorks = () => {
                         )}
                       </div>
                     </div>
-                  </div>
+                  </motion.div>
                 ))}
               </div>
 
