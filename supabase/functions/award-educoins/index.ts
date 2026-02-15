@@ -268,17 +268,17 @@ serve(async (req) => {
 
     const result = awardResult?.[0];
 
-    console.log(`Awarded ${result?.coins_awarded || 0} EduCoins to user ${user.id} for ${source_type}`);
+    console.log(`Awarded ${result?.out_coins_awarded || 0} EduCoins to user ${user.id} for ${source_type}`);
 
     return new Response(
       JSON.stringify({
-        success: result?.success || false,
-        coins_awarded: result?.coins_awarded || 0,
-        new_balance: result?.new_balance || 0,
-        monthly_earned: result?.monthly_earned || 0,
-        monthly_limit_reached: result?.monthly_limit_reached || false,
+        success: result?.out_success || false,
+        coins_awarded: result?.out_coins_awarded || 0,
+        new_balance: result?.out_new_balance || 0,
+        monthly_earned: result?.out_monthly_earned || 0,
+        monthly_limit_reached: result?.out_monthly_limit_reached || false,
         description: description,
-        error_message: result?.error_message || null
+        error_message: result?.out_error_message || null
       }),
       { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
     );
