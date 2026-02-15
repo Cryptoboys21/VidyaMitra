@@ -1,89 +1,70 @@
 
 
-# Fix: EduCoins Not Being Awarded -- Root Cause Analysis & Implementation Plan
+# Fix: EduCoins Database Function Crash -- The Real Root Cause
 
-## Problem Summary
+## Problem Found
 
-EduCoins are always showing 0 because the frontend code that calls the `award-educoins` backend function is sending **wrong field names**, making every single award request fail silently.
+The `award_educoins` database function **crashes on EVERY call** with this error:
 
----
-
-## Root Causes Found
-
-### Issue 1: Wrong Field Names in Mastery Test Awards (CRITICAL)
-
-**File:** `src/components/dashboard/MasteryTestInterface.tsx` (3 locations: lines 396-402, 529-535, 592-598)
-
-The code sends:
-```text
-earnType: 'mastery_test'     --> backend expects: source_type
-sourceId: testSessionId      --> backend expects: source_id
+```
+column reference "monthly_earned" is ambiguous
 ```
 
-The backend function reads `source_type` from the request body and gets `undefined`, so it returns error: "source_type is required". Every mastery test award fails silently. This is the **primary reason** students have 0 EduCoins.
+This means no EduCoins have EVER been awarded to ANY student, regardless of the frontend fixes we made earlier. The frontend fixes were correct and necessary, but the database function itself has been broken the entire time.
 
-### Issue 2: Missing attempt_number in Mastery Test Metadata
+## Root Cause
 
-Even after fixing field names, the metadata sent doesn't include `attempt_number` which the backend uses to determine coin amounts (100/50/25/10 coins based on attempt). Without it, it defaults to attempt 1, always awarding 100 coins regardless.
+The function declares `RETURNS TABLE(... monthly_earned integer ...)` and inside the function body it runs:
 
-### Issue 3: TopicTutorPage Sends Invalid source_type
-
-**File:** `src/components/dashboard/TopicTutorPage.tsx` (line 236)
-
-Sends `source_type: 'topic_mastery'` but the backend only handles: `mastery_test`, `streak`, `module_mastery`, `daily_challenge`. This hits the `default` case and returns error "Unknown source_type: topic_mastery".
-
-### Issue 4: Streak Milestone Logic Too Restrictive
-
-**File:** `src/components/dashboard/LearningStreaks.tsx` (line 138)
-
-The condition `streak >= milestone.days && streak < milestone.days + 1` only triggers on the EXACT day (e.g., streak of exactly 3). A student with a streak of 4 or 5 will never get the 3-day bonus. Should trigger once per milestone using a "highest unclaimed" approach.
-
----
-
-## Implementation Plan
-
-### Step 1: Fix MasteryTestInterface.tsx -- Correct Field Names (3 locations)
-
-Change all 3 calls from:
-```text
-earnType: 'mastery_test'  -->  source_type: 'mastery_test'
-sourceId: testSessionId   -->  source_id: testSessionId
-metadata: { subject, topic, score, totalQuestions }
-```
-to:
-```text
-source_type: 'mastery_test'
-source_id: testSessionId
-metadata: { attempt_number: attemptNumber, topic, score: finalScore }
+```sql
+UPDATE educoin_wallets
+SET monthly_earned = monthly_earned + v_coins_to_award
 ```
 
-Also need to track `attemptNumber` -- this can be derived from the mastery test session's attempt count, or default to 1 for the first attempt.
+PostgreSQL cannot tell if `monthly_earned` refers to:
+- The `educoin_wallets.monthly_earned` column (intended)
+- The `monthly_earned` output parameter from `RETURNS TABLE`
 
-### Step 2: Fix TopicTutorPage.tsx -- Use Valid source_type
+This ambiguity causes a crash on every invocation.
 
-Change from `source_type: 'topic_mastery'` to `source_type: 'module_mastery'` with proper metadata:
-```text
-source_type: 'module_mastery'
-metadata: { mastery_level: 'topic', name: topicName, average_score: score }
-```
+## Solution -- Two Parts
 
-### Step 3: Fix LearningStreaks.tsx -- Fix Milestone Condition
+### Part 1: Fix the database function (required)
 
-Change the condition so each milestone triggers once (the first time the streak reaches that threshold), not only on the exact day. Use localStorage to track which milestones have been awarded for the current streak cycle.
+Recreate the `award_educoins` function with fully qualified column references. All references to table columns inside UPDATE/SELECT statements will use the table name prefix (e.g., `educoin_wallets.monthly_earned`) to eliminate ambiguity.
 
-### Step 4: Add Auth Header to All award-educoins Calls
+### Part 2: Retroactively award coins for past activity (one-time data fix)
 
-The backend requires an `Authorization` header. Currently, `LearningStreaks.tsx` does NOT pass it, and `MasteryTestInterface.tsx` does NOT pass it either. Supabase client auto-sends the anon key, but the edge function explicitly checks for `Authorization` header. Need to verify and add session tokens to all calls.
+This student (and potentially others) has earned EduCoins through past activity that were never credited. Based on the data:
 
----
+| Activity | Attempt | Coins Owed |
+|----------|---------|------------|
+| Linear Equations mastery (1st attempt pass) | 1 | 100 |
+| Linear Equations mastery (2nd attempt pass) | 2 | 50 |
+| Gravitation mastery (1st attempt pass) | 1 | 100 |
+| Gravitation mastery (2nd attempt pass) | 2 | 50 |
+| Gravitation mastery (3rd attempt pass) | 3 | 25 |
+| Gravitation mastery (4th attempt pass) | 4 | 10 |
+| Gravitation mastery (5th attempt pass) | 5 | 10 |
+| **Total** | | **345** |
+
+After fixing the function, we run retroactive awards for all students with uncredited passed mastery tests by calling the fixed `award_educoins` function for each qualifying record.
 
 ## Files to Change
 
-| File | Change |
-|------|--------|
-| `src/components/dashboard/MasteryTestInterface.tsx` | Fix field names at 3 locations, add attempt tracking, add auth header |
-| `src/components/dashboard/TopicTutorPage.tsx` | Change `topic_mastery` to `module_mastery` with proper metadata |
-| `src/components/dashboard/LearningStreaks.tsx` | Fix streak milestone condition logic |
+| Component | Change |
+|-----------|--------|
+| Database function `award_educoins` | Fix ambiguous column references by qualifying with table names |
+| One-time data migration | Award retroactive EduCoins for all students with passed mastery tests and 0 transactions |
 
-No backend changes needed -- the `award-educoins` edge function and `award_educoins` database function are correctly implemented. The problem is entirely on the frontend sending wrong data.
+## Technical Details
+
+The fix qualifies every column reference inside the function body:
+- `monthly_earned` becomes `educoin_wallets.monthly_earned` in UPDATE statements
+- `balance` becomes `educoin_wallets.balance` in UPDATE/SELECT statements
+- `lifetime_earned` becomes `educoin_wallets.lifetime_earned`
+- Same treatment for `educoin_monthly_limits` columns (`earned_this_month`, `redemptions_count`)
+- Output column names in RETURNS TABLE are renamed with an `out_` prefix to avoid any future ambiguity
+
+No frontend code changes needed -- the previous fixes to field names are already correct.
 
