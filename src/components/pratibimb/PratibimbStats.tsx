@@ -1,12 +1,8 @@
 import { motion } from "framer-motion";
 import { Brain, Globe, FileCheck, Bell } from "lucide-react";
+import { useTranslation } from "@/hooks/useTranslation";
 
-const capabilities = [
-  { icon: Brain, label: "28 Subject-Specific AI Tutors", description: "From Math to UPSC Polity" },
-  { icon: Globe, label: "35+ Boards & Curricula Supported", description: "CBSE, ICSE, All Indian State Boards, IB, IGCSE & Competitive Exams" },
-  { icon: FileCheck, label: "Automated AI Grading", description: "Homework graded overnight by AI" },
-  { icon: Bell, label: "Daily Parent Reports", description: "Learning DNA reports sent every morning" },
-];
+const icons = [Brain, Globe, FileCheck, Bell];
 
 const boards = [
   "CBSE", "ICSE", "IB", "IGCSE",
@@ -17,29 +13,34 @@ const boards = [
 ];
 
 export const PratibimbStats = () => {
+  const { t } = useTranslation();
+  const capabilities = t('pratibimb.stats.capabilities');
+
   return (
     <section className="py-16 border-y border-border/50 bg-muted/20">
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-          {capabilities.map((cap, i) => (
-            <motion.div
-              key={cap.label}
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              transition={{ delay: i * 0.1, duration: 0.5 }}
-              className="text-center space-y-3 p-6"
-            >
-              <cap.icon className="w-8 h-8 mx-auto text-primary" />
-              <span className="text-lg font-bold block">{cap.label}</span>
-              <span className="text-sm text-muted-foreground block">{cap.description}</span>
-            </motion.div>
-          ))}
+          {(Array.isArray(capabilities) ? capabilities : []).map((cap: any, i: number) => {
+            const Icon = icons[i] || Brain;
+            return (
+              <motion.div
+                key={i}
+                initial={{ opacity: 0, y: 20 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ delay: i * 0.1, duration: 0.5 }}
+                className="text-center space-y-3 p-6"
+              >
+                <Icon className="w-8 h-8 mx-auto text-primary" />
+                <span className="text-lg font-bold block">{cap.label}</span>
+                <span className="text-sm text-muted-foreground block">{cap.description}</span>
+              </motion.div>
+            );
+          })}
         </div>
 
-        {/* Board badges */}
         <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
-          <span className="text-sm text-muted-foreground mr-2">Supports:</span>
+          <span className="text-sm text-muted-foreground mr-2">{t('pratibimb.stats.supports')}</span>
           {boards.map((board) => (
             <span
               key={board}
