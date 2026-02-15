@@ -1,111 +1,109 @@
 
 
-# Redesign: Features Page — From Basic to Premium
+# Add Complete Multilingual Translation for Pratibimb Page
 
-## Current State (Verified from Screenshots)
+## Problem (Verified)
 
-The Features page at `/features` currently has:
-1. A plain hero section (badge + title + subtitle)
-2. Five small feature cards in a 3x2 grid — each has just an icon, title, one-line description, and a green benefit tag
-3. A "Why Parents Choose Us Over ChatGPT" comparison (2 side-by-side cards)
-4. A hardcoded comparison table (not using translations)
-5. A "See How It Works" CTA button
-6. Bottom CTA section
+The entire Pratibimb page (`/pratibimb`) has **zero translation support**. Every string across all 7 components is hardcoded in English. The translation file (`src/lib/translations.ts`) has no `pratibimb` key in any of the 15 languages. When a user switches language, the Pratibimb page stays fully in English.
 
-**Problems:**
-- Only 5 features shown — the platform has many more (Learning DNA, Spaced Repetition, EduCoins, Voice tutoring, Mock Interviews, UPSC prep, etc.)
-- Feature cards are text-only with tiny icons — no visual storytelling
-- Comparison table is hardcoded in English (not using translation keys)
-- No animations or visual engagement
-- No use-case illustrations showing HOW each feature works
-- Missing key platform capabilities
+## Scope of Work
 
-## Redesign Plan
+**7 components** need translation, containing approximately **120+ unique translatable strings**:
 
-### Section 1: Enhanced Hero
-- Larger heading with gradient text accent
-- Animated stats bar below subtitle (e.g., "28 AI Tutors | 35+ Boards | 10+ Languages | 92% Improvement")
-- Staggered CSS fade-in animations using `animate-fade-in` with `animationDelay`
+1. **PratibimbHero** (18 strings): badge, heading, subheading, button labels, feature strip items, mockup labels
+2. **PratibimbStats** (9 strings): 4 capability labels + descriptions, "Supports:" label
+3. **PratibimbPainPoints** (16 strings): section heading, subtitle, timeline column titles/subtitles, 10 timeline items
+4. **PratibimbFeatures** (40+ strings): section heading, subtitle, 4 persona tabs (label, mockup title), 16 feature cards (title + description each), plus mockup labels
+5. **PratibimbForWhom** (14 strings): section heading, subtitle, 4 institute type cards (title, description, highlight)
+6. **PratibimbHowItWorks** (16 strings): section heading, subtitle, 5 steps (title, time, description), total time callout
+7. **PratibimbCTA** (8 strings): heading, subtitle, button text, 5 trust badges
 
-### Section 2: Core Features — Visual Showcase (Replaces Current 5 Cards)
-Instead of plain icon+text cards, each of the 5 core features gets a **full-width alternating layout** (image-left/text-right, then text-left/image-right):
+## Solution
 
-- **Progressive Topic Unlocking**: CSS illustration showing a chain of topics with locks/unlocks and a progress bar
-- **Hint System (Not Answers)**: CSS mockup of a chat showing Question > Hint 1 > Hint 2 > Student solves — similar to what we built for How It Works
-- **Subject-Specific AI Tutors**: Grid of subject icons (Math, Physics, Chemistry, Biology, etc.) with distinct colors
-- **Daily Parent Dashboard**: CSS mockup of a dashboard card showing today's stats (time, score, topics)
-- **Global & Affordable**: World map dots or flag icons with pricing badges
+### Step 1: Add `pratibimb` translation keys to English (`en`) in `translations.ts`
 
-Each section uses `animate-fade-in` with staggered delays (no `whileInView` to avoid the invisible content bug).
+Add a new `pratibimb` object under the `en` language with organized sub-keys:
 
-### Section 3: Extended Capabilities Grid (NEW)
-A new section showcasing the platform's full feature set that isn't covered in the 5 core features:
+```
+pratibimb: {
+  hero: { badge, title, titleHighlight, subtitle, ctaPrimary, ctaSecondary, trustLine, 
+          mockupTitle, students, classes, avgScore, classNames, submitted, aiGrading,
+          stripItems: [...] },
+  stats: { supports, capabilities: [{label, description}, ...] },
+  painPoints: { title, titleWithout, titleVs, titleWith, subtitle,
+                withoutTitle, withoutSubtitle, withTitle, withSubtitle,
+                without: [{time, text}, ...], with: [{time, text}, ...] },
+  features: { title, titleHighlight, subtitle, 
+              personas: { principals: {label, mockupTitle, features: [...]}, 
+                          teachers: {...}, parents: {...}, students: {...} },
+              mockupLabels: { classPerformance, atRisk, topPerforming, aiGradedSubmissions,
+                             review, gradingComplete, dailyReport, today, homework, 
+                             streak, keepGoing, eduCoins, earnedThisMonth, 
+                             next, overallMastery, acrossAllSubjects } },
+  forWhom: { title, titleHighlight, subtitle, 
+             types: [{title, description, highlight}, ...] },
+  howItWorks: { title, titleHighlight, subtitle, totalTime, totalTimeValue,
+                steps: [{title, time, description}, ...] },
+  cta: { title, titleHighlight, subtitle, button, 
+         badges: [...] }
+}
+```
 
-| Feature | Icon | Description |
-|---------|------|-------------|
-| Learning DNA | Brain | AI builds a unique learning profile for each student |
-| Spaced Repetition | Clock | Smart review scheduling based on forgetting curves |
-| Voice Tutoring | Mic | Talk to your AI tutor — supports 10+ languages |
-| EduCoins Rewards | Coins | Earn coins for learning, redeem for rewards |
-| Mock Interviews | Video | Practice UPSC/competitive exam interviews with AI |
-| Mastery Tests | Target | Prove understanding before moving to next topic |
-| Adaptive Roadmap | Map | AI creates personalized study plans |
-| Practice Tests | FileText | Auto-generated tests from your textbook content |
-| Grade Predictions | TrendingUp | AI predicts exam performance based on progress |
-| Multi-Board Support | School | 35+ boards including State, CBSE, ICSE, IB, IGCSE |
+### Step 2: Add translations for all 14 non-English languages
 
-This will be a responsive 2x5 or 3x4 grid of compact cards with icons and short descriptions.
+For each language (hi, mr, ta, te, bn, gu, kn, ml, pa, es, fr, de, zh, ar), add the complete `pratibimb` object with properly translated strings. Board names (CBSE, ICSE, IB, IGCSE, JEE, NEET, UPSC) and proper nouns stay untranslated. Technical terms like "Learning DNA", "EduCoins", and "Pratibimb" remain in English/original form with native script explanations where natural.
 
-### Section 4: Comparison Section (Keep but Fix)
-- Fix the hardcoded comparison table to use translation keys (currently hardcoded English strings)
-- Keep the ChatGPT vs VidyaMitra side-by-side cards
-- Keep the feature matrix table
+### Step 3: Update all 7 components to use `useTranslation`
 
-### Section 5: Use Cases Section (NEW)
-Three cards showing who the platform serves:
-- **For Students**: "Upload textbook, learn at your pace, earn EduCoins"
-- **For Parents**: "Daily reports, progress tracking, know exactly what your child studied"
-- **For Teachers/Institutes**: "Pratibimb digital twin, homework management, class analytics"
+Each component will:
+1. Import `useTranslation` hook
+2. Call `const { t } = useTranslation();`
+3. Replace every hardcoded English string with `t('pratibimb.section.key')`
 
-### Section 6: Bottom CTA (Keep existing)
+For array-based data (timeline items, feature cards, steps), the pattern will be:
 
-## Technical Changes
+```typescript
+// Before (hardcoded):
+const steps = [
+  { title: "Register", time: "2 min", description: "Sign up as..." },
+  ...
+];
 
-### File: `src/pages/Features.tsx` (Complete Rewrite)
+// After (translated):
+const steps = [
+  { icon: Building2, step: "1", 
+    title: t('pratibimb.howItWorks.steps.0.title'), 
+    time: t('pratibimb.howItWorks.steps.0.time'),
+    description: t('pratibimb.howItWorks.steps.0.description') },
+  ...
+];
+```
 
-1. **Imports**: Add `motion` from framer-motion for internal mockup animations only. Add more Lucide icons: `Brain, Clock, Mic, Coins, Video, Target, Map, FileText, TrendingUp, School, BookOpen, Users, Shield, Zap, MessageSquare, Star`
+## Files Changed
 
-2. **Hero Section**: 
-   - Keep existing translated badge/title/subtitle
-   - Add animated stats row with 4 key metrics
-
-3. **Core Features Section** (lines 37-66 replacement):
-   - Replace 3-column grid with alternating full-width feature blocks
-   - Each block: one side has a CSS illustration, other side has title + description + benefit
-   - Odd features: illustration left, text right
-   - Even features: text left, illustration right
-   - On mobile: stack vertically (illustration on top)
-
-4. **Extended Capabilities Section** (NEW, inserted after core features):
-   - Section heading: "Everything You Need to Excel"
-   - 10 capability cards in a responsive grid
-   - Each card: icon + title + one-line description
-   - Subtle border and hover effect
-
-5. **Use Cases Section** (NEW, inserted before comparison):
-   - Three cards for Students, Parents, Teachers
-   - Each with relevant icon, title, 3-4 bullet points
-   - Distinct color accents (violet for students, primary for parents, accent for teachers)
-
-6. **Comparison Section** (lines 68-161 fix):
-   - Replace hardcoded English strings in the table with translation keys that already exist (`features.comparisonTable.*`)
-   - Keep the ChatGPT vs VidyaMitra cards as-is (they use translations correctly)
-
-7. **Animations**: Use CSS `animate-fade-in` class with inline `animationDelay` style for staggered reveals — NO `whileInView` on containers. Keep `motion` only for small internal animations (e.g., progress bars inside mockups).
+| File | Change |
+|------|--------|
+| `src/lib/translations.ts` | Add `pratibimb` key to all 15 language objects (~120 keys x 15 languages) |
+| `src/components/pratibimb/PratibimbHero.tsx` | Replace 18 hardcoded strings with `t()` calls |
+| `src/components/pratibimb/PratibimbStats.tsx` | Replace 9 hardcoded strings with `t()` calls |
+| `src/components/pratibimb/PratibimbPainPoints.tsx` | Replace 16 hardcoded strings with `t()` calls |
+| `src/components/pratibimb/PratibimbFeatures.tsx` | Replace 40+ hardcoded strings with `t()` calls |
+| `src/components/pratibimb/PratibimbForWhom.tsx` | Replace 14 hardcoded strings with `t()` calls |
+| `src/components/pratibimb/PratibimbHowItWorks.tsx` | Replace 16 hardcoded strings with `t()` calls |
+| `src/components/pratibimb/PratibimbCTA.tsx` | Replace 8 hardcoded strings with `t()` calls |
 
 ## What This Does NOT Change
-- No translation file changes (all new content will be in English directly in the component — the existing translated content continues to use `t()`)
+
 - No backend/database changes
-- No new dependencies (uses existing framer-motion, Lucide icons, Tailwind)
-- No changes to `src/components/landing/Features.tsx` (the homepage component — separate file)
+- No new dependencies
+- No layout or styling changes
+- No changes to any non-Pratibimb components
+- Board names (CBSE, ICSE, etc.) remain untranslated as they are proper nouns
+
+## Technical Notes
+
+- The `useTranslation` hook already supports nested key access via dot notation (e.g., `t('pratibimb.hero.title')`)
+- Array items will be accessed via numeric index keys (e.g., `t('pratibimb.howItWorks.steps.0.title')`)  
+- Fallback chain: selected language -> English -> raw key (already built into the hook)
+- The translations file is already ~6000 lines; this will add approximately 2000-2500 more lines across all 15 languages
 
