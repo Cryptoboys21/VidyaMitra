@@ -1,7 +1,6 @@
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { X, Cookie } from "lucide-react";
+import { X } from "lucide-react";
 import { useTranslation } from "@/hooks/useTranslation";
 
 export default function CookieConsent() {
@@ -11,8 +10,14 @@ export default function CookieConsent() {
   useEffect(() => {
     const consent = localStorage.getItem('cookie-consent');
     if (!consent) {
-      // Show banner after a short delay for better UX
       setTimeout(() => setShowBanner(true), 2000);
+      // Auto-dismiss after 8 seconds
+      const autoDismiss = setTimeout(() => {
+        localStorage.setItem('cookie-consent', 'accepted');
+        localStorage.setItem('cookie-consent-date', new Date().toISOString());
+        setShowBanner(false);
+      }, 8000);
+      return () => clearTimeout(autoDismiss);
     }
   }, []);
 
@@ -31,49 +36,22 @@ export default function CookieConsent() {
   if (!showBanner) return null;
 
   return (
-    <div className="fixed bottom-0 left-0 right-0 z-50 p-4 animate-in slide-in-from-bottom duration-300">
-      <Card className="max-w-4xl mx-auto p-6 shadow-2xl bg-card/95 backdrop-blur-sm border-2">
-        <div className="flex items-start gap-4">
-          <Cookie className="h-8 w-8 text-primary flex-shrink-0 mt-1" />
-          <div className="flex-1">
-            <h3 className="text-lg font-semibold mb-2">
-              {t('cookies.title') || 'We use cookies'}
-            </h3>
-            <p className="text-sm text-muted-foreground mb-4">
-              {t('cookies.description') || 'We use essential cookies to make our site work. We\'d also like to set analytics cookies to help us improve our website by collecting and reporting information on how you use it. The cookies collect information in a way that does not directly identify anyone.'}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              <Button 
-                onClick={acceptCookies}
-                className=""
-              >
-                {t('cookies.accept') || 'Accept All'}
-              </Button>
-              <Button 
-                onClick={rejectCookies}
-                variant="outline"
-              >
-                {t('cookies.reject') || 'Reject Non-Essential'}
-              </Button>
-              <Button 
-                variant="ghost"
-                onClick={() => window.open('/privacy', '_blank')}
-                className="text-xs"
-              >
-                {t('cookies.learnMore') || 'Learn More'}
-              </Button>
-            </div>
-          </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={rejectCookies}
-            className="flex-shrink-0"
-          >
-            <X className="h-4 w-4" />
-          </Button>
-        </div>
-      </Card>
+    <div className="fixed bottom-0 left-0 right-0 z-50 px-4 py-2 animate-in slide-in-from-bottom duration-300">
+      <div className="max-w-4xl mx-auto flex items-center gap-3 bg-card/95 backdrop-blur-sm border border-border rounded-lg px-4 py-2.5 shadow-lg text-sm">
+        <span className="text-muted-foreground flex-1">
+          {t('cookies.description') || 'We use cookies to improve your experience.'}
+          {' '}
+          <button onClick={() => window.open('/privacy', '_blank')} className="underline text-primary hover:text-primary/80">
+            {t('cookies.learnMore') || 'Learn more'}
+          </button>
+        </span>
+        <Button size="sm" onClick={acceptCookies} className="h-7 text-xs">
+          {t('cookies.accept') || 'Accept'}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={rejectCookies} className="h-7 px-2">
+          <X className="h-3.5 w-3.5" />
+        </Button>
+      </div>
     </div>
   );
 }
