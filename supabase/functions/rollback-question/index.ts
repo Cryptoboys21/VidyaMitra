@@ -28,39 +28,17 @@ serve(async (req) => {
       });
     }
 
-    // Decrement questions_used by 1 (floor at 0)
-    const { error } = await supabase
-      .from('subscriptions')
-      .update({ questions_used: supabase.rpc ? undefined : 0 })
-      .eq('user_id', user.id);
-
-    // Use raw update with GREATEST to prevent going below 0
-    const { error: updateError } = await supabase.rpc('rollback_question_count', {
+    // Atomically decrement questions_used using DB function
+    const { data, error } = await supabase.rpc('rollback_question_count', {
       p_user_id: user.id
     });
 
-    if (updateError) {
-      // Fallback: direct update
-      await supabase
-        .from('subscriptions')
-        .update({ questions_used: 0 })
-        .eq('user_id', user.id)
-        .gte('questions_used', 1);
-      
-      // Try manual decrement
-      const { data: sub } = await supabase
-        .from('subscriptions')
-        .select('questions_used')
-        .eq('user_id', user.id)
-        .maybeSingle();
-      
-      if (sub && sub.questions_used > 0) {
-        await supabase
-          .from('subscriptions')
-          .update({ questions_used: sub.questions_used - 1 })
-          .eq('user_id', user.id);
-      }
+    if (error) {
+      console.error('Rollback RPC failed:', error);
+      throw error;
     }
+
+    console.log('[rollback-question] Rolled back 1 question for user:', user.id.substring(0, 8));
 
     return new Response(
       JSON.stringify({ success: true }),
