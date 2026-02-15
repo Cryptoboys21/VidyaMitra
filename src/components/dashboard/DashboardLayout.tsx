@@ -77,11 +77,28 @@ export function DashboardLayout({ profile }: DashboardLayoutProps) {
 
   const loadSubscription = async () => {
     try {
-      const { data } = await supabase
+      let { data } = await supabase
         .from("subscriptions")
         .select("*")
         .eq("user_id", profile.id)
         .maybeSingle();
+      
+      // Create free subscription if none exists
+      if (!data) {
+        const { data: newSub } = await supabase
+          .from('subscriptions')
+          .insert({
+            user_id: profile.id,
+            plan_type: 'free',
+            questions_limit: 10,
+            questions_used: 0,
+            status: 'active'
+          })
+          .select()
+          .single();
+        data = newSub;
+      }
+      
       setSubscription(data);
     } catch (error) {
       console.error("Error loading subscription:", error);

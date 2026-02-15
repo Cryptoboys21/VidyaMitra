@@ -29,7 +29,7 @@ export default function DemoDashboard({ profile, onUpgrade }: DemoDashboardProps
         .eq('user_id', profile.id)
         .order('created_at', { ascending: false })
         .limit(1)
-        .single();
+        .maybeSingle();
 
       if (data) {
         setQuestionsUsed(data.questions_asked || 0);

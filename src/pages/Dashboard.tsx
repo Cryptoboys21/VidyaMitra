@@ -81,10 +81,10 @@ export default function Dashboard() {
       // Check if user has admin, reviewer, institute_admin, teacher, or parent role
       // Priority: admin > institute_admin > reviewer > teacher > parent > student
       const hasAdminRole = roleData?.some(r => r.role === 'admin');
-      const hasInstituteAdminRole = roleData?.some(r => r.role === 'institute_admin') || data.role === 'institute_admin';
+      const hasInstituteAdminRole = roleData?.some(r => r.role === 'institute_admin');
       const hasReviewerRole = roleData?.some(r => r.role === 'reviewer');
-      const hasTeacherRole = roleData?.some(r => r.role === 'teacher') || data.role === 'teacher';
-      const hasParentRole = roleData?.some(r => r.role === 'parent') || data.role === 'parent';
+      const hasTeacherRole = roleData?.some(r => r.role === 'teacher');
+      const hasParentRole = roleData?.some(r => r.role === 'parent');
       
       // Merge role into profile data with priority hierarchy
       const resolvedRole = hasAdminRole ? 'admin' 
