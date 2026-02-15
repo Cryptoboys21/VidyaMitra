@@ -74,10 +74,10 @@ export default function OnboardingFlow({ profile, onComplete }: OnboardingFlowPr
 
   const handleComplete = async () => {
     try {
-      // Mark onboarding as complete in profile
+      // Mark onboarding as complete persistently
       const { error } = await supabase
         .from('profiles')
-        .update({ updated_at: new Date().toISOString() })
+        .update({ onboarding_completed: true })
         .eq('id', profile.id);
 
       if (error) throw error;
