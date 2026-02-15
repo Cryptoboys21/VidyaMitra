@@ -107,7 +107,7 @@ export const PratibimbHero = () => {
               <span>{t('pratibimb.hero.badge')}</span>
             </div>
 
-            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display leading-tight">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold font-display leading-snug">
               {t('pratibimb.hero.title')}{" "}
               <span className="text-primary">{t('pratibimb.hero.titleHighlight')}</span>
             </h1>
