@@ -233,7 +233,11 @@ export default function TopicTutorPage({
           const progressId = topicProgressIdRef.current || topicProgressId;
           if (progressId) {
             await supabase.functions.invoke('award-educoins', {
-              body: { source_type: 'topic_mastery', source_id: progressId, amount: 10 }
+              body: { 
+                source_type: 'module_mastery', 
+                source_id: progressId,
+                metadata: { mastery_level: 'topic', name: topicName, average_score: score }
+              }
             });
           }
         } catch (e) {

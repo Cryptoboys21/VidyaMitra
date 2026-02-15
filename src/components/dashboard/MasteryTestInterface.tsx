@@ -393,11 +393,11 @@ export default function MasteryTestInterface({
             
             if (data.passed) {
               try {
-                const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
+            const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
                   body: {
-                    earnType: 'mastery_test',
-                    sourceId: testSessionId,
-                    metadata: { subject, topic, score: data.finalScore, totalQuestions: questions.length }
+                    source_type: 'mastery_test',
+                    source_id: testSessionId,
+                    metadata: { attempt_number: 1, topic, score: data.finalScore }
                   }
                 });
                 
@@ -528,9 +528,9 @@ export default function MasteryTestInterface({
           try {
             const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
               body: {
-                earnType: 'mastery_test',
-                sourceId: testSessionId,
-                metadata: { subject, topic, score: data.finalScore, totalQuestions: questions.length }
+                source_type: 'mastery_test',
+                source_id: testSessionId,
+                metadata: { attempt_number: 1, topic, score: data.finalScore }
               }
             });
             
@@ -591,9 +591,9 @@ export default function MasteryTestInterface({
         try {
           const { data: coinData, error: coinError } = await supabase.functions.invoke('award-educoins', {
             body: {
-              earnType: 'mastery_test',
-              sourceId: testSessionId,
-              metadata: { subject, topic, score: calculatedScore, totalQuestions: questions.length }
+              source_type: 'mastery_test',
+              source_id: testSessionId,
+              metadata: { attempt_number: 1, topic, score: calculatedScore }
             }
           });
           

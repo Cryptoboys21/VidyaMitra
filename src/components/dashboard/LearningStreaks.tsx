@@ -135,13 +135,14 @@ export default function LearningStreaks({ profile }: LearningStreaksProps) {
     ];
 
     for (const milestone of streakMilestones) {
-      if (streak >= milestone.days && streak < milestone.days + 1) {
-        // Check if we already awarded this milestone
-        const today = new Date().toISOString().split('T')[0];
-        const storageKey = `streak_bonus_${profile.id}_${milestone.type}_${today}`;
+      if (streak >= milestone.days) {
+        // Check if we already awarded this milestone for the current streak cycle
+        const storageKey = `streak_bonus_${profile.id}_${milestone.type}_cycle`;
+        const lastAwardedStreak = parseInt(localStorage.getItem(storageKey) || '0', 10);
         
-        if (localStorage.getItem(storageKey)) {
-          continue; // Already awarded today
+        // Only award if streak wasn't already awarded at this level or higher
+        if (lastAwardedStreak >= milestone.days) {
+          continue; // Already awarded for this streak cycle
         }
 
         try {
@@ -156,7 +157,7 @@ export default function LearningStreaks({ profile }: LearningStreaksProps) {
           });
 
           if (!error && data?.success) {
-            localStorage.setItem(storageKey, 'true');
+            localStorage.setItem(storageKey, String(milestone.days));
             toast.success(
               `🔥 ${milestone.days}-Day Streak Bonus! +${data.coins_awarded} EduCoins!`,
               { duration: 5000 }
