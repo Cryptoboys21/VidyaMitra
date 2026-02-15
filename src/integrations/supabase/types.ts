@@ -5364,6 +5364,7 @@ export type Database = {
           file_count_limit: number
         }[]
       }
+      rollback_question_count: { Args: { p_user_id: string }; Returns: boolean }
       submit_mastery_answer_atomic: {
         Args: {
           p_ai_feedback: string

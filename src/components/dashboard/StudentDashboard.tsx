@@ -505,7 +505,14 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         conversationId = data.conversationId;
         
       } catch (error) {
-        console.error('Tutor invocation failed:', error);
+        console.error('Tutor invocation failed, rolling back question credit:', error);
+        // Rollback the consumed question credit since tutor failed
+        try {
+          await supabase.functions.invoke('rollback-question');
+          console.log('Question credit rolled back successfully');
+        } catch (rollbackErr) {
+          console.error('Failed to rollback question credit:', rollbackErr);
+        }
         throw error;
       }
 
