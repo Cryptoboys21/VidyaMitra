@@ -1,106 +1,120 @@
 
 
-# Homework System - Complete Implementation Plan
+# Homework System Enhancement - Complete Plan
 
-## Issues Identified
+## Overview
 
-### Bug 1: Student Names Showing "Unknown"
-The `InstituteDashboard` fetches profiles for teachers and students, but the profile lookup uses `profilesMap[userId]?.full_name || "Unknown"`. The data query confirms profiles DO exist with correct names ("The Curl", "Bitboy"). The issue is that the `classroom_teachers` table currently has NO rows (empty result), so the `allUserIds` set only contains student IDs when there are no teachers. However, the profiles query itself works. The "Unknown" is likely a timing/race issue where the profile fetch completes before the student data, or the student was added but their profile ID doesn't match. Investigation shows the profiles DO exist in the database, so this is likely a UI display issue where the `loadInstituteData` function doesn't re-fetch profilesMap after adding a student.
+This plan adds 5 major features to the existing homework system:
 
-**Root cause**: After adding a student via `handleAddStudent`, `loadInstituteData()` is called which should refresh everything. The profiles query at line 209 uses `allUserIds` which combines teacher and student IDs. This should work. Let me verify: the student IDs `108c338a...` and `aae0c6d9...` have profiles with names "The Curl" and "Bitboy". If these show as "Unknown", the issue may be that the `InstituteDashboard` is not the component showing the problem -- it's likely the `TeacherHomeworkTab` where `studentProfiles` is passed from `TeacherDashboard`.
-
-**Fix**: Ensure profile data is consistently loaded and passed. The `TeacherDashboard` loads student profiles at line 112-119 which works correctly. The issue is more likely on the institute dashboard side.
-
-### Bug 2: No Subject Auto-Complete from Platform Subjects
-Teachers must type subject names manually instead of selecting from available subjects.
-
-### Bug 3: Missing Homework Tracking Features
-No tracking for: time spent on homework, AI tutor help used during homework, cheating detection indicators.
+1. A dedicated homework solving workspace where students complete homework inside the platform with AI tutor assistance
+2. Paper-based homework upload and AI grading via image analysis
+3. Teacher homework assignment mode selection (online vs. paper)
+4. Institute admin classroom-level homework analytics dashboard
+5. AI grading for both online and paper submissions
 
 ---
 
-## Implementation Plan
+## Phase 1: Database Schema Changes
 
-### Phase 1: Database Schema Changes
+### 1a. New columns on `homework_assignments`
+- `submission_mode` (text, default 'online') -- 'online' or 'paper' -- lets teacher choose
+- `allow_ai_tutor` (boolean, default true) -- whether students can use the AI tutor during this homework
 
-**1a. Add tracking columns to `homework_submissions` table:**
-- `started_at` (timestamp) - when student opened the homework
-- `time_spent_seconds` (integer) - total time spent writing answer
-- `ai_help_count` (integer, default 0) - how many times student used AI tutor during homework
-- `ai_help_topics` (jsonb) - what topics they asked AI about
-- `word_count` (integer) - word count of submission
-- `paste_count` (integer, default 0) - number of paste events (cheat indicator)
-- `focus_loss_count` (integer, default 0) - number of times student left the tab
-- `topic` (text, nullable) - specific topic for the homework
+### 1b. New columns on `homework_submissions`
+- `submission_type` (text, default 'online') -- 'online' or 'paper_upload'
+- `paper_image_urls` (jsonb, default '[]') -- array of storage URLs for uploaded paper photos
+- Make `answer_text` nullable (currently NOT NULL) so paper uploads don't need text
 
-**1b. Add `topic` column to `homework_assignments` table:**
-- `topic` (text, nullable) - specific topic the homework covers
+### 1c. New storage bucket
+- `homework-papers` -- private bucket for uploaded paper homework images
+- RLS policies: students can upload to their own folder, teachers can read their classroom submissions
 
-### Phase 2: Fix Student Names Showing "Unknown"
+---
 
-**File: `src/components/dashboard/InstituteDashboard.tsx`**
-- The profile loading logic at line 200-217 correctly fetches profiles for all user IDs. Verify that the `allUserIds` array includes all student IDs even when there are no teachers. Currently it combines teacher IDs and student IDs -- this should work.
-- Add a defensive check: if `profilesMap` is empty after loading, log a warning.
-- The actual fix: the `getProfileName` function at line 492 returns "Unknown" when the profile isn't in the map. Ensure the profiles query doesn't silently fail by adding error handling.
+## Phase 2: Teacher Homework Creation Enhancement
 
-### Phase 3: Subject Dropdown from Platform Subjects
+### File: `src/components/dashboard/TeacherHomeworkTab.tsx`
+- Add "Submission Mode" toggle in the create homework form: "Online (on platform)" or "Paper (upload photo)"
+- Add "Allow AI Tutor Help" checkbox (default checked)
+- When "Paper" mode is selected, show a note explaining students will photograph and upload their paper work
+- These settings are saved to `homework_assignments.submission_mode` and `homework_assignments.allow_ai_tutor`
 
-**File: `src/lib/subjectNameMapping.ts`**
-- Export a `DISPLAY_SUBJECTS` array containing just the human-readable subject names (Mathematics, Science, Physics, Chemistry, Biology, English, Hindi, History, Geography, Economics, Computer Science, Accountancy, Business Studies, Social Science, Environmental Studies, General Knowledge).
-- This will be the canonical subject list used everywhere.
+---
 
-**File: `src/components/dashboard/TeacherHomeworkTab.tsx`**
-- Replace the free-text `Input` for subject (line 286) with a `Select` dropdown populated from `DISPLAY_SUBJECTS`.
-- Add an "Other" option that reveals a text input for custom subjects.
+## Phase 3: Student Homework Solving Workspace
 
-**File: `src/components/dashboard/InstituteDashboard.tsx`**
-- Same treatment for the teacher invite form's subject field -- use the same dropdown.
+### New File: `src/components/dashboard/HomeworkSolvingWorkspace.tsx`
+This is the core new component -- a dedicated full-width workspace for solving homework online.
 
-### Phase 4: Enhanced Homework Creation (Teacher Side)
+**Layout:**
+- Left panel (60%): Answer writing area with the homework question, instructions, and a large textarea
+- Right panel (40%): Embedded AI Tutor chat (reuses existing TutorChat component) linked to the homework subject/topic
+- Top bar: Timer, word count, deadline countdown, homework title
 
-**File: `src/components/dashboard/TeacherHomeworkTab.tsx`**
-- Add `topic` field to homework creation form (free text, optional).
-- When a classroom is selected in the create form, show a note about how many students will receive it.
-- Add real-time submission progress section in the homework card showing: total students in classroom vs submissions received, with a progress bar.
+**Functionality:**
+- Opens when student clicks "Start Homework" on a pending homework card
+- Timer starts automatically and tracks `time_spent_seconds`
+- Paste events tracked (`paste_count`)
+- Tab visibility changes tracked (`focus_loss_count`)
+- AI tutor interactions counted (`ai_help_count`) -- each message sent to tutor increments this
+- DNA tracking is active through the existing tutor integration
+- Auto-save draft every 30 seconds to localStorage
+- Submit button sends all tracking data with the answer
 
-### Phase 5: Enhanced Homework Submission (Student Side)
+**AI Tutor Integration:**
+- The right panel loads the TutorChat component with the homework's subject pre-selected
+- Each question the student asks to the tutor increments `ai_help_count` in the submission
+- The tutor is aware this is a homework session and provides guidance without giving direct answers (system prompt modification)
 
-**File: `src/components/dashboard/StudentHomeworkTab.tsx`**
-- Track `started_at` when student opens the submit dialog.
-- Track `time_spent_seconds` using a timer that runs while the dialog is open.
-- Track `paste_count` by listening to paste events on the textarea.
-- Track `focus_loss_count` by listening to `visibilitychange` events.
-- Track `word_count` from the answer text.
-- Send all tracking data with the submission insert.
-- Show deadline countdown (hours/days remaining) on each homework card.
-- Show "Late" badge if submitted after due date.
+### File: `src/components/dashboard/StudentHomeworkTab.tsx` (Modified)
+- For "online" homework: Replace the simple submit dialog with a button that opens the HomeworkSolvingWorkspace
+- For "paper" homework: Show an upload interface where students can photograph and upload paper images
+- Group by status: Pending, In Progress (draft saved), Submitted, Graded
 
-### Phase 6: Teacher Homework Analytics Dashboard
+---
 
-**File: `src/components/dashboard/TeacherHomeworkTab.tsx`**
-- In the "View Submissions" dialog, add columns for:
-  - Time spent (formatted from `time_spent_seconds`)
-  - AI Help count (number of times student asked AI tutor)
-  - Paste count (flagged in red if > 3)
-  - Focus loss count (flagged in yellow if > 5)
-  - Word count
-- Add color-coded integrity indicators:
-  - Green: Normal behavior
-  - Yellow: Some suspicious activity (high paste count OR high focus loss)
-  - Red: Likely copied (very high paste + very low time)
-- Add a summary section at the top of submissions showing:
-  - Average time spent
-  - Average grade
-  - Submission rate (submitted / total students in classroom)
-  - Students who haven't submitted yet (list names)
+## Phase 4: Paper Homework Upload & AI Grading
 
-### Phase 7: Student Homework View Improvements
+### New File: `src/components/dashboard/PaperHomeworkUpload.tsx`
+- Camera capture or file upload for paper homework photos (up to 5 images)
+- Preview uploaded images before submitting
+- Uploads go to `homework-papers/{student_id}/{homework_id}/` in storage
+- On submit, creates a `homework_submissions` record with `submission_type: 'paper_upload'` and `paper_image_urls` array
 
-**File: `src/components/dashboard/StudentHomeworkTab.tsx`**
-- Show remaining time until deadline prominently (e.g., "2 days 5 hours left").
-- Show teacher name who assigned the homework (requires joining with teacher profile).
-- Group homework by status: Pending, Submitted, Graded.
-- Show homework instructions clearly before submission.
+### Modified Edge Function: `supabase/functions/grade-homework/index.ts`
+- Detect `submission_type` from the submission record
+- For 'online': Grade using existing text-based logic (unchanged)
+- For 'paper_upload': 
+  - Fetch images from storage using signed URLs
+  - Send images to Gemini 3 Flash (vision-capable) with the homework details
+  - AI reads the handwritten/printed paper and grades it
+  - Returns grade + feedback same as text submissions
+- Use the existing `processImageForVision` utility from `_shared/imageProcessing.ts` for image handling
+
+---
+
+## Phase 5: Institute Admin Classroom Analytics
+
+### File: `src/components/dashboard/InstituteDashboard.tsx` (Modified)
+Enhance the existing "Homework" tab with a classroom-level drill-down analytics view:
+
+**Classroom-Level View:**
+- Grid of classroom cards showing: total homework assigned, submission rate %, average grade, students falling behind
+- Color-coded performance indicators (green/yellow/red) per classroom
+- Click a classroom to drill into per-homework details
+
+**Per-Classroom Drill-Down:**
+- List of all homework for that classroom
+- Per homework: submission count, average grade, average time spent, integrity flags
+- Per student within a homework: individual grade, time, integrity status
+- Highlight students who haven't submitted (with names)
+- "Falling Behind" indicator: classrooms where average grade < 50% or submission rate < 60%
+
+**Summary Metrics (top of tab):**
+- Completion rate across all classrooms
+- Average grade across all classrooms  
+- Number of flagged submissions (integrity issues)
+- Classrooms falling behind count
 
 ---
 
@@ -108,35 +122,77 @@ No tracking for: time spent on homework, AI tutor help used during homework, che
 
 ### Database Migration SQL
 ```sql
--- Add tracking columns to homework_submissions
-ALTER TABLE homework_submissions 
-  ADD COLUMN IF NOT EXISTS started_at timestamptz,
-  ADD COLUMN IF NOT EXISTS time_spent_seconds integer DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS ai_help_count integer DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS ai_help_topics jsonb DEFAULT '[]'::jsonb,
-  ADD COLUMN IF NOT EXISTS word_count integer DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS paste_count integer DEFAULT 0,
-  ADD COLUMN IF NOT EXISTS focus_loss_count integer DEFAULT 0;
-
--- Add topic to homework_assignments
+-- Add submission mode to assignments
 ALTER TABLE homework_assignments
-  ADD COLUMN IF NOT EXISTS topic text;
+  ADD COLUMN IF NOT EXISTS submission_mode text NOT NULL DEFAULT 'online',
+  ADD COLUMN IF NOT EXISTS allow_ai_tutor boolean NOT NULL DEFAULT true;
+
+-- Add paper upload support to submissions
+ALTER TABLE homework_submissions
+  ADD COLUMN IF NOT EXISTS submission_type text NOT NULL DEFAULT 'online',
+  ADD COLUMN IF NOT EXISTS paper_image_urls jsonb DEFAULT '[]'::jsonb;
+
+-- Make answer_text nullable for paper uploads
+ALTER TABLE homework_submissions
+  ALTER COLUMN answer_text DROP NOT NULL;
+
+-- Create storage bucket for paper homework
+INSERT INTO storage.buckets (id, name, public)
+VALUES ('homework-papers', 'homework-papers', false)
+ON CONFLICT (id) DO NOTHING;
+
+-- RLS: Students can upload to their own folder
+CREATE POLICY "Students upload own homework papers"
+  ON storage.objects FOR INSERT TO authenticated
+  WITH CHECK (
+    bucket_id = 'homework-papers' AND
+    (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- RLS: Students can view their own papers
+CREATE POLICY "Students view own homework papers"
+  ON storage.objects FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'homework-papers' AND
+    (storage.foldername(name))[1] = auth.uid()::text
+  );
+
+-- RLS: Teachers and admins can view all homework papers
+CREATE POLICY "Teachers view homework papers"
+  ON storage.objects FOR SELECT TO authenticated
+  USING (
+    bucket_id = 'homework-papers' AND
+    (
+      public.has_role(auth.uid(), 'teacher') OR
+      public.has_role(auth.uid(), 'admin') OR
+      public.has_role(auth.uid(), 'institute_admin')
+    )
+  );
 ```
 
+### Files Created
+1. `src/components/dashboard/HomeworkSolvingWorkspace.tsx` -- Full-screen homework solving environment with embedded AI tutor
+2. `src/components/dashboard/PaperHomeworkUpload.tsx` -- Camera/file upload for paper homework
+
 ### Files Modified
-1. `src/lib/subjectNameMapping.ts` -- Export `DISPLAY_SUBJECTS` array
-2. `src/components/dashboard/TeacherHomeworkTab.tsx` -- Subject dropdown, topic field, enhanced submissions view with analytics
-3. `src/components/dashboard/StudentHomeworkTab.tsx` -- Tracking logic, deadline countdown, improved UI
-4. `src/components/dashboard/InstituteDashboard.tsx` -- Fix profile loading, subject dropdown for teacher invite
+1. `src/components/dashboard/TeacherHomeworkTab.tsx` -- Add submission mode and AI tutor toggle to create form
+2. `src/components/dashboard/StudentHomeworkTab.tsx` -- Route to workspace or paper upload based on mode; add "In Progress" state
+3. `src/components/dashboard/InstituteDashboard.tsx` -- Classroom-level homework analytics with drill-down
+4. `supabase/functions/grade-homework/index.ts` -- Add vision-based grading for paper uploads using Gemini
+5. `src/integrations/supabase/types.ts` -- Auto-updated after migration
 
-### Files NOT Modified
-- `supabase/functions/grade-homework/index.ts` -- Works correctly already
-- `src/components/dashboard/TeacherDashboard.tsx` -- Only passes props, no changes needed
-- `src/components/dashboard/DashboardLayout.tsx` -- Already renders StudentHomeworkTab correctly
+### Edge Function Changes (grade-homework)
+The function will check `submission.submission_type`:
+- If 'online': use existing text prompt (no changes)
+- If 'paper_upload': 
+  - Fetch each image from `homework-papers` bucket via signed URL
+  - Convert to base64 using existing `processImageForVision` helper
+  - Send multimodal prompt to Gemini with images + homework context
+  - Parse grade/feedback from response
 
-### What This Does NOT Include (Honest Assessment)
-- Real-time WebSocket tracking of student activity during homework (would require a separate edge function and realtime subscription -- overkill for MVP)
-- Image/file upload for homework answers (currently text-only, can be added later)
-- Automated plagiarism detection between students (would need a separate comparison edge function)
-- The AI help tracking requires changes to the tutor chat system to log when a student asks questions while homework is open -- this is complex and will be tracked client-side as a count only
+### What This Does NOT Include
+- Real-time WebSocket live-tracking of student activity (would need separate infrastructure)
+- Plagiarism detection between students (requires separate comparison engine)
+- OCR text extraction from paper uploads (Gemini handles this natively via vision)
+- Video recording of students during homework (privacy concerns, out of scope)
 
