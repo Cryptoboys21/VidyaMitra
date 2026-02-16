@@ -36,8 +36,8 @@ export default function LiveSocialProof() {
       setStats({
         activeStudents: studentCount || 0,
         questionsAsked: questionCount || 0,
-        countries: 15, // Static for now
-        rating: 4.9, // Static for now
+        countries: 0,
+        rating: 0,
       });
     } catch (error) {
       console.error("Error loading stats:", error);
@@ -71,10 +71,10 @@ export default function LiveSocialProof() {
           <div className="text-center space-y-2">
             <div className="flex items-center justify-center text-4xl md:text-5xl font-bold text-blue-600">
               <Globe className="h-8 w-8 mr-2" />
-              {stats.countries}+
+              Early Access
             </div>
             <p className="text-sm md:text-base text-muted-foreground">
-              {t('liveSocialProof.countries')}
+              Growing Community
             </p>
           </div>
 
@@ -92,7 +92,9 @@ export default function LiveSocialProof() {
         {/* Live Activity Ticker */}
         <div className="mt-8 text-center">
           <p className="text-sm text-muted-foreground animate-pulse">
-            {t('liveSocialProof.liveActivity')} {Math.floor(stats.activeStudents * 0.15)} students learning right now
+            {stats.activeStudents > 0
+              ? `${t('liveSocialProof.liveActivity')} ${stats.activeStudents} students learning right now`
+              : `${t('liveSocialProof.liveActivity')} Join our growing community of learners`}
           </p>
         </div>
       </div>

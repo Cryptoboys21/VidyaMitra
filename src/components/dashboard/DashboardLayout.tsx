@@ -241,7 +241,7 @@ export function DashboardLayout({ profile }: DashboardLayoutProps) {
             className="absolute inset-0 bg-background/80 backdrop-blur-sm"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="absolute left-0 top-0 bottom-0 w-64 bg-card shadow-xl animate-slide-up">
+          <div className="absolute left-0 top-0 bottom-0 w-64 bg-card shadow-xl animate-in slide-in-from-left duration-300">
             <DashboardSidebar
               currentView={currentView}
               onViewChange={(view) => {

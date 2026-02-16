@@ -71,20 +71,20 @@ export const Hero = () => {
           {/* Stats Grid */}
           <div className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-6 md:gap-8 animate-slide-up stagger-4">
             <div className="text-center p-4">
-              <p className="text-3xl md:text-4xl font-bold text-foreground">28</p>
-              <p className="text-sm text-muted-foreground mt-1">{t('hero.stats.subjectExperts')}</p>
+              <p className="text-2xl md:text-4xl font-bold text-foreground">28</p>
+              <p className="text-xs md:text-sm text-muted-foreground mt-1">{t('hero.stats.subjectExperts')}</p>
             </div>
             <div className="text-center p-4">
-              <p className="text-3xl md:text-4xl font-bold text-foreground">92%</p>
-              <p className="text-sm text-muted-foreground mt-1">{t('hero.stats.gradeImprovement')}</p>
+              <p className="text-2xl md:text-4xl font-bold text-foreground">92%</p>
+              <p className="text-xs md:text-sm text-muted-foreground mt-1">{t('hero.stats.gradeImprovement')}</p>
             </div>
             <div className="text-center p-4">
-              <p className="text-3xl md:text-4xl font-bold text-foreground">24/7</p>
-              <p className="text-sm text-muted-foreground mt-1">{t('hero.stats.alwaysAvailable')}</p>
+              <p className="text-2xl md:text-4xl font-bold text-foreground">24/7</p>
+              <p className="text-xs md:text-sm text-muted-foreground mt-1">{t('hero.stats.alwaysAvailable')}</p>
             </div>
             <div className="text-center p-4">
-              <p className="text-3xl md:text-4xl font-bold text-accent font-semibold">₹49</p>
-              <p className="text-sm text-muted-foreground mt-1">{t('hero.stats.perMonth')}</p>
+              <p className="text-2xl md:text-4xl font-bold text-accent font-semibold">₹49</p>
+              <p className="text-xs md:text-sm text-muted-foreground mt-1">{t('hero.stats.perMonth')}</p>
             </div>
           </div>
         </div>

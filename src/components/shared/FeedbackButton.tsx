@@ -72,7 +72,7 @@ export default function FeedbackButton() {
     <>
       <Button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-6 right-6 h-14 w-14 rounded-full shadow-xl z-40"
+        className="fixed bottom-6 right-6 h-12 w-12 md:h-14 md:w-14 rounded-full shadow-xl z-40"
         size="icon"
       >
         <MessageSquare className="h-6 w-6" />
