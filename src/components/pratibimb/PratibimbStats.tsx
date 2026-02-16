@@ -29,17 +29,19 @@ export const PratibimbStats = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.1, duration: 0.5 }}
-                className="text-center space-y-3 p-6"
+                className="flex items-start gap-3 text-left p-4 md:flex-col md:items-center md:text-center md:space-y-3 md:p-6"
               >
-                <Icon className="w-8 h-8 mx-auto text-primary" />
-                <span className="text-lg font-bold block">{cap.label}</span>
-                <span className="text-sm text-muted-foreground block">{cap.description}</span>
+                <Icon className="w-8 h-8 shrink-0 text-primary" />
+                <div>
+                  <span className="text-lg font-bold block">{cap.label}</span>
+                  <span className="text-sm text-muted-foreground block">{cap.description}</span>
+                </div>
               </motion.div>
             );
           })}
         </div>
 
-        <div className="mt-12 flex flex-wrap items-center justify-center gap-3">
+        <div className="mt-12 flex flex-wrap items-center justify-center gap-3 pr-16 md:pr-0">
           <span className="text-sm text-muted-foreground mr-2">{t('pratibimb.stats.supports')}</span>
           {boards.map((board) => (
             <span

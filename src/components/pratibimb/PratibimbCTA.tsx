@@ -25,7 +25,7 @@ export const PratibimbCTA = () => {
             {t('pratibimb.cta.title')}{" "}
             <span className="text-primary">{t('pratibimb.cta.titleHighlight')}</span>
           </h2>
-          <p className="text-lg text-muted-foreground">
+          <p className="text-lg text-muted-foreground px-2 md:px-0">
             {t('pratibimb.cta.subtitle')}
           </p>
 

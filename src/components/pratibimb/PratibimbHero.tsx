@@ -145,7 +145,7 @@ export const PratibimbHero = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, delay: 0.6 }}
-          className="mt-16 flex flex-wrap items-center justify-center gap-4 md:gap-6 max-w-3xl mx-auto py-6 px-6 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-sm text-sm font-medium text-muted-foreground"
+          className="mt-16 flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center sm:justify-center gap-3 sm:gap-4 md:gap-6 max-w-3xl mx-auto py-6 px-6 rounded-2xl border border-border/50 bg-card/50 backdrop-blur-sm text-sm font-medium text-muted-foreground"
         >
           {(Array.isArray(stripItems) ? stripItems : []).map((item: string, i: number) => (
             <span key={item} className="flex items-center gap-2">
