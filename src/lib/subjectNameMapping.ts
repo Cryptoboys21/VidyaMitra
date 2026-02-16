@@ -3,6 +3,17 @@
  * Used for consistent subject naming across analytics and progress tracking
  */
 
+/**
+ * Canonical list of display-friendly subject names for dropdowns
+ */
+export const DISPLAY_SUBJECTS = [
+  'Mathematics', 'Science', 'Physics', 'Chemistry', 'Biology',
+  'English', 'Hindi', 'History', 'Geography', 'Economics',
+  'Computer Science', 'Accountancy', 'Business Studies',
+  'Social Science', 'Environmental Studies', 'General Knowledge',
+  'Art Concepts', 'Taxation', 'Financial Accounting',
+];
+
 const SUBJECT_MAP: Record<string, string> = {
   'tutor-math': 'Mathematics',
   'tutor-science': 'Science',
