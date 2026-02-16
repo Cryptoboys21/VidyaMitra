@@ -1,70 +1,67 @@
 
 
-# Fix: EduCoins Database Function Crash -- The Real Root Cause
+# Mobile View Fix Plan
 
-## Problem Found
+## Issues Found (Verified via Screenshots)
 
-The `award_educoins` database function **crashes on EVERY call** with this error:
+### 1. Cookie Consent Banner - Long Text Overflow
+**Problem**: The translation key `cookies.description` still contains the old verbose paragraph ("We use essential cookies to make our site work. We'd also like to set analytics cookies..."). On mobile, this long text breaks the slim bar layout, making it wrap into a tall block instead of a compact one-liner.
+**Fix**: Shorten the translation text to "We use cookies to improve your experience." and change `accept` from "Accept All" to "Accept".
 
-```
-column reference "monthly_earned" is ambiguous
-```
+### 2. Feedback Button Overlaps Footer Content
+**Problem**: The floating feedback button (`fixed bottom-6 right-6`) sits on top of the footer's bottom row, obscuring "Become an Expert" link and copyright text on mobile.
+**Fix**: Add bottom padding/margin to the footer's bottom section on mobile so content doesn't sit behind the FAB. Also reduce the FAB size slightly on mobile.
 
-This means no EduCoins have EVER been awarded to ANY student, regardless of the frontend fixes we made earlier. The frontend fixes were correct and necessary, but the database function itself has been broken the entire time.
+### 3. Footer Bottom Row Wraps Poorly
+**Problem**: The copyright and links row (`flex-col sm:flex-row`) works, but the links "Earn EduCoins" and "Become an Expert" are cut off by the feedback button on the right.
+**Fix**: Add `pb-20` (extra bottom padding) to the footer container on mobile to ensure the FAB doesn't cover content, and center the bottom links on mobile.
 
-## Root Cause
+### 4. Hero Stats Text Truncation
+**Problem**: The stats grid at the bottom of the hero shows "Improvem..." truncated on the 92% stat on small screens because the 2-column grid is tight.
+**Fix**: Reduce font size of stat labels on mobile and ensure wrapping is allowed.
 
-The function declares `RETURNS TABLE(... monthly_earned integer ...)` and inside the function body it runs:
+### 5. Dashboard Sidebar Mobile Animation
+**Problem**: The mobile sidebar overlay uses `animate-slide-up` class which slides from bottom. For a left-side panel, it should slide from the left.
+**Fix**: Use proper left-slide animation or the existing slide-in pattern.
 
-```sql
-UPDATE educoin_wallets
-SET monthly_earned = monthly_earned + v_coins_to_award
-```
+### 6. LiveSocialProof Still Has Fake Data
+**Problem**: `rating: 4.9` is still hardcoded at line 41 even though the display was changed. Also `countries: 15` is fake.
+**Fix**: Remove the hardcoded values; the display already shows "Early Access" so just clean up the dead data.
 
-PostgreSQL cannot tell if `monthly_earned` refers to:
-- The `educoin_wallets.monthly_earned` column (intended)
-- The `monthly_earned` output parameter from `RETURNS TABLE`
+---
 
-This ambiguity causes a crash on every invocation.
+## Technical Changes
 
-## Solution -- Two Parts
+### File 1: `src/lib/translations.ts` (lines ~621-627)
+- Change `cookies.description` to `"We use cookies to improve your experience."`
+- Change `cookies.accept` to `"Accept"`
+- Do the same for Hindi and Marathi translation sections
 
-### Part 1: Fix the database function (required)
+### File 2: `src/components/shared/FeedbackButton.tsx` (line 75)
+- Change `bottom-6 right-6 h-14 w-14` to `bottom-6 right-6 h-12 w-12 md:h-14 md:w-14` for slightly smaller button on mobile
 
-Recreate the `award_educoins` function with fully qualified column references. All references to table columns inside UPDATE/SELECT statements will use the table name prefix (e.g., `educoin_wallets.monthly_earned`) to eliminate ambiguity.
+### File 3: `src/components/shared/Footer.tsx` (line ~180)
+- Add `pb-20 md:pb-0` to the footer's bottom section so content clears the FAB on mobile
 
-### Part 2: Retroactively award coins for past activity (one-time data fix)
+### File 4: `src/components/landing/Hero.tsx` (line ~74)
+- Change stat number size from `text-3xl md:text-4xl` to `text-2xl md:text-4xl` for better fit on small screens
 
-This student (and potentially others) has earned EduCoins through past activity that were never credited. Based on the data:
+### File 5: `src/components/landing/LiveSocialProof.tsx` (line 41)
+- Change `rating: 4.9` to `rating: 0` to match the "Early Access" display intent (cleanup only)
 
-| Activity | Attempt | Coins Owed |
-|----------|---------|------------|
-| Linear Equations mastery (1st attempt pass) | 1 | 100 |
-| Linear Equations mastery (2nd attempt pass) | 2 | 50 |
-| Gravitation mastery (1st attempt pass) | 1 | 100 |
-| Gravitation mastery (2nd attempt pass) | 2 | 50 |
-| Gravitation mastery (3rd attempt pass) | 3 | 25 |
-| Gravitation mastery (4th attempt pass) | 4 | 10 |
-| Gravitation mastery (5th attempt pass) | 5 | 10 |
-| **Total** | | **345** |
+### File 6: `src/components/dashboard/DashboardLayout.tsx` (line ~193)
+- Fix the mobile sidebar animation class from `animate-slide-up` to a proper left-slide animation
 
-After fixing the function, we run retroactive awards for all students with uncredited passed mastery tests by calling the fixed `award_educoins` function for each qualifying record.
+### File 7: `src/components/landing/LiveSocialProof.tsx` (line 95)
+- Fix the "live activity" text that says "0 students learning right now" when activeStudents is low - show a static message instead
 
-## Files to Change
+---
 
-| Component | Change |
-|-----------|--------|
-| Database function `award_educoins` | Fix ambiguous column references by qualifying with table names |
-| One-time data migration | Award retroactive EduCoins for all students with passed mastery tests and 0 transactions |
+## What This Does NOT Fix (Honest Assessment)
+- Individual dashboard sub-pages (StudentDashboard, TutorChat, etc.) likely have their own mobile issues but need separate per-component audits
+- The demo page redirects to auth on mobile - this is a routing/auth issue, not a layout issue
+- Complex pages like pricing cards, feature showcase sections may need additional responsive tweaks identified through further testing
 
-## Technical Details
-
-The fix qualifies every column reference inside the function body:
-- `monthly_earned` becomes `educoin_wallets.monthly_earned` in UPDATE statements
-- `balance` becomes `educoin_wallets.balance` in UPDATE/SELECT statements
-- `lifetime_earned` becomes `educoin_wallets.lifetime_earned`
-- Same treatment for `educoin_monthly_limits` columns (`earned_this_month`, `redemptions_count`)
-- Output column names in RETURNS TABLE are renamed with an `out_` prefix to avoid any future ambiguity
-
-No frontend code changes needed -- the previous fixes to field names are already correct.
+## Estimated Impact
+These 7 file changes fix the most visible mobile issues on the landing page, footer, and dashboard shell. Further mobile QA should be done page-by-page after these foundational fixes.
 
