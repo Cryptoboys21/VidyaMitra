@@ -1,67 +1,68 @@
 
 
-# Mobile View Fix Plan
+# Pratibimb Mobile Text Alignment Fix Plan
 
 ## Issues Found (Verified via Screenshots)
 
-### 1. Cookie Consent Banner - Long Text Overflow
-**Problem**: The translation key `cookies.description` still contains the old verbose paragraph ("We use essential cookies to make our site work. We'd also like to set analytics cookies..."). On mobile, this long text breaks the slim bar layout, making it wrap into a tall block instead of a compact one-liner.
-**Fix**: Shorten the translation text to "We use cookies to improve your experience." and change `accept` from "Accept All" to "Accept".
+### Issue 1: Hero Strip Items - Inconsistent Alignment
+The strip items box ("28 AI Subject Tutors", "CBSE, ICSE, All State Boards & International Curricula", "AI-Powered Grading", "Daily Parent Reports") uses `flex-wrap justify-center` which on mobile causes items to stack vertically but with inconsistent horizontal positioning. Multi-word items like "CBSE, ICSE, All State Boards & International Curricula" wrap to two lines and look misaligned compared to single-line items.
 
-### 2. Feedback Button Overlaps Footer Content
-**Problem**: The floating feedback button (`fixed bottom-6 right-6`) sits on top of the footer's bottom row, obscuring "Become an Expert" link and copyright text on mobile.
-**Fix**: Add bottom padding/margin to the footer's bottom section on mobile so content doesn't sit behind the FAB. Also reduce the FAB size slightly on mobile.
+**Fix**: On mobile, switch from `flex-wrap justify-center` to a vertical stack (`flex-col items-start`) so all items left-align cleanly. Remove the pipe separators entirely on mobile.
 
-### 3. Footer Bottom Row Wraps Poorly
-**Problem**: The copyright and links row (`flex-col sm:flex-row`) works, but the links "Earn EduCoins" and "Become an Expert" are cut off by the feedback button on the right.
-**Fix**: Add `pb-20` (extra bottom padding) to the footer container on mobile to ensure the FAB doesn't cover content, and center the bottom links on mobile.
+**File**: `src/components/pratibimb/PratibimbHero.tsx` (line ~147-155)
 
-### 4. Hero Stats Text Truncation
-**Problem**: The stats grid at the bottom of the hero shows "Improvem..." truncated on the 92% stat on small screens because the 2-column grid is tight.
-**Fix**: Reduce font size of stat labels on mobile and ensure wrapping is allowed.
+### Issue 2: Stats Capability Text - Center-Aligned Multiline Wrapping
+The 2-column stats grid ("28 Subject-Specific AI Tutors", "35+ Boards & Curricula Supported") uses `text-center` which causes multi-line labels and descriptions to wrap with ragged centering. On a narrow 2-column layout, this looks misaligned. The descriptions ("CBSE, ICSE, All Indian State Boards, IB, IGCSE & Competitive Exams") are particularly hard to read center-aligned across 6+ lines.
 
-### 5. Dashboard Sidebar Mobile Animation
-**Problem**: The mobile sidebar overlay uses `animate-slide-up` class which slides from bottom. For a left-side panel, it should slide from the left.
-**Fix**: Use proper left-slide animation or the existing slide-in pattern.
+**Fix**: On mobile, switch to `text-left` for the capability labels and descriptions within the 2-column grid, keeping icons centered above.
 
-### 6. LiveSocialProof Still Has Fake Data
-**Problem**: `rating: 4.9` is still hardcoded at line 41 even though the display was changed. Also `countries: 15` is fake.
-**Fix**: Remove the hardcoded values; the display already shows "Early Access" so just clean up the dead data.
+**File**: `src/components/pratibimb/PratibimbStats.tsx` (line ~30-38)
+
+### Issue 3: Stats Board Tags Overlap with Feedback FAB
+The horizontal board tags row ("CBSE", "ICSE", "IB", etc.) at the bottom of the stats section gets partially hidden behind the floating feedback button on the right side.
+
+**Fix**: Add right padding on mobile (`pr-16 md:pr-0`) to the board tags container so the last tags don't sit behind the FAB.
+
+**File**: `src/components/pratibimb/PratibimbStats.tsx` (line ~44)
+
+### Issue 4: CTA Section Bottom Text Cut by FAB
+The CTA subtitle text at ~85% scroll gets clipped by the feedback button on mobile.
+
+**Fix**: Add right padding to the CTA text container on mobile.
+
+**File**: `src/components/pratibimb/PratibimbCTA.tsx` (line ~33)
 
 ---
 
 ## Technical Changes
 
-### File 1: `src/lib/translations.ts` (lines ~621-627)
-- Change `cookies.description` to `"We use cookies to improve your experience."`
-- Change `cookies.accept` to `"Accept"`
-- Do the same for Hindi and Marathi translation sections
+### File 1: `src/components/pratibimb/PratibimbHero.tsx`
+Change the strip items container from:
+```
+className="flex flex-wrap items-center justify-center gap-4 md:gap-6 ..."
+```
+To:
+```
+className="flex flex-col sm:flex-row sm:flex-wrap items-start sm:items-center sm:justify-center gap-3 sm:gap-4 md:gap-6 ..."
+```
+And hide the pipe separator on small screens too (already `hidden md:inline`, no change needed there).
 
-### File 2: `src/components/shared/FeedbackButton.tsx` (line 75)
-- Change `bottom-6 right-6 h-14 w-14` to `bottom-6 right-6 h-12 w-12 md:h-14 md:w-14` for slightly smaller button on mobile
+### File 2: `src/components/pratibimb/PratibimbStats.tsx`
+- Change capability item container from `text-center` to `text-center md:text-center` but on mobile use `text-left` with a horizontal layout:
+  - On mobile: `flex items-start gap-3 text-left` (icon on left, text on right)
+  - On desktop: keep the current vertical centered layout
+- Add `pr-16 md:pr-0` to the board tags flex container
 
-### File 3: `src/components/shared/Footer.tsx` (line ~180)
-- Add `pb-20 md:pb-0` to the footer's bottom section so content clears the FAB on mobile
-
-### File 4: `src/components/landing/Hero.tsx` (line ~74)
-- Change stat number size from `text-3xl md:text-4xl` to `text-2xl md:text-4xl` for better fit on small screens
-
-### File 5: `src/components/landing/LiveSocialProof.tsx` (line 41)
-- Change `rating: 4.9` to `rating: 0` to match the "Early Access" display intent (cleanup only)
-
-### File 6: `src/components/dashboard/DashboardLayout.tsx` (line ~193)
-- Fix the mobile sidebar animation class from `animate-slide-up` to a proper left-slide animation
-
-### File 7: `src/components/landing/LiveSocialProof.tsx` (line 95)
-- Fix the "live activity" text that says "0 students learning right now" when activeStudents is low - show a static message instead
+### File 3: `src/components/pratibimb/PratibimbCTA.tsx`
+- Add `px-6 md:px-4` to the subtitle text to ensure it does not get clipped by the FAB
 
 ---
 
-## What This Does NOT Fix (Honest Assessment)
-- Individual dashboard sub-pages (StudentDashboard, TutorChat, etc.) likely have their own mobile issues but need separate per-component audits
-- The demo page redirects to auth on mobile - this is a routing/auth issue, not a layout issue
-- Complex pages like pricing cards, feature showcase sections may need additional responsive tweaks identified through further testing
+## What This Does NOT Fix
+- Dashboard sub-pages have their own mobile issues (separate scope)
+- The feedback FAB itself is a global component already addressed in the previous fix round
+- Individual feature tab cards within PratibimbFeatures look acceptable on mobile
 
-## Estimated Impact
-These 7 file changes fix the most visible mobile issues on the landing page, footer, and dashboard shell. Further mobile QA should be done page-by-page after these foundational fixes.
+## Scope
+4 targeted edits across 3 files. All changes are CSS-only (Tailwind classes), no logic changes.
 
