@@ -9,8 +9,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
 import { toast } from "sonner";
-import { Plus, Eye, CheckCircle, Clock, FileText, RefreshCw } from "lucide-react";
+import { Plus, Eye, CheckCircle, Clock, FileText, RefreshCw, AlertTriangle, ClipboardCheck } from "lucide-react";
+import { DISPLAY_SUBJECTS } from "@/lib/subjectNameMapping";
 
 interface TeacherHomeworkTabProps {
   classrooms: { id: string; name: string; grade: number }[];
@@ -29,6 +31,7 @@ interface Homework {
   max_marks: number;
   is_active: boolean;
   created_at: string;
+  topic: string | null;
 }
 
 interface Submission {
@@ -43,11 +46,24 @@ interface Submission {
   teacher_override_grade: number | null;
   teacher_remarks: string | null;
   status: string;
+  started_at: string | null;
+  time_spent_seconds: number | null;
+  ai_help_count: number | null;
+  word_count: number | null;
+  paste_count: number | null;
+  focus_loss_count: number | null;
+}
+
+// Classroom student counts
+interface ClassroomStudentCount {
+  classroom_id: string;
+  count: number;
 }
 
 export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomeworkTabProps) {
   const [homeworks, setHomeworks] = useState<Homework[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
+  const [classroomStudentCounts, setClassroomStudentCounts] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [showCreate, setShowCreate] = useState(false);
   const [showSubmissions, setShowSubmissions] = useState<string | null>(null);
@@ -64,6 +80,7 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
     instructions: "",
     due_date: "",
     max_marks: "100",
+    topic: "",
   });
 
   useEffect(() => {
@@ -78,19 +95,34 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
 
       const classroomIds = classrooms.map(c => c.id);
 
-      const { data: hwData, error } = await supabase
-        .from("homework_assignments")
-        .select("*")
-        .eq("teacher_id", user.id)
-        .in("classroom_id", classroomIds)
-        .order("created_at", { ascending: false });
+      // Load homework + student counts in parallel
+      const [hwRes, studentCountsRes] = await Promise.all([
+        supabase
+          .from("homework_assignments")
+          .select("*")
+          .eq("teacher_id", user.id)
+          .in("classroom_id", classroomIds)
+          .order("created_at", { ascending: false }),
+        supabase
+          .from("classroom_students")
+          .select("classroom_id")
+          .in("classroom_id", classroomIds)
+          .eq("is_active", true),
+      ]);
 
-      if (error) throw error;
-      setHomeworks(hwData || []);
+      if (hwRes.error) throw hwRes.error;
+      setHomeworks(hwRes.data || []);
+
+      // Count students per classroom
+      const counts: Record<string, number> = {};
+      (studentCountsRes.data || []).forEach(s => {
+        counts[s.classroom_id] = (counts[s.classroom_id] || 0) + 1;
+      });
+      setClassroomStudentCounts(counts);
 
       // Load all submissions for these homeworks
-      if (hwData && hwData.length > 0) {
-        const hwIds = hwData.map(h => h.id);
+      if (hwRes.data && hwRes.data.length > 0) {
+        const hwIds = hwRes.data.map(h => h.id);
         const { data: subData } = await supabase
           .from("homework_submissions")
           .select("*")
@@ -126,12 +158,13 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
         instructions: newHomework.instructions || null,
         due_date: new Date(newHomework.due_date).toISOString(),
         max_marks: parseInt(newHomework.max_marks) || 100,
+        topic: newHomework.topic || null,
       });
 
       if (error) throw error;
       toast.success("Homework created!");
       setShowCreate(false);
-      setNewHomework({ classroom_id: "", subject: "", title: "", description: "", instructions: "", due_date: "", max_marks: "100" });
+      setNewHomework({ classroom_id: "", subject: "", title: "", description: "", instructions: "", due_date: "", max_marks: "100", topic: "" });
       loadHomeworks();
     } catch (error: any) {
       toast.error(error.message || "Failed to create homework");
@@ -193,6 +226,37 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
   const getClassroomName = (id: string) =>
     classrooms.find(c => c.id === id)?.name || "Unknown";
 
+  const formatTimeSpent = (seconds: number | null) => {
+    if (!seconds) return "—";
+    if (seconds < 60) return `${seconds}s`;
+    if (seconds < 3600) return `${Math.floor(seconds / 60)}m ${seconds % 60}s`;
+    return `${Math.floor(seconds / 3600)}h ${Math.floor((seconds % 3600) / 60)}m`;
+  };
+
+  const getIntegrityLevel = (sub: Submission): "green" | "yellow" | "red" => {
+    const paste = sub.paste_count || 0;
+    const focus = sub.focus_loss_count || 0;
+    const time = sub.time_spent_seconds || 0;
+    const words = sub.word_count || 0;
+
+    // Red: very high paste + very low time relative to word count
+    if (paste > 5 && time < words * 2) return "red";
+    // Yellow: some suspicious activity
+    if (paste > 3 || focus > 5) return "yellow";
+    return "green";
+  };
+
+  const getIntegrityBadge = (level: "green" | "yellow" | "red") => {
+    switch (level) {
+      case "red":
+        return <Badge variant="destructive" className="text-xs"><AlertTriangle className="h-3 w-3 mr-1" />Suspicious</Badge>;
+      case "yellow":
+        return <Badge variant="secondary" className="text-xs">Caution</Badge>;
+      default:
+        return <Badge variant="outline" className="text-xs">Normal</Badge>;
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex items-center justify-center py-12">
@@ -200,6 +264,21 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
       </div>
     );
   }
+
+  const currentHw = showSubmissions ? homeworks.find(h => h.id === showSubmissions) : null;
+  const currentSubs = showSubmissions ? getSubmissionsForHomework(showSubmissions) : [];
+  const currentClassroomStudentCount = currentHw ? (classroomStudentCounts[currentHw.classroom_id] || 0) : 0;
+
+  // Summary stats for submissions dialog
+  const avgTime = currentSubs.length > 0
+    ? Math.round(currentSubs.reduce((s, sub) => s + (sub.time_spent_seconds || 0), 0) / currentSubs.length)
+    : 0;
+  const avgGrade = currentSubs.filter(s => s.ai_grade !== null).length > 0
+    ? Math.round(currentSubs.filter(s => s.ai_grade !== null).reduce((s, sub) => s + (sub.ai_grade || 0), 0) / currentSubs.filter(s => s.ai_grade !== null).length)
+    : 0;
+  const submissionRate = currentClassroomStudentCount > 0
+    ? Math.round((currentSubs.length / currentClassroomStudentCount) * 100)
+    : 0;
 
   return (
     <div className="space-y-6">
@@ -226,6 +305,8 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
             const subs = getSubmissionsForHomework(hw.id);
             const graded = subs.filter(s => s.status !== "submitted").length;
             const isPastDue = new Date(hw.due_date) < new Date();
+            const totalStudents = classroomStudentCounts[hw.classroom_id] || 0;
+            const submissionPct = totalStudents > 0 ? Math.round((subs.length / totalStudents) * 100) : 0;
 
             return (
               <Card key={hw.id}>
@@ -234,19 +315,28 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
                     <div>
                       <CardTitle className="text-base">{hw.title}</CardTitle>
                       <CardDescription>
-                        {getClassroomName(hw.classroom_id)} • {hw.subject} • Due: {formatDate(hw.due_date)}
+                        {getClassroomName(hw.classroom_id)} • {hw.subject}
+                        {hw.topic && ` • ${hw.topic}`}
+                        {" • Due: "}{formatDate(hw.due_date)}
                       </CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
                       <Badge variant={isPastDue ? "destructive" : "secondary"}>
                         {isPastDue ? "Past Due" : "Active"}
                       </Badge>
-                      <Badge variant="outline">{subs.length} submission{subs.length !== 1 ? "s" : ""}</Badge>
                     </div>
                   </div>
                 </CardHeader>
                 <CardContent>
                   <p className="text-sm text-muted-foreground mb-3">{hw.description}</p>
+                  {/* Submission progress */}
+                  <div className="mb-3">
+                    <div className="flex items-center justify-between text-xs text-muted-foreground mb-1">
+                      <span>Submissions: {subs.length}/{totalStudents} students</span>
+                      <span>{submissionPct}%</span>
+                    </div>
+                    <Progress value={submissionPct} className="h-2" />
+                  </div>
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-muted-foreground">
                       Max marks: {hw.max_marks} • Graded: {graded}/{subs.length}
@@ -280,10 +370,26 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
                   ))}
                 </SelectContent>
               </Select>
+              {newHomework.classroom_id && (
+                <p className="text-xs text-muted-foreground">
+                  {classroomStudentCounts[newHomework.classroom_id] || 0} students will receive this homework
+                </p>
+              )}
             </div>
             <div className="space-y-2">
               <Label>Subject *</Label>
-              <Input placeholder="e.g., Mathematics" value={newHomework.subject} onChange={e => setNewHomework({ ...newHomework, subject: e.target.value })} />
+              <Select value={newHomework.subject} onValueChange={v => setNewHomework({ ...newHomework, subject: v })}>
+                <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
+                <SelectContent>
+                  {DISPLAY_SUBJECTS.map(s => (
+                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Topic (optional)</Label>
+              <Input placeholder="e.g., Quadratic Equations" value={newHomework.topic} onChange={e => setNewHomework({ ...newHomework, topic: e.target.value })} />
             </div>
             <div className="space-y-2">
               <Label>Title *</Label>
@@ -315,39 +421,67 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
         </DialogContent>
       </Dialog>
 
-      {/* Submissions Dialog */}
+      {/* Submissions Dialog with Analytics */}
       <Dialog open={!!showSubmissions} onOpenChange={() => setShowSubmissions(null)}>
-        <DialogContent className="max-w-3xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Submissions</DialogTitle>
+            <DialogTitle>Submissions — {currentHw?.title}</DialogTitle>
             <DialogDescription>
-              {showSubmissions && `${getSubmissionsForHomework(showSubmissions).length} submissions received`}
+              {currentSubs.length}/{currentClassroomStudentCount} students submitted
             </DialogDescription>
           </DialogHeader>
+
+          {/* Summary Stats */}
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
+            <Card className="p-3">
+              <p className="text-xs text-muted-foreground">Submission Rate</p>
+              <p className="text-xl font-bold">{submissionRate}%</p>
+            </Card>
+            <Card className="p-3">
+              <p className="text-xs text-muted-foreground">Avg. Time Spent</p>
+              <p className="text-xl font-bold">{formatTimeSpent(avgTime)}</p>
+            </Card>
+            <Card className="p-3">
+              <p className="text-xs text-muted-foreground">Avg. Grade</p>
+              <p className="text-xl font-bold">{avgGrade || "—"}/{currentHw?.max_marks || 100}</p>
+            </Card>
+            <Card className="p-3">
+              <p className="text-xs text-muted-foreground">Not Submitted</p>
+              <p className="text-xl font-bold text-destructive">{currentClassroomStudentCount - currentSubs.length}</p>
+            </Card>
+          </div>
+
           {showSubmissions && (
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Student</TableHead>
-                  <TableHead>Submitted</TableHead>
-                  <TableHead>AI Grade</TableHead>
-                  <TableHead>Final Grade</TableHead>
+                  <TableHead>Time Spent</TableHead>
+                  <TableHead>Words</TableHead>
+                  <TableHead>AI Help</TableHead>
+                  <TableHead>Integrity</TableHead>
+                  <TableHead>Grade</TableHead>
                   <TableHead>Status</TableHead>
                   <TableHead>Actions</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {getSubmissionsForHomework(showSubmissions).map(sub => {
+                {currentSubs.map(sub => {
                   const hw = homeworks.find(h => h.id === sub.homework_id);
+                  const integrity = getIntegrityLevel(sub);
                   return (
                     <TableRow key={sub.id}>
                       <TableCell className="font-medium">
                         {studentProfiles[sub.student_id]?.full_name || "Unknown"}
                       </TableCell>
-                      <TableCell>{formatDate(sub.submitted_at)}</TableCell>
-                      <TableCell>
-                        {sub.ai_grade !== null ? `${sub.ai_grade}/${hw?.max_marks || 100}` : "—"}
+                      <TableCell className="text-sm">{formatTimeSpent(sub.time_spent_seconds)}</TableCell>
+                      <TableCell className="text-sm">{sub.word_count || "—"}</TableCell>
+                      <TableCell className="text-sm">
+                        {(sub.ai_help_count || 0) > 0 ? (
+                          <span className="text-primary font-medium">{sub.ai_help_count}×</span>
+                        ) : "—"}
                       </TableCell>
+                      <TableCell>{getIntegrityBadge(integrity)}</TableCell>
                       <TableCell>
                         {sub.teacher_override_grade !== null
                           ? <span className="font-semibold text-primary">{sub.teacher_override_grade}/{hw?.max_marks || 100}</span>
@@ -382,9 +516,9 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
                     </TableRow>
                   );
                 })}
-                {getSubmissionsForHomework(showSubmissions).length === 0 && (
+                {currentSubs.length === 0 && (
                   <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground py-6">No submissions yet</TableCell>
+                    <TableCell colSpan={8} className="text-center text-muted-foreground py-6">No submissions yet</TableCell>
                   </TableRow>
                 )}
               </TableBody>
@@ -404,8 +538,27 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
           </DialogHeader>
           {showReview && (
             <div className="space-y-4">
+              {/* Tracking info */}
+              <div className="grid grid-cols-3 gap-2 text-xs">
+                <div className="p-2 rounded-md bg-muted">
+                  <span className="text-muted-foreground block">Time Spent</span>
+                  <span className="font-semibold">{formatTimeSpent(showReview.time_spent_seconds)}</span>
+                </div>
+              <div className="p-2 rounded-md bg-muted">
+                  <span className="text-muted-foreground block">Paste Count</span>
+                  <span className={`font-semibold ${(showReview.paste_count || 0) > 3 ? "text-destructive" : ""}`}>
+                    {showReview.paste_count || 0}
+                  </span>
+                </div>
+                <div className="p-2 rounded-md bg-muted">
+                  <span className="text-muted-foreground block">Focus Lost</span>
+                  <span className={`font-semibold ${(showReview.focus_loss_count || 0) > 5 ? "text-destructive" : ""}`}>
+                    {showReview.focus_loss_count || 0}
+                  </span>
+                </div>
+              </div>
               <div>
-                <Label className="text-xs text-muted-foreground">Student Answer</Label>
+                <Label className="text-xs text-muted-foreground">Student Answer ({showReview.word_count || 0} words)</Label>
                 <div className="mt-1 p-3 rounded-md bg-muted text-sm whitespace-pre-wrap max-h-40 overflow-y-auto">
                   {showReview.answer_text}
                 </div>

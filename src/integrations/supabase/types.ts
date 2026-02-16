@@ -1873,6 +1873,7 @@ export type Database = {
           subject: string
           teacher_id: string
           title: string
+          topic: string | null
         }
         Insert: {
           classroom_id: string
@@ -1886,6 +1887,7 @@ export type Database = {
           subject: string
           teacher_id: string
           title: string
+          topic?: string | null
         }
         Update: {
           classroom_id?: string
@@ -1899,6 +1901,7 @@ export type Database = {
           subject?: string
           teacher_id?: string
           title?: string
+          topic?: string | null
         }
         Relationships: [
           {
@@ -1915,40 +1918,61 @@ export type Database = {
           ai_feedback: string | null
           ai_grade: number | null
           ai_graded_at: string | null
+          ai_help_count: number | null
+          ai_help_topics: Json | null
           answer_text: string
+          focus_loss_count: number | null
           homework_id: string
           id: string
+          paste_count: number | null
+          started_at: string | null
           status: string
           student_id: string
           submitted_at: string
           teacher_override_grade: number | null
           teacher_remarks: string | null
+          time_spent_seconds: number | null
+          word_count: number | null
         }
         Insert: {
           ai_feedback?: string | null
           ai_grade?: number | null
           ai_graded_at?: string | null
+          ai_help_count?: number | null
+          ai_help_topics?: Json | null
           answer_text: string
+          focus_loss_count?: number | null
           homework_id: string
           id?: string
+          paste_count?: number | null
+          started_at?: string | null
           status?: string
           student_id: string
           submitted_at?: string
           teacher_override_grade?: number | null
           teacher_remarks?: string | null
+          time_spent_seconds?: number | null
+          word_count?: number | null
         }
         Update: {
           ai_feedback?: string | null
           ai_grade?: number | null
           ai_graded_at?: string | null
+          ai_help_count?: number | null
+          ai_help_topics?: Json | null
           answer_text?: string
+          focus_loss_count?: number | null
           homework_id?: string
           id?: string
+          paste_count?: number | null
+          started_at?: string | null
           status?: string
           student_id?: string
           submitted_at?: string
           teacher_override_grade?: number | null
           teacher_remarks?: string | null
+          time_spent_seconds?: number | null
+          word_count?: number | null
         }
         Relationships: [
           {

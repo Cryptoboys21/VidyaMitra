@@ -17,6 +17,7 @@ import {
 import { ThemeToggle } from "@/components/shared/ThemeToggle";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 import { useNavigate } from "react-router-dom";
+import { DISPLAY_SUBJECTS } from "@/lib/subjectNameMapping";
 
 interface InstituteDashboardProps {
   profile: any;
@@ -911,11 +912,14 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
             </div>
             <div className="space-y-2">
               <Label>Subject *</Label>
-              <Input 
-                placeholder="e.g., Mathematics"
-                value={inviteTeacher.subject}
-                onChange={e => setInviteTeacher({ ...inviteTeacher, subject: e.target.value })}
-              />
+              <Select value={inviteTeacher.subject} onValueChange={v => setInviteTeacher({ ...inviteTeacher, subject: v })}>
+                <SelectTrigger><SelectValue placeholder="Select subject" /></SelectTrigger>
+                <SelectContent>
+                  {DISPLAY_SUBJECTS.map(s => (
+                    <SelectItem key={s} value={s}>{s}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
             <div className="flex items-center gap-2">
               <input 
