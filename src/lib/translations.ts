@@ -620,9 +620,9 @@ export const translations = {
     },
     cookies: {
       title: "We use cookies",
-      description: "We use essential cookies to make our site work. We'd also like to set analytics cookies to help us improve our website by collecting and reporting information on how you use it. The cookies collect information in a way that does not directly identify anyone.",
-      accept: "Accept All",
-      reject: "Reject Non-Essential",
+      description: "We use cookies to improve your experience.",
+      accept: "Accept",
+      reject: "Reject",
       learnMore: "Learn More"
     },
     feedback: {
