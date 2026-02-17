@@ -34,6 +34,7 @@ interface TutorChatProps {
   academicLevel: string;
   studentName?: string;
   onClose: () => void;
+  onMessageSent?: () => void;
 }
 
 interface Message {
@@ -50,7 +51,7 @@ const QUICK_REPLIES = [
   { icon: MessageCircle, text: "I'm stuck", message: "I'm stuck and need help understanding this step by step." },
 ];
 
-export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, studentName, onClose }: TutorChatProps) {
+export default function TutorChat({ questionId, tutorType, tutorName, topic, academicLevel, studentName, onClose, onMessageSent }: TutorChatProps) {
   const { currentLanguage } = useLanguage();
   const { t } = useTranslation();
   const [messages, setMessages] = useState<Message[]>([]);
@@ -304,6 +305,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       setUserInput('');
     }
     setShowComprehensionButtons(false);
+    onMessageSent?.();
     
     let activeConversationId = conversationId; // Track the active conversation ID
     
