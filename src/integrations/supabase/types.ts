@@ -1862,6 +1862,7 @@ export type Database = {
       }
       homework_assignments: {
         Row: {
+          allow_ai_tutor: boolean
           classroom_id: string
           created_at: string
           description: string
@@ -1871,11 +1872,13 @@ export type Database = {
           is_active: boolean
           max_marks: number
           subject: string
+          submission_mode: string
           teacher_id: string
           title: string
           topic: string | null
         }
         Insert: {
+          allow_ai_tutor?: boolean
           classroom_id: string
           created_at?: string
           description: string
@@ -1885,11 +1888,13 @@ export type Database = {
           is_active?: boolean
           max_marks?: number
           subject: string
+          submission_mode?: string
           teacher_id: string
           title: string
           topic?: string | null
         }
         Update: {
+          allow_ai_tutor?: boolean
           classroom_id?: string
           created_at?: string
           description?: string
@@ -1899,6 +1904,7 @@ export type Database = {
           is_active?: boolean
           max_marks?: number
           subject?: string
+          submission_mode?: string
           teacher_id?: string
           title?: string
           topic?: string | null
@@ -1920,14 +1926,16 @@ export type Database = {
           ai_graded_at: string | null
           ai_help_count: number | null
           ai_help_topics: Json | null
-          answer_text: string
+          answer_text: string | null
           focus_loss_count: number | null
           homework_id: string
           id: string
+          paper_image_urls: Json | null
           paste_count: number | null
           started_at: string | null
           status: string
           student_id: string
+          submission_type: string
           submitted_at: string
           teacher_override_grade: number | null
           teacher_remarks: string | null
@@ -1940,14 +1948,16 @@ export type Database = {
           ai_graded_at?: string | null
           ai_help_count?: number | null
           ai_help_topics?: Json | null
-          answer_text: string
+          answer_text?: string | null
           focus_loss_count?: number | null
           homework_id: string
           id?: string
+          paper_image_urls?: Json | null
           paste_count?: number | null
           started_at?: string | null
           status?: string
           student_id: string
+          submission_type?: string
           submitted_at?: string
           teacher_override_grade?: number | null
           teacher_remarks?: string | null
@@ -1960,14 +1970,16 @@ export type Database = {
           ai_graded_at?: string | null
           ai_help_count?: number | null
           ai_help_topics?: Json | null
-          answer_text?: string
+          answer_text?: string | null
           focus_loss_count?: number | null
           homework_id?: string
           id?: string
+          paper_image_urls?: Json | null
           paste_count?: number | null
           started_at?: string | null
           status?: string
           student_id?: string
+          submission_type?: string
           submitted_at?: string
           teacher_override_grade?: number | null
           teacher_remarks?: string | null

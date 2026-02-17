@@ -81,6 +81,8 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
     due_date: "",
     max_marks: "100",
     topic: "",
+    submission_mode: "online",
+    allow_ai_tutor: true,
   });
 
   useEffect(() => {
@@ -159,12 +161,14 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
         due_date: new Date(newHomework.due_date).toISOString(),
         max_marks: parseInt(newHomework.max_marks) || 100,
         topic: newHomework.topic || null,
+        submission_mode: newHomework.submission_mode,
+        allow_ai_tutor: newHomework.allow_ai_tutor,
       });
 
       if (error) throw error;
       toast.success("Homework created!");
       setShowCreate(false);
-      setNewHomework({ classroom_id: "", subject: "", title: "", description: "", instructions: "", due_date: "", max_marks: "100", topic: "" });
+      setNewHomework({ classroom_id: "", subject: "", title: "", description: "", instructions: "", due_date: "", max_marks: "100", topic: "", submission_mode: "online", allow_ai_tutor: true });
       loadHomeworks();
     } catch (error: any) {
       toast.error(error.message || "Failed to create homework");
@@ -390,6 +394,32 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
             <div className="space-y-2">
               <Label>Topic (optional)</Label>
               <Input placeholder="e.g., Quadratic Equations" value={newHomework.topic} onChange={e => setNewHomework({ ...newHomework, topic: e.target.value })} />
+            </div>
+            <div className="space-y-2">
+              <Label>Submission Mode *</Label>
+              <Select value={newHomework.submission_mode} onValueChange={v => setNewHomework({ ...newHomework, submission_mode: v })}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="online">Online (on platform)</SelectItem>
+                  <SelectItem value="paper">Paper (upload photo)</SelectItem>
+                </SelectContent>
+              </Select>
+              {newHomework.submission_mode === "paper" && (
+                <p className="text-xs text-muted-foreground">Students will photograph and upload their paper work for AI grading.</p>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <input
+                type="checkbox"
+                id="allow-ai-tutor"
+                checked={newHomework.allow_ai_tutor}
+                onChange={e => setNewHomework({ ...newHomework, allow_ai_tutor: e.target.checked })}
+                disabled={newHomework.submission_mode === "paper"}
+              />
+              <Label htmlFor="allow-ai-tutor">Allow AI Tutor Help</Label>
+              {newHomework.submission_mode === "paper" && (
+                <span className="text-xs text-muted-foreground">(N/A for paper)</span>
+              )}
             </div>
             <div className="space-y-2">
               <Label>Title *</Label>

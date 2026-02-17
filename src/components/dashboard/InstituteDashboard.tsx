@@ -740,10 +740,11 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
             )}
           </TabsContent>
 
-          {/* Homework Tab */}
           <TabsContent value="homework">
             <div className="mb-6">
-              <h2 className="text-lg font-semibold mb-4">Homework Analytics</h2>
+              <h2 className="text-lg font-semibold mb-4">Homework Analytics — Classroom View</h2>
+              
+              {/* Summary Metrics */}
               <div className="grid gap-4 md:grid-cols-4 mb-6">
                 <Card>
                   <CardHeader className="pb-2">
@@ -771,15 +772,71 @@ export function InstituteDashboard({ profile }: InstituteDashboardProps) {
                 </Card>
                 <Card>
                   <CardHeader className="pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">Teacher Reviewed</CardTitle>
+                    <CardTitle className="text-sm font-medium text-muted-foreground">Classrooms Falling Behind</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-3xl font-bold text-accent-foreground">{teacherReviewedCount}</div>
+                    <div className="text-3xl font-bold text-destructive">
+                      {classrooms.filter(c => {
+                        const clsStudents = getClassroomStudents(c.id);
+                        const clsHw = homeworkAssignments.filter(h => h.classroom_id === c.id);
+                        if (clsHw.length === 0 || clsStudents.length === 0) return false;
+                        const clsSubs = homeworkSubmissions.filter(s => clsHw.some(h => h.id === s.homework_id));
+                        const expectedSubs = clsHw.length * clsStudents.length;
+                        const rate = expectedSubs > 0 ? (clsSubs.length / expectedSubs) * 100 : 0;
+                        const graded = clsSubs.filter(s => s.ai_grade !== null);
+                        const avgGrade = graded.length > 0 ? graded.reduce((a, s) => a + (s.ai_grade || 0), 0) / graded.length : 100;
+                        return rate < 60 || avgGrade < 50;
+                      }).length}
+                    </div>
                   </CardContent>
                 </Card>
               </div>
 
-              {/* Homework list */}
+              {/* Classroom Cards */}
+              <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3 mb-6">
+                {classrooms.map(classroom => {
+                  const clsStudents = getClassroomStudents(classroom.id);
+                  const clsHw = homeworkAssignments.filter(h => h.classroom_id === classroom.id);
+                  const clsSubs = homeworkSubmissions.filter(s => clsHw.some(h => h.id === s.homework_id));
+                  const expectedSubs = clsHw.length * clsStudents.length;
+                  const submissionRate = expectedSubs > 0 ? Math.round((clsSubs.length / expectedSubs) * 100) : 0;
+                  const gradedSubs = clsSubs.filter(s => s.ai_grade !== null);
+                  const avgGrade = gradedSubs.length > 0
+                    ? Math.round(gradedSubs.reduce((a, s) => a + (s.ai_grade || 0), 0) / gradedSubs.length)
+                    : 0;
+                  const isFalling = (submissionRate < 60 || (gradedSubs.length > 0 && avgGrade < 50)) && clsHw.length > 0;
+                  const statusColor = isFalling ? "border-destructive" : submissionRate >= 80 ? "border-primary/50" : "";
+
+                  return (
+                    <Card key={classroom.id} className={`${statusColor} border-2`}>
+                      <CardHeader className="pb-2">
+                        <div className="flex items-center justify-between">
+                          <CardTitle className="text-base">Class {classroom.name}</CardTitle>
+                          {isFalling && <Badge variant="destructive" className="text-xs">Falling Behind</Badge>}
+                        </div>
+                        <CardDescription>{clsStudents.length} students • {clsHw.length} assignments</CardDescription>
+                      </CardHeader>
+                      <CardContent className="space-y-2">
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Submission Rate</span>
+                          <span className="font-semibold">{submissionRate}%</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Avg Grade</span>
+                          <span className="font-semibold">{gradedSubs.length > 0 ? avgGrade : "—"}</span>
+                        </div>
+                        <div className="flex justify-between text-sm">
+                          <span className="text-muted-foreground">Submissions</span>
+                          <span>{clsSubs.length}/{expectedSubs}</span>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  );
+                })}
+              </div>
+
+              {/* Detailed Homework Table */}
+              <h3 className="text-sm font-semibold mb-3">All Assignments</h3>
               <div className="rounded-md border">
                 <Table>
                   <TableHeader>

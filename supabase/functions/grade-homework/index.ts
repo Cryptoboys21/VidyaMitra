@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import { processImageForVision, createImageAwareUserContent } from "../_shared/imageProcessing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -35,8 +36,6 @@ serve(async (req) => {
     }
 
     const token = authHeader.replace("Bearer ", "");
-
-    // Use service role for DB operations and auth verification
     const supabase = createClient(supabaseUrl, serviceRoleKey);
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) {
@@ -61,6 +60,7 @@ serve(async (req) => {
     }
 
     const hw = submission.homework_assignments;
+    const submissionType = submission.submission_type || "online";
 
     // Build AI grading prompt
     const systemPrompt = `You are an expert teacher grading student homework. 
@@ -69,7 +69,60 @@ Provide detailed, constructive feedback in 3-5 sentences.
 Be encouraging but honest about areas for improvement.
 Return your response as JSON: { "grade": <number 0-100>, "feedback": "<string>" }`;
 
-    const userPrompt = `Subject: ${hw.subject}
+    let messages: any[];
+
+    if (submissionType === "paper_upload") {
+      // Vision-based grading for paper uploads
+      const paperUrls: string[] = submission.paper_image_urls || [];
+      
+      if (paperUrls.length === 0) {
+        return new Response(JSON.stringify({ error: "No paper images found" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      console.log(`Processing ${paperUrls.length} paper images for grading`);
+
+      // Process all images
+      const imageContents: any[] = [];
+      for (const imgPath of paperUrls) {
+        const imageContent = await processImageForVision(imgPath, supabaseUrl, serviceRoleKey);
+        if (imageContent) {
+          imageContents.push(imageContent);
+        }
+      }
+
+      if (imageContents.length === 0) {
+        return new Response(JSON.stringify({ error: "Failed to process paper images" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+
+      const userPromptText = `Subject: ${hw.subject}
+Homework Title: ${hw.title}
+Description: ${hw.description}
+${hw.instructions ? `Instructions: ${hw.instructions}` : ""}
+Maximum Marks: ${hw.max_marks}
+
+The student has submitted ${imageContents.length} page(s) of handwritten/printed paper homework.
+Please read the content from the images carefully, grade the work on a scale of 0-100, and provide detailed feedback.
+Return JSON only: { "grade": <number 0-100>, "feedback": "<string>" }`;
+
+      // Build multimodal content array
+      const userContent: any[] = [
+        { type: "text", text: userPromptText },
+        ...imageContents,
+      ];
+
+      messages = [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userContent },
+      ];
+    } else {
+      // Text-based grading (existing logic)
+      const userPrompt = `Subject: ${hw.subject}
 Homework Title: ${hw.title}
 Description: ${hw.description}
 ${hw.instructions ? `Instructions: ${hw.instructions}` : ""}
@@ -80,6 +133,12 @@ ${submission.answer_text}
 
 Grade this answer and provide feedback. Return JSON only.`;
 
+      messages = [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: userPrompt },
+      ];
+    }
+
     // Call Lovable AI
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -89,10 +148,7 @@ Grade this answer and provide feedback. Return JSON only.`;
       },
       body: JSON.stringify({
         model: "google/gemini-3-flash-preview",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: userPrompt },
-        ],
+        messages,
       }),
     });
 
@@ -120,7 +176,6 @@ Grade this answer and provide feedback. Return JSON only.`;
     let grade = 0;
     let feedback = "Unable to parse AI feedback.";
     try {
-      // Try to extract JSON from the response
       const jsonMatch = content.match(/\{[\s\S]*"grade"[\s\S]*"feedback"[\s\S]*\}/);
       if (jsonMatch) {
         const parsed = JSON.parse(jsonMatch[0]);
@@ -129,7 +184,6 @@ Grade this answer and provide feedback. Return JSON only.`;
       }
     } catch (e) {
       console.error("Failed to parse AI response:", content);
-      // Fallback: try to extract any number as grade
       const numMatch = content.match(/\b(\d{1,3})\b/);
       if (numMatch) grade = Math.min(100, Number(numMatch[1]));
       feedback = content.slice(0, 500);
