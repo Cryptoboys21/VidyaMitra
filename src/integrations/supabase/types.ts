@@ -1863,6 +1863,7 @@ export type Database = {
       homework_assignments: {
         Row: {
           allow_ai_tutor: boolean
+          chapter_name: string | null
           classroom_id: string
           created_at: string
           description: string
@@ -1871,6 +1872,8 @@ export type Database = {
           instructions: string | null
           is_active: boolean
           max_marks: number
+          questions: Json | null
+          reference_id: string | null
           subject: string
           submission_mode: string
           teacher_id: string
@@ -1879,6 +1882,7 @@ export type Database = {
         }
         Insert: {
           allow_ai_tutor?: boolean
+          chapter_name?: string | null
           classroom_id: string
           created_at?: string
           description: string
@@ -1887,6 +1891,8 @@ export type Database = {
           instructions?: string | null
           is_active?: boolean
           max_marks?: number
+          questions?: Json | null
+          reference_id?: string | null
           subject: string
           submission_mode?: string
           teacher_id: string
@@ -1895,6 +1901,7 @@ export type Database = {
         }
         Update: {
           allow_ai_tutor?: boolean
+          chapter_name?: string | null
           classroom_id?: string
           created_at?: string
           description?: string
@@ -1903,6 +1910,8 @@ export type Database = {
           instructions?: string | null
           is_active?: boolean
           max_marks?: number
+          questions?: Json | null
+          reference_id?: string | null
           subject?: string
           submission_mode?: string
           teacher_id?: string
@@ -1915,6 +1924,13 @@ export type Database = {
             columns: ["classroom_id"]
             isOneToOne: false
             referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_assignments_reference_id_fkey"
+            columns: ["reference_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_textbook_references"
             referencedColumns: ["id"]
           },
         ]

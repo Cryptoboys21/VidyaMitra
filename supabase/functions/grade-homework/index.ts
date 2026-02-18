@@ -1,6 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
-import { processImageForVision, createImageAwareUserContent } from "../_shared/imageProcessing.ts";
+import { processImageForVision } from "../_shared/imageProcessing.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -17,8 +17,7 @@ serve(async (req) => {
     const { submission_id } = await req.json();
     if (!submission_id) {
       return new Response(JSON.stringify({ error: "submission_id required" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -26,12 +25,10 @@ serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const lovableApiKey = Deno.env.get("LOVABLE_API_KEY")!;
 
-    // Verify caller is authenticated
     const authHeader = req.headers.get("Authorization");
     if (!authHeader?.startsWith("Bearer ")) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
@@ -40,12 +37,10 @@ serve(async (req) => {
     const { data: { user }, error: authError } = await supabase.auth.getUser(token);
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
-        status: 401,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Fetch submission + homework details
     const { data: submission, error: subErr } = await supabase
       .from("homework_submissions")
       .select("*, homework_assignments(*)")
@@ -54,115 +49,145 @@ serve(async (req) => {
 
     if (subErr || !submission) {
       return new Response(JSON.stringify({ error: "Submission not found" }), {
-        status: 404,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
+        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
     const hw = submission.homework_assignments;
     const submissionType = submission.submission_type || "online";
 
-    // Build AI grading prompt
-    const systemPrompt = `You are an expert teacher grading student homework. 
-Grade the following student answer on a scale of 0-100.
-Provide detailed, constructive feedback in 3-5 sentences.
-Be encouraging but honest about areas for improvement.
-Return your response as JSON: { "grade": <number 0-100>, "feedback": "<string>" }`;
+    // Check if answer_text is structured JSON (question-based)
+    let isStructured = false;
+    let structuredAnswers: any[] = [];
+    if (submission.answer_text) {
+      try {
+        const parsed = JSON.parse(submission.answer_text);
+        if (Array.isArray(parsed) && parsed.length > 0 && parsed[0].question_id) {
+          isStructured = true;
+          structuredAnswers = parsed;
+        }
+      } catch {
+        // Not JSON, treat as plain text
+      }
+    }
 
     let messages: any[];
 
     if (submissionType === "paper_upload") {
       // Vision-based grading for paper uploads
       const paperUrls: string[] = submission.paper_image_urls || [];
-      
       if (paperUrls.length === 0) {
         return new Response(JSON.stringify({ error: "No paper images found" }), {
-          status: 400,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      console.log(`Processing ${paperUrls.length} paper images for grading`);
-
-      // Process all images
       const imageContents: any[] = [];
       for (const imgPath of paperUrls) {
         const imageContent = await processImageForVision(imgPath, supabaseUrl, serviceRoleKey);
-        if (imageContent) {
-          imageContents.push(imageContent);
-        }
+        if (imageContent) imageContents.push(imageContent);
       }
 
       if (imageContents.length === 0) {
         return new Response(JSON.stringify({ error: "Failed to process paper images" }), {
-          status: 500,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
+          status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
 
-      const userPromptText = `Subject: ${hw.subject}
-Homework Title: ${hw.title}
-Description: ${hw.description}
-${hw.instructions ? `Instructions: ${hw.instructions}` : ""}
-Maximum Marks: ${hw.max_marks}
-
-The student has submitted ${imageContents.length} page(s) of handwritten/printed paper homework.
-Please read the content from the images carefully, grade the work on a scale of 0-100, and provide detailed feedback.
-Return JSON only: { "grade": <number 0-100>, "feedback": "<string>" }`;
-
-      // Build multimodal content array
       const userContent: any[] = [
-        { type: "text", text: userPromptText },
+        { type: "text", text: `Subject: ${hw.subject}\nHomework: ${hw.title}\nDescription: ${hw.description}\n${hw.instructions ? `Instructions: ${hw.instructions}\n` : ""}Max Marks: ${hw.max_marks}\n\nGrade the paper homework (0-100) and provide feedback.\nReturn JSON: { "grade": <number>, "feedback": "<string>" }` },
         ...imageContents,
       ];
 
       messages = [
-        { role: "system", content: systemPrompt },
+        { role: "system", content: "You are an expert teacher grading student homework. Grade on a scale of 0-100. Provide constructive feedback. Return JSON only: { \"grade\": <number>, \"feedback\": \"<string>\" }" },
         { role: "user", content: userContent },
       ];
-    } else {
-      // Text-based grading (existing logic)
-      const userPrompt = `Subject: ${hw.subject}
-Homework Title: ${hw.title}
-Description: ${hw.description}
-${hw.instructions ? `Instructions: ${hw.instructions}` : ""}
-Maximum Marks: ${hw.max_marks}
+    } else if (isStructured) {
+      // Structured question-based grading
+      const questionsForGrading = structuredAnswers.map((a, i) => {
+        let qBlock = `Question ${i + 1} (${a.marks} marks, ${a.type}): ${a.question_text}\nStudent Answer: ${a.student_answer || "(no answer)"}`;
+        if (a.correct_answer) qBlock += `\nCorrect Answer: ${a.correct_answer}`;
+        return qBlock;
+      }).join("\n\n");
 
-Student's Answer:
-${submission.answer_text}
-
-Grade this answer and provide feedback. Return JSON only.`;
+      const systemPrompt = `You are an expert teacher grading student homework question by question.
+For each question, provide a score (0 to the question's max marks) and brief feedback.
+For MCQ and true_false questions with a correct_answer provided, grade strictly: full marks if correct, 0 if wrong.
+Return your response using the grade_structured_homework tool.`;
 
       messages = [
         { role: "system", content: systemPrompt },
-        { role: "user", content: userPrompt },
+        { role: "user", content: `Subject: ${hw.subject}\nHomework: ${hw.title}\n${hw.instructions ? `Grading Instructions: ${hw.instructions}\n` : ""}\n${questionsForGrading}\n\nGrade each question now.` },
+      ];
+    } else {
+      // Plain text grading
+      messages = [
+        { role: "system", content: "You are an expert teacher grading student homework. Grade on a scale of 0-100. Provide constructive feedback in 3-5 sentences. Return JSON only: { \"grade\": <number>, \"feedback\": \"<string>\" }" },
+        { role: "user", content: `Subject: ${hw.subject}\nHomework: ${hw.title}\nDescription: ${hw.description}\n${hw.instructions ? `Instructions: ${hw.instructions}\n` : ""}Max Marks: ${hw.max_marks}\n\nStudent's Answer:\n${submission.answer_text}\n\nGrade this answer. Return JSON only.` },
       ];
     }
 
-    // Call Lovable AI
+    // Build request body
+    const requestBody: any = {
+      model: "google/gemini-3-flash-preview",
+      messages,
+    };
+
+    // Add tool calling for structured grading
+    if (isStructured) {
+      requestBody.tools = [
+        {
+          type: "function",
+          function: {
+            name: "grade_structured_homework",
+            description: "Grade each question individually and return per-question scores and feedback",
+            parameters: {
+              type: "object",
+              properties: {
+                question_grades: {
+                  type: "array",
+                  items: {
+                    type: "object",
+                    properties: {
+                      question_id: { type: "string" },
+                      score: { type: "number", description: "Score awarded (0 to max marks)" },
+                      max_marks: { type: "number" },
+                      feedback: { type: "string", description: "Brief feedback for this question" },
+                      is_correct: { type: "boolean" },
+                    },
+                    required: ["question_id", "score", "max_marks", "feedback", "is_correct"],
+                    additionalProperties: false,
+                  },
+                },
+                total_grade: { type: "number", description: "Total score as percentage 0-100" },
+                overall_feedback: { type: "string", description: "Overall summary feedback" },
+              },
+              required: ["question_grades", "total_grade", "overall_feedback"],
+              additionalProperties: false,
+            },
+          },
+        },
+      ];
+      requestBody.tool_choice = { type: "function", function: { name: "grade_structured_homework" } };
+    }
+
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
         Authorization: `Bearer ${lovableApiKey}`,
         "Content-Type": "application/json",
       },
-      body: JSON.stringify({
-        model: "google/gemini-3-flash-preview",
-        messages,
-      }),
+      body: JSON.stringify(requestBody),
     });
 
     if (!aiResponse.ok) {
       const status = aiResponse.status;
       if (status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limit exceeded, please try again later." }), {
-          status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(JSON.stringify({ error: "Rate limit exceeded" }), { status: 429, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       if (status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits exhausted. Please add credits." }), {
-          status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+        return new Response(JSON.stringify({ error: "AI credits exhausted" }), { status: 402, headers: { ...corsHeaders, "Content-Type": "application/json" } });
       }
       const errText = await aiResponse.text();
       console.error("AI error:", status, errText);
@@ -170,34 +195,54 @@ Grade this answer and provide feedback. Return JSON only.`;
     }
 
     const aiData = await aiResponse.json();
-    const content = aiData.choices?.[0]?.message?.content || "";
 
-    // Parse grade and feedback from AI response
     let grade = 0;
     let feedback = "Unable to parse AI feedback.";
-    try {
-      const jsonMatch = content.match(/\{[\s\S]*"grade"[\s\S]*"feedback"[\s\S]*\}/);
-      if (jsonMatch) {
-        const parsed = JSON.parse(jsonMatch[0]);
-        grade = Math.min(100, Math.max(0, Number(parsed.grade) || 0));
-        feedback = parsed.feedback || feedback;
+    let structuredFeedback: any = null;
+
+    if (isStructured) {
+      // Parse tool call response
+      const toolCall = aiData.choices?.[0]?.message?.tool_calls?.[0];
+      if (toolCall?.function?.arguments) {
+        try {
+          const parsed = JSON.parse(toolCall.function.arguments);
+          grade = Math.min(100, Math.max(0, Number(parsed.total_grade) || 0));
+          feedback = parsed.overall_feedback || feedback;
+          structuredFeedback = parsed;
+        } catch (e) {
+          console.error("Failed to parse structured grading:", e);
+        }
       }
-    } catch (e) {
-      console.error("Failed to parse AI response:", content);
-      const numMatch = content.match(/\b(\d{1,3})\b/);
-      if (numMatch) grade = Math.min(100, Number(numMatch[1]));
-      feedback = content.slice(0, 500);
+    } else {
+      // Parse plain text/JSON response
+      const content = aiData.choices?.[0]?.message?.content || "";
+      try {
+        const jsonMatch = content.match(/\{[\s\S]*"grade"[\s\S]*"feedback"[\s\S]*\}/);
+        if (jsonMatch) {
+          const parsed = JSON.parse(jsonMatch[0]);
+          grade = Math.min(100, Math.max(0, Number(parsed.grade) || 0));
+          feedback = parsed.feedback || feedback;
+        }
+      } catch (e) {
+        console.error("Failed to parse AI response:", content);
+        const numMatch = content.match(/\b(\d{1,3})\b/);
+        if (numMatch) grade = Math.min(100, Number(numMatch[1]));
+        feedback = content.slice(0, 500);
+      }
     }
 
-    // Scale grade to max_marks
     const scaledGrade = Math.round((grade / 100) * hw.max_marks);
 
-    // Update submission with AI grade
+    // Store structured feedback as JSON string in ai_feedback
+    const feedbackToStore = structuredFeedback
+      ? JSON.stringify(structuredFeedback)
+      : feedback;
+
     const { error: updateErr } = await supabase
       .from("homework_submissions")
       .update({
         ai_grade: scaledGrade,
-        ai_feedback: feedback,
+        ai_feedback: feedbackToStore,
         ai_graded_at: new Date().toISOString(),
         status: "ai_graded",
       })
@@ -206,7 +251,7 @@ Grade this answer and provide feedback. Return JSON only.`;
     if (updateErr) throw updateErr;
 
     return new Response(
-      JSON.stringify({ success: true, grade: scaledGrade, feedback, max_marks: hw.max_marks }),
+      JSON.stringify({ success: true, grade: scaledGrade, feedback: feedbackToStore, max_marks: hw.max_marks }),
       { headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (e) {
