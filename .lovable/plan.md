@@ -1,198 +1,126 @@
 
+# Homework System Enhancement - AI-Generated Questions & Full Solving Dashboard
 
-# Homework System Enhancement - Complete Plan
+## Problem Summary
 
-## Overview
+The current homework solving workspace (`HomeworkSolvingWorkspace.tsx`) only shows the teacher's description text and a blank textarea. There are no actual questions for students to solve. Teachers must manually type everything (title, description, topic) without access to chapters/topics from the reference textbook database. There is no AI-powered homework generation.
 
-This plan adds 5 major features to the existing homework system:
+## What Needs to Change
 
-1. A dedicated homework solving workspace where students complete homework inside the platform with AI tutor assistance
-2. Paper-based homework upload and AI grading via image analysis
-3. Teacher homework assignment mode selection (online vs. paper)
-4. Institute admin classroom-level homework analytics dashboard
-5. AI grading for both online and paper submissions
+### 1. Database: Add `homework_questions` column to `homework_assignments`
 
----
+Currently `homework_assignments` has `description` and `instructions` but no structured questions. We need a `questions` JSONB column to store AI-generated or teacher-written questions.
 
-## Phase 1: Database Schema Changes
+**Structure:**
+```json
+[
+  { "id": "q1", "question_text": "Solve: 2x + 3 = 7", "marks": 5, "type": "short_answer" },
+  { "id": "q2", "question_text": "Explain the concept of...", "marks": 10, "type": "long_answer" },
+  { "id": "q3", "question_text": "Which of the following...", "marks": 2, "type": "mcq", "options": ["A", "B", "C", "D"], "correct_answer": "B" }
+]
+```
 
-### 1a. New columns on `homework_assignments`
-- `submission_mode` (text, default 'online') -- 'online' or 'paper' -- lets teacher choose
-- `allow_ai_tutor` (boolean, default true) -- whether students can use the AI tutor during this homework
+Also add `chapter_name` and `reference_id` columns so we know which textbook chapter the homework is from.
 
-### 1b. New columns on `homework_submissions`
-- `submission_type` (text, default 'online') -- 'online' or 'paper_upload'
-- `paper_image_urls` (jsonb, default '[]') -- array of storage URLs for uploaded paper photos
-- Make `answer_text` nullable (currently NOT NULL) so paper uploads don't need text
+### 2. New Edge Function: `generate-homework`
 
-### 1c. New storage bucket
-- `homework-papers` -- private bucket for uploaded paper homework images
-- RLS policies: students can upload to their own folder, teachers can read their classroom submissions
+A new backend function that takes subject, chapter, topic, grade level, question count, and difficulty -- then calls Lovable AI (Gemini) to generate structured homework questions.
 
----
+- Uses tool calling to return structured JSON (array of questions with id, text, marks, type)
+- Supports question types: short_answer, long_answer, mcq, true_false, fill_in_blank
+- Teacher can specify number of questions and difficulty level
+- Returns questions that the teacher can review/edit before assigning
 
-## Phase 2: Teacher Homework Creation Enhancement
+### 3. Teacher Homework Creation - Complete Overhaul
 
-### File: `src/components/dashboard/TeacherHomeworkTab.tsx`
-- Add "Submission Mode" toggle in the create homework form: "Online (on platform)" or "Paper (upload photo)"
-- Add "Allow AI Tutor Help" checkbox (default checked)
-- When "Paper" mode is selected, show a note explaining students will photograph and upload their paper work
-- These settings are saved to `homework_assignments.submission_mode` and `homework_assignments.allow_ai_tutor`
+**Replace the current simple form with a 3-step creation flow:**
 
----
+**Step 1: Select Subject & Chapter**
+- When teacher selects a subject, fetch matching published references from `curriculum_textbook_references`
+- Show chapters from the selected reference as a dropdown
+- Show topics within the selected chapter (if available)
 
-## Phase 3: Student Homework Solving Workspace
+**Step 2: Generate or Write Questions**
+Two modes:
+- **AI Generate**: Teacher clicks "Generate with AI" -- calls the new `generate-homework` edge function. Questions appear in an editable list. Teacher can add/remove/edit individual questions.
+- **Manual Write**: Teacher writes questions manually in a structured form (question text + marks + type)
+- **AI Tutor Assist**: An embedded AI tutor chat (using the subject's tutor function e.g. `tutor-math`) where teachers can discuss and refine homework questions conversationally. When the tutor suggests questions, teacher clicks "Use These Questions" to populate the form.
 
-### New File: `src/components/dashboard/HomeworkSolvingWorkspace.tsx`
-This is the core new component -- a dedicated full-width workspace for solving homework online.
+**Step 3: Review & Assign**
+- Preview all questions with total marks calculated
+- Set due date, submission mode, AI tutor toggle
+- Assign to classroom
 
-**Layout:**
-- Left panel (60%): Answer writing area with the homework question, instructions, and a large textarea
-- Right panel (40%): Embedded AI Tutor chat (reuses existing TutorChat component) linked to the homework subject/topic
-- Top bar: Timer, word count, deadline countdown, homework title
+### 4. Student Homework Solving Workspace - Complete Overhaul
 
-**Functionality:**
-- Opens when student clicks "Start Homework" on a pending homework card
-- Timer starts automatically and tracks `time_spent_seconds`
-- Paste events tracked (`paste_count`)
-- Tab visibility changes tracked (`focus_loss_count`)
-- AI tutor interactions counted (`ai_help_count`) -- each message sent to tutor increments this
-- DNA tracking is active through the existing tutor integration
-- Auto-save draft every 30 seconds to localStorage
-- Submit button sends all tracking data with the answer
+**Replace the blank textarea with a structured question-by-question interface:**
 
-**AI Tutor Integration:**
-- The right panel loads the TutorChat component with the homework's subject pre-selected
-- Each question the student asks to the tutor increments `ai_help_count` in the submission
-- The tutor is aware this is a homework session and provides guidance without giving direct answers (system prompt modification)
+- Display each question from `homework_assignments.questions` individually
+- For MCQ: radio buttons for options
+- For short_answer/fill_in_blank: single-line input
+- For long_answer: textarea with word count
+- For true_false: two radio buttons
+- Navigation between questions (Previous/Next)
+- Progress indicator showing answered/total questions
+- All existing tracking (timer, paste count, focus loss, AI help) remains
+- AI Tutor panel remains on the right side
+- Auto-save answers to localStorage draft
+- On submit: concatenate all answers into a structured JSON stored in `answer_text` (as JSON string) along with all tracking metrics
+- MCQ questions get auto-graded on the client side for immediate feedback
 
-### File: `src/components/dashboard/StudentHomeworkTab.tsx` (Modified)
-- For "online" homework: Replace the simple submit dialog with a button that opens the HomeworkSolvingWorkspace
-- For "paper" homework: Show an upload interface where students can photograph and upload paper images
-- Group by status: Pending, In Progress (draft saved), Submitted, Graded
+### 5. Update `grade-homework` Edge Function
 
----
+- Detect if `answer_text` is JSON (structured answers) vs plain text
+- If structured: grade each question individually, return per-question feedback
+- Total grade = sum of individual question grades
+- Store per-question grades in `ai_feedback` as structured JSON
 
-## Phase 4: Paper Homework Upload & AI Grading
+### 6. Update Student Feedback View
 
-### New File: `src/components/dashboard/PaperHomeworkUpload.tsx`
-- Camera capture or file upload for paper homework photos (up to 5 images)
-- Preview uploaded images before submitting
-- Uploads go to `homework-papers/{student_id}/{homework_id}/` in storage
-- On submit, creates a `homework_submissions` record with `submission_type: 'paper_upload'` and `paper_image_urls` array
-
-### Modified Edge Function: `supabase/functions/grade-homework/index.ts`
-- Detect `submission_type` from the submission record
-- For 'online': Grade using existing text-based logic (unchanged)
-- For 'paper_upload': 
-  - Fetch images from storage using signed URLs
-  - Send images to Gemini 3 Flash (vision-capable) with the homework details
-  - AI reads the handwritten/printed paper and grades it
-  - Returns grade + feedback same as text submissions
-- Use the existing `processImageForVision` utility from `_shared/imageProcessing.ts` for image handling
-
----
-
-## Phase 5: Institute Admin Classroom Analytics
-
-### File: `src/components/dashboard/InstituteDashboard.tsx` (Modified)
-Enhance the existing "Homework" tab with a classroom-level drill-down analytics view:
-
-**Classroom-Level View:**
-- Grid of classroom cards showing: total homework assigned, submission rate %, average grade, students falling behind
-- Color-coded performance indicators (green/yellow/red) per classroom
-- Click a classroom to drill into per-homework details
-
-**Per-Classroom Drill-Down:**
-- List of all homework for that classroom
-- Per homework: submission count, average grade, average time spent, integrity flags
-- Per student within a homework: individual grade, time, integrity status
-- Highlight students who haven't submitted (with names)
-- "Falling Behind" indicator: classrooms where average grade < 50% or submission rate < 60%
-
-**Summary Metrics (top of tab):**
-- Completion rate across all classrooms
-- Average grade across all classrooms  
-- Number of flagged submissions (integrity issues)
-- Classrooms falling behind count
-
----
+- If structured answers exist, show per-question grade and feedback
+- Show which questions were correct/incorrect for MCQs
 
 ## Technical Details
 
-### Database Migration SQL
+### Database Migration
 ```sql
--- Add submission mode to assignments
 ALTER TABLE homework_assignments
-  ADD COLUMN IF NOT EXISTS submission_mode text NOT NULL DEFAULT 'online',
-  ADD COLUMN IF NOT EXISTS allow_ai_tutor boolean NOT NULL DEFAULT true;
-
--- Add paper upload support to submissions
-ALTER TABLE homework_submissions
-  ADD COLUMN IF NOT EXISTS submission_type text NOT NULL DEFAULT 'online',
-  ADD COLUMN IF NOT EXISTS paper_image_urls jsonb DEFAULT '[]'::jsonb;
-
--- Make answer_text nullable for paper uploads
-ALTER TABLE homework_submissions
-  ALTER COLUMN answer_text DROP NOT NULL;
-
--- Create storage bucket for paper homework
-INSERT INTO storage.buckets (id, name, public)
-VALUES ('homework-papers', 'homework-papers', false)
-ON CONFLICT (id) DO NOTHING;
-
--- RLS: Students can upload to their own folder
-CREATE POLICY "Students upload own homework papers"
-  ON storage.objects FOR INSERT TO authenticated
-  WITH CHECK (
-    bucket_id = 'homework-papers' AND
-    (storage.foldername(name))[1] = auth.uid()::text
-  );
-
--- RLS: Students can view their own papers
-CREATE POLICY "Students view own homework papers"
-  ON storage.objects FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'homework-papers' AND
-    (storage.foldername(name))[1] = auth.uid()::text
-  );
-
--- RLS: Teachers and admins can view all homework papers
-CREATE POLICY "Teachers view homework papers"
-  ON storage.objects FOR SELECT TO authenticated
-  USING (
-    bucket_id = 'homework-papers' AND
-    (
-      public.has_role(auth.uid(), 'teacher') OR
-      public.has_role(auth.uid(), 'admin') OR
-      public.has_role(auth.uid(), 'institute_admin')
-    )
-  );
+  ADD COLUMN IF NOT EXISTS questions jsonb DEFAULT '[]'::jsonb,
+  ADD COLUMN IF NOT EXISTS chapter_name text,
+  ADD COLUMN IF NOT EXISTS reference_id uuid REFERENCES curriculum_textbook_references(id);
 ```
 
-### Files Created
-1. `src/components/dashboard/HomeworkSolvingWorkspace.tsx` -- Full-screen homework solving environment with embedded AI tutor
-2. `src/components/dashboard/PaperHomeworkUpload.tsx` -- Camera/file upload for paper homework
+### New Edge Function: `supabase/functions/generate-homework/index.ts`
+- Accepts: subject, chapter, topic, grade_level, num_questions, difficulty, question_types
+- Uses LOVABLE_API_KEY with Gemini to generate questions
+- Uses tool calling for structured output
+- Returns: array of question objects
 
 ### Files Modified
-1. `src/components/dashboard/TeacherHomeworkTab.tsx` -- Add submission mode and AI tutor toggle to create form
-2. `src/components/dashboard/StudentHomeworkTab.tsx` -- Route to workspace or paper upload based on mode; add "In Progress" state
-3. `src/components/dashboard/InstituteDashboard.tsx` -- Classroom-level homework analytics with drill-down
-4. `supabase/functions/grade-homework/index.ts` -- Add vision-based grading for paper uploads using Gemini
+1. `src/components/dashboard/TeacherHomeworkTab.tsx` -- Complete overhaul of create dialog with 3-step flow, chapter/topic selection from references, AI generation, and embedded tutor chat
+2. `src/components/dashboard/HomeworkSolvingWorkspace.tsx` -- Replace blank textarea with structured question-by-question interface with MCQ/short/long answer support
+3. `src/components/dashboard/StudentHomeworkTab.tsx` -- Update feedback dialog to show per-question results
+4. `supabase/functions/grade-homework/index.ts` -- Support structured question-based grading
 5. `src/integrations/supabase/types.ts` -- Auto-updated after migration
 
-### Edge Function Changes (grade-homework)
-The function will check `submission.submission_type`:
-- If 'online': use existing text prompt (no changes)
-- If 'paper_upload': 
-  - Fetch each image from `homework-papers` bucket via signed URL
-  - Convert to base64 using existing `processImageForVision` helper
-  - Send multimodal prompt to Gemini with images + homework context
-  - Parse grade/feedback from response
+### Files Created
+1. `supabase/functions/generate-homework/index.ts` -- AI homework question generator
+
+### How Teacher-AI Tutor Interaction Works
+- The create homework dialog includes an "Ask AI Tutor" button that opens TutorChat embedded in the dialog
+- Teacher converses with the subject-specific tutor (e.g., `tutor-math`)
+- The tutor's `ai_tutor_function` is read from `curriculum_textbook_references`
+- Teacher can copy suggested questions from the chat into the homework form
+- This reuses the existing TutorChat component with a special `onMessageSent` callback
+
+### How Chapter/Topic Selection Works
+- Teacher selects subject from DISPLAY_SUBJECTS dropdown
+- System queries `curriculum_textbook_references` filtered by subject + institute's grade/board
+- Shows matching textbook(s) with their chapters
+- Teacher picks a chapter, and optionally a topic
+- This data feeds into the AI generation prompt for contextually relevant questions
 
 ### What This Does NOT Include
-- Real-time WebSocket live-tracking of student activity (would need separate infrastructure)
-- Plagiarism detection between students (requires separate comparison engine)
-- OCR text extraction from paper uploads (Gemini handles this natively via vision)
-- Video recording of students during homework (privacy concerns, out of scope)
-
+- Real-time collaborative editing of homework between teachers
+- Question bank/library for reusing past questions (can be added later)
+- Student-to-student answer comparison (plagiarism detection)
