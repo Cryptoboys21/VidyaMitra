@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { toast } from "sonner";
-import { FileText, Send, CheckCircle, Clock, Eye, RefreshCw, Upload, Laptop } from "lucide-react";
+import { FileText, Send, CheckCircle, Clock, Eye, RefreshCw, Upload, Laptop, XCircle } from "lucide-react";
 import HomeworkSolvingWorkspace from "./HomeworkSolvingWorkspace";
 import PaperHomeworkUpload from "./PaperHomeworkUpload";
 
@@ -26,6 +26,7 @@ interface HomeworkWithSubmission {
   topic: string | null;
   submission_mode?: string;
   allow_ai_tutor?: boolean;
+  questions?: any;
   submission?: {
     id: string;
     answer_text: string | null;
@@ -40,13 +41,24 @@ interface HomeworkWithSubmission {
   };
 }
 
+interface StructuredFeedback {
+  question_grades: {
+    question_id: string;
+    score: number;
+    max_marks: number;
+    feedback: string;
+    is_correct: boolean;
+  }[];
+  total_grade: number;
+  overall_feedback: string;
+}
+
 function getDeadlineText(dueDate: string): { text: string; urgent: boolean; pastDue: boolean } {
   const now = new Date();
   const due = new Date(dueDate);
   const diffMs = due.getTime() - now.getTime();
 
   if (diffMs < 0) return { text: "Past due", urgent: false, pastDue: true };
-
   const diffHours = Math.floor(diffMs / (1000 * 60 * 60));
   const diffDays = Math.floor(diffHours / 24);
   const remainingHours = diffHours % 24;
@@ -56,36 +68,38 @@ function getDeadlineText(dueDate: string): { text: string; urgent: boolean; past
   return { text: `${diffHours}h left`, urgent: true, pastDue: false };
 }
 
+function parseStructuredFeedback(aiFeedback: string | null): StructuredFeedback | null {
+  if (!aiFeedback) return null;
+  try {
+    const parsed = JSON.parse(aiFeedback);
+    if (parsed.question_grades && Array.isArray(parsed.question_grades)) {
+      return parsed as StructuredFeedback;
+    }
+  } catch {}
+  return null;
+}
+
 export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
   const [homeworks, setHomeworks] = useState<HomeworkWithSubmission[]>([]);
   const [loading, setLoading] = useState(true);
   const [showFeedback, setShowFeedback] = useState<HomeworkWithSubmission | null>(null);
-  
-  // Workspace states
   const [workspaceHomework, setWorkspaceHomework] = useState<HomeworkWithSubmission | null>(null);
   const [paperUploadHomework, setPaperUploadHomework] = useState<HomeworkWithSubmission | null>(null);
 
-  useEffect(() => {
-    loadHomework();
-  }, [studentId]);
+  useEffect(() => { loadHomework(); }, [studentId]);
 
   const loadHomework = async () => {
     try {
       setLoading(true);
-
       const { data: enrollments } = await supabase
         .from("classroom_students")
         .select("classroom_id")
         .eq("student_id", studentId)
         .eq("is_active", true);
 
-      if (!enrollments || enrollments.length === 0) {
-        setLoading(false);
-        return;
-      }
+      if (!enrollments || enrollments.length === 0) { setLoading(false); return; }
 
       const classroomIds = enrollments.map(e => e.classroom_id);
-
       const { data: hwData, error } = await supabase
         .from("homework_assignments")
         .select("*")
@@ -104,7 +118,6 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
           .select("*")
           .eq("student_id", studentId)
           .in("homework_id", hwIds);
-
         (subData || []).forEach(s => { submissionsMap[s.homework_id] = s; });
       }
 
@@ -126,11 +139,7 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
     new Date(d).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" });
 
   if (loading) {
-    return (
-      <div className="flex items-center justify-center py-12">
-        <RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    );
+    return <div className="flex items-center justify-center py-12"><RefreshCw className="h-6 w-6 animate-spin text-muted-foreground" /></div>;
   }
 
   if (homeworks.length === 0) {
@@ -143,7 +152,6 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
     );
   }
 
-  // Group by status
   const pending = homeworks.filter(hw => !hw.submission);
   const submitted = homeworks.filter(hw => hw.submission && hw.submission.status === "submitted");
   const graded = homeworks.filter(hw => hw.submission && (hw.submission.status === "ai_graded" || hw.submission.status === "teacher_reviewed"));
@@ -163,6 +171,7 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
     const finalGrade = hw.submission?.teacher_override_grade ?? hw.submission?.ai_grade;
     const deadline = getDeadlineText(hw.due_date);
     const mode = hw.submission_mode || "online";
+    const qCount = Array.isArray(hw.questions) ? hw.questions.length : 0;
 
     return (
       <Card key={hw.id}>
@@ -171,9 +180,8 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
             <div>
               <CardTitle className="text-base">{hw.title}</CardTitle>
               <CardDescription>
-                {hw.subject}
-                {hw.topic && ` • ${hw.topic}`}
-                {" • Due: "}{formatDate(hw.due_date)}
+                {hw.subject}{hw.topic && ` • ${hw.topic}`}{" • Due: "}{formatDate(hw.due_date)}
+                {qCount > 0 && ` • ${qCount} questions`}
               </CardDescription>
             </div>
             <div className="flex items-center gap-2">
@@ -198,9 +206,7 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
             <span className="text-xs text-muted-foreground">Max marks: {hw.max_marks}</span>
             <div className="flex gap-2 items-center">
               {hasSubmission && finalGrade !== null && (
-                <span className="text-sm font-semibold">
-                  Score: {finalGrade}/{hw.max_marks}
-                </span>
+                <span className="text-sm font-semibold">Score: {finalGrade}/{hw.max_marks}</span>
               )}
               {hasSubmission ? (
                 <Button variant="outline" size="sm" onClick={() => setShowFeedback(hw)}>
@@ -208,11 +214,7 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
                 </Button>
               ) : (
                 <Button size="sm" onClick={() => handleStartHomework(hw)} disabled={isPastDue}>
-                  {mode === "paper" ? (
-                    <><Upload className="h-4 w-4 mr-1" /> Upload</>
-                  ) : (
-                    <><Send className="h-4 w-4 mr-1" /> Start Homework</>
-                  )}
+                  {mode === "paper" ? <><Upload className="h-4 w-4 mr-1" /> Upload</> : <><Send className="h-4 w-4 mr-1" /> Start Homework</>}
                 </Button>
               )}
             </div>
@@ -221,6 +223,10 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
       </Card>
     );
   };
+
+  // Parse feedback for the dialog
+  const feedbackHw = showFeedback;
+  const structuredFb = feedbackHw?.submission ? parseStructuredFeedback(feedbackHw.submission.ai_feedback) : null;
 
   return (
     <div className="space-y-6">
@@ -251,34 +257,26 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
         </div>
       )}
 
-      {/* Homework Solving Workspace (full screen overlay) */}
       {workspaceHomework && (
         <HomeworkSolvingWorkspace
           homework={workspaceHomework}
           studentId={studentId}
           onClose={() => setWorkspaceHomework(null)}
-          onSubmitted={() => {
-            setWorkspaceHomework(null);
-            loadHomework();
-          }}
+          onSubmitted={() => { setWorkspaceHomework(null); loadHomework(); }}
         />
       )}
 
-      {/* Paper Upload Dialog */}
       {paperUploadHomework && (
         <PaperHomeworkUpload
           homework={paperUploadHomework}
           studentId={studentId}
           open={!!paperUploadHomework}
           onClose={() => setPaperUploadHomework(null)}
-          onSubmitted={() => {
-            setPaperUploadHomework(null);
-            loadHomework();
-          }}
+          onSubmitted={() => { setPaperUploadHomework(null); loadHomework(); }}
         />
       )}
 
-      {/* Feedback Dialog */}
+      {/* Feedback Dialog - with per-question support */}
       <Dialog open={!!showFeedback} onOpenChange={() => setShowFeedback(null)}>
         <DialogContent className="max-w-lg max-h-[80vh] overflow-y-auto">
           <DialogHeader>
@@ -286,26 +284,57 @@ export function StudentHomeworkTab({ studentId }: StudentHomeworkTabProps) {
           </DialogHeader>
           {showFeedback?.submission && (
             <div className="space-y-4">
-              {showFeedback.submission.answer_text && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Your Answer</p>
-                  <div className="p-3 rounded-md bg-muted text-sm whitespace-pre-wrap max-h-32 overflow-y-auto">
-                    {showFeedback.submission.answer_text}
+              {/* Structured per-question feedback */}
+              {structuredFb ? (
+                <>
+                  <div className="text-sm font-medium">
+                    Overall Score: {showFeedback.submission.ai_grade}/{showFeedback.max_marks}
                   </div>
-                </div>
+                  <p className="text-sm text-muted-foreground">{structuredFb.overall_feedback}</p>
+                  <div className="space-y-3">
+                    {structuredFb.question_grades.map((qg, idx) => (
+                      <div key={qg.question_id} className={`p-3 rounded-lg border ${qg.is_correct ? "border-primary/30 bg-primary/5" : "border-destructive/30 bg-destructive/5"}`}>
+                        <div className="flex items-center justify-between mb-1">
+                          <span className="text-xs font-medium">Question {idx + 1}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="text-xs font-semibold">{qg.score}/{qg.max_marks}</span>
+                            {qg.is_correct ? (
+                              <CheckCircle className="h-4 w-4 text-primary" />
+                            ) : (
+                              <XCircle className="h-4 w-4 text-destructive" />
+                            )}
+                          </div>
+                        </div>
+                        <p className="text-xs text-muted-foreground">{qg.feedback}</p>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <>
+                  {showFeedback.submission.answer_text && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Your Answer</p>
+                      <div className="p-3 rounded-md bg-muted text-sm whitespace-pre-wrap max-h-32 overflow-y-auto">
+                        {showFeedback.submission.answer_text}
+                      </div>
+                    </div>
+                  )}
+                  {showFeedback.submission.submission_type === "paper_upload" && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">Uploaded Pages</p>
+                      <p className="text-sm">{(showFeedback.submission.paper_image_urls || []).length} page(s)</p>
+                    </div>
+                  )}
+                  {showFeedback.submission.ai_feedback && (
+                    <div>
+                      <p className="text-xs text-muted-foreground mb-1">AI Feedback (Grade: {showFeedback.submission.ai_grade}/{showFeedback.max_marks})</p>
+                      <div className="p-3 rounded-md bg-accent/10 text-sm">{showFeedback.submission.ai_feedback}</div>
+                    </div>
+                  )}
+                </>
               )}
-              {showFeedback.submission.submission_type === "paper_upload" && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">Uploaded Pages</p>
-                  <p className="text-sm">{(showFeedback.submission.paper_image_urls || []).length} page(s) uploaded</p>
-                </div>
-              )}
-              {showFeedback.submission.ai_feedback && (
-                <div>
-                  <p className="text-xs text-muted-foreground mb-1">AI Feedback (Grade: {showFeedback.submission.ai_grade}/{showFeedback.max_marks})</p>
-                  <div className="p-3 rounded-md bg-accent/10 text-sm">{showFeedback.submission.ai_feedback}</div>
-                </div>
-              )}
+
               {showFeedback.submission.teacher_remarks && (
                 <div>
                   <p className="text-xs text-muted-foreground mb-1">

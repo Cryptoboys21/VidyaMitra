@@ -380,3 +380,6 @@ verify_jwt = false
 
 [functions.grade-homework]
 verify_jwt = false
+
+[functions.generate-homework]
+verify_jwt = false
