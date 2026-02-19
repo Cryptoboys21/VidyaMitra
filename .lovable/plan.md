@@ -1,126 +1,335 @@
 
-# Homework System Enhancement - AI-Generated Questions & Full Solving Dashboard
 
-## Problem Summary
+# Three Features: Real-Time Collaborative Homework Editing, Question Bank, and Plagiarism Detection
 
-The current homework solving workspace (`HomeworkSolvingWorkspace.tsx`) only shows the teacher's description text and a blank textarea. There are no actual questions for students to solve. Teachers must manually type everything (title, description, topic) without access to chapters/topics from the reference textbook database. There is no AI-powered homework generation.
+## Overview
 
-## What Needs to Change
+This plan implements three independent features that enhance the homework system:
 
-### 1. Database: Add `homework_questions` column to `homework_assignments`
+1. **Real-time collaborative homework editing** between teachers -- multiple teachers can work on the same homework assignment simultaneously, seeing each other's edits live
+2. **Question bank/library** -- teachers can save homework questions for future reuse, search, and filter past questions by subject/chapter/type
+3. **Student-to-student answer comparison (plagiarism detection)** -- AI-powered similarity detection between student submissions within the same homework
 
-Currently `homework_assignments` has `description` and `instructions` but no structured questions. We need a `questions` JSONB column to store AI-generated or teacher-written questions.
+---
 
-**Structure:**
-```json
-[
-  { "id": "q1", "question_text": "Solve: 2x + 3 = 7", "marks": 5, "type": "short_answer" },
-  { "id": "q2", "question_text": "Explain the concept of...", "marks": 10, "type": "long_answer" },
-  { "id": "q3", "question_text": "Which of the following...", "marks": 2, "type": "mcq", "options": ["A", "B", "C", "D"], "correct_answer": "B" }
-]
-```
+## Feature 1: Real-Time Collaborative Homework Editing
 
-Also add `chapter_name` and `reference_id` columns so we know which textbook chapter the homework is from.
+### What It Does
+- When a teacher opens the "Create Homework" dialog, other teachers in the same classroom can join the session
+- All teachers see the same question list updating in real time
+- A "collaborator" indicator shows who is currently editing
+- Changes are synced through the database using Supabase Realtime
 
-### 2. New Edge Function: `generate-homework`
+### How It Works
+Instead of complex operational transforms (like Google Docs), we use a practical approach:
+- A new `homework_drafts` table stores in-progress homework with a JSONB `questions` column
+- When a teacher starts creating homework, a draft record is created
+- Other teachers for the same classroom can see the draft and join it
+- All edits (add/remove/edit questions) update the draft row
+- Supabase Realtime subscription pushes changes to all connected teachers
+- The "creator" teacher has final authority to publish (assign) the homework
 
-A new backend function that takes subject, chapter, topic, grade level, question count, and difficulty -- then calls Lovable AI (Gemini) to generate structured homework questions.
+### Database Changes
+- New table: `homework_drafts` with columns: `id`, `classroom_id`, `created_by`, `subject`, `chapter_name`, `reference_id`, `questions` (jsonb), `collaborators` (jsonb -- array of user IDs currently editing), `title`, `description`, `status` (draft/published), `created_at`, `updated_at`
+- Enable Realtime on `homework_drafts`
+- RLS: teachers of the classroom can read/write; institute owners can read
 
-- Uses tool calling to return structured JSON (array of questions with id, text, marks, type)
-- Supports question types: short_answer, long_answer, mcq, true_false, fill_in_blank
-- Teacher can specify number of questions and difficulty level
-- Returns questions that the teacher can review/edit before assigning
+### Frontend Changes
+- **TeacherHomeworkTab.tsx**: Add "Active Drafts" section showing drafts from other teachers in the same classrooms. Teachers can click "Join" to open the draft in the create dialog
+- New state: `draftId` -- if set, the create dialog syncs with the draft row via Realtime
+- When a teacher adds/removes/edits a question, it writes to the draft row (not just local state)
+- A small avatar bar at the top of the dialog shows who is currently editing
+- On "Assign", the draft is published and the `homework_assignments` row is created from the draft data
 
-### 3. Teacher Homework Creation - Complete Overhaul
+---
 
-**Replace the current simple form with a 3-step creation flow:**
+## Feature 2: Question Bank / Library
 
-**Step 1: Select Subject & Chapter**
-- When teacher selects a subject, fetch matching published references from `curriculum_textbook_references`
-- Show chapters from the selected reference as a dropdown
-- Show topics within the selected chapter (if available)
+### What It Does
+- Teachers can save individual questions or entire homework question sets to a personal/institute-level library
+- When creating new homework, teachers can browse the library and pick questions to include
+- Questions can be searched by subject, chapter, type, and keyword
+- Reusing questions saves time and ensures consistency across homework assignments
 
-**Step 2: Generate or Write Questions**
-Two modes:
-- **AI Generate**: Teacher clicks "Generate with AI" -- calls the new `generate-homework` edge function. Questions appear in an editable list. Teacher can add/remove/edit individual questions.
-- **Manual Write**: Teacher writes questions manually in a structured form (question text + marks + type)
-- **AI Tutor Assist**: An embedded AI tutor chat (using the subject's tutor function e.g. `tutor-math`) where teachers can discuss and refine homework questions conversationally. When the tutor suggests questions, teacher clicks "Use These Questions" to populate the form.
+### Database Changes
+- New table: `homework_question_bank` with columns:
+  - `id` (uuid, primary key)
+  - `teacher_id` (uuid, references auth.users -- who created it)
+  - `institute_id` (uuid, nullable, references institutes -- for shared bank)
+  - `subject` (text)
+  - `chapter_name` (text, nullable)
+  - `topic` (text, nullable)
+  - `question_text` (text)
+  - `marks` (integer)
+  - `type` (text -- short_answer, long_answer, mcq, true_false, fill_in_blank)
+  - `options` (jsonb, nullable -- for MCQ)
+  - `correct_answer` (text, nullable)
+  - `difficulty` (text -- easy, medium, hard)
+  - `times_used` (integer, default 0)
+  - `tags` (text[], nullable)
+  - `created_at` (timestamptz)
+- RLS policies:
+  - Teachers can manage their own questions
+  - Teachers in the same institute can view institute-level questions
+  - Institute owners can manage all institute questions
 
-**Step 3: Review & Assign**
-- Preview all questions with total marks calculated
-- Set due date, submission mode, AI tutor toggle
-- Assign to classroom
+### Frontend Changes
+- **TeacherHomeworkTab.tsx**: 
+  - Step 2 of the create flow gets a third mode tab: "From Library"
+  - Library browser shows a searchable/filterable list of saved questions with checkboxes
+  - Selected questions get added to the current homework's question list
+  - A "Save to Library" button on each question in the review list (Step 3)
+  - A "Save All to Library" button that saves the entire homework's question set
+  - After a homework is assigned, a prompt asks "Save these questions to your library?"
 
-### 4. Student Homework Solving Workspace - Complete Overhaul
+---
 
-**Replace the blank textarea with a structured question-by-question interface:**
+## Feature 3: Student-to-Student Plagiarism Detection
 
-- Display each question from `homework_assignments.questions` individually
-- For MCQ: radio buttons for options
-- For short_answer/fill_in_blank: single-line input
-- For long_answer: textarea with word count
-- For true_false: two radio buttons
-- Navigation between questions (Previous/Next)
-- Progress indicator showing answered/total questions
-- All existing tracking (timer, paste count, focus loss, AI help) remains
-- AI Tutor panel remains on the right side
-- Auto-save answers to localStorage draft
-- On submit: concatenate all answers into a structured JSON stored in `answer_text` (as JSON string) along with all tracking metrics
-- MCQ questions get auto-graded on the client side for immediate feedback
+### What It Does
+- After all (or most) submissions for a homework are in, the teacher can run a "Check Plagiarism" action
+- The system compares each student's answers against all other students' answers for the same homework
+- For text answers: AI analyzes similarity using the Gemini model
+- Results show pairs of students with high similarity scores, with highlighted matching sections
+- Teachers see a plagiarism report per homework with flagged pairs
 
-### 5. Update `grade-homework` Edge Function
+### Database Changes
+- New table: `homework_plagiarism_checks` with columns:
+  - `id` (uuid, primary key)
+  - `homework_id` (uuid, references homework_assignments)
+  - `initiated_by` (uuid, references auth.users -- the teacher)
+  - `status` (text -- pending, processing, completed, failed)
+  - `results` (jsonb -- array of pairs with similarity scores)
+  - `total_submissions_checked` (integer)
+  - `flagged_pairs` (integer)
+  - `created_at` (timestamptz)
+  - `completed_at` (timestamptz, nullable)
+- RLS: teachers of the classroom + institute owners can read/write
 
-- Detect if `answer_text` is JSON (structured answers) vs plain text
-- If structured: grade each question individually, return per-question feedback
-- Total grade = sum of individual question grades
-- Store per-question grades in `ai_feedback` as structured JSON
+### New Edge Function: `check-homework-plagiarism`
+- Accepts: `homework_id`
+- Fetches all submissions for that homework
+- For structured answers: compares per-question text answers between students (skips MCQ/true_false since those naturally match)
+- Uses Gemini to compare pairs and return a similarity score (0-100) with reasoning
+- To avoid O(n^2) API calls for large classes, uses a two-pass approach:
+  1. First pass: compute basic text similarity (Levenshtein/word overlap) locally for all pairs
+  2. Second pass: only send pairs with >40% basic similarity to AI for detailed analysis
+- Stores results in `homework_plagiarism_checks`
+- Returns flagged pairs (>70% AI similarity)
 
-### 6. Update Student Feedback View
+### Frontend Changes
+- **TeacherHomeworkTab.tsx**: In the submissions view for a homework:
+  - Add a "Check Plagiarism" button (only visible when there are 2+ text-based submissions)
+  - When clicked, calls the edge function and shows a loading state
+  - Results dialog shows:
+    - List of flagged pairs with similarity percentage
+    - Click a pair to see side-by-side answer comparison
+    - Student names and their answers highlighted
+  - Badge on the homework card if plagiarism was detected
+  - Previous check results are cached and shown if already run
 
-- If structured answers exist, show per-question grade and feedback
-- Show which questions were correct/incorrect for MCQs
+---
 
-## Technical Details
+## Technical Implementation Details
 
-### Database Migration
+### Database Migration SQL
+
 ```sql
-ALTER TABLE homework_assignments
-  ADD COLUMN IF NOT EXISTS questions jsonb DEFAULT '[]'::jsonb,
-  ADD COLUMN IF NOT EXISTS chapter_name text,
-  ADD COLUMN IF NOT EXISTS reference_id uuid REFERENCES curriculum_textbook_references(id);
+-- 1. Homework Drafts (for real-time collaboration)
+CREATE TABLE public.homework_drafts (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  classroom_id uuid NOT NULL REFERENCES classrooms(id) ON DELETE CASCADE,
+  created_by uuid NOT NULL,
+  subject text NOT NULL,
+  chapter_name text,
+  reference_id uuid REFERENCES curriculum_textbook_references(id),
+  title text DEFAULT '',
+  description text DEFAULT '',
+  instructions text DEFAULT '',
+  questions jsonb DEFAULT '[]'::jsonb,
+  collaborators jsonb DEFAULT '[]'::jsonb,
+  difficulty text DEFAULT 'medium',
+  status text NOT NULL DEFAULT 'draft',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.homework_drafts ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Teachers can manage drafts for their classrooms"
+  ON public.homework_drafts FOR ALL TO authenticated
+  USING (is_classroom_teacher(auth.uid(), classroom_id))
+  WITH CHECK (is_classroom_teacher(auth.uid(), classroom_id));
+
+CREATE POLICY "Institute owners can view drafts"
+  ON public.homework_drafts FOR SELECT TO authenticated
+  USING (is_institute_owner(auth.uid(), get_classroom_institute(classroom_id)));
+
+-- Enable realtime
+ALTER PUBLICATION supabase_realtime ADD TABLE public.homework_drafts;
+
+-- Trigger for updated_at
+CREATE TRIGGER update_homework_drafts_updated_at
+  BEFORE UPDATE ON public.homework_drafts
+  FOR EACH ROW EXECUTE FUNCTION update_updated_at();
+
+-- 2. Question Bank
+CREATE TABLE public.homework_question_bank (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  teacher_id uuid NOT NULL,
+  institute_id uuid REFERENCES institutes(id) ON DELETE CASCADE,
+  subject text NOT NULL,
+  chapter_name text,
+  topic text,
+  question_text text NOT NULL,
+  marks integer NOT NULL DEFAULT 5,
+  type text NOT NULL DEFAULT 'short_answer',
+  options jsonb,
+  correct_answer text,
+  difficulty text DEFAULT 'medium',
+  times_used integer NOT NULL DEFAULT 0,
+  tags text[],
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
+ALTER TABLE public.homework_question_bank ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Teachers manage own questions"
+  ON public.homework_question_bank FOR ALL TO authenticated
+  USING (teacher_id = auth.uid())
+  WITH CHECK (teacher_id = auth.uid());
+
+CREATE POLICY "Teachers view institute questions"
+  ON public.homework_question_bank FOR SELECT TO authenticated
+  USING (
+    institute_id IS NOT NULL AND
+    is_institute_member(auth.uid(), institute_id)
+  );
+
+CREATE POLICY "Institute owners manage all institute questions"
+  ON public.homework_question_bank FOR ALL TO authenticated
+  USING (
+    institute_id IS NOT NULL AND
+    is_institute_owner(auth.uid(), institute_id)
+  )
+  WITH CHECK (
+    institute_id IS NOT NULL AND
+    is_institute_owner(auth.uid(), institute_id)
+  );
+
+-- 3. Plagiarism Checks
+CREATE TABLE public.homework_plagiarism_checks (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  homework_id uuid NOT NULL REFERENCES homework_assignments(id) ON DELETE CASCADE,
+  initiated_by uuid NOT NULL,
+  status text NOT NULL DEFAULT 'pending',
+  results jsonb DEFAULT '[]'::jsonb,
+  total_submissions_checked integer DEFAULT 0,
+  flagged_pairs integer DEFAULT 0,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  completed_at timestamptz
+);
+
+ALTER TABLE public.homework_plagiarism_checks ENABLE ROW LEVEL SECURITY;
+
+CREATE POLICY "Teachers can manage plagiarism checks"
+  ON public.homework_plagiarism_checks FOR ALL TO authenticated
+  USING (
+    is_classroom_teacher(auth.uid(), (
+      SELECT classroom_id FROM homework_assignments WHERE id = homework_id
+    ))
+  )
+  WITH CHECK (
+    is_classroom_teacher(auth.uid(), (
+      SELECT classroom_id FROM homework_assignments WHERE id = homework_id
+    ))
+  );
+
+CREATE POLICY "Institute owners can view plagiarism checks"
+  ON public.homework_plagiarism_checks FOR SELECT TO authenticated
+  USING (
+    is_institute_owner(auth.uid(), get_classroom_institute((
+      SELECT classroom_id FROM homework_assignments WHERE id = homework_id
+    )))
+  );
 ```
 
-### New Edge Function: `supabase/functions/generate-homework/index.ts`
-- Accepts: subject, chapter, topic, grade_level, num_questions, difficulty, question_types
-- Uses LOVABLE_API_KEY with Gemini to generate questions
-- Uses tool calling for structured output
-- Returns: array of question objects
+### New Edge Function: `supabase/functions/check-homework-plagiarism/index.ts`
 
-### Files Modified
-1. `src/components/dashboard/TeacherHomeworkTab.tsx` -- Complete overhaul of create dialog with 3-step flow, chapter/topic selection from references, AI generation, and embedded tutor chat
-2. `src/components/dashboard/HomeworkSolvingWorkspace.tsx` -- Replace blank textarea with structured question-by-question interface with MCQ/short/long answer support
-3. `src/components/dashboard/StudentHomeworkTab.tsx` -- Update feedback dialog to show per-question results
-4. `supabase/functions/grade-homework/index.ts` -- Support structured question-based grading
-5. `src/integrations/supabase/types.ts` -- Auto-updated after migration
+- Input: `{ homework_id: string }`
+- Process:
+  1. Fetch all submissions for the homework
+  2. Extract text answers (skip MCQ/true_false for structured submissions)
+  3. For each pair of students, compute basic word-overlap similarity
+  4. For pairs with >40% basic similarity, send to Gemini for detailed analysis
+  5. Use tool calling to get structured output: `{ similarity_score, reasoning, matching_sections }`
+  6. Store results and return flagged pairs
+- Output: `{ check_id, flagged_pairs: [{ student_a_id, student_b_id, similarity_score, reasoning }] }`
 
 ### Files Created
-1. `supabase/functions/generate-homework/index.ts` -- AI homework question generator
+1. `supabase/functions/check-homework-plagiarism/index.ts` -- Plagiarism detection edge function
 
-### How Teacher-AI Tutor Interaction Works
-- The create homework dialog includes an "Ask AI Tutor" button that opens TutorChat embedded in the dialog
-- Teacher converses with the subject-specific tutor (e.g., `tutor-math`)
-- The tutor's `ai_tutor_function` is read from `curriculum_textbook_references`
-- Teacher can copy suggested questions from the chat into the homework form
-- This reuses the existing TutorChat component with a special `onMessageSent` callback
+### Files Modified
+1. `src/components/dashboard/TeacherHomeworkTab.tsx` -- Major changes:
+   - Active drafts section with "Join" button
+   - Realtime subscription for draft collaboration
+   - Question bank browser in Step 2 ("From Library" tab)
+   - "Save to Library" buttons on questions
+   - "Check Plagiarism" button in submissions view
+   - Plagiarism results dialog with side-by-side comparison
+2. `supabase/config.toml` -- Add `check-homework-plagiarism` function entry
 
-### How Chapter/Topic Selection Works
-- Teacher selects subject from DISPLAY_SUBJECTS dropdown
-- System queries `curriculum_textbook_references` filtered by subject + institute's grade/board
-- Shows matching textbook(s) with their chapters
-- Teacher picks a chapter, and optionally a topic
-- This data feeds into the AI generation prompt for contextually relevant questions
+### Realtime Collaboration Flow
+
+```text
+Teacher A opens Create Homework
+  -> Creates homework_drafts row (status: draft)
+  -> Subscribes to Realtime changes on that row
+
+Teacher B sees "Active Draft" in their homework tab
+  -> Clicks "Join"
+  -> Opens create dialog in "collaborative mode"
+  -> Subscribes to same draft row
+
+Teacher A adds a question
+  -> Updates draft.questions via Supabase UPDATE
+  -> Realtime pushes change to Teacher B
+  -> Teacher B's UI updates automatically
+
+Teacher B edits a question
+  -> Same flow in reverse
+
+Teacher A clicks "Assign"
+  -> Creates homework_assignments from draft data
+  -> Marks draft as "published"
+  -> Both teachers see the new homework in their list
+```
+
+### Plagiarism Detection Flow
+
+```text
+Teacher clicks "Check Plagiarism"
+  -> Frontend calls check-homework-plagiarism edge function
+  -> Edge function:
+     1. Fetches all submissions
+     2. Extracts text answers per student
+     3. Computes basic similarity for all pairs
+     4. Sends high-similarity pairs to Gemini
+     5. Returns flagged pairs with scores
+  -> Frontend shows results in a dialog
+  -> Flagged pairs highlighted with side-by-side view
+```
+
+### What This Includes
+- Full real-time sync between teachers editing the same homework draft
+- Complete question bank with search, filter, save, and reuse functionality
+- AI-powered plagiarism detection with two-pass optimization for scalability
+- Per-question comparison for structured homework (ignoring objective questions)
+- Side-by-side answer comparison view for flagged pairs
 
 ### What This Does NOT Include
-- Real-time collaborative editing of homework between teachers
-- Question bank/library for reusing past questions (can be added later)
-- Student-to-student answer comparison (plagiarism detection)
+- Conflict resolution for simultaneous edits to the same question text (last-write-wins)
+- Cross-homework plagiarism detection (only within the same homework)
+- External plagiarism detection against internet sources
+- Question bank sharing across institutes (only within one institute)
+
