@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -11,8 +11,11 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { toast } from "sonner";
-import { Plus, Eye, CheckCircle, Clock, FileText, RefreshCw, AlertTriangle, ClipboardCheck, Sparkles, Trash2, PenLine, MessageCircle, ChevronRight, ChevronLeft } from "lucide-react";
+import { Plus, Eye, CheckCircle, Clock, FileText, RefreshCw, AlertTriangle, ClipboardCheck, Sparkles, Trash2, PenLine, MessageCircle, ChevronRight, ChevronLeft, Users, BookOpen, Search, Save, ShieldAlert, Library } from "lucide-react";
 import { DISPLAY_SUBJECTS } from "@/lib/subjectNameMapping";
 import TutorChat from "./TutorChat";
 
@@ -75,6 +78,48 @@ interface ReferenceBook {
   grade_level: string;
 }
 
+interface DraftRecord {
+  id: string;
+  classroom_id: string;
+  created_by: string;
+  subject: string;
+  chapter_name: string | null;
+  title: string;
+  questions: any;
+  collaborators: any;
+  status: string;
+  created_at: string;
+  updated_at: string;
+}
+
+interface QuestionBankItem {
+  id: string;
+  teacher_id: string;
+  subject: string;
+  chapter_name: string | null;
+  topic: string | null;
+  question_text: string;
+  marks: number;
+  type: string;
+  options: any;
+  correct_answer: string | null;
+  difficulty: string;
+  times_used: number;
+  tags: string[] | null;
+  created_at: string;
+}
+
+interface PlagiarismResult {
+  student_a_id: string;
+  student_b_id: string;
+  similarity_score: number;
+  reasoning: string;
+  matching_sections: string[];
+  verdict: string;
+  text_a: string;
+  text_b: string;
+}
+
 export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomeworkTabProps) {
   const [homeworks, setHomeworks] = useState<Homework[]>([]);
   const [submissions, setSubmissions] = useState<Submission[]>([]);
@@ -98,12 +143,33 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
   const [questions, setQuestions] = useState<HomeworkQuestion[]>([]);
   const [generatingQuestions, setGeneratingQuestions] = useState(false);
   const [showTutorChat, setShowTutorChat] = useState(false);
-  const [questionMode, setQuestionMode] = useState<"ai" | "manual">("ai");
+  const [questionMode, setQuestionMode] = useState<"ai" | "manual" | "library">("ai");
   const [difficulty, setDifficulty] = useState("medium");
   const [numQuestions, setNumQuestions] = useState("5");
 
   // Manual question form
   const [manualQuestion, setManualQuestion] = useState({ text: "", marks: "5", type: "short_answer" as string });
+
+  // Collaboration state
+  const [draftId, setDraftId] = useState<string | null>(null);
+  const [activeDrafts, setActiveDrafts] = useState<DraftRecord[]>([]);
+  const [collaborators, setCollaborators] = useState<string[]>([]);
+  const [currentUserId, setCurrentUserId] = useState<string | null>(null);
+
+  // Question bank state
+  const [questionBankItems, setQuestionBankItems] = useState<QuestionBankItem[]>([]);
+  const [bankSearchQuery, setBankSearchQuery] = useState("");
+  const [bankFilterSubject, setBankFilterSubject] = useState("");
+  const [bankFilterType, setBankFilterType] = useState("");
+  const [selectedBankQuestions, setSelectedBankQuestions] = useState<Set<string>>(new Set());
+  const [loadingBank, setLoadingBank] = useState(false);
+
+  // Plagiarism state
+  const [checkingPlagiarism, setCheckingPlagiarism] = useState(false);
+  const [plagiarismResults, setPlagiarismResults] = useState<PlagiarismResult[]>([]);
+  const [showPlagiarismDialog, setShowPlagiarismDialog] = useState(false);
+  const [selectedPlagiarismPair, setSelectedPlagiarismPair] = useState<PlagiarismResult | null>(null);
+  const [plagiarismChecks, setPlagiarismChecks] = useState<Record<string, any>>({});
 
   const [newHomework, setNewHomework] = useState({
     classroom_id: "",
@@ -118,7 +184,20 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
     allow_ai_tutor: true,
   });
 
-  useEffect(() => { loadHomeworks(); }, []);
+  useEffect(() => {
+    const getUser = async () => {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) setCurrentUserId(user.id);
+    };
+    getUser();
+    loadHomeworks();
+  }, []);
+
+  // Load active drafts
+  useEffect(() => {
+    if (!currentUserId || classrooms.length === 0) return;
+    loadActiveDrafts();
+  }, [currentUserId, classrooms]);
 
   // Load references when subject changes
   useEffect(() => {
@@ -131,6 +210,49 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
       setTopics([]);
     }
   }, [newHomework.subject, newHomework.classroom_id]);
+
+  // Realtime subscription for draft collaboration
+  useEffect(() => {
+    if (!draftId) return;
+    const channel = supabase
+      .channel(`draft-${draftId}`)
+      .on("postgres_changes", {
+        event: "UPDATE",
+        schema: "public",
+        table: "homework_drafts",
+        filter: `id=eq.${draftId}`,
+      }, (payload: any) => {
+        const newData = payload.new;
+        if (newData.questions) {
+          const parsed = Array.isArray(newData.questions) ? newData.questions : [];
+          setQuestions(parsed);
+          const total = parsed.reduce((s: number, q: any) => s + (q.marks || 5), 0);
+          setNewHomework(prev => ({ ...prev, max_marks: total.toString() || "100" }));
+        }
+        if (newData.collaborators) {
+          setCollaborators(Array.isArray(newData.collaborators) ? newData.collaborators : []);
+        }
+      })
+      .subscribe();
+
+    return () => { supabase.removeChannel(channel); };
+  }, [draftId]);
+
+  const loadActiveDrafts = async () => {
+    try {
+      const classroomIds = classrooms.map(c => c.id);
+      const { data, error } = await supabase
+        .from("homework_drafts")
+        .select("*")
+        .in("classroom_id", classroomIds)
+        .eq("status", "draft")
+        .order("updated_at", { ascending: false });
+      if (error) throw error;
+      setActiveDrafts((data as any[]) || []);
+    } catch (err) {
+      console.error("Failed to load drafts:", err);
+    }
+  };
 
   const loadReferences = async () => {
     try {
@@ -154,7 +276,6 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
 
   const handleSelectReference = (ref: ReferenceBook) => {
     setSelectedReference(ref);
-    // Parse chapters from the reference
     try {
       const chaps = Array.isArray(ref.chapters) ? ref.chapters : [];
       const parsed = chaps.map((c: any) => ({
@@ -180,7 +301,6 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
       setTopics([]);
     }
     setSelectedTopic("");
-    // Auto-fill title
     if (!newHomework.title) {
       setNewHomework(prev => ({ ...prev, title: `${chapterTitle} - Practice`, topic: chapterTitle }));
     }
@@ -234,6 +354,220 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
     }
   };
 
+  // ===== COLLABORATION FUNCTIONS =====
+  const createDraft = async () => {
+    if (!currentUserId || !newHomework.classroom_id || !newHomework.subject) return;
+    try {
+      const { data, error } = await supabase
+        .from("homework_drafts")
+        .insert({
+          classroom_id: newHomework.classroom_id,
+          created_by: currentUserId,
+          subject: newHomework.subject,
+          chapter_name: selectedChapter || null,
+          reference_id: selectedReference?.id || null,
+          title: newHomework.title || "",
+          questions: questions,
+          collaborators: [currentUserId],
+          difficulty,
+          status: "draft",
+        } as any)
+        .select()
+        .single();
+      if (error) throw error;
+      setDraftId(data.id);
+      setCollaborators([currentUserId]);
+      toast.success("Collaboration draft created! Other teachers can join.");
+    } catch (err: any) {
+      toast.error("Failed to create draft");
+      console.error(err);
+    }
+  };
+
+  const joinDraft = async (draft: DraftRecord) => {
+    if (!currentUserId) return;
+    try {
+      const existingCollabs = Array.isArray(draft.collaborators) ? draft.collaborators : [];
+      const updatedCollabs = existingCollabs.includes(currentUserId) ? existingCollabs : [...existingCollabs, currentUserId];
+      
+      await supabase
+        .from("homework_drafts")
+        .update({ collaborators: updatedCollabs } as any)
+        .eq("id", draft.id);
+
+      setDraftId(draft.id);
+      setCollaborators(updatedCollabs);
+      setNewHomework(prev => ({
+        ...prev,
+        classroom_id: draft.classroom_id,
+        subject: draft.subject,
+        title: draft.title || "",
+      }));
+      const draftQuestions = Array.isArray(draft.questions) ? draft.questions : [];
+      setQuestions(draftQuestions);
+      if (draft.chapter_name) setSelectedChapter(draft.chapter_name);
+      setShowCreate(true);
+      setCreateStep(2);
+      toast.success("Joined collaboration draft!");
+    } catch (err: any) {
+      toast.error("Failed to join draft");
+    }
+  };
+
+  const syncDraftQuestions = useCallback(async (updatedQuestions: HomeworkQuestion[]) => {
+    if (!draftId) return;
+    try {
+      await supabase
+        .from("homework_drafts")
+        .update({ questions: updatedQuestions } as any)
+        .eq("id", draftId);
+    } catch (err) {
+      console.error("Failed to sync draft:", err);
+    }
+  }, [draftId]);
+
+  // ===== QUESTION BANK FUNCTIONS =====
+  const loadQuestionBank = async () => {
+    setLoadingBank(true);
+    try {
+      let query = supabase
+        .from("homework_question_bank")
+        .select("*")
+        .order("created_at", { ascending: false })
+        .limit(50);
+
+      if (bankFilterSubject || newHomework.subject) {
+        query = query.eq("subject", bankFilterSubject || newHomework.subject);
+      }
+      if (bankFilterType) {
+        query = query.eq("type", bankFilterType);
+      }
+      if (bankSearchQuery) {
+        query = query.ilike("question_text", `%${bankSearchQuery}%`);
+      }
+
+      const { data, error } = await query;
+      if (error) throw error;
+      setQuestionBankItems((data as any[]) || []);
+    } catch (err) {
+      console.error("Failed to load question bank:", err);
+    } finally {
+      setLoadingBank(false);
+    }
+  };
+
+  const saveQuestionToBank = async (q: HomeworkQuestion) => {
+    if (!currentUserId) return;
+    try {
+      await supabase.from("homework_question_bank").insert({
+        teacher_id: currentUserId,
+        subject: newHomework.subject,
+        chapter_name: selectedChapter || null,
+        topic: selectedTopic || null,
+        question_text: q.question_text,
+        marks: q.marks,
+        type: q.type,
+        options: q.options || null,
+        correct_answer: q.correct_answer || null,
+        difficulty,
+      } as any);
+      toast.success("Question saved to library!");
+    } catch (err: any) {
+      toast.error("Failed to save question");
+    }
+  };
+
+  const saveAllToBank = async () => {
+    if (!currentUserId || questions.length === 0) return;
+    try {
+      const items = questions.map(q => ({
+        teacher_id: currentUserId,
+        subject: newHomework.subject,
+        chapter_name: selectedChapter || null,
+        topic: selectedTopic || null,
+        question_text: q.question_text,
+        marks: q.marks,
+        type: q.type,
+        options: q.options || null,
+        correct_answer: q.correct_answer || null,
+        difficulty,
+      }));
+      await supabase.from("homework_question_bank").insert(items as any);
+      toast.success(`${questions.length} questions saved to library!`);
+    } catch (err: any) {
+      toast.error("Failed to save questions");
+    }
+  };
+
+  const addBankQuestionsToHomework = () => {
+    const selected = questionBankItems.filter(q => selectedBankQuestions.has(q.id));
+    const newQuestions: HomeworkQuestion[] = selected.map((q, idx) => ({
+      id: `bank-${q.id}-${Date.now()}-${idx}`,
+      question_text: q.question_text,
+      marks: q.marks,
+      type: q.type as any,
+      options: q.options ? (Array.isArray(q.options) ? q.options : []) : undefined,
+      correct_answer: q.correct_answer || undefined,
+    }));
+    const updated = [...questions, ...newQuestions];
+    setQuestions(updated);
+    const total = updated.reduce((s, q) => s + q.marks, 0);
+    setNewHomework(prev => ({ ...prev, max_marks: total.toString() }));
+    setSelectedBankQuestions(new Set());
+
+    // Update times_used
+    selected.forEach(q => {
+      supabase.from("homework_question_bank").update({ times_used: q.times_used + 1 } as any).eq("id", q.id).then(() => {});
+    });
+
+    if (draftId) syncDraftQuestions(updated);
+    toast.success(`Added ${newQuestions.length} questions from library`);
+  };
+
+  // ===== PLAGIARISM FUNCTIONS =====
+  const checkPlagiarism = async (homeworkId: string) => {
+    setCheckingPlagiarism(true);
+    try {
+      // Check for existing recent check
+      const { data: existing } = await supabase
+        .from("homework_plagiarism_checks")
+        .select("*")
+        .eq("homework_id", homeworkId)
+        .eq("status", "completed")
+        .order("created_at", { ascending: false })
+        .limit(1);
+
+      if (existing && existing.length > 0) {
+        const check = existing[0] as any;
+        const results = Array.isArray(check.results) ? check.results : [];
+        setPlagiarismResults(results);
+        setShowPlagiarismDialog(true);
+        setPlagiarismChecks(prev => ({ ...prev, [homeworkId]: check }));
+        setCheckingPlagiarism(false);
+        return;
+      }
+
+      const { data, error } = await supabase.functions.invoke("check-homework-plagiarism", {
+        body: { homework_id: homeworkId },
+      });
+      if (error) throw error;
+      if (data?.error) { toast.error(data.error); return; }
+
+      setPlagiarismResults(data.flagged_pairs || []);
+      setShowPlagiarismDialog(true);
+      if (data.flagged_pairs?.length > 0) {
+        toast.warning(`${data.flagged_pairs.length} suspicious pair(s) found!`);
+      } else {
+        toast.success("No plagiarism detected");
+      }
+      setPlagiarismChecks(prev => ({ ...prev, [homeworkId]: { flagged_pairs: data.flagged_pairs?.length || 0 } }));
+    } catch (err: any) {
+      toast.error(err.message || "Plagiarism check failed");
+    } finally {
+      setCheckingPlagiarism(false);
+    }
+  };
+
   const handleGenerateQuestions = async () => {
     setGeneratingQuestions(true);
     try {
@@ -255,10 +589,11 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
       }
 
       if (data?.questions && data.questions.length > 0) {
-        setQuestions(data.questions);
-        // Calculate total marks
-        const total = data.questions.reduce((s: number, q: any) => s + (q.marks || 5), 0);
+        const updated = [...questions, ...data.questions];
+        setQuestions(updated);
+        const total = updated.reduce((s: number, q: any) => s + (q.marks || 5), 0);
         setNewHomework(prev => ({ ...prev, max_marks: total.toString() }));
+        if (draftId) syncDraftQuestions(updated);
         toast.success(`Generated ${data.questions.length} questions!`);
       } else {
         toast.error("AI returned no questions. Try again.");
@@ -281,11 +616,12 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
       marks: parseInt(manualQuestion.marks) || 5,
       type: manualQuestion.type as any,
     };
-    setQuestions([...questions, newQ]);
+    const updated = [...questions, newQ];
+    setQuestions(updated);
     setManualQuestion({ text: "", marks: "5", type: "short_answer" });
-    // Recalculate total
-    const total = [...questions, newQ].reduce((s, q) => s + q.marks, 0);
+    const total = updated.reduce((s, q) => s + q.marks, 0);
     setNewHomework(prev => ({ ...prev, max_marks: total.toString() }));
+    if (draftId) syncDraftQuestions(updated);
   };
 
   const handleRemoveQuestion = (id: string) => {
@@ -293,6 +629,7 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
     setQuestions(updated);
     const total = updated.reduce((s, q) => s + q.marks, 0);
     setNewHomework(prev => ({ ...prev, max_marks: total.toString() || "100" }));
+    if (draftId) syncDraftQuestions(updated);
   };
 
   const handleCreate = async () => {
@@ -328,9 +665,16 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
       } as any);
 
       if (error) throw error;
+
+      // Mark draft as published
+      if (draftId) {
+        await supabase.from("homework_drafts").update({ status: "published" } as any).eq("id", draftId);
+      }
+
       toast.success("Homework created and assigned!");
       resetCreateFlow();
       loadHomeworks();
+      loadActiveDrafts();
     } catch (error: any) {
       toast.error(error.message || "Failed to create homework");
     }
@@ -346,6 +690,10 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
     setChapters([]);
     setTopics([]);
     setShowTutorChat(false);
+    setDraftId(null);
+    setCollaborators([]);
+    setQuestionMode("ai");
+    setSelectedBankQuestions(new Set());
     setNewHomework({ classroom_id: "", subject: "", title: "", description: "", instructions: "", due_date: "", max_marks: "100", topic: "", submission_mode: "online", allow_ai_tutor: true });
   };
 
@@ -427,6 +775,16 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
 
   const tutorType = selectedReference?.ai_tutor_function || `tutor-${newHomework.subject.toLowerCase().replace(/\s+/g, "-")}`;
 
+  // Check if current homework has text-based submissions for plagiarism
+  const hasTextSubmissions = currentSubs.filter(s => {
+    if (!s.answer_text) return false;
+    try {
+      const parsed = JSON.parse(s.answer_text);
+      if (Array.isArray(parsed)) return parsed.some((a: any) => !["mcq", "true_false"].includes(a.type));
+    } catch { return s.answer_text.length > 20; }
+    return true;
+  }).length >= 2;
+
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
@@ -438,6 +796,47 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
           <Plus className="h-4 w-4 mr-2" /> Create Homework
         </Button>
       </div>
+
+      {/* Active Drafts Section */}
+      {activeDrafts.length > 0 && (
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm flex items-center gap-2"><Users className="h-4 w-4" /> Active Collaboration Drafts</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {activeDrafts.map(draft => {
+              const collabs = Array.isArray(draft.collaborators) ? draft.collaborators : [];
+              const isOwnDraft = draft.created_by === currentUserId;
+              return (
+                <div key={draft.id} className="flex items-center justify-between p-3 rounded-lg border bg-muted/30">
+                  <div className="flex-1">
+                    <p className="text-sm font-medium">{draft.title || `${draft.subject} Draft`}</p>
+                    <p className="text-xs text-muted-foreground">
+                      {getClassroomName(draft.classroom_id)} • {draft.subject}
+                      {draft.chapter_name && ` • ${draft.chapter_name}`}
+                      {" • "}{collabs.length} collaborator(s)
+                    </p>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <div className="flex -space-x-2">
+                      {collabs.slice(0, 3).map((cId: string, i: number) => (
+                        <Avatar key={i} className="h-6 w-6 border-2 border-background">
+                          <AvatarFallback className="text-xs">
+                            {(studentProfiles[cId]?.full_name || "T")[0]}
+                          </AvatarFallback>
+                        </Avatar>
+                      ))}
+                    </div>
+                    <Button size="sm" variant={isOwnDraft ? "default" : "outline"} onClick={() => joinDraft(draft)}>
+                      {isOwnDraft ? "Continue" : "Join"}
+                    </Button>
+                  </div>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Homework List */}
       {homeworks.length === 0 ? (
@@ -455,6 +854,7 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
             const totalStudents = classroomStudentCounts[hw.classroom_id] || 0;
             const submissionPct = totalStudents > 0 ? Math.round((subs.length / totalStudents) * 100) : 0;
             const qCount = (hw.questions as any[])?.length || 0;
+            const plagCheck = plagiarismChecks[hw.id];
 
             return (
               <Card key={hw.id}>
@@ -470,6 +870,11 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
                       </CardDescription>
                     </div>
                     <div className="flex items-center gap-2">
+                      {plagCheck && plagCheck.flagged_pairs > 0 && (
+                        <Badge variant="destructive" className="text-xs">
+                          <ShieldAlert className="h-3 w-3 mr-1" />{plagCheck.flagged_pairs} plagiarism
+                        </Badge>
+                      )}
                       {qCount > 0 && <Badge variant="outline" className="text-xs">{qCount} questions</Badge>}
                       <Badge variant={isPastDue ? "destructive" : "secondary"}>
                         {isPastDue ? "Past Due" : "Active"}
@@ -510,8 +915,30 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
             </DialogTitle>
             <DialogDescription>
               Step {createStep} of 3
+              {draftId && (
+                <span className="ml-2 text-primary">
+                  • Collaborative mode — {collaborators.length} editor(s)
+                </span>
+              )}
             </DialogDescription>
           </DialogHeader>
+
+          {/* Collaborator avatars */}
+          {draftId && collaborators.length > 0 && (
+            <div className="flex items-center gap-2 p-2 rounded-lg bg-primary/5 border border-primary/20">
+              <Users className="h-4 w-4 text-primary" />
+              <span className="text-xs text-primary font-medium">Live editing:</span>
+              <div className="flex -space-x-2">
+                {collaborators.map((cId, i) => (
+                  <Avatar key={i} className="h-6 w-6 border-2 border-background">
+                    <AvatarFallback className="text-xs bg-primary/20 text-primary">
+                      {(studentProfiles[cId]?.full_name || "T")[0]}
+                    </AvatarFallback>
+                  </Avatar>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Step indicator */}
           <div className="flex items-center gap-2 mb-4">
@@ -600,7 +1027,7 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
               <DialogFooter>
                 <Button variant="outline" onClick={resetCreateFlow}>Cancel</Button>
                 <Button
-                  onClick={() => setCreateStep(2)}
+                  onClick={() => { setCreateStep(2); if (!draftId && newHomework.classroom_id && newHomework.subject) createDraft(); }}
                   disabled={!newHomework.classroom_id || !newHomework.subject}
                 >
                   Next: Create Questions <ChevronRight className="h-4 w-4 ml-1" />
@@ -612,26 +1039,17 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
           {/* STEP 2: Create Questions */}
           {createStep === 2 && (
             <div className="space-y-4">
-              <div className="flex gap-2 mb-2">
-                <Button
-                  variant={questionMode === "ai" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setQuestionMode("ai")}
-                >
+              <div className="flex gap-2 mb-2 flex-wrap">
+                <Button variant={questionMode === "ai" ? "default" : "outline"} size="sm" onClick={() => setQuestionMode("ai")}>
                   <Sparkles className="h-4 w-4 mr-1" /> AI Generate
                 </Button>
-                <Button
-                  variant={questionMode === "manual" ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => setQuestionMode("manual")}
-                >
+                <Button variant={questionMode === "manual" ? "default" : "outline"} size="sm" onClick={() => setQuestionMode("manual")}>
                   <PenLine className="h-4 w-4 mr-1" /> Write Manually
                 </Button>
-                <Button
-                  variant={showTutorChat ? "secondary" : "outline"}
-                  size="sm"
-                  onClick={() => setShowTutorChat(!showTutorChat)}
-                >
+                <Button variant={questionMode === "library" ? "default" : "outline"} size="sm" onClick={() => { setQuestionMode("library"); loadQuestionBank(); }}>
+                  <Library className="h-4 w-4 mr-1" /> From Library
+                </Button>
+                <Button variant={showTutorChat ? "secondary" : "outline"} size="sm" onClick={() => setShowTutorChat(!showTutorChat)}>
                   <MessageCircle className="h-4 w-4 mr-1" /> Ask AI Tutor
                 </Button>
               </div>
@@ -702,6 +1120,70 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
                       <Button size="sm" onClick={handleAddManualQuestion}>
                         <Plus className="h-4 w-4 mr-1" /> Add Question
                       </Button>
+                    </Card>
+                  )}
+
+                  {/* Question Bank Browser */}
+                  {questionMode === "library" && (
+                    <Card className="p-4 space-y-3">
+                      <div className="flex gap-2">
+                        <div className="flex-1">
+                          <Input
+                            placeholder="Search questions..."
+                            value={bankSearchQuery}
+                            onChange={e => setBankSearchQuery(e.target.value)}
+                            className="h-8"
+                          />
+                        </div>
+                        <Select value={bankFilterType} onValueChange={setBankFilterType}>
+                          <SelectTrigger className="w-32 h-8"><SelectValue placeholder="Type" /></SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="all_types">All Types</SelectItem>
+                            <SelectItem value="short_answer">Short Answer</SelectItem>
+                            <SelectItem value="long_answer">Long Answer</SelectItem>
+                            <SelectItem value="mcq">MCQ</SelectItem>
+                            <SelectItem value="true_false">True/False</SelectItem>
+                          </SelectContent>
+                        </Select>
+                        <Button size="sm" variant="outline" className="h-8" onClick={loadQuestionBank}>
+                          <Search className="h-3 w-3" />
+                        </Button>
+                      </div>
+
+                      <div className="max-h-48 overflow-y-auto space-y-1">
+                        {loadingBank ? (
+                          <div className="text-center py-4 text-sm text-muted-foreground"><RefreshCw className="h-4 w-4 animate-spin inline mr-1" /> Loading...</div>
+                        ) : questionBankItems.length === 0 ? (
+                          <div className="text-center py-4 text-sm text-muted-foreground">No questions in library yet</div>
+                        ) : (
+                          questionBankItems.map(q => (
+                            <div key={q.id} className="flex items-start gap-2 p-2 rounded border hover:bg-muted/30 cursor-pointer" onClick={() => {
+                              setSelectedBankQuestions(prev => {
+                                const next = new Set(prev);
+                                if (next.has(q.id)) next.delete(q.id); else next.add(q.id);
+                                return next;
+                              });
+                            }}>
+                              <Checkbox checked={selectedBankQuestions.has(q.id)} className="mt-0.5" />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-xs">{q.question_text.slice(0, 100)}{q.question_text.length > 100 ? "..." : ""}</p>
+                                <div className="flex gap-1 mt-1">
+                                  <Badge variant="outline" className="text-[10px]">{q.type.replace(/_/g, " ")}</Badge>
+                                  <Badge variant="secondary" className="text-[10px]">{q.marks}m</Badge>
+                                  <Badge variant="outline" className="text-[10px]">{q.difficulty}</Badge>
+                                  {q.times_used > 0 && <Badge variant="outline" className="text-[10px]">Used {q.times_used}×</Badge>}
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+
+                      {selectedBankQuestions.size > 0 && (
+                        <Button size="sm" onClick={addBankQuestionsToHomework}>
+                          <Plus className="h-4 w-4 mr-1" /> Add {selectedBankQuestions.size} Selected
+                        </Button>
+                      )}
                     </Card>
                   )}
 
@@ -820,6 +1302,28 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
                 </div>
               </div>
 
+              {/* Questions preview with Save to Library */}
+              {questions.length > 0 && (
+                <Card className="p-4">
+                  <div className="flex items-center justify-between mb-2">
+                    <h4 className="font-semibold text-sm">{questions.length} Questions</h4>
+                    <Button size="sm" variant="outline" onClick={saveAllToBank}>
+                      <Save className="h-3 w-3 mr-1" /> Save All to Library
+                    </Button>
+                  </div>
+                  <div className="space-y-2 max-h-40 overflow-y-auto">
+                    {questions.map((q, idx) => (
+                      <div key={q.id} className="flex items-center justify-between p-2 rounded border text-xs">
+                        <span>{idx + 1}. {q.question_text.slice(0, 60)}... ({q.marks}m, {q.type.replace(/_/g, " ")})</span>
+                        <Button size="sm" variant="ghost" className="h-6 text-xs" onClick={() => saveQuestionToBank(q)}>
+                          <BookOpen className="h-3 w-3 mr-1" /> Save
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </Card>
+              )}
+
               {/* Preview */}
               <Card className="p-4">
                 <h4 className="font-semibold text-sm mb-2">Summary</h4>
@@ -857,6 +1361,22 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
             <Card className="p-3"><p className="text-xs text-muted-foreground">Avg. Grade</p><p className="text-xl font-bold">{avgGrade || "—"}/{currentHw?.max_marks || 100}</p></Card>
             <Card className="p-3"><p className="text-xs text-muted-foreground">Not Submitted</p><p className="text-xl font-bold text-destructive">{currentClassroomStudentCount - currentSubs.length}</p></Card>
           </div>
+
+          {/* Plagiarism Check Button */}
+          {hasTextSubmissions && showSubmissions && (
+            <div className="flex items-center justify-end mb-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => checkPlagiarism(showSubmissions)}
+                disabled={checkingPlagiarism}
+              >
+                {checkingPlagiarism ? <RefreshCw className="h-3 w-3 animate-spin mr-1" /> : <ShieldAlert className="h-3 w-3 mr-1" />}
+                Check Plagiarism
+              </Button>
+            </div>
+          )}
+
           <Table>
             <TableHeader>
               <TableRow>
@@ -904,6 +1424,96 @@ export function TeacherHomeworkTab({ classrooms, studentProfiles }: TeacherHomew
               )}
             </TableBody>
           </Table>
+        </DialogContent>
+      </Dialog>
+
+      {/* Plagiarism Results Dialog */}
+      <Dialog open={showPlagiarismDialog} onOpenChange={setShowPlagiarismDialog}>
+        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldAlert className="h-5 w-5" /> Plagiarism Check Results
+            </DialogTitle>
+            <DialogDescription>
+              {plagiarismResults.length === 0
+                ? "No plagiarism detected among submissions."
+                : `${plagiarismResults.length} suspicious pair(s) found`}
+            </DialogDescription>
+          </DialogHeader>
+
+          {plagiarismResults.length === 0 ? (
+            <div className="text-center py-8">
+              <CheckCircle className="h-12 w-12 mx-auto text-green-500 mb-3" />
+              <p className="font-semibold">All Clear!</p>
+              <p className="text-sm text-muted-foreground">No suspicious similarities found between student submissions.</p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {plagiarismResults.map((pair, idx) => (
+                <Card
+                  key={idx}
+                  className={`p-4 cursor-pointer transition-colors hover:bg-muted/30 ${pair.similarity_score >= 85 ? "border-destructive/50" : "border-yellow-500/50"}`}
+                  onClick={() => setSelectedPlagiarismPair(pair)}
+                >
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium">
+                        {studentProfiles[pair.student_a_id]?.full_name || "Student A"} ↔{" "}
+                        {studentProfiles[pair.student_b_id]?.full_name || "Student B"}
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-1">{pair.reasoning}</p>
+                    </div>
+                    <div className="text-right">
+                      <Badge variant={pair.similarity_score >= 85 ? "destructive" : "secondary"} className="text-sm">
+                        {pair.similarity_score}% similar
+                      </Badge>
+                      <p className="text-xs text-muted-foreground mt-1 capitalize">{pair.verdict?.replace(/_/g, " ")}</p>
+                    </div>
+                  </div>
+                </Card>
+              ))}
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Side-by-side Plagiarism Comparison Dialog */}
+      <Dialog open={!!selectedPlagiarismPair} onOpenChange={() => setSelectedPlagiarismPair(null)}>
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Answer Comparison — {selectedPlagiarismPair?.similarity_score}% Similarity</DialogTitle>
+            <DialogDescription>{selectedPlagiarismPair?.reasoning}</DialogDescription>
+          </DialogHeader>
+          {selectedPlagiarismPair && (
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label className="text-sm font-semibold mb-2 block">
+                  {studentProfiles[selectedPlagiarismPair.student_a_id]?.full_name || "Student A"}
+                </Label>
+                <div className="p-3 rounded-lg border bg-muted/20 text-sm whitespace-pre-wrap max-h-[400px] overflow-y-auto">
+                  {selectedPlagiarismPair.text_a}
+                </div>
+              </div>
+              <div>
+                <Label className="text-sm font-semibold mb-2 block">
+                  {studentProfiles[selectedPlagiarismPair.student_b_id]?.full_name || "Student B"}
+                </Label>
+                <div className="p-3 rounded-lg border bg-muted/20 text-sm whitespace-pre-wrap max-h-[400px] overflow-y-auto">
+                  {selectedPlagiarismPair.text_b}
+                </div>
+              </div>
+            </div>
+          )}
+          {selectedPlagiarismPair?.matching_sections && selectedPlagiarismPair.matching_sections.length > 0 && (
+            <div className="mt-4">
+              <Label className="text-sm font-semibold">Matching Sections</Label>
+              <div className="mt-1 space-y-1">
+                {selectedPlagiarismPair.matching_sections.map((section, i) => (
+                  <div key={i} className="p-2 rounded bg-destructive/10 text-xs border border-destructive/20">"{section}"</div>
+                ))}
+              </div>
+            </div>
+          )}
         </DialogContent>
       </Dialog>
 

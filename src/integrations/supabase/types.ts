@@ -1935,6 +1935,181 @@ export type Database = {
           },
         ]
       }
+      homework_drafts: {
+        Row: {
+          chapter_name: string | null
+          classroom_id: string
+          collaborators: Json | null
+          created_at: string
+          created_by: string
+          description: string | null
+          difficulty: string | null
+          id: string
+          instructions: string | null
+          questions: Json | null
+          reference_id: string | null
+          status: string
+          subject: string
+          title: string | null
+          updated_at: string
+        }
+        Insert: {
+          chapter_name?: string | null
+          classroom_id: string
+          collaborators?: Json | null
+          created_at?: string
+          created_by: string
+          description?: string | null
+          difficulty?: string | null
+          id?: string
+          instructions?: string | null
+          questions?: Json | null
+          reference_id?: string | null
+          status?: string
+          subject: string
+          title?: string | null
+          updated_at?: string
+        }
+        Update: {
+          chapter_name?: string | null
+          classroom_id?: string
+          collaborators?: Json | null
+          created_at?: string
+          created_by?: string
+          description?: string | null
+          difficulty?: string | null
+          id?: string
+          instructions?: string | null
+          questions?: Json | null
+          reference_id?: string | null
+          status?: string
+          subject?: string
+          title?: string | null
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_drafts_classroom_id_fkey"
+            columns: ["classroom_id"]
+            isOneToOne: false
+            referencedRelation: "classrooms"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_drafts_reference_id_fkey"
+            columns: ["reference_id"]
+            isOneToOne: false
+            referencedRelation: "curriculum_textbook_references"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_plagiarism_checks: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          flagged_pairs: number | null
+          homework_id: string
+          id: string
+          initiated_by: string
+          results: Json | null
+          status: string
+          total_submissions_checked: number | null
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          flagged_pairs?: number | null
+          homework_id: string
+          id?: string
+          initiated_by: string
+          results?: Json | null
+          status?: string
+          total_submissions_checked?: number | null
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          flagged_pairs?: number | null
+          homework_id?: string
+          id?: string
+          initiated_by?: string
+          results?: Json | null
+          status?: string
+          total_submissions_checked?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_plagiarism_checks_homework_id_fkey"
+            columns: ["homework_id"]
+            isOneToOne: false
+            referencedRelation: "homework_assignments"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      homework_question_bank: {
+        Row: {
+          chapter_name: string | null
+          correct_answer: string | null
+          created_at: string
+          difficulty: string | null
+          id: string
+          institute_id: string | null
+          marks: number
+          options: Json | null
+          question_text: string
+          subject: string
+          tags: string[] | null
+          teacher_id: string
+          times_used: number
+          topic: string | null
+          type: string
+        }
+        Insert: {
+          chapter_name?: string | null
+          correct_answer?: string | null
+          created_at?: string
+          difficulty?: string | null
+          id?: string
+          institute_id?: string | null
+          marks?: number
+          options?: Json | null
+          question_text: string
+          subject: string
+          tags?: string[] | null
+          teacher_id: string
+          times_used?: number
+          topic?: string | null
+          type?: string
+        }
+        Update: {
+          chapter_name?: string | null
+          correct_answer?: string | null
+          created_at?: string
+          difficulty?: string | null
+          id?: string
+          institute_id?: string | null
+          marks?: number
+          options?: Json | null
+          question_text?: string
+          subject?: string
+          tags?: string[] | null
+          teacher_id?: string
+          times_used?: number
+          topic?: string | null
+          type?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "homework_question_bank_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
+            referencedRelation: "institutes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       homework_submissions: {
         Row: {
           ai_feedback: string | null
