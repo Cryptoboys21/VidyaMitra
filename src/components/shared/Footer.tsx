@@ -26,11 +26,11 @@ export const Footer = () => {
   const { t } = useTranslation();
 
   const productLinks = [
-    { label: t('nav.features'), href: "/features" },
-    { label: t('nav.howItWorks'), href: "/how-it-works" },
+    { label: t('footer.forStudents') || "For Students", href: "/features" },
+    { label: t('footer.forParents') || "For Parents", href: "/features" },
+    { label: t('footer.forInstitutions') || "For Institutions", href: "/pratibimb" },
     { label: t('nav.pricing'), href: "/pricing" },
     { label: t('nav.tryDemo'), href: "/demo" },
-    { label: "Pratibimb", href: "/pratibimb" },
   ];
 
   const companyLinks = [
@@ -55,7 +55,10 @@ export const Footer = () => {
               <div className="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
                 <span className="text-primary-foreground font-bold text-sm">V</span>
               </div>
-              <span className="font-semibold text-lg">VidyaMitra</span>
+              <div className="flex flex-col">
+                <span className="font-semibold text-lg leading-tight">VidyaMitra</span>
+                <span className="text-[10px] text-muted-foreground leading-none">Education OS</span>
+              </div>
             </Link>
             <p className="text-sm text-muted-foreground">
               {t('footer.tagline')}
@@ -67,7 +70,7 @@ export const Footer = () => {
             <h4 className="font-medium text-sm mb-4">{t('footer.product')}</h4>
             <ul className="space-y-2">
               {productLinks.map((link) => (
-                <li key={link.href}>
+                <li key={link.href + link.label}>
                   <Link
                     to={link.href}
                     className="text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -125,7 +128,6 @@ export const Footer = () => {
           <div>
             <h4 className="font-medium text-sm mb-4">{t('footer.settings')}</h4>
             <div className="space-y-3">
-              {/* Language Selector */}
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{t('footer.language')}</label>
                 <select
@@ -141,7 +143,6 @@ export const Footer = () => {
                 </select>
               </div>
 
-              {/* Currency Selector */}
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{t('footer.currency')}</label>
                 <select
@@ -157,7 +158,6 @@ export const Footer = () => {
                 </select>
               </div>
 
-              {/* Theme Selector */}
               <div>
                 <label className="text-xs text-muted-foreground mb-1 block">{t('footer.theme')}</label>
                 <select
@@ -182,12 +182,6 @@ export const Footer = () => {
             © {new Date().getFullYear()} VidyaMitra. {t('footer.allRightsReserved')}
           </p>
           <div className="flex items-center gap-4">
-            <Link
-              to="/educoins"
-              className="text-sm text-accent hover:underline"
-            >
-              {t('footer.earnEduCoins')}
-            </Link>
             <Link
               to="/become-expert"
               className="text-sm text-muted-foreground hover:text-foreground transition-colors"
