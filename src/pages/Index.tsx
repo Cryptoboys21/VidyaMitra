@@ -3,6 +3,7 @@ import { Navigation } from "@/components/landing/Navigation";
 import { Hero } from "@/components/landing/Hero";
 import { Footer } from "@/components/shared/Footer";
 import { FeatureShowcase } from "@/components/landing/FeatureShowcase";
+import { ComparisonTable } from "@/components/landing/ComparisonTable";
 import { CTA } from "@/components/landing/CTA";
 
 const Index = () => {
@@ -12,6 +13,7 @@ const Index = () => {
       <main>
         <Hero />
         <FeatureShowcase />
+        <ComparisonTable />
         <CTA />
       </main>
       <Footer />

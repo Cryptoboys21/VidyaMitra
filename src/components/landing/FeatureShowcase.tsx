@@ -1,46 +1,98 @@
-import { Upload, Clock, MessageSquare, Sparkles, CheckCircle2 } from "lucide-react";
+import { GraduationCap, Shield, Building2, ArrowRight, Sparkles } from "lucide-react";
 import { motion } from "framer-motion";
 import { useTranslation } from "@/hooks/useTranslation";
+import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
 
 export const FeatureShowcase = () => {
   const { t } = useTranslation();
+  const navigate = useNavigate();
 
-  const steps = [
+  const pillars = [
     {
-      number: "01",
-      title: t('featureShowcase.steps.0.title'),
-      description: t('featureShowcase.steps.0.description'),
-      icon: Upload,
-      highlight: t('featureShowcase.steps.0.highlight'),
+      icon: GraduationCap,
+      title: t('featureShowcase.pillars.students.title'),
+      features: t('featureShowcase.pillars.students.features') as unknown as string[],
+      highlight: t('featureShowcase.pillars.students.highlight'),
+      color: "primary",
+      mockup: (
+        <div className="mt-6 p-4 rounded-lg bg-muted/50 border border-border text-sm space-y-2">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span className="text-xs font-mono bg-primary/10 text-primary px-2 py-0.5 rounded">Hint 1</span>
+            Think about what happens when x approaches 0...
+          </div>
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <span className="text-xs font-mono bg-primary/20 text-primary px-2 py-0.5 rounded">Hint 2</span>
+            Apply L'Hôpital's rule to the numerator...
+          </div>
+          <div className="flex items-center gap-2 text-muted-foreground opacity-50">
+            <span className="text-xs font-mono bg-muted px-2 py-0.5 rounded">Hint 3</span>
+            🔒 Solve it yourself first
+          </div>
+        </div>
+      ),
     },
     {
-      number: "02", 
-      title: t('featureShowcase.steps.1.title'),
-      description: t('featureShowcase.steps.1.description'),
-      icon: Clock,
-      highlight: t('featureShowcase.steps.1.highlight'),
+      icon: Shield,
+      title: t('featureShowcase.pillars.parents.title'),
+      features: t('featureShowcase.pillars.parents.features') as unknown as string[],
+      highlight: t('featureShowcase.pillars.parents.highlight'),
+      color: "success",
+      mockup: (
+        <div className="mt-6 p-4 rounded-lg bg-muted/50 border border-border text-sm space-y-3">
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Study Time</span>
+            <span className="font-semibold text-foreground">1h 23m</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Topics Completed</span>
+            <span className="font-semibold text-foreground">3 / 5</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Integrity Score</span>
+            <span className="font-semibold text-success">98%</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Tab Switches</span>
+            <span className="font-semibold text-foreground">2</span>
+          </div>
+        </div>
+      ),
     },
     {
-      number: "03",
-      title: t('featureShowcase.steps.2.title'),
-      description: t('featureShowcase.steps.2.description'),
-      icon: MessageSquare,
-      highlight: t('featureShowcase.steps.2.highlight'),
+      icon: Building2,
+      title: t('featureShowcase.pillars.institutions.title'),
+      features: t('featureShowcase.pillars.institutions.features') as unknown as string[],
+      highlight: t('featureShowcase.pillars.institutions.highlight'),
+      color: "accent",
+      cta: t('featureShowcase.pillars.institutions.cta'),
+      mockup: (
+        <div className="mt-6 p-4 rounded-lg bg-muted/50 border border-border text-sm space-y-3">
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Classrooms</span>
+            <span className="font-semibold text-foreground">12 active</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Homework Assigned</span>
+            <span className="font-semibold text-foreground">48 this week</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Auto-Graded</span>
+            <span className="font-semibold text-success">92%</span>
+          </div>
+          <div className="flex justify-between items-center">
+            <span className="text-muted-foreground">Plagiarism Flags</span>
+            <span className="font-semibold text-destructive">3</span>
+          </div>
+        </div>
+      ),
     },
-  ];
-
-  const differentiators = [
-    t('featureShowcase.differentiators.0'),
-    t('featureShowcase.differentiators.1'),
-    t('featureShowcase.differentiators.2'),
-    t('featureShowcase.differentiators.3'),
-    t('featureShowcase.differentiators.4'),
   ];
 
   return (
     <section className="py-24 bg-muted/30">
       <div className="container mx-auto px-4">
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-6xl mx-auto">
           {/* Section Header */}
           <div className="text-center mb-16">
             <p className="section-heading mb-3">{t('featureShowcase.sectionTitle')}</p>
@@ -49,63 +101,57 @@ export const FeatureShowcase = () => {
             </h2>
           </div>
 
-          {/* Steps */}
-          <div className="space-y-6 mb-20">
-            {steps.map((step, index) => (
+          {/* Three Pillars */}
+          <div className="grid md:grid-cols-3 gap-6 mb-20">
+            {pillars.map((pillar, index) => (
               <motion.div
-                key={step.number}
+                key={index}
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
-                transition={{ delay: index * 0.1 }}
+                transition={{ delay: index * 0.15 }}
                 viewport={{ once: true }}
-                className="card-interactive p-6 md:p-8"
+                className="card-clean p-6 flex flex-col"
               >
-                <div className="flex flex-col md:flex-row md:items-center gap-6">
-                  {/* Number & Icon */}
-                  <div className="flex items-center gap-4">
-                    <span className="text-4xl font-bold text-muted-foreground/30">
-                      {step.number}
-                    </span>
-                    <div className="p-3 rounded-xl bg-primary/10">
-                      <step.icon className="h-6 w-6 text-primary" />
-                    </div>
+                {/* Header */}
+                <div className="flex items-center gap-3 mb-4">
+                  <div className="p-2.5 rounded-xl bg-primary/10">
+                    <pillar.icon className="h-5 w-5 text-primary" />
                   </div>
-
-                  {/* Content */}
-                  <div className="flex-1">
-                    <h3 className="text-xl font-semibold mb-2">{step.title}</h3>
-                    <p className="text-muted-foreground">{step.description}</p>
-                  </div>
-
-                  {/* Highlight */}
-                  <div className="md:text-right">
-                    <span className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium">
-                      <Sparkles className="h-3.5 w-3.5" />
-                      {step.highlight}
-                    </span>
-                  </div>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary/10 text-primary text-xs font-medium">
+                    <Sparkles className="h-3 w-3" />
+                    {pillar.highlight}
+                  </span>
                 </div>
+
+                <h3 className="text-lg font-semibold mb-4">{pillar.title}</h3>
+
+                {/* Feature list */}
+                <ul className="space-y-2.5 flex-1">
+                  {Array.isArray(pillar.features) && pillar.features.map((feature, i) => (
+                    <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
+                      <span className="text-primary mt-0.5">✓</span>
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+
+                {/* CSS Mockup */}
+                {pillar.mockup}
+
+                {/* CTA for institutions */}
+                {pillar.cta && (
+                  <Button
+                    variant="ghost"
+                    className="mt-4 text-primary hover:text-primary"
+                    onClick={() => navigate('/pratibimb')}
+                  >
+                    {pillar.cta}
+                    <ArrowRight className="ml-2 h-4 w-4" />
+                  </Button>
+                )}
               </motion.div>
             ))}
           </div>
-
-          {/* Why We're Different */}
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true }}
-            className="card-clean p-8 md:p-10"
-          >
-            <h3 className="text-xl font-semibold mb-6">{t('featureShowcase.whyDifferent')}</h3>
-            <div className="grid md:grid-cols-2 gap-4">
-              {differentiators.map((item, index) => (
-                <div key={index} className="flex items-start gap-3">
-                  <CheckCircle2 className="h-5 w-5 text-success shrink-0 mt-0.5" />
-                  <span className="text-muted-foreground">{item}</span>
-                </div>
-              ))}
-            </div>
-          </motion.div>
         </div>
       </div>
     </section>

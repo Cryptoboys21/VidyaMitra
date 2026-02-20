@@ -1,94 +1,75 @@
 import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Target, Users, Globe, Heart } from "lucide-react";
+import { ArrowLeft, Target, Users, Layers, Shield } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Footer } from "@/components/shared/Footer";
-import { useTranslation } from "@/hooks/useTranslation";
-import { useCurrency } from "@/contexts/CurrencyContext";
+import { Navigation } from "@/components/landing/Navigation";
 
 export default function About() {
   const navigate = useNavigate();
-  const { t } = useTranslation();
-  const { convertPrice } = useCurrency();
 
   return (
     <div className="min-h-screen bg-background">
-      <div className="container mx-auto px-4 py-8 max-w-4xl">
+      <Navigation />
+      <div className="container mx-auto px-4 py-8 max-w-4xl pt-24">
         <Button
           variant="ghost"
           onClick={() => navigate(-1)}
           className="mb-6 hover:bg-primary/10"
         >
           <ArrowLeft className="mr-2 h-4 w-4" />
-          {t('common.back') || 'Back'}
+          Back
         </Button>
 
         <Card className="p-8 md:p-12 shadow-lg">
-          <h1 className="text-4xl font-bold mb-4 text-primary">
-            {t('about.title') || 'About LearnAI'}
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-primary/10 text-primary text-xs font-semibold mb-4">
+            <span className="w-1.5 h-1.5 rounded-full bg-primary" />
+            The Education OS
+          </div>
+
+          <h1 className="text-4xl font-bold mb-4 text-foreground">
+            We Are Building the Accountability Layer for Education
           </h1>
           
           <p className="text-lg text-muted-foreground mb-8">
-            {t('about.subtitle') || 'Democratizing quality education through artificial intelligence'}
+            In 2026, content is free. The real question is: are students actually learning? VidyaMitra is the infrastructure that answers that question — for students, parents, and institutions.
           </p>
 
           <section className="mb-8">
             <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
               <Target className="h-6 w-6 text-primary" />
-              {t('about.mission.title') || 'Our Mission'}
+              Our Thesis
             </h2>
             <p className="text-foreground/80 leading-relaxed mb-4">
-              {t('about.mission.description') || 'At LearnAI, we believe every student deserves access to world-class education, regardless of their location or financial situation. We\'re building an AI-powered learning platform that provides personalized, step-by-step guidance across all subjects - from school to professional certifications.'}
+              Every education company in 2026 is an AI tutor. But content has become a commodity — YouTube, ChatGPT, and open courseware have made knowledge free and abundant. What's missing is the infrastructure to verify whether learning actually happened.
             </p>
             <p className="text-foreground/80 leading-relaxed">
-              {t('about.mission.impact') || 'Our AI tutors don\'t just give answers - they teach. They guide students through problems with progressive hints, ensuring real understanding and long-term retention.'}
+              VidyaMitra is not a content platform. We are building the intelligent education OS — the accountability layer that sits between students, parents, and institutions to ensure verified learning outcomes. Our AI tutors teach (never answer), our Learning DNA tracks how each student learns, and our Pratibimb digital twin gives institutions a real-time mirror of their academic ecosystem.
             </p>
           </section>
 
           <section className="mb-8">
             <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
-              <Heart className="h-6 w-6 text-destructive" />
-              {t('about.story.title') || 'Our Story'}
-            </h2>
-            <p className="text-foreground/80 leading-relaxed mb-4">
-              {t('about.story.paragraph1') || `LearnAI was born from a simple observation: private tutors cost ${convertPrice(15000)}-${convertPrice(20000)} per month in India, and even more in developed countries. This puts quality education out of reach for millions of families.`}
-            </p>
-            <p className="text-foreground/80 leading-relaxed mb-4">
-              {t('about.story.paragraph2') || 'We saw students copying answers from ChatGPT without learning, getting lost in generic YouTube videos, and parents having no visibility into their child\'s progress. Traditional tutoring platforms were expensive and didn\'t solve these fundamental problems.'}
-            </p>
-            <p className="text-foreground/80 leading-relaxed">
-              {t('about.story.paragraph3') || 'So we built something different: an AI tutor that teaches from YOUR textbook, never gives direct answers, tracks progress daily, and costs less than a family meal per month.'}
-            </p>
-          </section>
-
-          <section className="mb-8">
-            <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
-              <Users className="h-6 w-6 text-accent" />
-              {t('about.team.title') || 'Our Approach'}
+              <Layers className="h-6 w-6 text-primary" />
+              Three Infrastructure Layers
             </h2>
             <div className="grid gap-4">
-              <div className="p-4 bg-primary/5 rounded-lg">
-                <h3 className="font-semibold mb-2">{t('about.approach.teaching') || 'Teaching, Not Answering'}</h3>
+              <div className="p-4 bg-primary/5 rounded-lg border border-primary/10">
+                <h3 className="font-semibold mb-2">Student Layer: Mastery-Gated Learning</h3>
                 <p className="text-sm text-foreground/70">
-                  {t('about.approach.teachingDesc') || 'We use progressive hints instead of direct answers, forcing students to think and learn.'}
+                  No skipping ahead. Socratic hint systems force real understanding. Learning DNA creates a behavioral fingerprint that adapts difficulty in real-time. 28+ specialized subject engines — not a single generic model.
                 </p>
               </div>
-              <div className="p-4 bg-secondary/5 rounded-lg">
-                <h3 className="font-semibold mb-2">{t('about.approach.personalized') || 'Personalized Learning Paths'}</h3>
+              <div className="p-4 bg-success/5 rounded-lg border border-success/10">
+                <h3 className="font-semibold mb-2">Parent Layer: Verified Accountability</h3>
                 <p className="text-sm text-foreground/70">
-                  {t('about.approach.personalizedDesc') || 'Students upload their textbook index and get a custom learning timeline based on their exam dates.'}
+                  Daily reports with integrity indicators. Cheating detection tracks tab switches, paste counts, and focus loss. Grade predictions based on actual engagement data, not promises. Parents know exactly what happened today.
                 </p>
               </div>
-              <div className="p-4 bg-accent/5 rounded-lg">
-                <h3 className="font-semibold mb-2">{t('about.approach.progress') || 'Progressive Unlocking'}</h3>
+              <div className="p-4 bg-accent/5 rounded-lg border border-accent/10">
+                <h3 className="font-semibold mb-2">Institution Layer: Pratibimb Digital Twin</h3>
                 <p className="text-sm text-foreground/70">
-                  {t('about.approach.progressDesc') || 'Topics unlock only after passing tests, ensuring no knowledge gaps.'}
-                </p>
-              </div>
-              <div className="p-4 bg-success/5 rounded-lg">
-                <h3 className="font-semibold mb-2">{t('about.approach.transparency') || 'Parental Transparency'}</h3>
-                <p className="text-sm text-foreground/70">
-                  {t('about.approach.transparencyDesc') || 'Daily reports show parents exactly what their child studied, for how long, and where they struggled.'}
+                  Replicate your school's entire academic structure digitally. AI homework generation, auto-grading, plagiarism detection, classroom analytics, and teacher collaboration — all integrated into one institutional OS.
                 </p>
               </div>
             </div>
@@ -96,38 +77,36 @@ export default function About() {
 
           <section className="mb-8">
             <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
-              <Globe className="h-6 w-6 text-secondary" />
-              {t('about.global.title') || 'Global Impact'}
+              <Shield className="h-6 w-6 text-primary" />
+              Our Moats
             </h2>
-            <p className="text-foreground/80 leading-relaxed mb-4">
-              {t('about.global.description') || 'We support 15+ languages and offer country-specific pricing because quality education shouldn\'t be limited by language or economics. Whether you\'re in India, the US, Nigeria, or anywhere else, LearnAI adapts to your needs.'}
-            </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
               <div className="p-4 bg-muted/50 rounded-lg">
-                <div className="text-2xl font-bold text-primary">15+</div>
-                <div className="text-sm text-muted-foreground">{t('about.stats.languages') || 'Languages'}</div>
+                <div className="text-2xl font-bold text-primary">3</div>
+                <div className="text-sm text-muted-foreground">Stakeholder Layers</div>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
-                <div className="text-2xl font-bold text-secondary">30+</div>
-                <div className="text-sm text-muted-foreground">{t('about.stats.subjects') || 'Subjects'}</div>
+                <div className="text-2xl font-bold text-primary">35+</div>
+                <div className="text-sm text-muted-foreground">Education Boards</div>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
-                <div className="text-2xl font-bold text-accent">50+</div>
-                <div className="text-sm text-muted-foreground">{t('about.stats.countries') || 'Countries'}</div>
+                <div className="text-2xl font-bold text-primary">127</div>
+                <div className="text-sm text-muted-foreground">Learning DNA Patterns</div>
               </div>
               <div className="p-4 bg-muted/50 rounded-lg">
-                <div className="text-2xl font-bold text-success">99%</div>
-                <div className="text-sm text-muted-foreground">{t('about.stats.savings') || 'Cost Savings'}</div>
+                <div className="text-2xl font-bold text-primary">24/7</div>
+                <div className="text-sm text-muted-foreground">Integrity Monitoring</div>
               </div>
             </div>
           </section>
 
           <section>
-            <h2 className="text-2xl font-semibold mb-4">
-              {t('about.contact.title') || 'Get In Touch'}
+            <h2 className="text-2xl font-semibold mb-4 flex items-center gap-2">
+              <Users className="h-6 w-6 text-primary" />
+              Get In Touch
             </h2>
             <p className="text-foreground/80 leading-relaxed mb-4">
-              {t('about.contact.description') || 'We\'re constantly improving and would love to hear from you. Whether you have questions, feedback, or partnership opportunities:'}
+              Whether you're a student, parent, institutional leader, or investor — we'd love to show you how the accountability infrastructure for education works.
             </p>
             <div className="space-y-2">
               <p className="text-foreground/80">
@@ -139,9 +118,8 @@ export default function About() {
             </div>
           </section>
         </Card>
-
-        <Footer />
       </div>
+      <Footer />
     </div>
   );
 }

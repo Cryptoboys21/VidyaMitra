@@ -74,13 +74,18 @@ export const translations = {
       selectCurrency: "Select Currency",
       aiPoweredBadge: "AI Powered",
       eduCoins: "EduCoins",
+      platform: "Platform",
+      forStudents: "For Students",
+      forParents: "For Parents",
+      forInstitutions: "For Institutions",
     },
     hero: {
-      title: "Learn Smarter with AI Tutors",
-      subtitle: "Personalized education powered by AI across all subjects - from school to professional certifications",
-      cta: "Start Learning Free",
+      title: "Know If Students Are Actually Learning",
+      subtitle: "The accountability infrastructure for education. AI tutors that teach (not answer), verified outcomes parents can trust, and digital twins for institutions — all in one OS.",
+      cta: "Start Free",
       tryDemo: "Try Demo",
-      badge: "🎓 The Only AI That Teaches, Never Just Answers",
+      forInstitutions: "For Institutions",
+      badge: "The Education OS",
       savingsLabel: "SAVE 99% VS PRIVATE TUTORS",
       privateTutor: "Private Tutor/month",
       learnaiPrice: "VidyaMitra/month",
@@ -91,16 +96,16 @@ export const translations = {
       yearlySavingsAmount: "₹1,78,800",
       ctaPrimary: "Upload Your Syllabus - See Learning Path in 60 Seconds",
       ctaSecondary: "Try 3 Free Questions →",
-      trustLine: "Join our early access community • No credit card required",
+      trustLine: "No credit card required • Cancel anytime • 60-day money-back guarantee",
       featurePills: {
-        adaptsToYou: "Adapts to you",
-        voiceEnabled: "Voice enabled",
-        realProgress: "Real progress"
+        adaptsToYou: "Verified Outcomes",
+        voiceEnabled: "Learning DNA",
+        realProgress: "Parent Accountability"
       },
       stats: {
-        subjectExperts: "AI Subject Experts",
-        gradeImprovement: "Grade Improvement",
-        alwaysAvailable: "Always Available",
+        subjectExperts: "Subject Engines",
+        gradeImprovement: "Education Boards",
+        alwaysAvailable: "Stakeholders Served",
         perMonth: "Per Month"
       },
       quickSteps: {
@@ -119,9 +124,55 @@ export const translations = {
       ]
     },
     featureShowcase: {
-      sectionTitle: "How it works",
-      headline: "From syllabus to mastery in 3 steps",
-      whyDifferent: "Why VidyaMitra is different",
+      sectionTitle: "The Three Pillars",
+      headline: "An OS Built for Every Stakeholder",
+      whyDifferent: "Why We're Not Another AI Tutor",
+      pillars: {
+        students: {
+          title: "For Students: AI That Teaches, Never Answers",
+          features: [
+            "Mastery-gated progression — no skipping ahead",
+            "Socratic 3-level hint system before any answer",
+            "Learning DNA adapts difficulty in real-time",
+            "28+ specialized subject engines, not generic AI"
+          ],
+          highlight: "Verified Mastery"
+        },
+        parents: {
+          title: "For Parents: Verified Accountability",
+          features: [
+            "Daily reports with study time, scores & integrity flags",
+            "Cheating detection: tab switches, paste count, focus loss",
+            "Grade predictions based on actual engagement data",
+            "No more guessing — verified outcomes you can trust"
+          ],
+          highlight: "Real Visibility"
+        },
+        institutions: {
+          title: "For Institutions: Pratibimb Digital Twin",
+          features: [
+            "Replicate your school's structure digitally",
+            "AI homework generation, auto-grading, plagiarism detection",
+            "Classroom-level analytics and teacher collaboration",
+            "Real-time institutional performance monitoring"
+          ],
+          highlight: "Digital Twin",
+          cta: "Learn More about Pratibimb"
+        }
+      },
+      comparison: {
+        contentPlatforms: "Content Platforms",
+        genericAI: "Generic AI (ChatGPT)",
+        vidyamitra: "VidyaMitra",
+        rows: [
+          { feature: "Teaches from YOUR textbook", content: false, generic: false, vm: true },
+          { feature: "Prevents answer-copying", content: false, generic: false, vm: true },
+          { feature: "Tracks if student actually learned", content: false, generic: false, vm: true },
+          { feature: "Parent gets daily verified reports", content: false, generic: false, vm: true },
+          { feature: "Institution gets digital twin", content: false, generic: false, vm: true },
+          { feature: "Learning DNA behavioral profile", content: false, generic: false, vm: true }
+        ]
+      },
       steps: [
         {
           title: "Upload Your Syllabus",
@@ -140,7 +191,7 @@ export const translations = {
         }
       ],
       differentiators: [
-        "Not generic ChatGPT - specialized subject experts",
+        "Not generic ChatGPT - specialized subject engines",
         "Tracks your progress and adapts difficulty",
         "Follows your textbook, not random content",
         "Verified facts, no hallucinations",
@@ -148,8 +199,8 @@ export const translations = {
       ]
     },
     footer: {
-      tagline: "AI tutors that adapt to your learning style. From school to PhD.",
-      product: "Product",
+      tagline: "The accountability infrastructure for education.",
+      product: "Platform",
       company: "Company",
       legal: "Legal",
       settings: "Settings",
@@ -164,7 +215,10 @@ export const translations = {
       contactSupport: "Contact Support",
       allRightsReserved: "All rights reserved.",
       earnEduCoins: "Earn EduCoins",
-      becomeExpert: "Become an Expert"
+      becomeExpert: "Become an Expert",
+      forStudents: "For Students",
+      forParents: "For Parents",
+      forInstitutions: "For Institutions",
     },
     features: {
       badge: "How We're Different",
@@ -320,22 +374,25 @@ export const translations = {
       }
     },
     cta: {
-      badge: "Your Child's Future Depends on This Decision",
-      title: "Stop Paying ₹15,000/Month for",
-      titleHighlight: "Mediocre Results",
-      subtitle: "Upload your textbook's index. Get a personalized AI tutor that teaches step-by-step. See results in weeks, not months.",
+      badge: "Choose Your Path",
+      title: "Ready to See If Learning",
+      titleHighlight: "Actually Happens?",
+      subtitle: "Whether you're a student, parent, or institution — VidyaMitra gives you the infrastructure to verify real learning outcomes.",
       payLabel: "YOU PAY",
       othersLabel: "OTHERS CHARGE",
       saveLabel: "YOU SAVE",
-      buttonText: "Upload Your Syllabus - Start Free Trial",
+      buttonText: "Start Free",
       trust: ["7-day free trial", "No credit card required", "60-day money-back guarantee"],
-      urgency: "First 1,000 students get 50% off for life. Only 127 spots left!",
+      urgency: "",
       perMonth: "per month",
       privateTutors: "private tutors",
       yearSavings: "₹1,78,800/year",
       freeTrialText: "7-day free trial",
       noCreditCard: "No credit card required",
       moneyBackGuarantee: "60-day money-back guarantee",
+      studentParentCta: "I'm a Student / Parent",
+      institutionCta: "I'm a School / Institute",
+      demoCta: "See It In Action",
     },
     testimonials: {
       badge: "Real Results",
