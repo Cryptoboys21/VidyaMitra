@@ -47,8 +47,8 @@ export const Navigation = () => {
   ];
 
   const platformLinks = [
-    { label: t('nav.forStudents') || "For Students", href: "/features", icon: GraduationCap },
-    { label: t('nav.forParents') || "For Parents", href: "/features", icon: Shield },
+    { label: t('nav.forStudents') || "For Students", href: "/for-students", icon: GraduationCap },
+    { label: t('nav.forParents') || "For Parents", href: "/for-parents", icon: Shield },
     { label: t('nav.forInstitutions') || "For Institutions", href: "/pratibimb", icon: Building2 },
   ];
 
