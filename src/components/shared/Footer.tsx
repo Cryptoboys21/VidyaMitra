@@ -26,8 +26,8 @@ export const Footer = () => {
   const { t } = useTranslation();
 
   const productLinks = [
-    { label: t('footer.forStudents') || "For Students", href: "/features" },
-    { label: t('footer.forParents') || "For Parents", href: "/features" },
+    { label: t('footer.forStudents') || "For Students", href: "/for-students" },
+    { label: t('footer.forParents') || "For Parents", href: "/for-parents" },
     { label: t('footer.forInstitutions') || "For Institutions", href: "/pratibimb" },
     { label: t('nav.pricing'), href: "/pricing" },
     { label: t('nav.tryDemo'), href: "/demo" },
