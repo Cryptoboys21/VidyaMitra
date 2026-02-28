@@ -13,6 +13,7 @@ import {
   Brain,
   Target,
   GraduationCap,
+  Eye,
   type LucideIcon,
 } from "lucide-react";
 
@@ -24,6 +25,7 @@ export type DashboardView =
   | "rewards"
   | "dna"
   | "homework"
+  | "drishti"
   | "settings";
 
 interface NavItem {
@@ -36,6 +38,7 @@ interface NavItem {
 const navItems: NavItem[] = [
   { id: "home", label: "Home", icon: Home },
   { id: "learn", label: "Learn", icon: MessageSquare },
+  { id: "drishti", label: "Drishti", icon: Eye, badge: "NEW" },
   { id: "roadmap", label: "Roadmap", icon: Target },
   { id: "progress", label: "Progress", icon: BarChart3 },
   { id: "dna", label: "Learning DNA", icon: Brain },

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
-import { Bell, BookOpen, Brain, BarChart3, Target, Settings, LayoutDashboard } from "lucide-react";
+import { Bell, BookOpen, Brain, BarChart3, Target, Settings, LayoutDashboard, Eye } from "lucide-react";
 import DailyReportSettings from "./DailyReportSettings";
 import EmailPreferences from "./EmailPreferences";
 import { BaselineGradeDisplay } from "./BaselineGradeDisplay";
@@ -19,6 +19,7 @@ import { ParentMasteryAnalytics } from "./ParentMasteryAnalytics";
 import { ParentDNAInsights } from "./ParentDNAInsights";
 import { ParentGradePredictions } from "./ParentGradePredictions";
 import { useTranslation } from "@/hooks/useTranslation";
+import { ParentNotebookAnalysis } from "./ParentNotebookAnalysis";
 
 interface ParentDashboardProps {
   profile: any;
@@ -275,6 +276,10 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                   <BarChart3 className="h-4 w-4" />
                   Grades
                 </TabsTrigger>
+                <TabsTrigger value="notebook" className="flex items-center gap-1.5">
+                  <Eye className="h-4 w-4" />
+                  Notebook
+                </TabsTrigger>
                 <TabsTrigger value="settings" className="flex items-center gap-1.5">
                   <Settings className="h-4 w-4" />
                   Settings
@@ -346,6 +351,14 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
                 />
                 <GradeTrendChart studentId={selectedStudent.id} showControls={true} />
                 <ParentGradePredictions
+                  studentId={selectedStudent.id}
+                  studentName={selectedStudent.full_name}
+                />
+              </TabsContent>
+
+              {/* Notebook Analysis Tab */}
+              <TabsContent value="notebook" className="space-y-6 mt-4">
+                <ParentNotebookAnalysis
                   studentId={selectedStudent.id}
                   studentName={selectedStudent.full_name}
                 />
