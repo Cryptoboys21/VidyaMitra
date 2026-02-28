@@ -1210,6 +1210,137 @@ export type Database = {
         }
         Relationships: []
       }
+      drishti_dna_logs: {
+        Row: {
+          concept_tag: string
+          confidence_after: number | null
+          confidence_before: number | null
+          created_at: string
+          dna_point_id: number
+          dna_point_name: string
+          id: string
+          mastery_score_change: number | null
+          misconception_type: string | null
+          scan_event_id: string
+          student_id: string
+        }
+        Insert: {
+          concept_tag: string
+          confidence_after?: number | null
+          confidence_before?: number | null
+          created_at?: string
+          dna_point_id: number
+          dna_point_name: string
+          id?: string
+          mastery_score_change?: number | null
+          misconception_type?: string | null
+          scan_event_id: string
+          student_id: string
+        }
+        Update: {
+          concept_tag?: string
+          confidence_after?: number | null
+          confidence_before?: number | null
+          created_at?: string
+          dna_point_id?: number
+          dna_point_name?: string
+          id?: string
+          mastery_score_change?: number | null
+          misconception_type?: string | null
+          scan_event_id?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "drishti_dna_logs_scan_event_id_fkey"
+            columns: ["scan_event_id"]
+            isOneToOne: false
+            referencedRelation: "drishti_scan_events"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      drishti_scan_events: {
+        Row: {
+          chapter: string | null
+          classroom_id: string | null
+          concept_tag: string | null
+          confidence: number | null
+          correct_step_hint: string | null
+          created_at: string
+          error_severity: string | null
+          error_step_index: number | null
+          error_step_text: string | null
+          id: string
+          image_url: string
+          is_correct: boolean | null
+          mapped_dna_point_id: number | null
+          mapped_dna_point_name: string | null
+          processing_latency_ms: number | null
+          session_id: string | null
+          socratic_hint: string | null
+          status: string
+          student_id: string
+          subject: string | null
+          topic: string | null
+          total_steps_detected: number | null
+          transcription: string | null
+          vlm_internal_solution: string | null
+        }
+        Insert: {
+          chapter?: string | null
+          classroom_id?: string | null
+          concept_tag?: string | null
+          confidence?: number | null
+          correct_step_hint?: string | null
+          created_at?: string
+          error_severity?: string | null
+          error_step_index?: number | null
+          error_step_text?: string | null
+          id?: string
+          image_url: string
+          is_correct?: boolean | null
+          mapped_dna_point_id?: number | null
+          mapped_dna_point_name?: string | null
+          processing_latency_ms?: number | null
+          session_id?: string | null
+          socratic_hint?: string | null
+          status?: string
+          student_id: string
+          subject?: string | null
+          topic?: string | null
+          total_steps_detected?: number | null
+          transcription?: string | null
+          vlm_internal_solution?: string | null
+        }
+        Update: {
+          chapter?: string | null
+          classroom_id?: string | null
+          concept_tag?: string | null
+          confidence?: number | null
+          correct_step_hint?: string | null
+          created_at?: string
+          error_severity?: string | null
+          error_step_index?: number | null
+          error_step_text?: string | null
+          id?: string
+          image_url?: string
+          is_correct?: boolean | null
+          mapped_dna_point_id?: number | null
+          mapped_dna_point_name?: string | null
+          processing_latency_ms?: number | null
+          session_id?: string | null
+          socratic_hint?: string | null
+          status?: string
+          student_id?: string
+          subject?: string | null
+          topic?: string | null
+          total_steps_detected?: number | null
+          transcription?: string | null
+          vlm_internal_solution?: string | null
+        }
+        Relationships: []
+      }
       economic_data: {
         Row: {
           created_at: string | null

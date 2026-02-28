@@ -8,7 +8,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
-import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap, Coins, Brain } from "lucide-react";
+import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircle2, BookOpen, BookText, HelpCircle, History, Lightbulb, MapIcon, BarChart3, GraduationCap, TrendingUp, Users, Settings, Zap, Coins, Brain, Eye } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
@@ -47,6 +47,7 @@ import SubjectTextbooksManager from "./SubjectTextbooksManager";
 import SubjectMasteryPage from "./SubjectMasteryPage";
 import ChapterMasteryPage from "./ChapterMasteryPage";
 import TopicTutorPage from "./TopicTutorPage";
+import DrishtiScanner from "./DrishtiScanner";
 
 interface StudentDashboardProps {
   profile: any;
@@ -745,6 +746,7 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   {activeTab === 'upgrade' && <><Zap className="h-4 w-4" /> {t('dashboard.tabUpgrade')}</>}
                   {activeTab === 'rewards' && <><Coins className="h-4 w-4" /> {t('dashboard.tabRewards')}</>}
                   {activeTab === 'dna' && <><Brain className="h-4 w-4" /> {t('dashboard.tabDNA')}</>}
+                  {activeTab === 'drishti' && <><Eye className="h-4 w-4" /> Drishti Scanner</>}
                 </div>
               </SelectValue>
             </SelectTrigger>
@@ -814,6 +816,11 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
                   <Brain className="h-4 w-4" /> {t('dashboard.tabDNA')}
                 </div>
               </SelectItem>
+              <SelectItem value="drishti">
+                <div className="flex items-center gap-2">
+                  <Eye className="h-4 w-4" /> Drishti Scanner
+                </div>
+              </SelectItem>
               <SelectItem value="review">
                 <div className="flex items-center gap-2">
                   <Brain className="h-4 w-4" /> {t('dashboard.tabReview')}
@@ -881,6 +888,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
             <TabsTrigger value="dna" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
               <Brain className="h-4 w-4" />
               <span>{t('dashboard.tabDNA')}</span>
+            </TabsTrigger>
+            <TabsTrigger value="drishti" className="flex items-center gap-2 px-4 py-2 rounded-lg data-[state=active]:bg-primary data-[state=active]:text-primary-foreground data-[state=active]:shadow-soft transition-all duration-300">
+              <Eye className="h-4 w-4" />
+              <span>Drishti</span>
             </TabsTrigger>
           </TabsList>
           <ScrollBar orientation="horizontal" />
@@ -1400,6 +1411,10 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
         <TabsContent value="dna" className="space-y-6">
           <LearningDNADashboard />
+        </TabsContent>
+
+        <TabsContent value="drishti" className="space-y-6">
+          <DrishtiScanner profile={profile} />
         </TabsContent>
       </Tabs>
     </div>
