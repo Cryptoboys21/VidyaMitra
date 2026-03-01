@@ -383,3 +383,12 @@ verify_jwt = false
 
 [functions.generate-homework]
 verify_jwt = false
+
+[functions.drishti-scan]
+verify_jwt = false
+
+[functions.drishti-result]
+verify_jwt = false
+
+[functions.drishti-history]
+verify_jwt = false
