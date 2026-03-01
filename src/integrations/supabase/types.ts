@@ -1262,6 +1262,7 @@ export type Database = {
       }
       drishti_scan_events: {
         Row: {
+          batch_id: string | null
           chapter: string | null
           classroom_id: string | null
           concept_tag: string | null
@@ -1288,6 +1289,7 @@ export type Database = {
           vlm_internal_solution: string | null
         }
         Insert: {
+          batch_id?: string | null
           chapter?: string | null
           classroom_id?: string | null
           concept_tag?: string | null
@@ -1314,6 +1316,7 @@ export type Database = {
           vlm_internal_solution?: string | null
         }
         Update: {
+          batch_id?: string | null
           chapter?: string | null
           classroom_id?: string | null
           concept_tag?: string | null
@@ -3787,6 +3790,36 @@ export type Database = {
           updated_at?: string | null
           upload_date?: string | null
           verified_status?: string | null
+        }
+        Relationships: []
+      }
+      student_handwriting_profiles: {
+        Row: {
+          common_confusions: Json | null
+          created_at: string
+          handwriting_notes: string | null
+          id: string
+          sample_count: number | null
+          student_id: string
+          updated_at: string
+        }
+        Insert: {
+          common_confusions?: Json | null
+          created_at?: string
+          handwriting_notes?: string | null
+          id?: string
+          sample_count?: number | null
+          student_id: string
+          updated_at?: string
+        }
+        Update: {
+          common_confusions?: Json | null
+          created_at?: string
+          handwriting_notes?: string | null
+          id?: string
+          sample_count?: number | null
+          student_id?: string
+          updated_at?: string
         }
         Relationships: []
       }

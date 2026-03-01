@@ -8,7 +8,6 @@ const corsHeaders = {
 };
 
 // ==================== DNA MAPPING ====================
-// Maps VLM concept tags to existing 127-point Learning DNA pattern IDs
 const CONCEPT_TO_DNA: Record<string, { id: number; name: string; category: string }> = {
   sign_distribution_error: { id: 83, name: "math_algebra", category: "performance" },
   arithmetic_calculation: { id: 14, name: "careless_calc", category: "error_mastery" },
@@ -45,9 +44,7 @@ const DEFAULT_DNA = { id: 13, name: "conceptual_misunderstanding", category: "co
 function mapConceptToDNA(conceptTag: string) {
   if (!conceptTag) return DEFAULT_DNA;
   const normalized = conceptTag.toLowerCase().replace(/\s+/g, "_");
-  // Direct match
   if (CONCEPT_TO_DNA[normalized]) return CONCEPT_TO_DNA[normalized];
-  // Partial match
   for (const [key, val] of Object.entries(CONCEPT_TO_DNA)) {
     if (normalized.includes(key) || key.includes(normalized)) return val;
   }
@@ -87,6 +84,210 @@ SOCRATIC HINT GUIDELINES:
 - Be encouraging -- frame it as "almost there" not "you're wrong"
 - Maximum 3 sentences`;
 
+const MULTI_PAGE_SYSTEM_PROMPT = `You are the VidyaMitra Drishti Cognitive Tutor. You are analyzing MULTIPLE PAGES of handwritten student work.
+
+YOUR RULES (same as single page):
+1. NEVER give the final answer.
+2. NEVER solve the problem for the student in your hint.
+3. Analyze each page in sequence. The pages are numbered Page 1, Page 2, etc.
+4. Treat the pages as a continuous piece of work unless they clearly show different problems.
+5. Transcribe the student's steps internally across all pages.
+6. Solve the problem internally (hidden from user).
+7. Identify the EXACT first line/step (and which PAGE) where the error occurred.
+8. Generate a Socratic Hint referencing both the page number and step number.
+9. If work spans multiple pages, track the step numbering continuously.
+
+ERROR CATEGORIES: same as standard categories.
+
+SOCRATIC HINT GUIDELINES:
+- Include which page the error is on: "On page 2, step 3..."
+- Ask a guiding question about the specific concept
+- Maximum 3 sentences`;
+
+// Tool definition for structured output
+const ANALYZE_TOOL = {
+  type: "function",
+  function: {
+    name: "analyze_student_work",
+    description: "Return structured analysis of the student's handwritten work",
+    parameters: {
+      type: "object",
+      properties: {
+        is_correct: { type: "boolean", description: "Whether all work is correct" },
+        error_step_index: { type: "integer", description: "1-based index of first wrong step, 0 if correct" },
+        error_step_text: { type: "string", description: "The student's actual wrong step transcribed" },
+        socratic_hint: { type: "string", description: "Socratic hint guiding student to find their error (max 3 sentences, never give answer)" },
+        concept_tag: { type: "string", description: "Error category tag e.g. sign_distribution_error" },
+        subject: { type: "string", description: "Detected subject" },
+        chapter: { type: "string", description: "Detected chapter" },
+        topic: { type: "string", description: "Detected topic" },
+        total_steps: { type: "integer", description: "Total number of steps student wrote" },
+        transcription: { type: "string", description: "Full transcription of student work" },
+        internal_solution: { type: "string", description: "AI's own correct solution (hidden from student)" },
+        error_severity: { type: "string", enum: ["low", "medium", "high"] },
+        confidence: { type: "number", description: "Confidence in analysis 0-1" },
+        status: { type: "string", enum: ["correct", "error_found", "unreadable"] },
+        error_page: { type: "integer", description: "Page number where error was found (for multi-page)" },
+      },
+      required: ["is_correct", "socratic_hint", "transcription", "internal_solution", "confidence", "status", "total_steps"],
+      additionalProperties: false,
+    },
+  },
+};
+
+// ==================== HANDWRITING PROFILE TOOL ====================
+const HANDWRITING_ANALYSIS_TOOL = {
+  type: "function",
+  function: {
+    name: "analyze_handwriting_style",
+    description: "Analyze distinctive handwriting characteristics from the image and transcription",
+    parameters: {
+      type: "object",
+      properties: {
+        notes: { type: "string", description: "Brief description of handwriting style: letter formations, number styles, spacing, slant, etc." },
+        confusions: {
+          type: "array",
+          items: {
+            type: "object",
+            properties: {
+              char: { type: "string", description: "What the student wrote" },
+              looks_like: { type: "string", description: "What it could be mistaken for" },
+            },
+            required: ["char", "looks_like"],
+          },
+          description: "Characters that could be confused due to the student's writing style",
+        },
+      },
+      required: ["notes", "confusions"],
+      additionalProperties: false,
+    },
+  },
+};
+
+// ==================== HELPERS ====================
+async function uploadImageToStorage(
+  supabase: any,
+  studentId: string,
+  file: File,
+  batchId: string | null,
+  pageIndex: number
+): Promise<{ storagePath: string; base64: string; mimeType: string }> {
+  const timestamp = Date.now();
+  const ext = file.name?.split(".").pop() || "jpg";
+  const folder = batchId ? `${studentId}/${batchId}` : studentId;
+  const storagePath = `${folder}/${timestamp}_p${pageIndex}.${ext}`;
+
+  const arrayBuffer = await file.arrayBuffer();
+  const { error: uploadError } = await supabase.storage
+    .from("drishti-scans")
+    .upload(storagePath, arrayBuffer, {
+      contentType: file.type,
+      upsert: false,
+    });
+
+  if (uploadError) throw new Error(`Upload failed: ${uploadError.message}`);
+
+  const base64 = btoa(
+    new Uint8Array(arrayBuffer).reduce((data, byte) => data + String.fromCharCode(byte), "")
+  );
+
+  return { storagePath, base64, mimeType: file.type || "image/jpeg" };
+}
+
+async function fetchHandwritingProfile(supabase: any, studentId: string) {
+  const { data } = await supabase
+    .from("student_handwriting_profiles")
+    .select("*")
+    .eq("student_id", studentId)
+    .single();
+  return data;
+}
+
+async function updateHandwritingProfile(
+  supabase: any,
+  lovableApiKey: string,
+  studentId: string,
+  base64Image: string,
+  mimeType: string,
+  transcription: string,
+  existingProfile: any
+) {
+  // Only learn during first 10 scans
+  if (existingProfile && existingProfile.sample_count >= 10) return;
+
+  try {
+    const hwResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${lovableApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash-lite",
+        messages: [
+          {
+            role: "system",
+            content: "You are analyzing a student's handwriting style. Note distinctive characteristics that could help with future recognition. Focus on: number formations (e.g., does 7 have a cross?), letter shapes that could be confused, spacing patterns, slant direction. Be concise and factual.",
+          },
+          {
+            role: "user",
+            content: [
+              { type: "text", text: `Here is the transcription of this student's work:\n${transcription}\n\nAnalyze their handwriting style from the image.` },
+              { type: "image_url", image_url: { url: `data:${mimeType};base64,${base64Image}` } },
+            ],
+          },
+        ],
+        tools: [HANDWRITING_ANALYSIS_TOOL],
+        tool_choice: { type: "function", function: { name: "analyze_handwriting_style" } },
+      }),
+    });
+
+    if (!hwResponse.ok) return;
+
+    const hwData = await hwResponse.json();
+    const hwToolCall = hwData.choices?.[0]?.message?.tool_calls?.[0];
+    if (!hwToolCall?.function?.arguments) return;
+
+    const hwAnalysis = JSON.parse(hwToolCall.function.arguments);
+
+    if (existingProfile) {
+      // Merge with existing
+      const existingConfusions = existingProfile.common_confusions || [];
+      const newConfusions = [...existingConfusions];
+      for (const c of hwAnalysis.confusions || []) {
+        if (!newConfusions.some((ec: any) => ec.char === c.char && ec.looks_like === c.looks_like)) {
+          newConfusions.push(c);
+        }
+      }
+
+      const mergedNotes = existingProfile.handwriting_notes
+        ? `${existingProfile.handwriting_notes}\n${hwAnalysis.notes}`
+        : hwAnalysis.notes;
+
+      await supabase
+        .from("student_handwriting_profiles")
+        .update({
+          handwriting_notes: mergedNotes.slice(0, 2000),
+          common_confusions: newConfusions.slice(0, 20),
+          sample_count: existingProfile.sample_count + 1,
+        })
+        .eq("student_id", studentId);
+    } else {
+      await supabase
+        .from("student_handwriting_profiles")
+        .insert({
+          student_id: studentId,
+          handwriting_notes: (hwAnalysis.notes || "").slice(0, 2000),
+          common_confusions: (hwAnalysis.confusions || []).slice(0, 20),
+          sample_count: 1,
+        });
+    }
+  } catch (err) {
+    console.error("Handwriting profile update failed (non-critical):", err);
+  }
+}
+
+// ==================== MAIN HANDLER ====================
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -99,13 +300,13 @@ serve(async (req) => {
     const serviceRoleKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
     const lovableApiKey = Deno.env.get("LOVABLE_API_KEY")!;
 
-    // Auth: extract user from Bearer token
+    // Auth
     const authHeader = req.headers.get("Authorization") || "";
     const token = authHeader.replace("Bearer ", "");
-    
+
     const supabase = createClient(supabaseUrl, serviceRoleKey);
     const anonClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_ANON_KEY")!);
-    
+
     const { data: { user }, error: authError } = await anonClient.auth.getUser(token);
     if (authError || !user) {
       return new Response(JSON.stringify({ error: "Unauthorized" }), {
@@ -118,94 +319,122 @@ serve(async (req) => {
 
     // Parse multipart form data
     const formData = await req.formData();
-    const imageFile = formData.get("file") as File | null;
     const metadataStr = formData.get("metadata") as string | null;
     let metadata: any = {};
     if (metadataStr) {
       try { metadata = JSON.parse(metadataStr); } catch { /* ignore */ }
     }
 
-    if (!imageFile) {
+    // Collect all image files (supports single "file" or multiple "file_0", "file_1", ...)
+    const imageFiles: File[] = [];
+    const singleFile = formData.get("file") as File | null;
+    if (singleFile && singleFile.size > 0) {
+      imageFiles.push(singleFile);
+    }
+    // Multi-page: file_0, file_1, file_2...
+    for (let i = 0; i < 20; i++) {
+      const f = formData.get(`file_${i}`) as File | null;
+      if (f && f.size > 0) imageFiles.push(f);
+    }
+
+    if (imageFiles.length === 0) {
       return new Response(JSON.stringify({ error: "No image file provided" }), {
         status: 400,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    // Validate file
-    if (imageFile.size > 5 * 1024 * 1024) {
-      return new Response(JSON.stringify({ error: "Image must be under 5MB" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-    if (!imageFile.type.startsWith("image/")) {
-      return new Response(JSON.stringify({ error: "Only image files are accepted" }), {
-        status: 400,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
-    }
-
-    // Upload image to storage
-    const timestamp = Date.now();
-    const ext = imageFile.name?.split(".").pop() || "jpg";
-    const storagePath = `${studentId}/${timestamp}.${ext}`;
-
-    const arrayBuffer = await imageFile.arrayBuffer();
-    const { error: uploadError } = await supabase.storage
-      .from("drishti-scans")
-      .upload(storagePath, arrayBuffer, {
-        contentType: imageFile.type,
-        upsert: false,
-      });
-
-    if (uploadError) {
-      console.error("Upload error:", uploadError);
-      return new Response(JSON.stringify({ error: "Failed to upload image" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    // Validate all files
+    for (const file of imageFiles) {
+      if (file.size > 5 * 1024 * 1024) {
+        return new Response(JSON.stringify({ error: `Image "${file.name}" must be under 5MB` }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      if (!file.type.startsWith("image/")) {
+        return new Response(JSON.stringify({ error: `"${file.name}" is not an image file` }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
     }
 
-    // Create initial scan event with status=processing
-    const { data: scanEvent, error: insertError } = await supabase
-      .from("drishti_scan_events")
-      .insert({
-        student_id: studentId,
-        image_url: storagePath,
-        status: "processing",
-        subject: metadata.subject || null,
-        chapter: metadata.chapter || null,
-        topic: metadata.topic || null,
-        session_id: metadata.session_id || null,
-        classroom_id: metadata.classroom_id || null,
-      })
-      .select("id")
-      .single();
+    const isMultiPage = imageFiles.length > 1;
+    const batchId = isMultiPage ? crypto.randomUUID() : null;
 
-    if (insertError) {
-      console.error("Insert error:", insertError);
-      return new Response(JSON.stringify({ error: "Failed to create scan event" }), {
-        status: 500,
-        headers: { ...corsHeaders, "Content-Type": "application/json" },
-      });
+    // Upload all images and get base64
+    const uploadedImages: Array<{ storagePath: string; base64: string; mimeType: string }> = [];
+    for (let i = 0; i < imageFiles.length; i++) {
+      const result = await uploadImageToStorage(supabase, studentId, imageFiles[i], batchId, i);
+      uploadedImages.push(result);
     }
 
-    const scanEventId = scanEvent.id;
+    // Create scan events for all pages
+    const scanEventIds: string[] = [];
+    for (let i = 0; i < uploadedImages.length; i++) {
+      const { data: scanEvent, error: insertError } = await supabase
+        .from("drishti_scan_events")
+        .insert({
+          student_id: studentId,
+          image_url: uploadedImages[i].storagePath,
+          status: "processing",
+          batch_id: batchId,
+          subject: metadata.subject || null,
+          chapter: metadata.chapter || null,
+          topic: metadata.topic || null,
+          session_id: metadata.session_id || null,
+          classroom_id: metadata.classroom_id || null,
+        })
+        .select("id")
+        .single();
 
-    // Convert image to base64 for VLM
-    const base64Image = btoa(
-      new Uint8Array(arrayBuffer).reduce((data, byte) => data + String.fromCharCode(byte), "")
-    );
-    const mimeType = imageFile.type || "image/jpeg";
+      if (insertError) {
+        console.error("Insert error:", insertError);
+        return new Response(JSON.stringify({ error: "Failed to create scan event" }), {
+          status: 500,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      scanEventIds.push(scanEvent.id);
+    }
+
+    // Fetch handwriting profile for context
+    const hwProfile = await fetchHandwritingProfile(supabase, studentId);
 
     // Build context text
-    let contextText = "Analyze this handwritten student work.";
+    let contextText = isMultiPage
+      ? `Analyze these ${imageFiles.length} pages of handwritten student work as a continuous piece.`
+      : "Analyze this handwritten student work.";
+
     if (metadata.subject) contextText += ` Subject context: ${metadata.subject}.`;
     if (metadata.chapter) contextText += ` Chapter: ${metadata.chapter}.`;
     if (metadata.topic) contextText += ` Topic: ${metadata.topic}.`;
 
-    // Call Lovable AI Gateway with Gemini 2.5 Pro (vision + reasoning)
+    // Include handwriting profile context if available
+    if (hwProfile && hwProfile.handwriting_notes) {
+      contextText += `\n\nSTUDENT HANDWRITING PROFILE (use to improve transcription accuracy):\n`;
+      contextText += hwProfile.handwriting_notes;
+      if (hwProfile.common_confusions && hwProfile.common_confusions.length > 0) {
+        contextText += `\nKnown character confusions: ${JSON.stringify(hwProfile.common_confusions)}`;
+      }
+    }
+
+    // Build message content with images
+    const contentParts: any[] = [{ type: "text", text: contextText }];
+    for (let i = 0; i < uploadedImages.length; i++) {
+      if (isMultiPage) {
+        contentParts.push({ type: "text", text: `--- Page ${i + 1} ---` });
+      }
+      contentParts.push({
+        type: "image_url",
+        image_url: { url: `data:${uploadedImages[i].mimeType};base64,${uploadedImages[i].base64}` },
+      });
+    }
+
+    const systemPrompt = isMultiPage ? MULTI_PAGE_SYSTEM_PROMPT : DRISHTI_SYSTEM_PROMPT;
+
+    // Call Lovable AI Gateway
     const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
       headers: {
@@ -215,48 +444,10 @@ serve(async (req) => {
       body: JSON.stringify({
         model: "google/gemini-2.5-pro",
         messages: [
-          { role: "system", content: DRISHTI_SYSTEM_PROMPT },
-          {
-            role: "user",
-            content: [
-              { type: "text", text: contextText },
-              {
-                type: "image_url",
-                image_url: { url: `data:${mimeType};base64,${base64Image}` },
-              },
-            ],
-          },
+          { role: "system", content: systemPrompt },
+          { role: "user", content: contentParts },
         ],
-        tools: [
-          {
-            type: "function",
-            function: {
-              name: "analyze_student_work",
-              description: "Return structured analysis of the student's handwritten work",
-              parameters: {
-                type: "object",
-                properties: {
-                  is_correct: { type: "boolean", description: "Whether all work is correct" },
-                  error_step_index: { type: "integer", description: "1-based index of first wrong step, 0 if correct" },
-                  error_step_text: { type: "string", description: "The student's actual wrong step transcribed" },
-                  socratic_hint: { type: "string", description: "Socratic hint guiding student to find their error (max 3 sentences, never give answer)" },
-                  concept_tag: { type: "string", description: "Error category tag e.g. sign_distribution_error" },
-                  subject: { type: "string", description: "Detected subject" },
-                  chapter: { type: "string", description: "Detected chapter" },
-                  topic: { type: "string", description: "Detected topic" },
-                  total_steps: { type: "integer", description: "Total number of steps student wrote" },
-                  transcription: { type: "string", description: "Full transcription of student work" },
-                  internal_solution: { type: "string", description: "AI's own correct solution (hidden from student)" },
-                  error_severity: { type: "string", enum: ["low", "medium", "high"] },
-                  confidence: { type: "number", description: "Confidence in analysis 0-1" },
-                  status: { type: "string", enum: ["correct", "error_found", "unreadable"] },
-                },
-                required: ["is_correct", "socratic_hint", "transcription", "internal_solution", "confidence", "status", "total_steps"],
-                additionalProperties: false,
-              },
-            },
-          },
-        ],
+        tools: [ANALYZE_TOOL],
         tool_choice: { type: "function", function: { name: "analyze_student_work" } },
       }),
     });
@@ -265,25 +456,19 @@ serve(async (req) => {
       const errText = await aiResponse.text();
       console.error("AI Gateway error:", aiResponse.status, errText);
 
-      // Handle rate limits
-      if (aiResponse.status === 429) {
-        await supabase.from("drishti_scan_events").update({ status: "failed" }).eq("id", scanEventId);
-        return new Response(JSON.stringify({ error: "Rate limit exceeded. Please try again in a moment." }), {
-          status: 429,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
-      }
-      if (aiResponse.status === 402) {
-        await supabase.from("drishti_scan_events").update({ status: "failed" }).eq("id", scanEventId);
-        return new Response(JSON.stringify({ error: "AI credits exhausted. Please add credits." }), {
-          status: 402,
-          headers: { ...corsHeaders, "Content-Type": "application/json" },
-        });
+      const failStatus = aiResponse.status === 429 ? 429 : aiResponse.status === 402 ? 402 : 500;
+      const failMsg = failStatus === 429
+        ? "Rate limit exceeded. Please try again in a moment."
+        : failStatus === 402
+          ? "AI credits exhausted. Please add credits."
+          : "AI analysis failed";
+
+      for (const id of scanEventIds) {
+        await supabase.from("drishti_scan_events").update({ status: "failed" }).eq("id", id);
       }
 
-      await supabase.from("drishti_scan_events").update({ status: "failed" }).eq("id", scanEventId);
-      return new Response(JSON.stringify({ error: "AI analysis failed" }), {
-        status: 500,
+      return new Response(JSON.stringify({ error: failMsg }), {
+        status: failStatus,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
@@ -298,7 +483,9 @@ serve(async (req) => {
         analysis = JSON.parse(toolCall.function.arguments);
       } catch {
         console.error("Failed to parse tool call arguments");
-        await supabase.from("drishti_scan_events").update({ status: "failed" }).eq("id", scanEventId);
+        for (const id of scanEventIds) {
+          await supabase.from("drishti_scan_events").update({ status: "failed" }).eq("id", id);
+        }
         return new Response(JSON.stringify({ error: "Failed to parse AI response" }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -306,48 +493,45 @@ serve(async (req) => {
       }
     }
 
-    // Map concept tag to DNA pattern
     const dnaMapping = mapConceptToDNA(analysis.concept_tag || "");
     const processingLatency = Date.now() - startTime;
-
-    // Determine final status
     const finalStatus = analysis.status || (analysis.is_correct ? "correct" : "error_found");
 
-    // Update scan event with results
-    await supabase.from("drishti_scan_events").update({
-      status: finalStatus,
-      is_correct: analysis.is_correct ?? null,
-      error_step_index: analysis.error_step_index || null,
-      error_step_text: analysis.error_step_text || null,
-      socratic_hint: analysis.socratic_hint || null,
-      concept_tag: analysis.concept_tag || null,
-      mapped_dna_point_id: analysis.is_correct ? null : dnaMapping.id,
-      mapped_dna_point_name: analysis.is_correct ? null : dnaMapping.name,
-      error_severity: analysis.error_severity || "medium",
-      total_steps_detected: analysis.total_steps || null,
-      transcription: analysis.transcription || null,
-      vlm_internal_solution: analysis.internal_solution || null,
-      processing_latency_ms: processingLatency,
-      confidence: analysis.confidence || null,
-      subject: analysis.subject || metadata.subject || null,
-      chapter: analysis.chapter || metadata.chapter || null,
-      topic: analysis.topic || metadata.topic || null,
-    }).eq("id", scanEventId);
+    // Update all scan events
+    for (let i = 0; i < scanEventIds.length; i++) {
+      await supabase.from("drishti_scan_events").update({
+        status: finalStatus,
+        is_correct: analysis.is_correct ?? null,
+        error_step_index: analysis.error_step_index || null,
+        error_step_text: analysis.error_step_text || null,
+        socratic_hint: analysis.socratic_hint || null,
+        concept_tag: analysis.concept_tag || null,
+        mapped_dna_point_id: analysis.is_correct ? null : dnaMapping.id,
+        mapped_dna_point_name: analysis.is_correct ? null : dnaMapping.name,
+        error_severity: analysis.error_severity || "medium",
+        total_steps_detected: analysis.total_steps || null,
+        transcription: i === 0 ? (analysis.transcription || null) : null, // Only store transcription on first page
+        vlm_internal_solution: i === 0 ? (analysis.internal_solution || null) : null,
+        processing_latency_ms: processingLatency,
+        confidence: analysis.confidence || null,
+        subject: analysis.subject || metadata.subject || null,
+        chapter: analysis.chapter || metadata.chapter || null,
+        topic: analysis.topic || metadata.topic || null,
+      }).eq("id", scanEventIds[i]);
+    }
 
-    // If error found, insert DNA log and update Learning DNA
+    // DNA update for errors
     if (!analysis.is_correct && analysis.concept_tag) {
-      // Insert DNA log
       await supabase.from("drishti_dna_logs").insert({
-        scan_event_id: scanEventId,
+        scan_event_id: scanEventIds[0],
         student_id: studentId,
         dna_point_id: dnaMapping.id,
         dna_point_name: dnaMapping.name,
         concept_tag: analysis.concept_tag,
         misconception_type: analysis.error_severity || "medium",
-        mastery_score_change: -0.05, // Small penalty for error
+        mastery_score_change: -0.05,
       });
 
-      // Update Learning DNA engine (fire and forget)
       try {
         await supabase.functions.invoke("learning-dna-engine", {
           body: {
@@ -355,7 +539,7 @@ serve(async (req) => {
             event_type: "error_pattern",
             event_data: {
               source: "drishti_scan",
-              scan_event_id: scanEventId,
+              scan_event_id: scanEventIds[0],
               concept_tag: analysis.concept_tag,
               subject: analysis.subject || metadata.subject,
               topic: analysis.topic || metadata.topic,
@@ -370,14 +554,31 @@ serve(async (req) => {
       }
     }
 
-    // Return structured response
+    // Update handwriting profile (fire and forget, non-blocking)
+    if (analysis.transcription && uploadedImages.length > 0) {
+      updateHandwritingProfile(
+        supabase,
+        lovableApiKey,
+        studentId,
+        uploadedImages[0].base64,
+        uploadedImages[0].mimeType,
+        analysis.transcription,
+        hwProfile
+      ).catch((err) => console.error("Handwriting profile update error:", err));
+    }
+
+    // Return response
     return new Response(
       JSON.stringify({
-        scanEventId,
+        scanEventId: scanEventIds[0],
+        batchId,
+        isMultiPage,
+        pageCount: imageFiles.length,
         isCorrect: analysis.is_correct ?? false,
         status: finalStatus,
         errorStepIndex: analysis.error_step_index || 0,
         errorStepText: analysis.error_step_text || null,
+        errorPage: analysis.error_page || (isMultiPage ? 1 : null),
         socraticHint: analysis.socratic_hint || "",
         conceptTag: analysis.concept_tag || null,
         mappedDNAPoint: analysis.is_correct ? null : dnaMapping.id,

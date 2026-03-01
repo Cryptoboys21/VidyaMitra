@@ -1,15 +1,22 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
+import { Switch } from "@/components/ui/switch";
+import { Label } from "@/components/ui/label";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
   Camera, Upload, Loader2, CheckCircle2, XCircle, AlertTriangle,
-  Brain, History, RotateCcw, Sparkles, Eye, Lightbulb, TrendingUp,
+  History, RotateCcw, Sparkles, Eye, TrendingUp, Layers,
 } from "lucide-react";
+import LiveCameraView from "./drishti/LiveCameraView";
+import MultiPageStrip from "./drishti/MultiPageStrip";
+import ScanResultView from "./drishti/ScanResultView";
+import OfflineQueueBanner from "./drishti/OfflineQueueBanner";
+import { useOfflineQueue } from "./drishti/useOfflineQueue";
 
 interface DrishtiScannerProps {
   profile: any;
@@ -17,10 +24,14 @@ interface DrishtiScannerProps {
 
 interface ScanResult {
   scanEventId: string;
+  batchId?: string | null;
+  isMultiPage?: boolean;
+  pageCount?: number;
   isCorrect: boolean;
   status: string;
   errorStepIndex: number;
   errorStepText: string | null;
+  errorPage?: number | null;
   socraticHint: string;
   conceptTag: string | null;
   mappedDNAPoint: number | null;
@@ -47,20 +58,45 @@ interface ScanHistoryItem {
   processing_latency_ms: number | null;
 }
 
+interface PageItem {
+  file: File;
+  preview: string;
+}
+
 export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [history, setHistory] = useState<ScanHistoryItem[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("scan");
+
+  // Camera mode
+  const [showCamera, setShowCamera] = useState(false);
+
+  // Multi-page mode
+  const [multiPageMode, setMultiPageMode] = useState(false);
+  const [pages, setPages] = useState<PageItem[]>([]);
+
+  // Single page mode
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(null);
+
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
+  const multiFileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (activeTab === "history") loadHistory();
-  }, [activeTab]);
+  // Offline queue
+  const {
+    isOnline,
+    queuedScans,
+    processingQueue,
+    queueProgress,
+    addToQueue,
+    removeFromQueue,
+    clearQueue,
+    setProcessingQueue,
+    setQueueProgress,
+  } = useOfflineQueue();
 
   const loadHistory = async () => {
     setHistoryLoading(true);
@@ -88,6 +124,11 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
     }
   };
 
+  const handleTabChange = (tab: string) => {
+    setActiveTab(tab);
+    if (tab === "history") loadHistory();
+  };
+
   const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -101,16 +142,48 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
       return;
     }
 
-    setImageFile(file);
-    setScanResult(null);
-    const reader = new FileReader();
-    reader.onloadend = () => setImagePreview(reader.result as string);
-    reader.readAsDataURL(file);
+    if (multiPageMode) {
+      const preview = URL.createObjectURL(file);
+      setPages((prev) => [...prev, { file, preview }]);
+    } else {
+      setImageFile(file);
+      setScanResult(null);
+      const reader = new FileReader();
+      reader.onloadend = () => setImagePreview(reader.result as string);
+      reader.readAsDataURL(file);
+    }
+
+    // Reset the input
+    if (e.target) e.target.value = "";
   };
 
-  const handleScan = async () => {
-    if (!imageFile) {
+  const handleCameraCapture = (file: File, preview: string) => {
+    setShowCamera(false);
+    if (multiPageMode) {
+      setPages((prev) => [...prev, { file, preview }]);
+    } else {
+      setImageFile(file);
+      setImagePreview(preview);
+      setScanResult(null);
+    }
+  };
+
+  const handleScan = async (filesToScan?: File[]) => {
+    const files = filesToScan || (multiPageMode ? pages.map((p) => p.file) : imageFile ? [imageFile] : []);
+
+    if (files.length === 0) {
       toast.error("Please select or capture an image first");
+      return;
+    }
+
+    // If offline, queue the scan
+    if (!isOnline) {
+      for (const file of files) {
+        const preview = URL.createObjectURL(file);
+        await addToQueue(file, preview);
+      }
+      toast.info(`${files.length} scan${files.length > 1 ? "s" : ""} queued for when you're back online`);
+      resetScan();
       return;
     }
 
@@ -125,7 +198,11 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
       }
 
       const formData = new FormData();
-      formData.append("file", imageFile);
+      if (files.length === 1) {
+        formData.append("file", files[0]);
+      } else {
+        files.forEach((f, i) => formData.append(`file_${i}`, f));
+      }
       formData.append("metadata", JSON.stringify({}));
 
       const response = await fetch(
@@ -171,12 +248,43 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
     }
   };
 
+  const processOfflineQueue = async () => {
+    if (queuedScans.length === 0 || !isOnline) return;
+
+    setProcessingQueue(true);
+    setQueueProgress({ current: 0, total: queuedScans.length });
+
+    for (let i = 0; i < queuedScans.length; i++) {
+      setQueueProgress({ current: i + 1, total: queuedScans.length });
+      try {
+        await handleScan([queuedScans[i].file]);
+        await removeFromQueue(queuedScans[i].id);
+      } catch (err) {
+        console.error("Queue processing error:", err);
+      }
+    }
+
+    setProcessingQueue(false);
+    toast.success("All queued scans processed!");
+  };
+
   const resetScan = () => {
     setImageFile(null);
     setImagePreview(null);
     setScanResult(null);
+    setPages([]);
+    setShowCamera(false);
     if (fileInputRef.current) fileInputRef.current.value = "";
     if (cameraInputRef.current) cameraInputRef.current.value = "";
+    if (multiFileInputRef.current) multiFileInputRef.current.value = "";
+  };
+
+  const handleMultiPageAddMore = (method: "camera" | "upload") => {
+    if (method === "camera") {
+      setShowCamera(true);
+    } else {
+      multiFileInputRef.current?.click();
+    }
   };
 
   return (
@@ -191,7 +299,17 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
         </p>
       </div>
 
-      <Tabs value={activeTab} onValueChange={setActiveTab}>
+      {/* Offline Queue Banner */}
+      <OfflineQueueBanner
+        isOnline={isOnline}
+        queueCount={queuedScans.length}
+        processingQueue={processingQueue}
+        queueProgress={queueProgress}
+        onProcessQueue={processOfflineQueue}
+        onClearQueue={clearQueue}
+      />
+
+      <Tabs value={activeTab} onValueChange={handleTabChange}>
         <TabsList>
           <TabsTrigger value="scan" className="flex items-center gap-1.5">
             <Camera className="h-4 w-4" />
@@ -205,8 +323,34 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
 
         {/* ====== SCAN TAB ====== */}
         <TabsContent value="scan" className="space-y-4 mt-4">
-          {/* Upload Section */}
-          {!scanResult && (
+          {/* Mode toggle */}
+          {!scanResult && !showCamera && (
+            <div className="flex items-center gap-3">
+              <Switch
+                id="multi-page"
+                checked={multiPageMode}
+                onCheckedChange={(checked) => {
+                  setMultiPageMode(checked);
+                  resetScan();
+                }}
+              />
+              <Label htmlFor="multi-page" className="flex items-center gap-1.5 cursor-pointer">
+                <Layers className="h-4 w-4" />
+                Multi-page mode
+              </Label>
+            </div>
+          )}
+
+          {/* Live Camera View */}
+          {showCamera && (
+            <LiveCameraView
+              onCapture={handleCameraCapture}
+              onClose={() => setShowCamera(false)}
+            />
+          )}
+
+          {/* Upload Section (single page) */}
+          {!scanResult && !showCamera && !multiPageMode && (
             <Card>
               <CardHeader>
                 <CardTitle className="text-lg">Upload Your Work</CardTitle>
@@ -232,7 +376,15 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
                     </Button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <Button
+                      variant="outline"
+                      className="h-32 flex-col gap-2 border-dashed"
+                      onClick={() => setShowCamera(true)}
+                    >
+                      <Camera className="h-8 w-8 text-muted-foreground" />
+                      <span>Live Camera</span>
+                    </Button>
                     <Button
                       variant="outline"
                       className="h-32 flex-col gap-2 border-dashed"
@@ -270,7 +422,7 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
 
                 {imagePreview && (
                   <Button
-                    onClick={handleScan}
+                    onClick={() => handleScan()}
                     disabled={scanning}
                     className="w-full"
                     size="lg"
@@ -301,119 +453,98 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
             </Card>
           )}
 
-          {/* ====== RESULTS ====== */}
-          {scanResult && (
-            <div className="space-y-4">
-              {/* Status Card */}
-              <Card className={
-                scanResult.isCorrect
-                  ? "border-primary/50 bg-primary/5"
-                  : scanResult.status === "unreadable"
-                    ? "border-accent/50 bg-accent/5"
-                    : "border-destructive/50 bg-destructive/5"
-              }>
-                <CardContent className="pt-6">
-                  <div className="flex items-start gap-4">
-                    {scanResult.isCorrect ? (
-                      <CheckCircle2 className="h-10 w-10 text-green-500 shrink-0" />
-                    ) : scanResult.status === "unreadable" ? (
-                      <AlertTriangle className="h-10 w-10 text-yellow-500 shrink-0" />
-                    ) : (
-                      <XCircle className="h-10 w-10 text-destructive shrink-0" />
-                    )}
-                    <div className="space-y-1">
-                      <h3 className="text-lg font-semibold">
-                        {scanResult.isCorrect
-                          ? "Excellent! Your work is correct! 🎉"
-                          : scanResult.status === "unreadable"
-                            ? "Some parts are hard to read"
-                            : `Error found at Step ${scanResult.errorStepIndex}`}
-                      </h3>
-                      {scanResult.subject && (
-                        <div className="flex gap-2 flex-wrap">
-                          <Badge variant="secondary">{scanResult.subject}</Badge>
-                          {scanResult.chapter && <Badge variant="outline">{scanResult.chapter}</Badge>}
-                          {scanResult.topic && <Badge variant="outline">{scanResult.topic}</Badge>}
-                        </div>
-                      )}
-                    </div>
+          {/* Multi-page mode */}
+          {!scanResult && !showCamera && multiPageMode && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Layers className="h-5 w-5" />
+                  Multi-Page Scan
+                </CardTitle>
+                <CardDescription>
+                  Capture multiple pages of your work, then analyze them all together
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <MultiPageStrip
+                  pages={pages}
+                  onRemovePage={(i) => setPages((prev) => prev.filter((_, idx) => idx !== i))}
+                  onAddMore={handleMultiPageAddMore}
+                />
+
+                {pages.length === 0 && (
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <Button
+                      variant="outline"
+                      className="h-32 flex-col gap-2 border-dashed"
+                      onClick={() => setShowCamera(true)}
+                    >
+                      <Camera className="h-8 w-8 text-muted-foreground" />
+                      <span>Live Camera</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-32 flex-col gap-2 border-dashed"
+                      onClick={() => cameraInputRef.current?.click()}
+                    >
+                      <Camera className="h-8 w-8 text-muted-foreground" />
+                      <span>Take Photo</span>
+                    </Button>
+                    <Button
+                      variant="outline"
+                      className="h-32 flex-col gap-2 border-dashed"
+                      onClick={() => multiFileInputRef.current?.click()}
+                    >
+                      <Upload className="h-8 w-8 text-muted-foreground" />
+                      <span>Upload Image</span>
+                    </Button>
                   </div>
-                </CardContent>
-              </Card>
+                )}
 
-              {/* Socratic Hint */}
-              {scanResult.socraticHint && !scanResult.isCorrect && (
-                <Card className="border-primary/30">
-                  <CardHeader>
-                    <CardTitle className="text-lg flex items-center gap-2">
-                      <Lightbulb className="h-5 w-5 text-primary" />
-                      Your Hint
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <p className="text-base leading-relaxed">{scanResult.socraticHint}</p>
-                    {scanResult.errorStepText && (
-                      <div className="mt-4 p-3 bg-destructive/10 rounded-lg border border-destructive/20">
-                        <p className="text-sm font-medium text-destructive">Your Step {scanResult.errorStepIndex}:</p>
-                        <p className="text-sm mt-1 font-mono">{scanResult.errorStepText}</p>
-                      </div>
+                <input
+                  ref={multiFileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleFileSelect}
+                />
+
+                {pages.length > 0 && (
+                  <Button
+                    onClick={() => handleScan()}
+                    disabled={scanning}
+                    className="w-full"
+                    size="lg"
+                  >
+                    {scanning ? (
+                      <>
+                        <Loader2 className="h-5 w-5 mr-2 animate-spin" />
+                        Analyzing {pages.length} pages...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="h-5 w-5 mr-2" />
+                        Analyze {pages.length} Page{pages.length > 1 ? "s" : ""}
+                      </>
                     )}
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* DNA & Meta Info */}
-              {scanResult.mappedDNAPoint && (
-                <Card>
-                  <CardContent className="pt-6">
-                    <div className="flex items-center gap-3">
-                      <Brain className="h-5 w-5 text-primary" />
-                      <div>
-                        <p className="text-sm font-medium">Learning DNA Updated</p>
-                        <p className="text-xs text-muted-foreground">
-                          Pattern: {scanResult.mappedDNAPointName?.replace(/_/g, " ")} (#{scanResult.mappedDNAPoint})
-                          {scanResult.conceptTag && ` • Error type: ${scanResult.conceptTag.replace(/_/g, " ")}`}
-                        </p>
-                      </div>
-                      <Badge variant="outline" className="ml-auto">
-                        {Math.round((scanResult.confidence || 0) * 100)}% confidence
-                      </Badge>
-                    </div>
-                    <p className="text-xs text-muted-foreground mt-2">
-                      Analyzed in {(scanResult.processingLatencyMs / 1000).toFixed(1)}s • {scanResult.totalSteps} steps detected
-                    </p>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Transcription */}
-              {scanResult.transcription && (
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="text-sm">Transcription</CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <pre className="text-sm whitespace-pre-wrap font-mono bg-muted p-3 rounded-lg">
-                      {scanResult.transcription}
-                    </pre>
-                  </CardContent>
-                </Card>
-              )}
-
-              {/* Action Buttons */}
-              <div className="flex gap-3">
-                <Button onClick={resetScan} className="flex-1">
-                  <Camera className="h-4 w-4 mr-2" />
-                  Scan Another Page
-                </Button>
-                {!scanResult.isCorrect && (
-                  <Button variant="outline" onClick={resetScan} className="flex-1">
-                    <RotateCcw className="h-4 w-4 mr-2" />
-                    Fix & Re-scan
                   </Button>
                 )}
-              </div>
-            </div>
+
+                {scanning && (
+                  <div className="space-y-2">
+                    <Progress value={undefined} className="animate-pulse" />
+                    <p className="text-sm text-muted-foreground text-center">
+                      Reading {pages.length} pages → Solving internally → Comparing steps → Generating hint...
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Results */}
+          {scanResult && (
+            <ScanResultView result={scanResult} onReset={resetScan} />
           )}
         </TabsContent>
 
@@ -451,7 +582,11 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
                       )}
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2">
-                          {item.subject && <Badge variant="secondary" className="text-xs">{item.subject}</Badge>}
+                          {item.subject && (
+                            <Badge variant="secondary" className="text-xs">
+                              {item.subject}
+                            </Badge>
+                          )}
                           {item.concept_tag && (
                             <span className="text-xs text-muted-foreground">
                               {item.concept_tag.replace(/_/g, " ")}
