@@ -54,6 +54,13 @@ function mapConceptToDNA(conceptTag: string) {
 // ==================== SYSTEM PROMPT ====================
 const DRISHTI_SYSTEM_PROMPT = `You are the VidyaMitra Drishti Cognitive Tutor. You are analyzing handwritten student work.
 
+HANDWRITING RECOGNITION INSTRUCTIONS:
+- Handle cursive, semi-cursive, print, and mixed handwriting equally well.
+- For ambiguous characters, use mathematical/linguistic context to disambiguate (e.g., distinguish '7' from '1', 't' from 'l', '5' from 'S', 'z' from '2').
+- If multiple character interpretations exist, choose the one that makes the problem statement mathematically/linguistically valid.
+- Support multi-script content: English, Devanagari (Hindi), and mixed-script work.
+- Pay attention to subscripts, superscripts, fractions, and special mathematical notation in handwriting.
+
 YOUR RULES:
 1. NEVER give the final answer.
 2. NEVER solve the problem for the student in your hint.
@@ -85,6 +92,12 @@ SOCRATIC HINT GUIDELINES:
 - Maximum 3 sentences`;
 
 const MULTI_PAGE_SYSTEM_PROMPT = `You are the VidyaMitra Drishti Cognitive Tutor. You are analyzing MULTIPLE PAGES of handwritten student work.
+
+HANDWRITING RECOGNITION INSTRUCTIONS:
+- Handle cursive, semi-cursive, print, and mixed handwriting equally well.
+- For ambiguous characters, use mathematical/linguistic context to disambiguate (e.g., distinguish '7' from '1', 't' from 'l', '5' from 'S', 'z' from '2').
+- If multiple character interpretations exist, choose the one that makes the problem statement mathematically/linguistically valid.
+- Support multi-script content: English, Devanagari (Hindi), and mixed-script work.
 
 YOUR RULES (same as single page):
 1. NEVER give the final answer.
@@ -227,7 +240,7 @@ async function updateHandwritingProfile(
         messages: [
           {
             role: "system",
-            content: "You are analyzing a student's handwriting style. Note distinctive characteristics that could help with future recognition. Focus on: number formations (e.g., does 7 have a cross?), letter shapes that could be confused, spacing patterns, slant direction. Be concise and factual.",
+            content: "You are analyzing a student's handwriting style. Note distinctive characteristics that could help with future recognition. Focus on: number formations (e.g., does 7 have a cross?), letter shapes that could be confused, spacing patterns, slant direction, cursive vs print style. Be concise and factual.",
           },
           {
             role: "user",
@@ -251,7 +264,6 @@ async function updateHandwritingProfile(
     const hwAnalysis = JSON.parse(hwToolCall.function.arguments);
 
     if (existingProfile) {
-      // Merge with existing
       const existingConfusions = existingProfile.common_confusions || [];
       const newConfusions = [...existingConfusions];
       for (const c of hwAnalysis.confusions || []) {
@@ -285,6 +297,55 @@ async function updateHandwritingProfile(
   } catch (err) {
     console.error("Handwriting profile update failed (non-critical):", err);
   }
+}
+
+// ==================== AI CALL WITH RETRY ====================
+async function callAIWithRetry(
+  lovableApiKey: string,
+  systemPrompt: string,
+  contentParts: any[],
+  maxRetries = 1
+): Promise<Response> {
+  let lastResponse: Response | null = null;
+
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${lovableApiKey}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-pro",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: contentParts },
+        ],
+        tools: [ANALYZE_TOOL],
+        tool_choice: { type: "function", function: { name: "analyze_student_work" } },
+      }),
+    });
+
+    // Don't retry rate limits or payment errors
+    if (response.status === 429 || response.status === 402) {
+      return response;
+    }
+
+    // Success
+    if (response.ok) {
+      return response;
+    }
+
+    // Server error — retry with backoff
+    lastResponse = response;
+    if (attempt < maxRetries) {
+      const backoffMs = 1000 * Math.pow(2, attempt); // 1s, 2s
+      console.warn(`AI gateway returned ${response.status}, retrying in ${backoffMs}ms...`);
+      await new Promise((r) => setTimeout(r, backoffMs));
+    }
+  }
+
+  return lastResponse!;
 }
 
 // ==================== MAIN HANDLER ====================
@@ -325,13 +386,12 @@ serve(async (req) => {
       try { metadata = JSON.parse(metadataStr); } catch { /* ignore */ }
     }
 
-    // Collect all image files (supports single "file" or multiple "file_0", "file_1", ...)
+    // Collect all image files
     const imageFiles: File[] = [];
     const singleFile = formData.get("file") as File | null;
     if (singleFile && singleFile.size > 0) {
       imageFiles.push(singleFile);
     }
-    // Multi-page: file_0, file_1, file_2...
     for (let i = 0; i < 20; i++) {
       const f = formData.get(`file_${i}`) as File | null;
       if (f && f.size > 0) imageFiles.push(f);
@@ -363,12 +423,13 @@ serve(async (req) => {
     const isMultiPage = imageFiles.length > 1;
     const batchId = isMultiPage ? crypto.randomUUID() : null;
 
-    // Upload all images and get base64
-    const uploadedImages: Array<{ storagePath: string; base64: string; mimeType: string }> = [];
-    for (let i = 0; i < imageFiles.length; i++) {
-      const result = await uploadImageToStorage(supabase, studentId, imageFiles[i], batchId, i);
-      uploadedImages.push(result);
-    }
+    // ===== PARALLEL: Upload images + fetch handwriting profile concurrently =====
+    const [uploadedImages, hwProfile] = await Promise.all([
+      Promise.all(imageFiles.map((file, i) =>
+        uploadImageToStorage(supabase, studentId, file, batchId, i)
+      )),
+      fetchHandwritingProfile(supabase, studentId),
+    ]);
 
     // Create scan events for all pages
     const scanEventIds: string[] = [];
@@ -398,9 +459,6 @@ serve(async (req) => {
       }
       scanEventIds.push(scanEvent.id);
     }
-
-    // Fetch handwriting profile for context
-    const hwProfile = await fetchHandwritingProfile(supabase, studentId);
 
     // Build context text
     let contextText = isMultiPage
@@ -434,23 +492,8 @@ serve(async (req) => {
 
     const systemPrompt = isMultiPage ? MULTI_PAGE_SYSTEM_PROMPT : DRISHTI_SYSTEM_PROMPT;
 
-    // Call Lovable AI Gateway
-    const aiResponse = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${lovableApiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-pro",
-        messages: [
-          { role: "system", content: systemPrompt },
-          { role: "user", content: contentParts },
-        ],
-        tools: [ANALYZE_TOOL],
-        tool_choice: { type: "function", function: { name: "analyze_student_work" } },
-      }),
-    });
+    // Call AI with retry logic
+    const aiResponse = await callAIWithRetry(lovableApiKey, systemPrompt, contentParts);
 
     if (!aiResponse.ok) {
       const errText = await aiResponse.text();
@@ -493,6 +536,9 @@ serve(async (req) => {
       }
     }
 
+    // Fallback error_page for multi-page scans
+    const errorPage = analysis.error_page || (isMultiPage && !analysis.is_correct ? 1 : null);
+
     const dnaMapping = mapConceptToDNA(analysis.concept_tag || "");
     const processingLatency = Date.now() - startTime;
     const finalStatus = analysis.status || (analysis.is_correct ? "correct" : "error_found");
@@ -510,7 +556,7 @@ serve(async (req) => {
         mapped_dna_point_name: analysis.is_correct ? null : dnaMapping.name,
         error_severity: analysis.error_severity || "medium",
         total_steps_detected: analysis.total_steps || null,
-        transcription: i === 0 ? (analysis.transcription || null) : null, // Only store transcription on first page
+        transcription: i === 0 ? (analysis.transcription || null) : null,
         vlm_internal_solution: i === 0 ? (analysis.internal_solution || null) : null,
         processing_latency_ms: processingLatency,
         confidence: analysis.confidence || null,
@@ -532,9 +578,16 @@ serve(async (req) => {
         mastery_score_change: -0.05,
       });
 
+      // Use direct fetch instead of supabase.functions.invoke for reliability
       try {
-        await supabase.functions.invoke("learning-dna-engine", {
-          body: {
+        await fetch(`${supabaseUrl}/functions/v1/learning-dna-engine`, {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${serviceRoleKey}`,
+            "Content-Type": "application/json",
+            apikey: serviceRoleKey,
+          },
+          body: JSON.stringify({
             student_id: studentId,
             event_type: "error_pattern",
             event_data: {
@@ -547,7 +600,7 @@ serve(async (req) => {
               dna_point_name: dnaMapping.name,
               severity: analysis.error_severity || "medium",
             },
-          },
+          }),
         });
       } catch (dnaError) {
         console.error("DNA engine update failed (non-critical):", dnaError);
@@ -578,7 +631,7 @@ serve(async (req) => {
         status: finalStatus,
         errorStepIndex: analysis.error_step_index || 0,
         errorStepText: analysis.error_step_text || null,
-        errorPage: analysis.error_page || (isMultiPage ? 1 : null),
+        errorPage,
         socraticHint: analysis.socratic_hint || "",
         conceptTag: analysis.concept_tag || null,
         mappedDNAPoint: analysis.is_correct ? null : dnaMapping.id,

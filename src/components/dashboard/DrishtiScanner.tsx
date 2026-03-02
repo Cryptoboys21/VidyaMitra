@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -10,7 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
   Camera, Upload, Loader2, CheckCircle2, XCircle, AlertTriangle,
-  History, RotateCcw, Sparkles, Eye, TrendingUp, Layers,
+  History, RotateCcw, Sparkles, Eye, TrendingUp, Layers, Lightbulb,
 } from "lucide-react";
 import LiveCameraView from "./drishti/LiveCameraView";
 import MultiPageStrip from "./drishti/MultiPageStrip";
@@ -61,6 +61,41 @@ interface ScanHistoryItem {
 interface PageItem {
   file: File;
   preview: string;
+}
+
+// Extracted core scan API call — no React state side-effects
+async function performScanRequest(files: File[]): Promise<ScanResult> {
+  const { data: { session } } = await supabase.auth.getSession();
+  if (!session) throw new Error("Please log in to use Drishti");
+
+  const formData = new FormData();
+  if (files.length === 1) {
+    formData.append("file", files[0]);
+  } else {
+    files.forEach((f, i) => formData.append(`file_${i}`, f));
+  }
+  formData.append("metadata", JSON.stringify({}));
+
+  const response = await fetch(
+    `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/drishti-scan`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${session.access_token}`,
+        apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
+      },
+      body: formData,
+    }
+  );
+
+  if (response.status === 429) throw new Error("Rate limit exceeded. Please wait a moment and try again.");
+  if (response.status === 402) throw new Error("AI credits exhausted. Please add credits to continue.");
+  if (!response.ok) {
+    const errData = await response.json().catch(() => ({}));
+    throw new Error(errData.error || "Scan failed");
+  }
+
+  return response.json();
 }
 
 export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
@@ -142,6 +177,11 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
       return;
     }
 
+    // Warn if image is too small (likely too compressed for good OCR)
+    if (file.size < 50 * 1024) {
+      toast.warning("Image seems very small — results may be less accurate. Try a higher quality photo.");
+    }
+
     if (multiPageMode) {
       const preview = URL.createObjectURL(file);
       setPages((prev) => [...prev, { file, preview }]);
@@ -191,46 +231,7 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
     setScanResult(null);
 
     try {
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session) {
-        toast.error("Please log in to use Drishti");
-        return;
-      }
-
-      const formData = new FormData();
-      if (files.length === 1) {
-        formData.append("file", files[0]);
-      } else {
-        files.forEach((f, i) => formData.append(`file_${i}`, f));
-      }
-      formData.append("metadata", JSON.stringify({}));
-
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/drishti-scan`,
-        {
-          method: "POST",
-          headers: {
-            Authorization: `Bearer ${session.access_token}`,
-            apikey: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY,
-          },
-          body: formData,
-        }
-      );
-
-      if (response.status === 429) {
-        toast.error("Rate limit exceeded. Please wait a moment and try again.");
-        return;
-      }
-      if (response.status === 402) {
-        toast.error("AI credits exhausted. Please add credits to continue.");
-        return;
-      }
-      if (!response.ok) {
-        const errData = await response.json().catch(() => ({}));
-        throw new Error(errData.error || "Scan failed");
-      }
-
-      const result: ScanResult = await response.json();
+      const result = await performScanRequest(files);
       setScanResult(result);
 
       if (result.isCorrect) {
@@ -248,25 +249,27 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
     }
   };
 
-  const processOfflineQueue = async () => {
+  // Fixed: uses performScanRequest directly instead of handleScan to avoid state conflicts
+  const processOfflineQueue = useCallback(async () => {
     if (queuedScans.length === 0 || !isOnline) return;
 
     setProcessingQueue(true);
-    setQueueProgress({ current: 0, total: queuedScans.length });
+    const items = [...queuedScans]; // Snapshot to avoid mid-iteration changes
+    setQueueProgress({ current: 0, total: items.length });
 
-    for (let i = 0; i < queuedScans.length; i++) {
-      setQueueProgress({ current: i + 1, total: queuedScans.length });
+    for (let i = 0; i < items.length; i++) {
+      setQueueProgress({ current: i + 1, total: items.length });
       try {
-        await handleScan([queuedScans[i].file]);
-        await removeFromQueue(queuedScans[i].id);
+        await performScanRequest([items[i].file]);
+        await removeFromQueue(items[i].id);
       } catch (err) {
-        console.error("Queue processing error:", err);
+        console.error("Queue processing error for item:", items[i].id, err);
       }
     }
 
     setProcessingQueue(false);
     toast.success("All queued scans processed!");
-  };
+  }, [queuedScans, isOnline, setProcessingQueue, setQueueProgress, removeFromQueue]);
 
   const resetScan = () => {
     setImageFile(null);
@@ -376,32 +379,48 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
                     </Button>
                   </div>
                 ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Button
-                      variant="outline"
-                      className="h-32 flex-col gap-2 border-dashed"
-                      onClick={() => setShowCamera(true)}
-                    >
-                      <Camera className="h-8 w-8 text-muted-foreground" />
-                      <span>Live Camera</span>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-32 flex-col gap-2 border-dashed"
-                      onClick={() => cameraInputRef.current?.click()}
-                    >
-                      <Camera className="h-8 w-8 text-muted-foreground" />
-                      <span>Take Photo</span>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-32 flex-col gap-2 border-dashed"
-                      onClick={() => fileInputRef.current?.click()}
-                    >
-                      <Upload className="h-8 w-8 text-muted-foreground" />
-                      <span>Upload Image</span>
-                    </Button>
-                  </div>
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <Button
+                        variant="outline"
+                        className="h-32 flex-col gap-2 border-dashed"
+                        onClick={() => setShowCamera(true)}
+                      >
+                        <Camera className="h-8 w-8 text-muted-foreground" />
+                        <span>Live Camera</span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="h-32 flex-col gap-2 border-dashed"
+                        onClick={() => cameraInputRef.current?.click()}
+                      >
+                        <Camera className="h-8 w-8 text-muted-foreground" />
+                        <span>Take Photo</span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="h-32 flex-col gap-2 border-dashed"
+                        onClick={() => fileInputRef.current?.click()}
+                      >
+                        <Upload className="h-8 w-8 text-muted-foreground" />
+                        <span>Upload Image</span>
+                      </Button>
+                    </div>
+
+                    {/* Image quality tips */}
+                    <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 text-xs text-muted-foreground">
+                      <Lightbulb className="h-4 w-4 shrink-0 mt-0.5 text-yellow-500" />
+                      <div>
+                        <p className="font-medium text-foreground text-sm mb-1">Tips for best results</p>
+                        <ul className="space-y-0.5 list-disc list-inside">
+                          <li>Use good lighting — avoid shadows on the page</li>
+                          <li>Hold camera steady and fill the frame with your work</li>
+                          <li>Make sure all text is in focus before capturing</li>
+                          <li>Works with print, cursive, and mixed handwriting</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 <input
@@ -473,32 +492,48 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
                 />
 
                 {pages.length === 0 && (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <Button
-                      variant="outline"
-                      className="h-32 flex-col gap-2 border-dashed"
-                      onClick={() => setShowCamera(true)}
-                    >
-                      <Camera className="h-8 w-8 text-muted-foreground" />
-                      <span>Live Camera</span>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-32 flex-col gap-2 border-dashed"
-                      onClick={() => cameraInputRef.current?.click()}
-                    >
-                      <Camera className="h-8 w-8 text-muted-foreground" />
-                      <span>Take Photo</span>
-                    </Button>
-                    <Button
-                      variant="outline"
-                      className="h-32 flex-col gap-2 border-dashed"
-                      onClick={() => multiFileInputRef.current?.click()}
-                    >
-                      <Upload className="h-8 w-8 text-muted-foreground" />
-                      <span>Upload Image</span>
-                    </Button>
-                  </div>
+                  <>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <Button
+                        variant="outline"
+                        className="h-32 flex-col gap-2 border-dashed"
+                        onClick={() => setShowCamera(true)}
+                      >
+                        <Camera className="h-8 w-8 text-muted-foreground" />
+                        <span>Live Camera</span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="h-32 flex-col gap-2 border-dashed"
+                        onClick={() => cameraInputRef.current?.click()}
+                      >
+                        <Camera className="h-8 w-8 text-muted-foreground" />
+                        <span>Take Photo</span>
+                      </Button>
+                      <Button
+                        variant="outline"
+                        className="h-32 flex-col gap-2 border-dashed"
+                        onClick={() => multiFileInputRef.current?.click()}
+                      >
+                        <Upload className="h-8 w-8 text-muted-foreground" />
+                        <span>Upload Image</span>
+                      </Button>
+                    </div>
+
+                    {/* Image quality tips */}
+                    <div className="flex items-start gap-2 p-3 rounded-lg bg-muted/50 text-xs text-muted-foreground">
+                      <Lightbulb className="h-4 w-4 shrink-0 mt-0.5 text-yellow-500" />
+                      <div>
+                        <p className="font-medium text-foreground text-sm mb-1">Tips for best results</p>
+                        <ul className="space-y-0.5 list-disc list-inside">
+                          <li>Use good lighting — avoid shadows on the page</li>
+                          <li>Hold camera steady and fill the frame with your work</li>
+                          <li>Make sure all text is in focus before capturing</li>
+                          <li>Works with print, cursive, and mixed handwriting</li>
+                        </ul>
+                      </div>
+                    </div>
+                  </>
                 )}
 
                 <input
