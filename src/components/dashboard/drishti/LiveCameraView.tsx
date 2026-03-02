@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Camera, X, SwitchCamera, Aperture } from "lucide-react";
+import { Camera, X, SwitchCamera, Aperture, AlertTriangle } from "lucide-react";
 import { useLiveCamera } from "./useLiveCamera";
 
 interface LiveCameraViewProps {
@@ -14,6 +14,7 @@ export default function LiveCameraView({ onCapture, onClose }: LiveCameraViewPro
     canvasRef,
     cameraActive,
     cameraError,
+    lowResWarning,
     startCamera,
     stopCamera,
     captureFrame,
@@ -80,6 +81,14 @@ export default function LiveCameraView({ onCapture, onClose }: LiveCameraViewPro
                 muted
                 className="w-full max-h-[70vh] object-contain"
               />
+
+              {/* Low resolution warning */}
+              {lowResWarning && (
+                <div className="absolute top-2 left-2 right-2 bg-yellow-500/90 text-yellow-50 text-xs px-3 py-1.5 rounded-md flex items-center gap-1.5">
+                  <AlertTriangle className="h-3.5 w-3.5 shrink-0" />
+                  Low resolution detected — results may be less accurate
+                </div>
+              )}
 
               {/* Viewfinder overlay */}
               <div className="absolute inset-0 pointer-events-none">

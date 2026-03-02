@@ -8,9 +8,14 @@ export function useLiveCamera() {
   const [cameraActive, setCameraActive] = useState(false);
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<"environment" | "user">("environment");
+  const [lowResWarning, setLowResWarning] = useState(false);
+
+  // Track whether camera was active before a facing mode switch
+  const wasActiveRef = useRef(false);
 
   const startCamera = useCallback(async () => {
     setCameraError(null);
+    setLowResWarning(false);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({
         video: {
@@ -23,6 +28,13 @@ export function useLiveCamera() {
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
+
+        // Check resolution after video starts
+        const videoTrack = stream.getVideoTracks()[0];
+        const settings = videoTrack?.getSettings();
+        if (settings && settings.width && settings.width < 1280) {
+          setLowResWarning(true);
+        }
       }
       setCameraActive(true);
     } catch (err: any) {
@@ -46,6 +58,7 @@ export function useLiveCamera() {
       videoRef.current.srcObject = null;
     }
     setCameraActive(false);
+    setLowResWarning(false);
   }, []);
 
   const captureFrame = useCallback((): File | null => {
@@ -60,8 +73,8 @@ export function useLiveCamera() {
 
     ctx.drawImage(video, 0, 0);
 
-    // Convert canvas to blob synchronously via dataURL
-    const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+    // Higher quality JPEG for better OCR accuracy
+    const dataUrl = canvas.toDataURL("image/jpeg", 0.95);
     const arr = dataUrl.split(",");
     const bstr = atob(arr[1]);
     const u8arr = new Uint8Array(bstr.length);
@@ -74,17 +87,24 @@ export function useLiveCamera() {
 
   const toggleFacing = useCallback(() => {
     const next = facingMode === "environment" ? "user" : "environment";
-    setFacingMode(next);
     if (cameraActive) {
+      wasActiveRef.current = true;
       stopCamera();
-      // Restart with new facing will happen via useEffect
     }
+    setFacingMode(next);
   }, [facingMode, cameraActive, stopCamera]);
 
-  // Restart camera when facing mode changes and camera was active
+  // Restart camera when facing mode changes and camera was previously active
+  useEffect(() => {
+    if (wasActiveRef.current) {
+      wasActiveRef.current = false;
+      startCamera();
+    }
+  }, [facingMode, startCamera]);
+
+  // Cleanup on unmount
   useEffect(() => {
     return () => {
-      // Cleanup on unmount
       if (streamRef.current) {
         streamRef.current.getTracks().forEach((t) => t.stop());
       }
@@ -97,6 +117,7 @@ export function useLiveCamera() {
     cameraActive,
     cameraError,
     facingMode,
+    lowResWarning,
     startCamera,
     stopCamera,
     captureFrame,
