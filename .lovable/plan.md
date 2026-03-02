@@ -1,135 +1,128 @@
 
 
-# Honest Assessment of the 5 Requested Features
+# Drishti Implementation Audit -- Issues Found
 
-Before planning, here is the truth about each item:
+## Current State Summary
 
-## 1. Real-time Camera Preview with Live Analysis -- IMPLEMENTABLE (with constraints)
-
-We can open a live camera feed using the browser's `getUserMedia` API and show a `<video>` preview. When the student taps "Capture", we grab a frame from the canvas and send it to the existing `drishti-scan` edge function. This is a genuine real-time camera preview with one-tap capture.
-
-What we CANNOT do: continuous frame-by-frame analysis while the camera is open. Each AI call takes 2-3 seconds and costs credits. Streaming video frames to Gemini is not supported by the Lovable AI gateway. The honest implementation is: live preview, manual capture, then analysis.
-
-## 2. Multi-page Notebook Scanning -- IMPLEMENTABLE
-
-Allow students to photograph multiple pages in sequence before submitting. Store all images in an array, show thumbnails with page numbers, let them reorder/delete pages, then send all pages as a batch to a modified `drishti-scan` call that includes all images in one VLM request. Gemini 2.5 Pro supports multiple images in a single message.
-
-This requires: modifying `DrishtiScanner.tsx` to support a page queue, and modifying `drishti-scan/index.ts` to accept multiple images and include all of them in the VLM context.
-
-## 3. Handwriting Style Training Per Student -- NOT IMPLEMENTABLE (honestly)
-
-Training a model on a specific student's handwriting requires fine-tuning a vision model on labeled samples of that student's writing. Gemini 2.5 Pro does not support fine-tuning through the Lovable AI gateway. There is no mechanism to create per-student model weights.
-
-**What we CAN do instead** (honest alternative): Store a "handwriting profile" per student -- notes about their writing style (e.g., "writes 7 with a cross", "t and l look similar") -- and include this context in the system prompt for subsequent scans. This is prompt-based adaptation, not model training. It genuinely helps recognition accuracy by giving the VLM context, but it is not "training".
-
-## 4. Custom OCR Model Training -- NOT IMPLEMENTABLE
-
-Same fundamental limitation as #3. We cannot train or fine-tune models through the AI gateway. Gemini 2.5 Pro's built-in vision handles handwriting recognition natively and is already very strong. Building a custom OCR pipeline would require: labeled training data infrastructure, a model training service (not available in Lovable), GPU compute for training, and a model serving infrastructure. None of this exists in our stack.
-
-**This will NOT be implemented.** Claiming otherwise would be dishonest.
-
-## 5. Offline Mode -- NOT IMPLEMENTABLE
-
-The core value of Drishti is the VLM analysis (Gemini 2.5 Pro). This requires an internet connection. There is no way to run Gemini locally in the browser. Smaller on-device models (e.g., via `@huggingface/transformers` which is already installed) cannot perform the multi-step reasoning needed: internally solve problems, compare step-by-step, generate Socratic hints.
-
-**What we CAN do instead** (honest alternative): Cache previous scan results in IndexedDB/localStorage so students can review their past hints and corrections offline. Queue photos taken offline for automatic upload and analysis when connectivity returns. This is "offline-tolerant", not "offline mode".
+The implementation is structurally complete: database tables exist with correct schemas, RLS policies are in place, storage bucket has proper policies, edge functions are registered in config.toml, and the frontend has live camera, multi-page, offline queue, and scan result display. However, there are **real gaps and bugs** that would cause failures or degraded quality in production.
 
 ---
 
-## Implementation Plan (3 features that are real)
+## Issues Found
 
-### Feature 1: Live Camera Preview with One-Tap Capture
+### 1. Missing `updated_at` trigger on `student_handwriting_profiles`
 
-**Modify**: `src/components/dashboard/DrishtiScanner.tsx`
+The table has an `updated_at` column but no trigger to auto-update it. When the edge function updates the profile, `updated_at` stays at the initial value forever.
 
-Add a new "Live Camera" mode alongside the existing "Take Photo" and "Upload" buttons:
-- Open `navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })` to access the rear camera
-- Display the live feed in a `<video>` element with a viewfinder overlay (guidelines for page alignment)
-- "Capture" button grabs a frame via a hidden `<canvas>`, converts to Blob, and feeds it into the existing `handleScan` flow
-- Camera permission handling with clear error messages
-- Toggle between front/rear camera
-- Flash indicator (if `torch` constraint is supported)
-- Auto-close camera after capture
+**Fix**: Add a trigger using the existing `update_updated_at` function.
 
-No edge function changes needed -- the captured frame becomes a File object that goes through the same `drishti-scan` endpoint.
+### 2. Edge function uses `supabase.functions.invoke()` internally (line 536)
 
-### Feature 2: Multi-Page Notebook Scanning
+The `drishti-scan` function calls `supabase.functions.invoke("learning-dna-engine", ...)`. This uses the **service role client** which was created with the service role key -- but `functions.invoke()` from the server SDK sends requests to the edge function URL. This may fail silently or cause auth issues depending on how the learning-dna-engine function validates tokens.
 
-**Modify**: `src/components/dashboard/DrishtiScanner.tsx`
+**Fix**: Use direct `fetch()` to the edge function URL with proper authorization header instead of `supabase.functions.invoke()`.
 
-- Add a "multi-page mode" toggle
-- When enabled, each photo/capture adds to a page queue (array of File objects with previews)
-- Thumbnail strip showing all captured pages with page numbers
-- Tap to preview, long-press to delete, drag to reorder
-- "Analyze All Pages" button sends all images in one request
-- Results show per-page analysis with a page navigator
+### 3. Camera toggle doesn't restart with new facing mode
 
-**Modify**: `supabase/functions/drishti-scan/index.ts`
+In `useLiveCamera.ts`, `toggleFacing` calls `stopCamera()` and updates state, but never calls `startCamera()` again. The comment says "Restart with new facing will happen via useEffect" but the useEffect (line 85-92) only handles cleanup on unmount -- it never restarts the camera.
 
-- Accept multiple files in the FormData (file_0, file_1, ... or multiple "file" entries)
-- Upload all images to storage under a batch folder
-- Include all images as separate image_url entries in the VLM messages array
-- Enhanced system prompt: "You are analyzing a multi-page notebook. Analyze each page's work in sequence. Number your analysis by page."
-- Store results with a `batch_id` linking related scan events
-- Return array of per-page results
+**Fix**: Add a useEffect that watches `facingMode` and restarts the camera when it changes while active.
 
-**Database**: Add `batch_id` (uuid, nullable) column to `drishti_scan_events` to group multi-page scans.
+### 4. Offline queue processing has a bug -- recursive `handleScan` call
 
-### Feature 3: Handwriting Profile (Prompt-Based Adaptation)
+`processOfflineQueue` (line 251-269) calls `handleScan([queuedScans[i].file])` inside a loop. But `handleScan` modifies state (`setScanning`, `setScanResult`) which causes React re-renders during the loop. Also, `queuedScans` is read from state but can change mid-iteration.
 
-**Database**: New table `student_handwriting_profiles` with columns:
-- `id` (uuid PK)
-- `student_id` (uuid, unique)
-- `handwriting_notes` (text) -- AI-generated observations about the student's writing style
-- `common_confusions` (jsonb) -- e.g., `[{"char": "7", "looks_like": "1"}, {"char": "t", "looks_like": "l"}]`
-- `sample_count` (integer) -- how many scans have contributed to this profile
-- `created_at`, `updated_at`
+**Fix**: Extract the core scan API call into a separate function (`performScanRequest`) that doesn't touch React state. Use that in the queue processor.
 
-**Modify**: `supabase/functions/drishti-scan/index.ts`
+### 5. Image quality not optimized for OCR/handwriting recognition
 
-After each successful scan, if transcription is available:
-1. Fetch the student's existing handwriting profile
-2. If sample_count < 10 (learning phase), append a secondary VLM call (using the cheaper `gemini-2.5-flash-lite`) that asks: "Based on this transcription and the original image, note any distinctive handwriting characteristics (letter formations, number styles, spacing patterns). Return JSON."
-3. Merge new observations into the profile
-4. On subsequent scans, include the handwriting profile in the system prompt context: "This student's known handwriting characteristics: [notes]. Use this to improve transcription accuracy."
+The camera captures at JPEG quality 0.92 (line 64 in `useLiveCamera.ts`). For handwritten text, higher quality and specific image preprocessing would improve recognition:
+- No contrast enhancement
+- No perspective correction guidance
+- No resolution validation (low-res phone cameras will produce poor results)
 
-This is honest prompt engineering, not model training. It genuinely improves accuracy over time by giving the VLM personalized context.
+**Fix**: 
+- Increase JPEG quality to 0.95
+- Add a minimum resolution check (warn if videoWidth < 1280)
+- Add image preprocessing hints in the system prompt (already partially there but can be enhanced)
 
-### Feature 4: Offline Queue (Honest Offline-Tolerant Mode)
+### 6. System prompt lacks cursive handwriting instructions
 
-**Modify**: `src/components/dashboard/DrishtiScanner.tsx`
+The prompt says "analyzing handwritten student work" but gives no specific guidance for cursive, connected letters, or non-Latin scripts. Gemini 2.5 Pro handles cursive well natively, but explicit instructions improve accuracy.
 
-- Detect online/offline status with `navigator.onLine` and `online`/`offline` events
-- When offline:
-  - Allow camera capture and store images in IndexedDB via a simple wrapper
-  - Show "Queued for analysis" badge on each captured image
-  - Display cached results from previous scans (stored in localStorage)
-- When back online:
-  - Auto-process queued images sequentially
-  - Show progress: "Processing 2 of 5 queued scans..."
-  - Toast notification when all queued scans complete
+**Fix**: Add explicit cursive/connected handwriting guidance to both system prompts:
+- "Handle cursive, semi-cursive, and print handwriting equally"
+- "For ambiguous characters, use mathematical/linguistic context to disambiguate"
+- "If multiple interpretations exist, choose the one that makes the problem statement valid"
 
-No edge function changes needed -- queued images use the same `drishti-scan` endpoint when connectivity returns.
+### 7. No image preprocessing or quality feedback to student
+
+If a student uploads a blurry, dark, or rotated image, the AI may produce poor results. There's no client-side quality check.
+
+**Fix**: Add basic client-side image quality checks before upload:
+- File size minimum (warn if < 50KB -- likely too compressed)
+- Show tips: "Use good lighting", "Hold camera steady", "Ensure page fills the frame"
+- The viewfinder overlay already helps with framing
+
+### 8. No retry logic on AI gateway failure
+
+If the Lovable AI gateway returns a 500 or network error, the scan fails permanently. The scan events are marked "failed" with no recovery path.
+
+**Fix**: Add a single retry with exponential backoff for 500-level errors. Keep 429/402 as immediate failures (don't retry rate limits).
+
+### 9. Latency: Sequential image uploads are slow
+
+Images are uploaded sequentially in a for-loop (line 368-371). For multi-page scans with 5+ pages, this adds significant latency.
+
+**Fix**: Upload images in parallel using `Promise.all()`.
+
+### 10. Latency: Handwriting profile fetch happens before AI call
+
+The `fetchHandwritingProfile` call (line 403) blocks the main flow. It should run in parallel with image uploads since they're independent.
+
+**Fix**: Run `fetchHandwritingProfile` in parallel with image uploads.
+
+### 11. Missing error page tracking in multi-page results
+
+The `error_page` field in the tool schema is optional. If the AI doesn't return it for multi-page scans, the frontend shows "Error found" without specifying which page.
+
+**Fix**: Add fallback logic: if `error_page` is null in a multi-page scan, default to page 1 and note it in the hint.
 
 ---
 
-## Files Created
+## Implementation Plan
 
-1. None (all changes are to existing files)
+### Database Migration
+- Add `updated_at` trigger on `student_handwriting_profiles`
 
-## Files Modified
+### Edge Function: `drishti-scan/index.ts`
+- Parallel image uploads (`Promise.all`)
+- Parallel handwriting profile fetch (concurrent with uploads)
+- Replace `supabase.functions.invoke` with direct `fetch()` for DNA engine
+- Add retry logic (1 retry on 500-level AI errors)
+- Enhanced system prompts with cursive handwriting instructions
+- Fallback `error_page` logic for multi-page scans
 
-1. `src/components/dashboard/DrishtiScanner.tsx` -- Major rewrite: add live camera, multi-page queue, offline queue, handwriting profile display
-2. `supabase/functions/drishti-scan/index.ts` -- Multi-image support, handwriting profile fetch/update
+### Frontend: `useLiveCamera.ts`
+- Fix camera toggle (add useEffect to restart camera on facingMode change)
+- Increase JPEG quality to 0.95
+- Add minimum resolution warning
 
-## Database Migration
+### Frontend: `DrishtiScanner.tsx`
+- Extract `performScanRequest()` from `handleScan()` for queue processing
+- Fix offline queue processor to use the extracted function
+- Add image quality tips when no image is selected
 
-1. Add `batch_id` column to `drishti_scan_events`
-2. Create `student_handwriting_profiles` table
+### Frontend: System prompt improvements
+- Cursive/connected handwriting guidance
+- Disambiguation instructions
+- Multi-script support mention (Devanagari for Hindi-medium students)
 
-## What This Honestly Does NOT Include
+---
 
-- **Custom OCR model training**: Not possible in this stack. Gemini's native vision is the OCR layer and it cannot be customized per-student at the model level.
-- **True offline analysis**: The AI model cannot run in the browser. Offline mode means "capture now, analyze later."
-- **Continuous live video analysis**: Each frame analysis costs credits and takes 2-3 seconds. Live analysis means "preview + manual capture", not streaming video analysis.
+## What This Does NOT Fix (Honest Limitations)
+
+- **OCR accuracy is Gemini 2.5 Pro's responsibility.** We cannot "train" or customize the model. The 98% accuracy target depends on image quality and Gemini's native capabilities. Our job is to maximize image quality and provide the best possible prompt context.
+- **Latency floor is ~3-5 seconds** for the AI call itself. We can optimize everything around it (parallel uploads, parallel profile fetch) but the VLM inference time is fixed by the gateway.
+- **Cursive recognition quality** depends entirely on Gemini's vision model. We add prompt guidance but cannot control the model's internal OCR pipeline.
 
