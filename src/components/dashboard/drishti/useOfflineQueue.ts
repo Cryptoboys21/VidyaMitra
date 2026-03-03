@@ -95,7 +95,11 @@ export function useOfflineQueue() {
       const db = await openDB();
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).delete(id);
-      setQueuedScans((prev) => prev.filter((s) => s.id !== id));
+      setQueuedScans((prev) => {
+        const removed = prev.find((s) => s.id === id);
+        if (removed?.preview) URL.revokeObjectURL(removed.preview);
+        return prev.filter((s) => s.id !== id);
+      });
     } catch (err) {
       console.error("Failed to remove from queue:", err);
     }
@@ -106,7 +110,10 @@ export function useOfflineQueue() {
       const db = await openDB();
       const tx = db.transaction(STORE_NAME, "readwrite");
       tx.objectStore(STORE_NAME).clear();
-      setQueuedScans([]);
+      setQueuedScans((prev) => {
+        prev.forEach((s) => { if (s.preview) URL.revokeObjectURL(s.preview); });
+        return [];
+      });
     } catch (err) {
       console.error("Failed to clear queue:", err);
     }

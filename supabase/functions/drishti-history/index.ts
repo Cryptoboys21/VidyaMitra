@@ -35,6 +35,14 @@ serve(async (req) => {
 
     const serviceClient = createClient(supabaseUrl, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
 
+    // Issue 6: Mark stale "processing" events (older than 5 min) as "failed"
+    const fiveMinAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
+    await serviceClient
+      .from("drishti_scan_events")
+      .update({ status: "failed" })
+      .eq("status", "processing")
+      .lt("created_at", fiveMinAgo);
+
     // Build query
     let query = serviceClient
       .from("drishti_scan_events")

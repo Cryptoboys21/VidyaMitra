@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -102,6 +102,8 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [history, setHistory] = useState<ScanHistoryItem[]>([]);
+  const [historySummary, setHistorySummary] = useState<{ totalScans: number; correctScans: number; errorRate: string } | null>(null);
+  const [topErrorPatterns, setTopErrorPatterns] = useState<{ conceptTag: string; count: number }[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("scan");
 
@@ -152,6 +154,8 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
       if (!response.ok) throw new Error("Failed to load history");
       const data = await response.json();
       setHistory(data.scans || []);
+      setHistorySummary(data.summary || null);
+      setTopErrorPatterns(data.topErrorPatterns || []);
     } catch (err) {
       console.error("History load error:", err);
     } finally {
@@ -268,10 +272,15 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
     }
 
     setProcessingQueue(false);
-    toast.success("All queued scans processed!");
+    toast.success("All queued scans processed! Check your history.");
+    // Auto-navigate to history tab so user sees results
+    setActiveTab("history");
+    loadHistory();
   }, [queuedScans, isOnline, setProcessingQueue, setQueueProgress, removeFromQueue]);
 
   const resetScan = () => {
+    // Revoke preview URLs to prevent memory leaks
+    pages.forEach((p) => URL.revokeObjectURL(p.preview));
     setImageFile(null);
     setImagePreview(null);
     setScanResult(null);
@@ -281,6 +290,13 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
     if (cameraInputRef.current) cameraInputRef.current.value = "";
     if (multiFileInputRef.current) multiFileInputRef.current.value = "";
   };
+
+  // Cleanup preview URLs on unmount
+  useEffect(() => {
+    return () => {
+      pages.forEach((p) => URL.revokeObjectURL(p.preview));
+    };
+  }, []);
 
   const handleMultiPageAddMore = (method: "camera" | "upload") => {
     if (method === "camera") {
@@ -487,7 +503,13 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
               <CardContent className="space-y-4">
                 <MultiPageStrip
                   pages={pages}
-                  onRemovePage={(i) => setPages((prev) => prev.filter((_, idx) => idx !== i))}
+                  onRemovePage={(i) => {
+                    setPages((prev) => {
+                      const removed = prev[i];
+                      if (removed?.preview) URL.revokeObjectURL(removed.preview);
+                      return prev.filter((_, idx) => idx !== i);
+                    });
+                  }}
                   onAddMore={handleMultiPageAddMore}
                 />
 
@@ -584,7 +606,49 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
         </TabsContent>
 
         {/* ====== HISTORY TAB ====== */}
-        <TabsContent value="history" className="mt-4">
+        <TabsContent value="history" className="mt-4 space-y-4">
+          {/* Summary Card */}
+          {historySummary && historySummary.totalScans > 0 && (
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <Card>
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold">{historySummary.totalScans}</p>
+                  <p className="text-xs text-muted-foreground">Total Scans</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-green-600">{historySummary.correctScans}</p>
+                  <p className="text-xs text-muted-foreground">Correct</p>
+                </CardContent>
+              </Card>
+              <Card>
+                <CardContent className="p-4 text-center">
+                  <p className="text-2xl font-bold text-destructive">{historySummary.errorRate}%</p>
+                  <p className="text-xs text-muted-foreground">Error Rate</p>
+                </CardContent>
+              </Card>
+            </div>
+          )}
+
+          {/* Top Error Patterns */}
+          {topErrorPatterns.length > 0 && (
+            <Card>
+              <CardHeader className="pb-2">
+                <CardTitle className="text-sm">Top Error Patterns</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-wrap gap-2">
+                  {topErrorPatterns.map((p) => (
+                    <Badge key={p.conceptTag} variant="outline" className="text-xs">
+                      {p.conceptTag.replace(/_/g, " ")} ({p.count})
+                    </Badge>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
