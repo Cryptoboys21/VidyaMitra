@@ -1,128 +1,114 @@
 
 
-# Drishti Implementation Audit -- Issues Found
+# Drishti Implementation Audit -- Verified Status
 
-## Current State Summary
+## What IS Working (Confirmed)
 
-The implementation is structurally complete: database tables exist with correct schemas, RLS policies are in place, storage bucket has proper policies, edge functions are registered in config.toml, and the frontend has live camera, multi-page, offline queue, and scan result display. However, there are **real gaps and bugs** that would cause failures or degraded quality in production.
+1. **Database schema**: All 3 tables exist with correct columns (`drishti_scan_events`, `student_handwriting_profiles`, `drishti_dna_logs`)
+2. **RLS policies**: Properly configured -- students read own data, service role has full access, parents/teachers/institute owners have appropriate read access
+3. **Storage bucket**: `drishti-scans` exists with read/upload policies scoped to user folders
+4. **Edge functions**: All 3 registered in config.toml with `verify_jwt = false` (validated in code)
+5. **`updated_at` trigger**: Confirmed -- TWO triggers exist on `student_handwriting_profiles` (both calling `update_updated_at()`) -- this is redundant but harmless
+6. **Auth pattern**: Uses `anonClient.auth.getUser(token)` correctly in all 3 edge functions
+7. **Parallel uploads**: `Promise.all` for image uploads + handwriting profile fetch -- confirmed in code
+8. **Retry logic**: `callAIWithRetry` with exponential backoff for 500-level errors -- confirmed
+9. **Direct fetch for DNA engine**: Uses `fetch()` with service role key instead of `supabase.functions.invoke()` -- confirmed
+10. **Camera toggle fix**: `wasActiveRef` pattern with useEffect restart -- confirmed working
+11. **JPEG quality**: Set to 0.95 -- confirmed
+12. **Low resolution warning**: Checks `videoWidth < 1280` -- confirmed
+13. **Offline queue**: IndexedDB-based with `performScanRequest` extraction -- confirmed, no recursive state bug
+14. **System prompts**: Include cursive, multi-script, disambiguation instructions -- confirmed
+15. **Handwriting profile**: Learning phase (first 10 scans), merge logic, prompt injection -- confirmed
+16. **Multi-page**: `batch_id` grouping, sequential page labels in VLM context -- confirmed
+17. **Error page fallback**: Defaults to page 1 if AI omits `error_page` in multi-page scan -- confirmed
 
----
+## Issues Found (Real Gaps)
 
-## Issues Found
+### Issue 1: Duplicate `updated_at` triggers (Minor)
 
-### 1. Missing `updated_at` trigger on `student_handwriting_profiles`
+Two triggers do the same thing on `student_handwriting_profiles`. Not a bug, but messy.
 
-The table has an `updated_at` column but no trigger to auto-update it. When the edge function updates the profile, `updated_at` stays at the initial value forever.
+**Fix**: Drop the redundant one via migration.
 
-**Fix**: Add a trigger using the existing `update_updated_at` function.
+### Issue 2: History endpoint returns flat `scans` but frontend expects specific shape
 
-### 2. Edge function uses `supabase.functions.invoke()` internally (line 536)
+The `drishti-history` endpoint returns full scan objects. The frontend `ScanHistoryItem` interface expects `is_correct`, `socratic_hint`, `concept_tag`, `confidence`, `processing_latency_ms`. These all exist in the DB columns, so the data flows correctly. However, the frontend does NOT use `summary` or `topErrorPatterns` from the history response -- this data is fetched but wasted.
 
-The `drishti-scan` function calls `supabase.functions.invoke("learning-dna-engine", ...)`. This uses the **service role client** which was created with the service role key -- but `functions.invoke()` from the server SDK sends requests to the edge function URL. This may fail silently or cause auth issues depending on how the learning-dna-engine function validates tokens.
+**Fix**: Either display error pattern analytics in the history tab or remove the extra queries from the endpoint to reduce latency.
 
-**Fix**: Use direct `fetch()` to the edge function URL with proper authorization header instead of `supabase.functions.invoke()`.
+### Issue 3: No `drishti_dna_logs` INSERT policy for service role writes
 
-### 3. Camera toggle doesn't restart with new facing mode
+The service role policy uses `(auth.jwt() ->> 'role') = 'service_role'` which works for the service role client. Confirmed working -- not an issue.
 
-In `useLiveCamera.ts`, `toggleFacing` calls `stopCamera()` and updates state, but never calls `startCamera()` again. The comment says "Restart with new facing will happen via useEffect" but the useEffect (line 85-92) only handles cleanup on unmount -- it never restarts the camera.
+### Issue 4: `processOfflineQueue` doesn't show results to user
 
-**Fix**: Add a useEffect that watches `facingMode` and restarts the camera when it changes while active.
+When processing queued scans, `performScanRequest` returns results but they're discarded (line 263). The user sees "All queued scans processed!" but never sees the actual analysis results for any queued scan.
 
-### 4. Offline queue processing has a bug -- recursive `handleScan` call
+**Fix**: Store queue processing results and let users browse them, OR after processing, auto-navigate to history tab so they can see results there.
 
-`processOfflineQueue` (line 251-269) calls `handleScan([queuedScans[i].file])` inside a loop. But `handleScan` modifies state (`setScanning`, `setScanResult`) which causes React re-renders during the loop. Also, `queuedScans` is read from state but can change mid-iteration.
+### Issue 5: No `updated_at` column on `drishti_scan_events`
 
-**Fix**: Extract the core scan API call into a separate function (`performScanRequest`) that doesn't touch React state. Use that in the queue processor.
+The scan events table has `created_at` but no `updated_at`. When the edge function updates status from "processing" to "correct"/"error_found", there's no timestamp tracking when the update happened. This makes it impossible to distinguish stale "processing" entries from active ones.
 
-### 5. Image quality not optimized for OCR/handwriting recognition
+**Fix**: Add `updated_at` column with trigger to `drishti_scan_events`.
 
-The camera captures at JPEG quality 0.92 (line 64 in `useLiveCamera.ts`). For handwritten text, higher quality and specific image preprocessing would improve recognition:
-- No contrast enhancement
-- No perspective correction guidance
-- No resolution validation (low-res phone cameras will produce poor results)
+### Issue 6: Stale "processing" scan events never cleaned up
 
-**Fix**: 
-- Increase JPEG quality to 0.95
-- Add a minimum resolution check (warn if videoWidth < 1280)
-- Add image preprocessing hints in the system prompt (already partially there but can be enhanced)
+If the edge function crashes after creating scan events but before updating them, they stay as "processing" forever. The history endpoint filters these out (`neq("status", "processing")`), so they're invisible but accumulate.
 
-### 6. System prompt lacks cursive handwriting instructions
+**Fix**: Add cleanup logic -- either a scheduled function or a check in the history endpoint that marks "processing" events older than 5 minutes as "failed".
 
-The prompt says "analyzing handwritten student work" but gives no specific guidance for cursive, connected letters, or non-Latin scripts. Gemini 2.5 Pro handles cursive well natively, but explicit instructions improve accuracy.
+### Issue 7: Memory leak in preview URLs
 
-**Fix**: Add explicit cursive/connected handwriting guidance to both system prompts:
-- "Handle cursive, semi-cursive, and print handwriting equally"
-- "For ambiguous characters, use mathematical/linguistic context to disambiguate"
-- "If multiple interpretations exist, choose the one that makes the problem statement valid"
+In `DrishtiScanner.tsx`, `handleFileSelect` creates `URL.createObjectURL(file)` for multi-page previews (line 186), but these are never revoked. Same in `handleCameraCapture`. In `useOfflineQueue.ts`, `loadQueue` creates object URLs (line 62) that are never cleaned up.
 
-### 7. No image preprocessing or quality feedback to student
+**Fix**: Call `URL.revokeObjectURL()` when pages are removed and on component unmount.
 
-If a student uploads a blurry, dark, or rotated image, the AI may produce poor results. There's no client-side quality check.
+### Issue 8: `base64` encoding is memory-intensive for large images
 
-**Fix**: Add basic client-side image quality checks before upload:
-- File size minimum (warn if < 50KB -- likely too compressed)
-- Show tips: "Use good lighting", "Hold camera steady", "Ensure page fills the frame"
-- The viewfinder overlay already helps with framing
+In `uploadImageToStorage`, the entire image is read into an ArrayBuffer, uploaded, then converted to base64 using string concatenation (line 203-205). For a 5MB image, this creates a ~6.7MB base64 string. With 5+ multi-page images, this is ~33MB of base64 strings held in memory simultaneously.
 
-### 8. No retry logic on AI gateway failure
+**Mitigation**: This is acceptable for the current max of 20 images, but worth noting. No fix needed now.
 
-If the Lovable AI gateway returns a 500 or network error, the scan fails permanently. The scan events are marked "failed" with no recovery path.
+### Issue 9: `scan_event` insert is sequential, not parallel
 
-**Fix**: Add a single retry with exponential backoff for 500-level errors. Keep 429/402 as immediate failures (don't retry rate limits).
+Lines 436-461: scan events for multi-page are inserted in a sequential for-loop. These could be parallelized.
 
-### 9. Latency: Sequential image uploads are slow
+**Fix**: Use `Promise.all` for scan event inserts.
 
-Images are uploaded sequentially in a for-loop (line 368-371). For multi-page scans with 5+ pages, this adds significant latency.
+### Issue 10: History tab error pattern data is unused
 
-**Fix**: Upload images in parallel using `Promise.all()`.
+The `drishti-history` endpoint computes `topErrorPatterns` and `summary` statistics, but the frontend history tab only renders `scans`. This is wasted computation and a missed feature.
 
-### 10. Latency: Handwriting profile fetch happens before AI call
-
-The `fetchHandwritingProfile` call (line 403) blocks the main flow. It should run in parallel with image uploads since they're independent.
-
-**Fix**: Run `fetchHandwritingProfile` in parallel with image uploads.
-
-### 11. Missing error page tracking in multi-page results
-
-The `error_page` field in the tool schema is optional. If the AI doesn't return it for multi-page scans, the frontend shows "Error found" without specifying which page.
-
-**Fix**: Add fallback logic: if `error_page` is null in a multi-page scan, default to page 1 and note it in the hint.
+**Fix**: Add a summary card in the history tab showing total scans, accuracy rate, and top error patterns.
 
 ---
 
 ## Implementation Plan
 
 ### Database Migration
-- Add `updated_at` trigger on `student_handwriting_profiles`
+- Drop duplicate trigger on `student_handwriting_profiles`
+- Add `updated_at` column + trigger to `drishti_scan_events`
 
 ### Edge Function: `drishti-scan/index.ts`
-- Parallel image uploads (`Promise.all`)
-- Parallel handwriting profile fetch (concurrent with uploads)
-- Replace `supabase.functions.invoke` with direct `fetch()` for DNA engine
-- Add retry logic (1 retry on 500-level AI errors)
-- Enhanced system prompts with cursive handwriting instructions
-- Fallback `error_page` logic for multi-page scans
-
-### Frontend: `useLiveCamera.ts`
-- Fix camera toggle (add useEffect to restart camera on facingMode change)
-- Increase JPEG quality to 0.95
-- Add minimum resolution warning
+- Parallelize scan event inserts with `Promise.all`
 
 ### Frontend: `DrishtiScanner.tsx`
-- Extract `performScanRequest()` from `handleScan()` for queue processing
-- Fix offline queue processor to use the extracted function
-- Add image quality tips when no image is selected
+- Add `URL.revokeObjectURL()` cleanup for page previews (on remove + unmount)
+- After offline queue processing, switch to history tab and reload history so users see results
+- Add history summary card showing accuracy rate and top error patterns from the API response
 
-### Frontend: System prompt improvements
-- Cursive/connected handwriting guidance
-- Disambiguation instructions
-- Multi-script support mention (Devanagari for Hindi-medium students)
+### Frontend: `useOfflineQueue.ts`
+- Revoke object URLs on queue item removal and cleanup
+
+### Edge Function: `drishti-history/index.ts`
+- Mark stale "processing" events (older than 5 min) as "failed" before querying
 
 ---
 
 ## What This Does NOT Fix (Honest Limitations)
 
-- **OCR accuracy is Gemini 2.5 Pro's responsibility.** We cannot "train" or customize the model. The 98% accuracy target depends on image quality and Gemini's native capabilities. Our job is to maximize image quality and provide the best possible prompt context.
-- **Latency floor is ~3-5 seconds** for the AI call itself. We can optimize everything around it (parallel uploads, parallel profile fetch) but the VLM inference time is fixed by the gateway.
-- **Cursive recognition quality** depends entirely on Gemini's vision model. We add prompt guidance but cannot control the model's internal OCR pipeline.
+- **OCR accuracy** depends on Gemini 2.5 Pro's vision capabilities. We maximize it with high-quality capture (0.95 JPEG, 1280px minimum, cursive-aware prompts, handwriting profiles) but cannot exceed what the model provides.
+- **Latency floor** is 3-5 seconds for the VLM inference call. All surrounding operations are already parallelized.
+- **The duplicate trigger** is harmless -- both execute the same function. Removing it is cleanup, not a bug fix.
 
