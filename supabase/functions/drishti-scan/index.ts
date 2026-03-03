@@ -431,33 +431,37 @@ serve(async (req) => {
       fetchHandwritingProfile(supabase, studentId),
     ]);
 
-    // Create scan events for all pages
-    const scanEventIds: string[] = [];
-    for (let i = 0; i < uploadedImages.length; i++) {
-      const { data: scanEvent, error: insertError } = await supabase
-        .from("drishti_scan_events")
-        .insert({
-          student_id: studentId,
-          image_url: uploadedImages[i].storagePath,
-          status: "processing",
-          batch_id: batchId,
-          subject: metadata.subject || null,
-          chapter: metadata.chapter || null,
-          topic: metadata.topic || null,
-          session_id: metadata.session_id || null,
-          classroom_id: metadata.classroom_id || null,
-        })
-        .select("id")
-        .single();
+    // Create scan events for all pages (parallel)
+    const scanEventResults = await Promise.all(
+      uploadedImages.map((img, i) =>
+        supabase
+          .from("drishti_scan_events")
+          .insert({
+            student_id: studentId,
+            image_url: img.storagePath,
+            status: "processing",
+            batch_id: batchId,
+            subject: metadata.subject || null,
+            chapter: metadata.chapter || null,
+            topic: metadata.topic || null,
+            session_id: metadata.session_id || null,
+            classroom_id: metadata.classroom_id || null,
+          })
+          .select("id")
+          .single()
+      )
+    );
 
-      if (insertError) {
-        console.error("Insert error:", insertError);
+    const scanEventIds: string[] = [];
+    for (const result of scanEventResults) {
+      if (result.error) {
+        console.error("Insert error:", result.error);
         return new Response(JSON.stringify({ error: "Failed to create scan event" }), {
           status: 500,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      scanEventIds.push(scanEvent.id);
+      scanEventIds.push(result.data.id);
     }
 
     // Build context text

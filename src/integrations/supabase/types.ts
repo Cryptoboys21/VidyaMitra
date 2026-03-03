@@ -1286,6 +1286,7 @@ export type Database = {
           topic: string | null
           total_steps_detected: number | null
           transcription: string | null
+          updated_at: string | null
           vlm_internal_solution: string | null
         }
         Insert: {
@@ -1313,6 +1314,7 @@ export type Database = {
           topic?: string | null
           total_steps_detected?: number | null
           transcription?: string | null
+          updated_at?: string | null
           vlm_internal_solution?: string | null
         }
         Update: {
@@ -1340,6 +1342,7 @@ export type Database = {
           topic?: string | null
           total_steps_detected?: number | null
           transcription?: string | null
+          updated_at?: string | null
           vlm_internal_solution?: string | null
         }
         Relationships: []
