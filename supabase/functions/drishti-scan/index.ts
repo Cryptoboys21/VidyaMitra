@@ -592,17 +592,20 @@ serve(async (req) => {
             apikey: serviceRoleKey,
           },
           body: JSON.stringify({
+            action: "update",
             student_id: studentId,
-            event_type: "error_pattern",
-            event_data: {
-              source: "drishti_scan",
-              scan_event_id: scanEventIds[0],
-              concept_tag: analysis.concept_tag,
+            event: {
+              event_type: "error_pattern",
+              event_source: "drishti_scan",
               subject: analysis.subject || metadata.subject,
               topic: analysis.topic || metadata.topic,
-              dna_point_id: dnaMapping.id,
-              dna_point_name: dnaMapping.name,
-              severity: analysis.error_severity || "medium",
+              event_data: {
+                scan_event_id: scanEventIds[0],
+                concept_tag: analysis.concept_tag,
+                dna_point_id: dnaMapping.id,
+                dna_point_name: dnaMapping.name,
+                severity: analysis.error_severity || "medium",
+              },
             },
           }),
         });

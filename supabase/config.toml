@@ -392,3 +392,12 @@ verify_jwt = false
 
 [functions.drishti-history]
 verify_jwt = false
+
+[functions.api-drishti-scan]
+verify_jwt = false
+
+[functions.api-drishti-history]
+verify_jwt = false
+
+[functions.api-learning-dna]
+verify_jwt = false
