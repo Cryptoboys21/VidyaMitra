@@ -30,7 +30,7 @@ import EduCoins from "./pages/EduCoins";
 import Pratibimb from "./pages/Pratibimb";
 import ForStudents from "./pages/ForStudents";
 import ForParents from "./pages/ForParents";
-
+import ApiDocs from "./pages/ApiDocs";
 const queryClient = new QueryClient({
   defaultOptions: {
     queries: {
@@ -74,6 +74,7 @@ const AppContent = () => {
         <Route path="/pratibimb" element={<Pratibimb />} />
         <Route path="/for-students" element={<ForStudents />} />
         <Route path="/for-parents" element={<ForParents />} />
+        <Route path="/docs/api" element={<ApiDocs />} />
         {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
         <Route path="*" element={<NotFound />} />
       </Routes>

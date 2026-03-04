@@ -370,6 +370,129 @@ export type Database = {
           },
         ]
       }
+      api_keys: {
+        Row: {
+          created_at: string
+          expires_at: string | null
+          id: string
+          institute_id: string
+          is_active: boolean
+          key_hash: string
+          key_prefix: string
+          last_used_at: string | null
+          name: string
+          permissions: Json
+          rate_limit_per_minute: number
+        }
+        Insert: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          institute_id: string
+          is_active?: boolean
+          key_hash: string
+          key_prefix: string
+          last_used_at?: string | null
+          name?: string
+          permissions?: Json
+          rate_limit_per_minute?: number
+        }
+        Update: {
+          created_at?: string
+          expires_at?: string | null
+          id?: string
+          institute_id?: string
+          is_active?: boolean
+          key_hash?: string
+          key_prefix?: string
+          last_used_at?: string | null
+          name?: string
+          permissions?: Json
+          rate_limit_per_minute?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_keys_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
+            referencedRelation: "institutes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_student_mappings: {
+        Row: {
+          created_at: string
+          external_student_id: string
+          id: string
+          institute_id: string
+          internal_student_id: string
+        }
+        Insert: {
+          created_at?: string
+          external_student_id: string
+          id?: string
+          institute_id: string
+          internal_student_id: string
+        }
+        Update: {
+          created_at?: string
+          external_student_id?: string
+          id?: string
+          institute_id?: string
+          internal_student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_student_mappings_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
+            referencedRelation: "institutes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      api_usage_logs: {
+        Row: {
+          api_key_id: string
+          endpoint: string
+          id: string
+          latency_ms: number | null
+          request_timestamp: string
+          response_status: number
+          student_external_id: string | null
+          tokens_used: number | null
+        }
+        Insert: {
+          api_key_id: string
+          endpoint: string
+          id?: string
+          latency_ms?: number | null
+          request_timestamp?: string
+          response_status: number
+          student_external_id?: string | null
+          tokens_used?: number | null
+        }
+        Update: {
+          api_key_id?: string
+          endpoint?: string
+          id?: string
+          latency_ms?: number | null
+          request_timestamp?: string
+          response_status?: number
+          student_external_id?: string | null
+          tokens_used?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "api_usage_logs_api_key_id_fkey"
+            columns: ["api_key_id"]
+            isOneToOne: false
+            referencedRelation: "api_keys"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       beta_user_feedback: {
         Row: {
           category: string | null
