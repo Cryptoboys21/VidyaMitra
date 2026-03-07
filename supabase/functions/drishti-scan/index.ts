@@ -553,7 +553,9 @@ serve(async (req) => {
       ? `Analyze these ${imageFiles.length} pages of handwritten student work as a continuous piece.`
       : "Analyze this handwritten student work.";
 
-    if (metadata.subject) contextText += ` Subject context: ${metadata.subject}.`;
+    if (metadata.subject) {
+      contextText += ` The student is currently studying ${metadata.subject}. Use this subject context to improve transcription accuracy and select the most specific concept_tag for this subject.`;
+    }
     if (metadata.chapter) contextText += ` Chapter: ${metadata.chapter}.`;
     if (metadata.topic) contextText += ` Topic: ${metadata.topic}.`;
 
