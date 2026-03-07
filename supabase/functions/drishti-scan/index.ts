@@ -7,35 +7,117 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
 
-// ==================== DNA MAPPING ====================
+// ==================== DNA MAPPING (all 45 performance patterns + cognitive/error_mastery) ====================
 const CONCEPT_TO_DNA: Record<string, { id: number; name: string; category: string }> = {
+  // === Math (83-87) ===
   sign_distribution_error: { id: 83, name: "math_algebra", category: "performance" },
-  arithmetic_calculation: { id: 14, name: "careless_calc", category: "error_mastery" },
   fraction_simplification: { id: 83, name: "math_algebra", category: "performance" },
   exponent_rule_misapplication: { id: 83, name: "math_algebra", category: "performance" },
-  equation_balancing: { id: 28, name: "sequencing_error", category: "error_mastery" },
   variable_isolation: { id: 83, name: "math_algebra", category: "performance" },
-  unit_conversion: { id: 31, name: "unit_conversion", category: "error_mastery" },
-  formula_misapplication: { id: 20, name: "procedural_memory_weak", category: "cognitive" },
   geometric_property_error: { id: 84, name: "math_geometry", category: "performance" },
-  trigonometric_identity: { id: 84, name: "math_geometry", category: "performance" },
+  trigonometric_identity: { id: 87, name: "math_trigonometry", category: "performance" },
+  trigonometry_error: { id: 87, name: "math_trigonometry", category: "performance" },
   derivative_rule: { id: 85, name: "math_calculus", category: "performance" },
   integration_technique: { id: 85, name: "math_calculus", category: "performance" },
+  statistics_error: { id: 86, name: "math_statistics", category: "performance" },
+  probability_error: { id: 86, name: "math_statistics", category: "performance" },
+  data_analysis_error: { id: 86, name: "math_statistics", category: "performance" },
+
+  // === Physics (88-92) ===
+  physics_mechanics_error: { id: 88, name: "physics_mechanics", category: "performance" },
+  newtons_law_error: { id: 88, name: "physics_mechanics", category: "performance" },
+  force_balance_error: { id: 88, name: "physics_mechanics", category: "performance" },
+  kinematics_error: { id: 88, name: "physics_mechanics", category: "performance" },
+  electromagnetic_error: { id: 89, name: "physics_electromagnetism", category: "performance" },
+  circuit_analysis_error: { id: 89, name: "physics_electromagnetism", category: "performance" },
+  ohms_law_error: { id: 89, name: "physics_electromagnetism", category: "performance" },
+  thermodynamics_error: { id: 90, name: "physics_thermodynamics", category: "performance" },
+  heat_transfer_error: { id: 90, name: "physics_thermodynamics", category: "performance" },
+  optics_error: { id: 91, name: "physics_optics", category: "performance" },
+  lens_mirror_error: { id: 91, name: "physics_optics", category: "performance" },
+  refraction_error: { id: 91, name: "physics_optics", category: "performance" },
+  modern_physics_error: { id: 92, name: "physics_modern", category: "performance" },
+  quantum_error: { id: 92, name: "physics_modern", category: "performance" },
+  nuclear_physics_error: { id: 92, name: "physics_modern", category: "performance" },
+
+  // === Chemistry (93-95) ===
   chemical_equation_balancing: { id: 93, name: "chemistry_organic", category: "performance" },
-  stoichiometry_error: { id: 94, name: "chemistry_inorganic", category: "performance" },
   organic_mechanism: { id: 93, name: "chemistry_organic", category: "performance" },
   nomenclature_error: { id: 93, name: "chemistry_organic", category: "performance" },
-  diagram_interpretation: { id: 22, name: "visual_spatial_weak", category: "cognitive" },
-  graph_reading: { id: 22, name: "visual_spatial_weak", category: "cognitive" },
-  data_table: { id: 22, name: "visual_spatial_weak", category: "cognitive" },
-  significant_figures: { id: 14, name: "careless_calc", category: "error_mastery" },
+  stoichiometry_error: { id: 94, name: "chemistry_inorganic", category: "performance" },
+  periodic_table_error: { id: 94, name: "chemistry_inorganic", category: "performance" },
+  chemistry_physical_error: { id: 95, name: "chemistry_physical", category: "performance" },
+  equilibrium_error: { id: 95, name: "chemistry_physical", category: "performance" },
+  electrochemistry_error: { id: 95, name: "chemistry_physical", category: "performance" },
+
+  // === Biology (96-99) ===
+  cell_biology_error: { id: 96, name: "biology_cell", category: "performance" },
+  cell_division_error: { id: 96, name: "biology_cell", category: "performance" },
+  genetics_error: { id: 97, name: "biology_genetics", category: "performance" },
+  heredity_error: { id: 97, name: "biology_genetics", category: "performance" },
+  punnett_square_error: { id: 97, name: "biology_genetics", category: "performance" },
+  ecology_error: { id: 98, name: "biology_ecology", category: "performance" },
+  ecosystem_error: { id: 98, name: "biology_ecology", category: "performance" },
+  human_physiology_error: { id: 99, name: "biology_human_physiology", category: "performance" },
+  anatomy_error: { id: 99, name: "biology_human_physiology", category: "performance" },
+
+  // === History (100-102) ===
+  historical_date_error: { id: 100, name: "history_ancient_medieval", category: "performance" },
+  ancient_history_error: { id: 100, name: "history_ancient_medieval", category: "performance" },
+  medieval_history_error: { id: 100, name: "history_ancient_medieval", category: "performance" },
+  modern_history_error: { id: 101, name: "history_modern", category: "performance" },
+  freedom_movement_error: { id: 101, name: "history_modern", category: "performance" },
+  world_history_error: { id: 102, name: "history_world", category: "performance" },
+  world_war_error: { id: 102, name: "history_world", category: "performance" },
+
+  // === Geography (103-105) ===
+  physical_geography_error: { id: 103, name: "geography_physical", category: "performance" },
+  climate_error: { id: 103, name: "geography_physical", category: "performance" },
+  map_reading_error: { id: 103, name: "geography_physical", category: "performance" },
+  human_geography_error: { id: 104, name: "geography_human", category: "performance" },
+  population_error: { id: 104, name: "geography_human", category: "performance" },
+  indian_geography_error: { id: 105, name: "geography_indian", category: "performance" },
+
+  // === Polity (106-107) ===
+  constitutional_error: { id: 106, name: "polity_constitutional", category: "performance" },
+  fundamental_rights_error: { id: 106, name: "polity_constitutional", category: "performance" },
+  governance_error: { id: 107, name: "polity_governance", category: "performance" },
+  parliament_error: { id: 107, name: "polity_governance", category: "performance" },
+
+  // === Economics (108-110) ===
+  microeconomics_error: { id: 108, name: "economics_micro", category: "performance" },
+  demand_supply_error: { id: 108, name: "economics_micro", category: "performance" },
+  macroeconomics_error: { id: 109, name: "economics_macro", category: "performance" },
+  gdp_error: { id: 109, name: "economics_macro", category: "performance" },
+  fiscal_policy_error: { id: 109, name: "economics_macro", category: "performance" },
+  indian_economy_error: { id: 110, name: "economics_indian", category: "performance" },
+
+  // === English (111-113) ===
   grammar_error: { id: 111, name: "english_grammar", category: "performance" },
   sentence_structure: { id: 111, name: "english_grammar", category: "performance" },
   vocabulary_usage: { id: 112, name: "english_vocabulary", category: "performance" },
-  comprehension_inference: { id: 23, name: "inference_weak", category: "cognitive" },
-  factual_recall: { id: 24, name: "rapid_forgetting", category: "cognitive" },
+  english_writing_error: { id: 113, name: "english_writing", category: "performance" },
+  essay_structure_error: { id: 113, name: "english_writing", category: "performance" },
+
+  // === General Knowledge / Reasoning (114-117) ===
+  general_knowledge_error: { id: 114, name: "gk_static", category: "performance" },
+  current_affairs_error: { id: 115, name: "gk_current_affairs", category: "performance" },
+  logical_reasoning_error: { id: 116, name: "reasoning_logical", category: "performance" },
+  quantitative_reasoning_error: { id: 117, name: "reasoning_quantitative", category: "performance" },
+
+  // === Cognitive / Error Mastery (cross-subject) ===
+  arithmetic_calculation: { id: 14, name: "careless_calc", category: "error_mastery" },
+  significant_figures: { id: 14, name: "careless_calc", category: "error_mastery" },
+  equation_balancing: { id: 28, name: "sequencing_error", category: "error_mastery" },
   chronological_error: { id: 28, name: "sequencing_error", category: "error_mastery" },
+  unit_conversion: { id: 31, name: "unit_conversion", category: "error_mastery" },
+  formula_misapplication: { id: 20, name: "procedural_memory_weak", category: "cognitive" },
+  diagram_interpretation: { id: 22, name: "visual_spatial_weak", category: "cognitive" },
+  graph_reading: { id: 22, name: "visual_spatial_weak", category: "cognitive" },
+  data_table: { id: 22, name: "visual_spatial_weak", category: "cognitive" },
+  comprehension_inference: { id: 23, name: "inference_weak", category: "cognitive" },
   cause_effect: { id: 23, name: "inference_weak", category: "cognitive" },
+  factual_recall: { id: 24, name: "rapid_forgetting", category: "cognitive" },
   analytical_reasoning: { id: 13, name: "conceptual_misunderstanding", category: "cognitive" },
 };
 
@@ -74,15 +156,17 @@ YOUR RULES:
 10. If the work is entirely correct, congratulate the student and confirm their approach.
 11. If the handwriting is unreadable, set is_correct to null and explain which parts you cannot read in socratic_hint.
 
-ERROR CATEGORIES (use these as concept_tag):
-- sign_distribution_error, arithmetic_calculation, fraction_simplification, exponent_rule_misapplication
-- equation_balancing, variable_isolation, unit_conversion, formula_misapplication
-- geometric_property_error, trigonometric_identity, derivative_rule, integration_technique
-- chemical_equation_balancing, stoichiometry_error, organic_mechanism, nomenclature_error
-- diagram_interpretation, graph_reading, data_table, significant_figures
-- grammar_error, sentence_structure, vocabulary_usage, comprehension_inference
-- factual_recall, chronological_error, cause_effect, analytical_reasoning
-- Any other specific concept tag that accurately describes the error
+ERROR CATEGORIES (use these as concept_tag — pick the MOST SPECIFIC one):
+MATH: sign_distribution_error, arithmetic_calculation, fraction_simplification, exponent_rule_misapplication, equation_balancing, variable_isolation, geometric_property_error, trigonometric_identity, trigonometry_error, derivative_rule, integration_technique, statistics_error, probability_error
+PHYSICS: physics_mechanics_error, newtons_law_error, kinematics_error, electromagnetic_error, circuit_analysis_error, ohms_law_error, thermodynamics_error, optics_error, lens_mirror_error, modern_physics_error
+CHEMISTRY: chemical_equation_balancing, stoichiometry_error, organic_mechanism, nomenclature_error, chemistry_physical_error, equilibrium_error, electrochemistry_error
+BIOLOGY: cell_biology_error, genetics_error, heredity_error, punnett_square_error, ecology_error, human_physiology_error, anatomy_error
+HISTORY: historical_date_error, ancient_history_error, modern_history_error, freedom_movement_error, world_history_error
+GEOGRAPHY: physical_geography_error, climate_error, map_reading_error, human_geography_error, indian_geography_error
+POLITY: constitutional_error, fundamental_rights_error, governance_error, parliament_error
+ECONOMICS: microeconomics_error, demand_supply_error, macroeconomics_error, gdp_error, indian_economy_error
+ENGLISH: grammar_error, sentence_structure, vocabulary_usage, english_writing_error, essay_structure_error
+GENERAL: unit_conversion, formula_misapplication, diagram_interpretation, graph_reading, significant_figures, comprehension_inference, factual_recall, chronological_error, cause_effect, analytical_reasoning, general_knowledge_error, current_affairs_error, logical_reasoning_error
 
 SOCRATIC HINT GUIDELINES:
 - Point to the exact step number where the error is
