@@ -6,20 +6,23 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Progress } from "@/components/ui/progress";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import {
   Camera, Upload, Loader2, CheckCircle2, XCircle, AlertTriangle,
-  History, RotateCcw, Sparkles, Eye, TrendingUp, Layers, Lightbulb,
+  History, RotateCcw, Sparkles, Eye, TrendingUp, Layers, Lightbulb, BookOpen,
 } from "lucide-react";
 import LiveCameraView from "./drishti/LiveCameraView";
 import MultiPageStrip from "./drishti/MultiPageStrip";
 import ScanResultView from "./drishti/ScanResultView";
 import OfflineQueueBanner from "./drishti/OfflineQueueBanner";
 import { useOfflineQueue } from "./drishti/useOfflineQueue";
+import { DISPLAY_SUBJECTS } from "@/lib/subjectNameMapping";
 
 interface DrishtiScannerProps {
   profile: any;
+  activeSubject?: string;
 }
 
 interface ScanResult {
@@ -64,7 +67,7 @@ interface PageItem {
 }
 
 // Extracted core scan API call — no React state side-effects
-async function performScanRequest(files: File[]): Promise<ScanResult> {
+async function performScanRequest(files: File[], metadata: Record<string, string> = {}): Promise<ScanResult> {
   const { data: { session } } = await supabase.auth.getSession();
   if (!session) throw new Error("Please log in to use Drishti");
 
@@ -74,7 +77,7 @@ async function performScanRequest(files: File[]): Promise<ScanResult> {
   } else {
     files.forEach((f, i) => formData.append(`file_${i}`, f));
   }
-  formData.append("metadata", JSON.stringify({}));
+  formData.append("metadata", JSON.stringify(metadata));
 
   const response = await fetch(
     `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/drishti-scan`,
@@ -98,7 +101,7 @@ async function performScanRequest(files: File[]): Promise<ScanResult> {
   return response.json();
 }
 
-export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
+export default function DrishtiScanner({ profile, activeSubject }: DrishtiScannerProps) {
   const [scanning, setScanning] = useState(false);
   const [scanResult, setScanResult] = useState<ScanResult | null>(null);
   const [history, setHistory] = useState<ScanHistoryItem[]>([]);
@@ -106,6 +109,12 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
   const [topErrorPatterns, setTopErrorPatterns] = useState<{ conceptTag: string; count: number }[]>([]);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [activeTab, setActiveTab] = useState("scan");
+  const [selectedSubject, setSelectedSubject] = useState<string>(activeSubject || "");
+
+  // Sync if parent passes activeSubject later
+  useEffect(() => {
+    if (activeSubject && !selectedSubject) setSelectedSubject(activeSubject);
+  }, [activeSubject]);
 
   // Camera mode
   const [showCamera, setShowCamera] = useState(false);
@@ -234,8 +243,11 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
     setScanning(true);
     setScanResult(null);
 
+    const scanMetadata: Record<string, string> = {};
+    if (selectedSubject) scanMetadata.subject = selectedSubject;
+
     try {
-      const result = await performScanRequest(files);
+      const result = await performScanRequest(files, scanMetadata);
       setScanResult(result);
 
       if (result.isCorrect) {
@@ -342,21 +354,37 @@ export default function DrishtiScanner({ profile }: DrishtiScannerProps) {
 
         {/* ====== SCAN TAB ====== */}
         <TabsContent value="scan" className="space-y-4 mt-4">
-          {/* Mode toggle */}
+          {/* Subject selector + Mode toggle */}
           {!scanResult && !showCamera && (
-            <div className="flex items-center gap-3">
-              <Switch
-                id="multi-page"
-                checked={multiPageMode}
-                onCheckedChange={(checked) => {
-                  setMultiPageMode(checked);
-                  resetScan();
-                }}
-              />
-              <Label htmlFor="multi-page" className="flex items-center gap-1.5 cursor-pointer">
-                <Layers className="h-4 w-4" />
-                Multi-page mode
-              </Label>
+            <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
+              <div className="flex items-center gap-2 flex-1">
+                <BookOpen className="h-4 w-4 text-muted-foreground shrink-0" />
+                <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+                  <SelectTrigger className="w-48">
+                    <SelectValue placeholder="Select subject (optional)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="">Auto-detect</SelectItem>
+                    {DISPLAY_SUBJECTS.map((s) => (
+                      <SelectItem key={s} value={s}>{s}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex items-center gap-3">
+                <Switch
+                  id="multi-page"
+                  checked={multiPageMode}
+                  onCheckedChange={(checked) => {
+                    setMultiPageMode(checked);
+                    resetScan();
+                  }}
+                />
+                <Label htmlFor="multi-page" className="flex items-center gap-1.5 cursor-pointer">
+                  <Layers className="h-4 w-4" />
+                  Multi-page mode
+                </Label>
+              </div>
             </div>
           )}
 

@@ -15,6 +15,7 @@ import { AdminLiveActivityFeed } from "./AdminLiveActivityFeed";
 import { AdminRevenueMetrics } from "./AdminRevenueMetrics";
 import { TutorAnalyticsDashboard } from "./TutorAnalyticsDashboard";
 import { AdminEngagementMetrics } from "./AdminEngagementMetrics";
+import { DrishtiMetricsDashboard } from "./DrishtiMetricsDashboard";
 import { 
   LayoutDashboard, 
   Activity, 
@@ -30,7 +31,8 @@ import {
   Zap,
   Users,
   IndianRupee,
-  GraduationCap
+  GraduationCap,
+  Eye
 } from "lucide-react";
 
 export const AdminDashboard = () => {
@@ -105,6 +107,10 @@ export const AdminDashboard = () => {
             <Dna className="h-4 w-4" />
             <span className="hidden sm:inline">DNA Analytics</span>
           </TabsTrigger>
+          <TabsTrigger value="drishti-metrics" className="flex items-center gap-2 px-3 py-2">
+            <Eye className="h-4 w-4" />
+            <span className="hidden sm:inline">Drishti</span>
+          </TabsTrigger>
         </TabsList>
 
         <TabsContent value="health" className="space-y-4">
@@ -175,6 +181,10 @@ export const AdminDashboard = () => {
 
         <TabsContent value="dna-analytics" className="space-y-4">
           <DNAAnalyticsDashboard />
+        </TabsContent>
+
+        <TabsContent value="drishti-metrics" className="space-y-4">
+          <DrishtiMetricsDashboard />
         </TabsContent>
       </Tabs>
     </div>
