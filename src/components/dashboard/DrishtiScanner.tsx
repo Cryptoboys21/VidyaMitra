@@ -359,12 +359,12 @@ export default function DrishtiScanner({ profile, activeSubject }: DrishtiScanne
             <div className="flex flex-col sm:flex-row items-start sm:items-center gap-3">
               <div className="flex items-center gap-2 flex-1">
                 <BookOpen className="h-4 w-4 text-muted-foreground shrink-0" />
-                <Select value={selectedSubject} onValueChange={setSelectedSubject}>
+                <Select value={selectedSubject || "auto-detect"} onValueChange={(val) => setSelectedSubject(val === "auto-detect" ? "" : val)}>
                   <SelectTrigger className="w-48">
                     <SelectValue placeholder="Select subject (optional)" />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="">Auto-detect</SelectItem>
+                    <SelectItem value="auto-detect">Auto-detect</SelectItem>
                     {DISPLAY_SUBJECTS.map((s) => (
                       <SelectItem key={s} value={s}>{s}</SelectItem>
                     ))}
