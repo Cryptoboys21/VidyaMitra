@@ -4907,6 +4907,13 @@ export type Database = {
             referencedRelation: "upsc_question_bank"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "upsc_answer_practice_question_id_fkey"
+            columns: ["question_id"]
+            isOneToOne: false
+            referencedRelation: "upsc_question_bank_student"
+            referencedColumns: ["id"]
+          },
         ]
       }
       upsc_current_affairs: {
@@ -5740,7 +5747,81 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      upsc_question_bank_student: {
+        Row: {
+          created_at: string | null
+          difficulty_level: string | null
+          exam_type: string | null
+          id: string | null
+          is_authentic_pyq: boolean | null
+          is_pyq: boolean | null
+          marks: number | null
+          paper_name: string | null
+          pyq_paper: string | null
+          pyq_question_number: string | null
+          pyq_year: number | null
+          question_text: string | null
+          question_type: string | null
+          reference_links: string[] | null
+          source_document: string | null
+          sub_topic: string | null
+          subject: string | null
+          tags: string[] | null
+          topic: string | null
+          verification_status: string | null
+          word_limit: number | null
+          year: number | null
+        }
+        Insert: {
+          created_at?: string | null
+          difficulty_level?: string | null
+          exam_type?: string | null
+          id?: string | null
+          is_authentic_pyq?: boolean | null
+          is_pyq?: boolean | null
+          marks?: number | null
+          paper_name?: string | null
+          pyq_paper?: string | null
+          pyq_question_number?: string | null
+          pyq_year?: number | null
+          question_text?: string | null
+          question_type?: string | null
+          reference_links?: string[] | null
+          source_document?: string | null
+          sub_topic?: string | null
+          subject?: string | null
+          tags?: string[] | null
+          topic?: string | null
+          verification_status?: string | null
+          word_limit?: number | null
+          year?: number | null
+        }
+        Update: {
+          created_at?: string | null
+          difficulty_level?: string | null
+          exam_type?: string | null
+          id?: string | null
+          is_authentic_pyq?: boolean | null
+          is_pyq?: boolean | null
+          marks?: number | null
+          paper_name?: string | null
+          pyq_paper?: string | null
+          pyq_question_number?: string | null
+          pyq_year?: number | null
+          question_text?: string | null
+          question_type?: string | null
+          reference_links?: string[] | null
+          source_document?: string | null
+          sub_topic?: string | null
+          subject?: string | null
+          tags?: string[] | null
+          topic?: string | null
+          verification_status?: string | null
+          word_limit?: number | null
+          year?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       award_educoins: {
