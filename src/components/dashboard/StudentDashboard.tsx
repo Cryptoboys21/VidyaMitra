@@ -264,26 +264,29 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
       if (error) throw error;
       setHints(data || []);
 
-      // Handle image URL with public URL (bucket is now public, no expiration)
+      // Handle image URL with signed URL (bucket is private)
       if (currentQuestion.image_url) {
         // Extract storage path if this is already a URL
         let storagePath = currentQuestion.image_url;
         if (currentQuestion.image_url.includes('storage/v1/object')) {
           const urlObj = new URL(currentQuestion.image_url);
           storagePath = urlObj.pathname.split('/object/public/question-images/')[1] || 
+                       urlObj.pathname.split('/object/sign/question-images/')[1] ||
                        urlObj.pathname.split('/question-images/')[1];
         }
 
-        // Get public URL (never expires)
-        const { data: publicUrlData } = supabase.storage
-          .from('question-images')
-          .getPublicUrl(storagePath);
+        if (storagePath) {
+          // Get signed URL (expires in 1 hour)
+          const { data: signedUrlData } = await supabase.storage
+            .from('question-images')
+            .createSignedUrl(storagePath, 3600);
 
-        if (publicUrlData?.publicUrl) {
-          setCurrentQuestion({ 
-            ...currentQuestion, 
-            image_url: publicUrlData.publicUrl
-          });
+          if (signedUrlData?.signedUrl) {
+            setCurrentQuestion({ 
+              ...currentQuestion, 
+              image_url: signedUrlData.signedUrl
+            });
+          }
         }
       }
     } catch (error: any) {

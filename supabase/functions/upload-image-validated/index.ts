@@ -139,18 +139,18 @@ serve(async (req) => {
       );
     }
 
-    // Get public URL
-    const { data: urlData } = supabase
+    // Get signed URL (bucket is private)
+    const { data: urlData } = await supabase
       .storage
       .from('question-images')
-      .getPublicUrl(filePath);
+      .createSignedUrl(filePath, 3600);
 
     console.log(`Upload successful: ${filePath}, quota used: ${quota.bytes_used}/${quota.bytes_limit}`);
 
     return new Response(
       JSON.stringify({
         success: true,
-        url: urlData.publicUrl,
+        url: urlData?.signedUrl || filePath,
         path: filePath,
         quota: {
           used: quota.bytes_used,
