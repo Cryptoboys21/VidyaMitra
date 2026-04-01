@@ -2973,6 +2973,48 @@ export type Database = {
           },
         ]
       }
+      parent_link_requests: {
+        Row: {
+          created_at: string
+          id: string
+          parent_id: string
+          resolved_at: string | null
+          status: string
+          student_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          parent_id: string
+          resolved_at?: string | null
+          status?: string
+          student_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          parent_id?: string
+          resolved_at?: string | null
+          status?: string
+          student_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "parent_link_requests_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "parent_link_requests_student_id_fkey"
+            columns: ["student_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       parent_students: {
         Row: {
           created_at: string
@@ -5824,6 +5866,7 @@ export type Database = {
       }
     }
     Functions: {
+      approve_parent_link: { Args: { p_request_id: string }; Returns: boolean }
       award_educoins: {
         Args: {
           p_amount: number

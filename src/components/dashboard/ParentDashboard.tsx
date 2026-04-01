@@ -154,6 +154,7 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
       if (studentProfile.id === profile.id) throw new Error("You cannot link your own account as a student.");
       if (studentProfile.role !== "student") throw new Error("This account is not a student account.");
 
+      // Check if already linked
       const { data: existingLink } = await supabase
         .from("parent_students")
         .select("id")
@@ -162,16 +163,26 @@ export default function ParentDashboard({ profile }: ParentDashboardProps) {
         .maybeSingle();
       if (existingLink) throw new Error("This student is already linked to your account.");
 
-      const { error: linkError } = await supabase.from("parent_students").insert({
+      // Check if request already pending
+      const { data: existingRequest } = await supabase
+        .from("parent_link_requests")
+        .select("id, status")
+        .eq("parent_id", profile.id)
+        .eq("student_id", studentProfile.id)
+        .maybeSingle();
+      if (existingRequest?.status === "pending") throw new Error("A link request is already pending for this student.");
+
+      // Create a link REQUEST (not a direct link) — student must approve
+      const { error: requestError } = await supabase.from("parent_link_requests").upsert({
         parent_id: profile.id,
         student_id: studentProfile.id,
-      });
-      if (linkError) throw new Error("Failed to link student.");
+        status: "pending",
+      }, { onConflict: "parent_id,student_id" });
+      if (requestError) throw new Error("Failed to send link request.");
 
-      toast.success("Student linked successfully!");
+      toast.success("Link request sent! The student must approve it from their dashboard.");
       setStudentEmail("");
       setShowLinkForm(false);
-      loadStudents();
     } catch (error: any) {
       toast.error(error.message);
     } finally {

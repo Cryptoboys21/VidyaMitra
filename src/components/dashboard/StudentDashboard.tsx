@@ -48,6 +48,7 @@ import SubjectMasteryPage from "./SubjectMasteryPage";
 import ChapterMasteryPage from "./ChapterMasteryPage";
 import TopicTutorPage from "./TopicTutorPage";
 import DrishtiScanner from "./DrishtiScanner";
+import { ParentLinkRequests } from "./ParentLinkRequests";
 
 interface StudentDashboardProps {
   profile: any;
@@ -589,6 +590,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
 
   return (
     <div className="space-y-6">
+      {/* Parent Link Requests */}
+      <ParentLinkRequests studentId={profile.id} />
       {/* Header with Board, Grade & EduCoins */}
       <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
         <BoardGradeDisplay profile={profile} />
