@@ -48,6 +48,7 @@ import SubjectMasteryPage from "./SubjectMasteryPage";
 import ChapterMasteryPage from "./ChapterMasteryPage";
 import TopicTutorPage from "./TopicTutorPage";
 import DrishtiScanner from "./DrishtiScanner";
+import { ParentLinkRequests } from "./ParentLinkRequests";
 
 interface StudentDashboardProps {
   profile: any;
