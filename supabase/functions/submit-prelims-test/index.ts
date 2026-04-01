@@ -16,13 +16,17 @@ serve(async (req) => {
     if (!authHeader) throw new Error('No authorization header');
 
     const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
-    const supabaseKey = Deno.env.get('SUPABASE_ANON_KEY')!;
-    const supabase = createClient(supabaseUrl, supabaseKey, {
+    const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
+    
+    // Create user-scoped client just for auth verification
+    const supabaseAuth = createClient(supabaseUrl, Deno.env.get('SUPABASE_ANON_KEY')!, {
       global: { headers: { Authorization: authHeader } }
     });
-
-    const { data: { user }, error: userError } = await supabase.auth.getUser();
+    const { data: { user }, error: userError } = await supabaseAuth.auth.getUser();
     if (userError || !user) throw new Error('Unauthorized');
+
+    // Use service_role client for database operations (RLS restricts student direct score updates)
+    const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
     const { test_id, answers, time_taken_seconds } = await req.json();
 
