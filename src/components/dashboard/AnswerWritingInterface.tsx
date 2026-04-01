@@ -93,7 +93,7 @@ export default function AnswerWritingInterface({
     setIsLoadingQuestions(true);
     try {
       let query = supabase
-        .from('upsc_question_bank')
+        .from('upsc_question_bank_student')
         .select('id, question_text, question_type, subject, topic, word_limit, marks, difficulty_level, exam_type, is_pyq, year, paper_name, tags, pyq_paper, pyq_question_number, source_document, verification_status, created_at')
         .eq('subject', subject)
         .in('question_type', ['mains_short', 'mains_long']);
