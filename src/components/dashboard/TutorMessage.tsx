@@ -151,7 +151,8 @@ export default function TutorMessage({ content, role, timestamp, isNew = false }
   }
 
   // Split content into sections based on ### headers for visual separation
-  const sections = content.split(/(?=###\s)/g).filter(s => s.trim());
+  const textToRender = shouldAnimate ? displayedText : content;
+  const sections = textToRender.split(/(?=###\s)/g).filter(s => s.trim());
 
   return (
     <div className="flex justify-start">
@@ -170,7 +171,18 @@ export default function TutorMessage({ content, role, timestamp, isNew = false }
               />
             </div>
           ))}
+          {isStreaming && (
+            <span className="inline-block w-2 h-4 bg-primary animate-pulse ml-0.5 align-text-bottom" />
+          )}
         </div>
+        {isStreaming && (
+          <button
+            onClick={skipToEnd}
+            className="text-xs text-muted-foreground hover:text-foreground mt-2 underline"
+          >
+            Skip animation
+          </button>
+        )}
         <span className="text-xs opacity-60 mt-4 block">
           {new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>
