@@ -1045,6 +1045,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                   content={msg.content}
                   role={msg.role}
                   timestamp={msg.timestamp}
+                  isNew={idx === messages.length - 1 && msg.role === 'assistant'}
                 />
                 {msg.role === 'assistant' && msg.content !== '[Voice message]' && voiceMode && (
                   <div className="mt-2 ml-12">

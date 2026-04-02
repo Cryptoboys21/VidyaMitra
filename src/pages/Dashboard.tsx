@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { DashboardPageSkeleton } from "@/components/dashboard/DashboardSkeleton";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { Session } from "@supabase/supabase-js";
@@ -131,11 +132,7 @@ export default function Dashboard() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
+    return <DashboardPageSkeleton />;
   }
 
   // Handle expert onboarding for new expert accounts

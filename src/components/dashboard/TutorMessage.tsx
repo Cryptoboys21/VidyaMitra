@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, memo } from 'react';
+import { useStreamingText } from '@/hooks/useStreamingText';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import remarkMath from 'remark-math';
@@ -14,6 +15,7 @@ interface TutorMessageProps {
   content: string;
   role: 'user' | 'assistant';
   timestamp: string;
+  isNew?: boolean; // If true, animate typing effect for assistant messages
 }
 
 // Initialize mermaid with improved error handling
@@ -37,7 +39,9 @@ mermaid.initialize({
   }
 });
 
-export default function TutorMessage({ content, role, timestamp }: TutorMessageProps) {
+export default function TutorMessage({ content, role, timestamp, isNew = false }: TutorMessageProps) {
+  const shouldAnimate = isNew && role === 'assistant';
+  const { displayedText, isStreaming, skipToEnd } = useStreamingText(content, shouldAnimate);
   const [diagramErrors, setDiagramErrors] = useState<Set<string>>(new Set());
   const mermaidRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const renderTimeoutRef = useRef<NodeJS.Timeout>();
@@ -147,7 +151,8 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
   }
 
   // Split content into sections based on ### headers for visual separation
-  const sections = content.split(/(?=###\s)/g).filter(s => s.trim());
+  const textToRender = shouldAnimate ? displayedText : content;
+  const sections = textToRender.split(/(?=###\s)/g).filter(s => s.trim());
 
   return (
     <div className="flex justify-start">
@@ -166,7 +171,18 @@ export default function TutorMessage({ content, role, timestamp }: TutorMessageP
               />
             </div>
           ))}
+          {isStreaming && (
+            <span className="inline-block w-2 h-4 bg-primary animate-pulse ml-0.5 align-text-bottom" />
+          )}
         </div>
+        {isStreaming && (
+          <button
+            onClick={skipToEnd}
+            className="text-xs text-muted-foreground hover:text-foreground mt-2 underline"
+          >
+            Skip animation
+          </button>
+        )}
         <span className="text-xs opacity-60 mt-4 block">
           {new Date(timestamp).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
         </span>

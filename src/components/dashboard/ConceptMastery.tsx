@@ -1,5 +1,6 @@
 import { useState, useEffect } from "react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -268,9 +269,10 @@ export default function ConceptMastery({ studentId, onNavigateToTextbook }: Conc
   if (loading) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>{t('dashboard.concepts.loading') || 'Loading...'}</CardTitle>
-        </CardHeader>
+        <CardHeader><Skeleton className="h-6 w-40" /></CardHeader>
+        <CardContent className="space-y-3">
+          {Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-16 w-full" />)}
+        </CardContent>
       </Card>
     );
   }

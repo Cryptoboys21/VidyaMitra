@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Card } from '@/components/ui/card';
+import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { TrendingUp, TrendingDown, Target, AlertCircle, Clock } from 'lucide-react';
@@ -102,7 +103,11 @@ export function BaselineGradeDisplay({ studentId, onUpdateClick }: BaselineGrade
   if (loading) {
     return (
       <Card className="p-6">
-        <div className="text-center text-muted-foreground">Loading...</div>
+        <div className="space-y-3">
+          <Skeleton className="h-5 w-40" />
+          <Skeleton className="h-8 w-24" />
+          <Skeleton className="h-4 w-full" />
+        </div>
       </Card>
     );
   }
