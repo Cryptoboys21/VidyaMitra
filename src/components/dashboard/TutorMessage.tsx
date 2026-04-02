@@ -14,6 +14,7 @@ interface TutorMessageProps {
   content: string;
   role: 'user' | 'assistant';
   timestamp: string;
+  isNew?: boolean; // If true, animate typing effect for assistant messages
 }
 
 // Initialize mermaid with improved error handling
