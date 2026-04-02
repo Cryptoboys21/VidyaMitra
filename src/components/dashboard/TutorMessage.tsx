@@ -39,7 +39,9 @@ mermaid.initialize({
   }
 });
 
-export default function TutorMessage({ content, role, timestamp }: TutorMessageProps) {
+export default function TutorMessage({ content, role, timestamp, isNew = false }: TutorMessageProps) {
+  const shouldAnimate = isNew && role === 'assistant';
+  const { displayedText, isStreaming, skipToEnd } = useStreamingText(content, shouldAnimate);
   const [diagramErrors, setDiagramErrors] = useState<Set<string>>(new Set());
   const mermaidRefs = useRef<Map<string, HTMLDivElement>>(new Map());
   const renderTimeoutRef = useRef<NodeJS.Timeout>();
