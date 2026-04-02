@@ -131,11 +131,7 @@ export default function Dashboard() {
   };
 
   if (loading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <p>Loading...</p>
-      </div>
-    );
+    return <DashboardPageSkeleton />;
   }
 
   // Handle expert onboarding for new expert accounts
