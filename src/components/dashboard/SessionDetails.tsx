@@ -59,9 +59,10 @@ export default function SessionDetails({ sessionId, onBack, onResume }: SessionD
   if (loading) {
     return (
       <Card>
-        <CardHeader>
-          <CardTitle>Loading...</CardTitle>
-        </CardHeader>
+        <CardHeader><Skeleton className="h-6 w-40" /></CardHeader>
+        <CardContent className="space-y-3">
+          {Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="h-10 w-full" />)}
+        </CardContent>
       </Card>
     );
   }

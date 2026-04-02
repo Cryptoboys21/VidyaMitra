@@ -97,8 +97,10 @@ export function LearningVelocityCard({ studentId, subject }: LearningVelocityCar
   if (loading) {
     return (
       <Card>
-        <CardContent className="flex items-center justify-center py-8">
-          <div className="text-muted-foreground">Loading...</div>
+        <CardContent className="py-6 space-y-3">
+          <Skeleton className="h-5 w-36" />
+          <Skeleton className="h-8 w-20" />
+          <Skeleton className="h-4 w-full" />
         </CardContent>
       </Card>
     );
