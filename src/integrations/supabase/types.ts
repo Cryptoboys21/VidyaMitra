@@ -1768,6 +1768,42 @@ export type Database = {
         }
         Relationships: []
       }
+      error_logs: {
+        Row: {
+          action: string | null
+          additional_context: Json | null
+          component: string | null
+          created_at: string
+          error_message: string
+          error_stack: string | null
+          error_type: string
+          id: string
+          user_id: string | null
+        }
+        Insert: {
+          action?: string | null
+          additional_context?: Json | null
+          component?: string | null
+          created_at?: string
+          error_message: string
+          error_stack?: string | null
+          error_type?: string
+          id?: string
+          user_id?: string | null
+        }
+        Update: {
+          action?: string | null
+          additional_context?: Json | null
+          component?: string | null
+          created_at?: string
+          error_message?: string
+          error_stack?: string | null
+          error_type?: string
+          id?: string
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       expert_profiles: {
         Row: {
           accuracy_rating: number | null
