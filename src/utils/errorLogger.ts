@@ -16,18 +16,16 @@ interface ErrorLogger {
   trackCritical: (error: Error, context: Partial<ErrorLogEntry>) => Promise<void>;
 }
 
-// Singleton error logger with batching and rate limiting
 class ErrorLoggerService implements ErrorLogger {
   private static instance: ErrorLoggerService;
   private errorQueue: ErrorLogEntry[] = [];
   private flushTimeout: NodeJS.Timeout | null = null;
   private lastFlush: number = 0;
   private readonly BATCH_SIZE = 5;
-  private readonly FLUSH_INTERVAL = 5000; // 5 seconds
-  private readonly MIN_FLUSH_INTERVAL = 2000; // 2 seconds between flushes
+  private readonly FLUSH_INTERVAL = 5000;
+  private readonly MIN_FLUSH_INTERVAL = 2000;
 
   private constructor() {
-    // Flush on page unload
     if (typeof window !== 'undefined') {
       window.addEventListener('beforeunload', () => this.flush(true));
     }
@@ -53,7 +51,6 @@ class ErrorLoggerService implements ErrorLogger {
       additional_context: context.additional_context,
     };
 
-    // Get user ID if available
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (user) {
@@ -63,13 +60,10 @@ class ErrorLoggerService implements ErrorLogger {
       // Ignore auth errors
     }
 
-    // Console log for development
     console.error(`[ErrorLogger] ${entry.error_type}:`, errorMessage, context);
 
-    // Add to queue
     this.errorQueue.push(entry);
 
-    // Flush if batch size reached or schedule flush
     if (this.errorQueue.length >= this.BATCH_SIZE) {
       this.flush();
     } else if (!this.flushTimeout) {
@@ -83,17 +77,14 @@ class ErrorLoggerService implements ErrorLogger {
     userMessage?: string
   ): Promise<void> {
     await this.log(error, context);
-    
-    // Import toast dynamically to avoid circular deps
     const { toast } = await import('sonner');
     const message = userMessage || (error instanceof Error ? error.message : error);
     toast.error(message);
   }
 
   async trackCritical(error: Error, context: Partial<ErrorLogEntry>): Promise<void> {
-    // Critical errors are logged immediately
     await this.log(error, { ...context, error_type: 'critical_error' });
-    await this.flush(true); // Force immediate flush
+    await this.flush(true);
   }
 
   private async flush(sync = false): Promise<void> {
@@ -102,7 +93,6 @@ class ErrorLoggerService implements ErrorLogger {
       this.flushTimeout = null;
     }
 
-    // Rate limiting
     const now = Date.now();
     if (!sync && now - this.lastFlush < this.MIN_FLUSH_INTERVAL) {
       this.flushTimeout = setTimeout(() => this.flush(), this.MIN_FLUSH_INTERVAL);
@@ -116,21 +106,27 @@ class ErrorLoggerService implements ErrorLogger {
     this.lastFlush = now;
 
     try {
-      // Use sendBeacon for sync (page unload) or fetch for async
-      if (sync && typeof navigator !== 'undefined' && navigator.sendBeacon) {
-        const url = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/track-errors`;
-        navigator.sendBeacon(url, JSON.stringify({ errors: entries }));
-      } else {
-        // Log to learning-dna-engine as error events (leverages existing infrastructure)
-        await supabase.functions.invoke('learning-dna-engine', {
-          body: {
-            action: 'log_errors',
-            errors: entries
-          }
-        });
+      // Persist errors to the error_logs database table
+      const rows = entries.map(e => ({
+        error_type: e.error_type,
+        error_message: e.error_message.substring(0, 2000), // Truncate long messages
+        error_stack: e.error_stack?.substring(0, 5000),
+        component: e.component,
+        action: e.action,
+        user_id: e.user_id || null,
+        additional_context: e.additional_context || null,
+      }));
+
+      const { error } = await supabase.from('error_logs').insert(rows);
+      
+      if (error) {
+        console.error('[ErrorLogger] Failed to persist errors to database:', error);
+        // Fallback: re-queue first few entries
+        if (entries.length <= 3) {
+          this.errorQueue = [...entries, ...this.errorQueue].slice(0, 10);
+        }
       }
     } catch (flushError) {
-      // If logging fails, re-queue the first few entries
       console.error('[ErrorLogger] Failed to flush errors:', flushError);
       if (entries.length <= 3) {
         this.errorQueue = [...entries, ...this.errorQueue].slice(0, 10);
@@ -139,10 +135,8 @@ class ErrorLoggerService implements ErrorLogger {
   }
 }
 
-// Export singleton instance
 export const errorLogger = ErrorLoggerService.getInstance();
 
-// Convenience function for component error logging
 export const logComponentError = (
   componentName: string,
   action: string,
@@ -156,7 +150,6 @@ export const logComponentError = (
   });
 };
 
-// Wrapper for try-catch blocks with automatic logging
 export async function withErrorLogging<T>(
   fn: () => Promise<T>,
   context: { component: string; action: string }

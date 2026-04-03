@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import {
   CheckCircle2, XCircle, AlertTriangle, Lightbulb, Brain, Camera, RotateCcw,
 } from "lucide-react";
+import { useStreamingText } from "@/hooks/useStreamingText";
 
 interface ScanResult {
   scanEventId: string;
@@ -34,6 +35,10 @@ interface ScanResultViewProps {
 }
 
 export default function ScanResultView({ result, onReset }: ScanResultViewProps) {
+  const { displayedText: hintText, isStreaming: isHintStreaming, skipToEnd: skipHint } = useStreamingText(
+    result.socraticHint || '', true, 6, 18
+  );
+
   return (
     <div className="space-y-4">
       {/* Status Card */}
@@ -82,7 +87,7 @@ export default function ScanResultView({ result, onReset }: ScanResultViewProps)
         </CardContent>
       </Card>
 
-      {/* Socratic Hint */}
+      {/* Socratic Hint with streaming animation */}
       {result.socraticHint && !result.isCorrect && (
         <Card className="border-primary/30">
           <CardHeader>
@@ -92,7 +97,17 @@ export default function ScanResultView({ result, onReset }: ScanResultViewProps)
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-base leading-relaxed">{result.socraticHint}</p>
+            <p className="text-base leading-relaxed">
+              {hintText}
+              {isHintStreaming && (
+                <span className="inline-block w-1.5 h-5 bg-primary/70 ml-0.5 animate-pulse align-text-bottom" />
+              )}
+            </p>
+            {isHintStreaming && (
+              <Button variant="ghost" size="sm" onClick={skipHint} className="mt-2 text-xs text-muted-foreground">
+                Skip animation
+              </Button>
+            )}
             {result.errorStepText && (
               <div className="mt-4 p-3 bg-destructive/10 rounded-lg border border-destructive/20">
                 <p className="text-sm font-medium text-destructive">
