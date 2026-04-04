@@ -1,86 +1,96 @@
 
-# VidyaMitra — Plan Completion Status & Remaining Work
 
-## What's DONE (Tier 1)
-
-| Item | Status |
-|------|--------|
-| Seed NCERT textbooks | **DONE** — 12 verified textbook references in database |
-| Add simulated streaming to tutor responses | **DONE** — `useStreamingText` hook + TutorMessage integration |
-| Skeleton loaders for Dashboard | **DONE** — `DashboardSkeleton.tsx` + multiple components updated |
-| Fix loading states in BaselineGradeDisplay, LearningHistory, etc. | **DONE** |
-
-## What's STILL PENDING
-
-### Tier 1 — Critical (Must Do)
-
-1. **Clean up 29 stuck mastery test sessions** — Still 29 sessions in `in_progress` older than 24h. The cron job was planned but cron schema is inaccessible (permission denied). Need to clean these via an edge function call or insert tool, and set up the cron via the insert tool with `net.http_post`.
-
-2. **Build 1 complete demo flow** — No evidence of a curated Class 11 Physics NCERT Chapter 1 walkthrough with pre-seeded topic progression. This means seeding `chapter_topic_progress` data and ensuring the UI shows a polished flow from topic selection → tutor chat → mastery test → unlock next topic.
-
-### Tier 2 — Should Do
-
-3. **Populate verified answers** for top 10 physics/math topics — `verified_answers` table has 0 rows. Need to seed ~50-100 verified answers for NCERT Physics/Math Class 11-12 key topics.
-
-4. **Mobile responsiveness audit** — Current viewport is 647px. The `StudentDashboard.tsx` (1,428 lines) likely has layout issues at mobile widths. Need to check and fix critical screens: Dashboard Home, Tutor Chat, Mastery Test.
-
-5. **Email delivery monitoring** — Resend is configured but no bounce/delivery tracking exists. Could add logging to the `send-email` function or use Lovable's email infrastructure.
-
-6. **Add streaming to Drishti responses** — Drishti scan results come back as full responses with no typing animation. Need to apply the same `useStreamingText` hook to `ScanResultView.tsx`.
-
-### Tier 3 — Nice to Have
-
-7. **PWA manifest + service worker** — No PWA support exists. Need `manifest.json`, service worker for offline caching.
-
-8. **Component decomposition** — `StudentDashboard.tsx` (1,428 lines) and `TutorChat.tsx` (1,306 lines) are monoliths. Break into smaller focused components.
-
-9. **Error monitoring** — No Sentry/error tracking. `errorLogger.ts` exists but only logs to console.
-
-10. **Payment integration** — User said to skip this for now.
+# VidyaMitra — Honest Implementation Status Report (April 4, 2026)
 
 ---
 
-## Implementation Plan
+## SCORECARD: What's Actually Working vs What's Broken
 
-### Step 1: Clean up stuck mastery sessions
-- Call `cleanup-stuck-sessions` edge function directly via curl
-- Set up a daily cron job using `cron.schedule` + `net.http_post` via the insert tool
+### IMPLEMENTED AND WORKING (verified)
 
-### Step 2: Seed verified answers
-- Insert 50+ verified Q&A pairs for NCERT Class 11-12 Physics (Laws of Motion, Kinematics, Gravitation) and Math (Sets, Relations, Trigonometry) into the `verified_answers` table
+| Item | Status | Evidence |
+|------|--------|----------|
+| NCERT textbook seeding | ✅ Working | 12 records in `curriculum_textbook_references` |
+| Verified answers seeding | ✅ Working | 48 records in `verified_answers` |
+| Simulated streaming (Tutor) | ✅ Working | `useStreamingText` hook integrated in `TutorMessage.tsx` |
+| Simulated streaming (Drishti) | ✅ Working | Hook integrated in `ScanResultView.tsx` |
+| Dashboard skeleton loaders | ✅ Working | `DashboardSkeleton.tsx` + 5 dashboard components updated |
+| Error logger with DB persistence | ✅ Working (code) | `errorLogger.ts` batches to `error_logs` table, 0 entries logged (no errors triggered yet — expected) |
+| PWA manifest + service worker | ✅ Working (basic) | `manifest.json`, `sw.js`, registration in `index.html` |
+| Cron jobs registered | ✅ Registered | 8 active cron jobs including 2 for cleanup |
+| Mastery test atomic scoring | ✅ Working | `submit_mastery_answer_atomic` function is correct |
+| Auth + multi-role system | ✅ Working | 21 profiles, `user_roles` table, `has_role()` function |
+| RLS security hardening | ✅ Working | 20+ policies, triggers for grade protection, wallet manipulation blocked |
 
-### Step 3: Build demo flow for Class 11 Physics
-- Ensure Chapter 1 (Physical World / Units & Measurements) has complete topic data in `curriculum_textbook_references`
-- Verify tutor chat works end-to-end for these topics
-- Ensure mastery test generation works for seeded content
+### BROKEN / NOT ACTUALLY WORKING
 
-### Step 4: Mobile responsiveness fixes
-- Audit DashboardHome, TutorChat, StudentDashboard at 375px and 647px
-- Fix overflow, sidebar collapse, and card layout issues
+| Item | Status | Root Cause |
+|------|--------|------------|
+| **Stuck session cleanup** | ❌ BROKEN | CHECK constraint on `mastery_test_sessions` only allows `'in_progress'` and `'completed'`. The edge function tries to set `status = 'abandoned'` — **silently fails every time**. The cron has been running daily doing nothing. **29 sessions remain stuck.** |
+| **`useMasteryTestFlow` hook** | ❌ DEAD CODE | Created but **never imported** anywhere. Zero usage across the codebase. The refactoring it was meant to accomplish was not completed. |
+| **`QuestionsTab` component** | ❌ DEAD CODE | Created but **never imported** in `StudentDashboard.tsx` or anywhere else. The decomposition was not completed. |
+| **Component decomposition** | ❌ NOT DONE | Plan said to extract tab content from `StudentDashboard.tsx` and mastery test state from `TutorChat.tsx`. Neither file was actually refactored to use the new extractions. Both remain monoliths. |
+| **Mobile responsiveness audit** | ❌ NOT DONE | No evidence of any responsive class changes. Many grids use fixed `grid-cols-2` without `sm:` breakpoints. No audit was performed. |
+| **Email delivery monitoring** | ❌ NOT DONE | No logging additions to `send-email` function. |
+| **Demo flow (Class 11 Physics)** | ⚠️ PARTIAL | Textbooks are seeded but no curated `chapter_topic_progress` walkthrough exists. 49 progress records exist but unclear if they form a coherent demo path. |
 
-### Step 5: Add Drishti streaming
-- Apply `useStreamingText` hook to `ScanResultView.tsx` for the AI feedback text
+### PWA — WORKING BUT WEAK
 
-### Step 6: Component decomposition
-- Extract tab content from `StudentDashboard.tsx` into separate components
-- Extract mastery test state management from `TutorChat.tsx` into a custom hook
-
-### Step 7: PWA setup
-- Add `manifest.json` with app icons and metadata
-- Add basic service worker for caching static assets
-
-### Step 8: Error logging improvement
-- Enhance `errorLogger.ts` to capture errors in a `error_logs` database table for admin review
+| Issue | Detail |
+|-------|--------|
+| Icons | Uses `placeholder.svg` for both 192x192 and 512x512 icons — will show generic icon on mobile home screen |
+| Offline | Only caches `/`, `/manifest.json`, `/placeholder.svg` — app is effectively unusable offline |
+| No install prompt | No `beforeinstallprompt` handling |
 
 ---
 
-## Technical Details
+## HONEST IMPLEMENTATION PERCENTAGE
 
-- **Stuck sessions**: Will use `supabase--curl_edge_functions` to trigger cleanup, then set up cron via SQL insert
-- **Verified answers schema**: Existing table has columns for question, answer, subject, topic, source, difficulty
-- **Demo flow**: Requires coordination between `curriculum_textbook_references`, `student_textbooks`, `chapter_topic_progress`, and the tutor/mastery edge functions
-- **Mobile fixes**: Focus on Tailwind responsive classes (`sm:`, `md:`, `lg:`) and flex/grid layouts
-- **PWA**: `vite-plugin-pwa` for automatic manifest and service worker generation
-- **Component decomposition**: Pure refactor, no behavior changes — extract into co-located files
+| Category | Items Planned | Fully Working | Broken/Dead | % Complete |
+|----------|:---:|:---:|:---:|:---:|
+| Tier 1 (Critical) | 5 | 3 | 2 | 60% |
+| Tier 2 (Should Do) | 4 | 2 | 2 | 50% |
+| Tier 3 (Nice to Have) | 3 | 0.5 | 2.5 | 17% |
+| **Overall** | **12** | **5.5** | **6.5** | **~46%** |
 
-Payment integration is explicitly excluded per user request.
+**Honest overall plan completion: 46%**
+
+---
+
+## WHAT NEEDS FIXING (Implementation Plan)
+
+### Fix 1: Stuck Session Cleanup (CRITICAL)
+The CHECK constraint must be altered to allow `'abandoned'` status, OR the cleanup function must use `'completed'` instead.
+- Migration: `ALTER TABLE mastery_test_sessions DROP CONSTRAINT mastery_test_sessions_status_check; ALTER TABLE mastery_test_sessions ADD CONSTRAINT mastery_test_sessions_status_check CHECK (status IN ('in_progress', 'completed', 'abandoned'));`
+- Then re-trigger the cleanup function
+- This unblocks 29 students who may have locked topics
+
+### Fix 2: Remove or Integrate Dead Code
+- `useMasteryTestFlow.ts` — either integrate into `TutorChat.tsx` or delete
+- `QuestionsTab.tsx` — either import into `StudentDashboard.tsx` replacing inline code, or delete
+- Dead code in a demo codebase is a red flag for Allen's technical due diligence
+
+### Fix 3: Complete Component Decomposition
+- Actually refactor `StudentDashboard.tsx` to import `QuestionsTab`
+- Actually refactor `TutorChat.tsx` to use `useMasteryTestFlow`
+- This is the stated goal but the wiring was never done
+
+### Fix 4: Mobile Responsiveness
+- Audit critical screens at 375px (mobile) viewport
+- Add `sm:` / `md:` responsive breakpoints to grid layouts in dashboard, tutor chat, and mastery test views
+- Fix sidebar collapse behavior
+
+### Fix 5: PWA Icons
+- Replace `placeholder.svg` with actual VidyaMitra branded icons (192x192 PNG and 512x512 PNG)
+
+### Fix 6: Email Monitoring
+- Add delivery status logging to the `send-email` edge function (log success/failure to `error_logs` or a dedicated table)
+
+---
+
+## TECHNICAL DETAILS
+
+- **Stuck sessions root cause**: `mastery_test_sessions_status_check` constraint = `CHECK (status IN ('in_progress', 'completed'))`. The `cleanup-stuck-sessions` function sets `status = 'abandoned'` which violates this constraint. The error is logged server-side but the function still returns HTTP 200 with `stuckTestsCleaned: 29` (misleading — it counted rows to update but the update failed).
+- **Dead code files**: `src/hooks/useMasteryTestFlow.ts` (created but 0 imports), `src/components/dashboard/QuestionsTab.tsx` (created but 0 imports)
+- **Cron duplication**: Jobs 8 and 9 are both `cleanup-stuck-sessions-daily` and `daily-cleanup-stuck-sessions` running at the same time `0 3 * * *` — duplicated, and both fail silently
+
