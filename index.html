@@ -32,11 +32,23 @@
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <script>
-      if ('serviceWorker' in navigator) {
-        window.addEventListener('load', () => {
-          navigator.serviceWorker.register('/sw.js').catch(() => {});
+      // Guard: only register SW in production, never in iframes or preview hosts
+      (function() {
+        if (!('serviceWorker' in navigator)) return;
+        var isInIframe = false;
+        try { isInIframe = window.self !== window.top; } catch(e) { isInIframe = true; }
+        var host = window.location.hostname;
+        var isPreview = host.includes('id-preview--') || host.includes('lovableproject.com') || host.includes('lovable.app');
+        if (isPreview || isInIframe) {
+          navigator.serviceWorker.getRegistrations().then(function(regs) {
+            regs.forEach(function(r) { r.unregister(); });
+          });
+          return;
+        }
+        window.addEventListener('load', function() {
+          navigator.serviceWorker.register('/sw.js').catch(function() {});
         });
-      }
+      })();
     </script>
   </body>
 </html>
