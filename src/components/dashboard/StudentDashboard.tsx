@@ -631,30 +631,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               sessionId={selectedSessionId}
               onBack={() => setSelectedSessionId(null)}
               onResume={async () => {
-                // Load the question associated with this session
-                try {
-                  const { data: sessionData } = await supabase
-                    .from('teaching_sessions')
-                    .select('question_id')
-                    .eq('id', selectedSessionId)
-                    .maybeSingle();
-                  
-                  if (sessionData?.question_id) {
-                    const { data: questionData } = await supabase
-                      .from('questions')
-                      .select('*')
-                      .eq('id', sessionData.question_id)
-                      .maybeSingle();
-                    
-                    if (questionData) {
-                      setCurrentQuestion(questionData);
-                    }
-                  }
-                } catch (err) {
-                  console.error('Error loading session question:', err);
-                }
                 setActiveTab('questions');
-                setShowChat(true);
+                toast.info('Navigate to the Questions tab to continue learning.');
               }}
             />
           ) : (
