@@ -53,26 +53,12 @@ interface StudentDashboardProps {
 export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const { t } = useTranslation();
   const [subject, setSubject] = useState('Math');
-  const [questionText, setQuestionText] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
-  const [hints, setHints] = useState<any[]>([]);
-  const [revealedLevel, setRevealedLevel] = useState(0);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<any>(null);
-  const [uploading, setUploading] = useState(false);
-  const [classificationWarning, setClassificationWarning] = useState<string | null>(null);
-  const [currentTutor, setCurrentTutor] = useState<string>('');
-  const [showChat, setShowChat] = useState(false);
   const [activeTab, setActiveTab] = useState('questions');
-  const [showExamMode, setShowExamMode] = useState(false);
-  const [answerVerified, setAnswerVerified] = useState(false);
   const [hasTextbook, setHasTextbook] = useState(false);
   const [textbookIndexId, setTextbookIndexId] = useState<string>("");
   const [hasTimeline, setHasTimeline] = useState(false);
   const [learningMode, setLearningMode] = useState<'learning' | 'test'>('learning');
-  const [hintsRequested, setHintsRequested] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [hasBaselineGrade, setHasBaselineGrade] = useState(false);
   
