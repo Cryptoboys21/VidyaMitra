@@ -1,8 +1,9 @@
-const CACHE_NAME = 'vidyamitra-v1';
+const CACHE_NAME = 'vidyamitra-v2';
 const STATIC_ASSETS = [
   '/',
   '/manifest.json',
-  '/placeholder.svg',
+  '/icon-192x192.png',
+  '/icon-512x512.png',
 ];
 
 // Install: cache static shell
@@ -41,8 +42,16 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // For static assets, cache-first
-  if (url.pathname.startsWith('/assets/') || url.pathname.endsWith('.svg') || url.pathname.endsWith('.css')) {
+  // For JS/CSS bundles and static assets, cache-first with network fallback
+  if (
+    url.pathname.startsWith('/assets/') ||
+    url.pathname.endsWith('.js') ||
+    url.pathname.endsWith('.css') ||
+    url.pathname.endsWith('.svg') ||
+    url.pathname.endsWith('.png') ||
+    url.pathname.endsWith('.jpg') ||
+    url.pathname.endsWith('.woff2')
+  ) {
     event.respondWith(
       caches.match(request).then((cached) => cached || fetch(request).then((response) => {
         if (response.ok) {
