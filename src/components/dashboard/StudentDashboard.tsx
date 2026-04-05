@@ -12,17 +12,12 @@ import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircl
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import TutorCard from "./TutorCard";
-import TutorChat from "./TutorChat";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import AnswerVerification from "./AnswerVerification";
-import ExamModeSelector from "./ExamModeSelector";
 import BookIndexUploader from "./BookIndexUploader";
 import TextbookMappingCard from "./TextbookMappingCard";
 import SetExamDate from "./SetExamDate";
 import PersonalizedRoadmap from "./PersonalizedRoadmap";
 import ProgressAnalytics from "./ProgressAnalytics";
-import TestModeInterface from "./TestModeInterface";
 import PaymentIntegration from "./PaymentIntegration";
 import BoardGradeDisplay from "./BoardGradeDisplay";
 import LanguageSelector from "./LanguageSelector";
@@ -49,6 +44,7 @@ import ChapterMasteryPage from "./ChapterMasteryPage";
 import TopicTutorPage from "./TopicTutorPage";
 import DrishtiScanner from "./DrishtiScanner";
 import { ParentLinkRequests } from "./ParentLinkRequests";
+import QuestionsTab from "./QuestionsTab";
 
 interface StudentDashboardProps {
   profile: any;
