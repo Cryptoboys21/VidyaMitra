@@ -12,17 +12,12 @@ import { Upload, Image as ImageIcon, AlertCircle, MessageCircle, Map, CheckCircl
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import TutorCard from "./TutorCard";
-import TutorChat from "./TutorChat";
 import ErrorBoundary from "@/components/ErrorBoundary";
-import AnswerVerification from "./AnswerVerification";
-import ExamModeSelector from "./ExamModeSelector";
 import BookIndexUploader from "./BookIndexUploader";
 import TextbookMappingCard from "./TextbookMappingCard";
 import SetExamDate from "./SetExamDate";
 import PersonalizedRoadmap from "./PersonalizedRoadmap";
 import ProgressAnalytics from "./ProgressAnalytics";
-import TestModeInterface from "./TestModeInterface";
 import PaymentIntegration from "./PaymentIntegration";
 import BoardGradeDisplay from "./BoardGradeDisplay";
 import LanguageSelector from "./LanguageSelector";
@@ -49,6 +44,7 @@ import ChapterMasteryPage from "./ChapterMasteryPage";
 import TopicTutorPage from "./TopicTutorPage";
 import DrishtiScanner from "./DrishtiScanner";
 import { ParentLinkRequests } from "./ParentLinkRequests";
+import QuestionsTab from "./QuestionsTab";
 
 interface StudentDashboardProps {
   profile: any;
@@ -57,26 +53,12 @@ interface StudentDashboardProps {
 export default function StudentDashboard({ profile }: StudentDashboardProps) {
   const { t } = useTranslation();
   const [subject, setSubject] = useState('Math');
-  const [questionText, setQuestionText] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [currentQuestion, setCurrentQuestion] = useState<any>(null);
-  const [hints, setHints] = useState<any[]>([]);
-  const [revealedLevel, setRevealedLevel] = useState(0);
-  const [imageFile, setImageFile] = useState<File | null>(null);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
   const [subscription, setSubscription] = useState<any>(null);
-  const [uploading, setUploading] = useState(false);
-  const [classificationWarning, setClassificationWarning] = useState<string | null>(null);
-  const [currentTutor, setCurrentTutor] = useState<string>('');
-  const [showChat, setShowChat] = useState(false);
   const [activeTab, setActiveTab] = useState('questions');
-  const [showExamMode, setShowExamMode] = useState(false);
-  const [answerVerified, setAnswerVerified] = useState(false);
   const [hasTextbook, setHasTextbook] = useState(false);
   const [textbookIndexId, setTextbookIndexId] = useState<string>("");
   const [hasTimeline, setHasTimeline] = useState(false);
   const [learningMode, setLearningMode] = useState<'learning' | 'test'>('learning');
-  const [hintsRequested, setHintsRequested] = useState(false);
   const [selectedSessionId, setSelectedSessionId] = useState<string | null>(null);
   const [hasBaselineGrade, setHasBaselineGrade] = useState(false);
   
@@ -184,397 +166,36 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     }
   };
 
-  useEffect(() => {
-    if (currentQuestion) {
-      loadHints();
-    }
-  }, [currentQuestion]);
-
   const checkTextbookStatus = async () => {
     try {
       const { data: textbooks, error } = await supabase
-        .from('textbook_indices')
-        .select('id')
-        .eq('student_id', profile.id)
-        .eq('processing_status', 'completed');
-
+        .from('textbook_indices').select('id').eq('student_id', profile.id).eq('processing_status', 'completed');
       if (error) throw error;
-
       if (textbooks && textbooks.length > 0) {
         setHasTextbook(true);
         setTextbookIndexId(textbooks[0].id);
-
-        // Check if timeline exists
         const { data: timeline } = await supabase
-          .from('learning_timeline')
-          .select('id')
-          .eq('student_id', profile.id)
-          .eq('textbook_index_id', textbooks[0].id)
-          .maybeSingle();
-
+          .from('learning_timeline').select('id').eq('student_id', profile.id).eq('textbook_index_id', textbooks[0].id).maybeSingle();
         setHasTimeline(!!timeline);
       }
-    } catch (error: any) {
-      console.error('Error checking textbook status:', error);
-      // Silent failure - non-critical feature
-    }
+    } catch (error: any) { console.error('Error checking textbook status:', error); }
   };
 
   const loadSubscription = async () => {
     try {
-      let { data, error } = await supabase
-        .from('subscriptions')
-        .select('*')
-        .eq('user_id', profile.id)
-        .maybeSingle();
-
+      let { data, error } = await supabase.from('subscriptions').select('*').eq('user_id', profile.id).maybeSingle();
       if (error) throw error;
-      
-      // Create free subscription if none exists
       if (!data) {
-        const { data: newSub, error: createError } = await supabase
-          .from('subscriptions')
-          .insert({
-            user_id: profile.id,
-            plan_type: 'free',
-            questions_limit: 10,
-            questions_used: 0,
-            status: 'active'
-          })
-          .select()
-          .single();
+        const { data: newSub, error: createError } = await supabase.from('subscriptions')
+          .insert({ user_id: profile.id, plan_type: 'free', questions_limit: 10, questions_used: 0, status: 'active' })
+          .select().single();
         if (createError) throw createError;
         data = newSub;
       }
-      
       setSubscription(data);
-    } catch (error: any) {
-      console.error('Error loading subscription:', error);
-      toast.error("Failed to load subscription details. Some features may be limited.");
-    }
+    } catch (error: any) { console.error('Error loading subscription:', error); toast.error("Failed to load subscription."); }
   };
 
-  const loadHints = async () => {
-    try {
-      const { data, error } = await supabase
-        .from('hints')
-        .select('*')
-        .eq('question_id', currentQuestion.id)
-        .order('level', { ascending: true });
-
-      if (error) throw error;
-      setHints(data || []);
-
-      // Handle image URL with signed URL (bucket is private)
-      if (currentQuestion.image_url) {
-        // Extract storage path if this is already a URL
-        let storagePath = currentQuestion.image_url;
-        if (currentQuestion.image_url.includes('storage/v1/object')) {
-          const urlObj = new URL(currentQuestion.image_url);
-          storagePath = urlObj.pathname.split('/object/public/question-images/')[1] || 
-                       urlObj.pathname.split('/object/sign/question-images/')[1] ||
-                       urlObj.pathname.split('/question-images/')[1];
-        }
-
-        if (storagePath) {
-          // Get signed URL (expires in 1 hour)
-          const { data: signedUrlData } = await supabase.storage
-            .from('question-images')
-            .createSignedUrl(storagePath, 3600);
-
-          if (signedUrlData?.signedUrl) {
-            setCurrentQuestion({ 
-              ...currentQuestion, 
-              image_url: signedUrlData.signedUrl
-            });
-          }
-        }
-      }
-    } catch (error: any) {
-      console.error('Error loading hints:', error);
-      toast.error("Failed to load hints. Please refresh the page.");
-    }
-  };
-
-  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-
-    if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size must be less than 5MB");
-      return;
-    }
-
-    setImageFile(file);
-    const reader = new FileReader();
-    reader.onloadend = () => {
-      setImagePreview(reader.result as string);
-    };
-    reader.readAsDataURL(file);
-  };
-
-  const uploadImage = async () => {
-    if (!imageFile) return null;
-
-    setUploading(true);
-    
-    try {
-      // Create form data for server-side validated upload
-      const formData = new FormData();
-      formData.append('file', imageFile);
-
-      // Get current session for auth
-      const { data: { session } } = await supabase.auth.getSession();
-      
-      if (!session) {
-        toast.error("Please log in to upload images");
-        return null;
-      }
-
-      // Call validated upload edge function
-      const { data, error } = await supabase.functions.invoke('upload-image-validated', {
-        body: formData,
-        headers: {
-          Authorization: `Bearer ${session.access_token}`
-        }
-      });
-
-      if (error) {
-        console.error('Upload error:', error);
-        throw error;
-      }
-
-      if (!data.success) {
-        const errorMsg = data.error || 'Upload failed';
-        
-        // Handle specific error cases
-        if (errorMsg.includes('quota exceeded') || errorMsg.includes('limit reached')) {
-          const quota = data.quota;
-          if (quota) {
-            toast.error(
-              `Storage limit reached: ${Math.round(quota.used / 1024 / 1024)}MB / ${Math.round(quota.limit / 1024 / 1024)}MB used. ` +
-              `Please delete old images or contact support to increase your limit.`
-            );
-          } else {
-            toast.error("Storage quota exceeded. Please delete old images.");
-          }
-        } else if (errorMsg.includes('File too large')) {
-          toast.error("Image size must be less than 5MB");
-        } else if (errorMsg.includes('Invalid file type')) {
-          toast.error("Only image files (JPEG, PNG, WEBP, GIF) are allowed");
-        } else {
-          toast.error(errorMsg);
-        }
-        return null;
-      }
-
-      // Upload successful
-      console.log('Image uploaded successfully:', data.path);
-      console.log('Storage quota:', `${Math.round(data.quota.used / 1024 / 1024)}MB / ${Math.round(data.quota.limit / 1024 / 1024)}MB`);
-      
-      return data.path;
-      
-    } catch (error: any) {
-      console.error('Error uploading image:', error);
-      
-      if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        toast.error("Network error while uploading image. Please check your connection.");
-      } else {
-        toast.error("Failed to upload image. Please try again.");
-      }
-      return null;
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const handleSubmitQuestion = async () => {
-    if (!subject || !questionText.trim()) {
-      toast.error("Please select a subject and enter your question");
-      return;
-    }
-
-    setLoading(true);
-    setClassificationWarning(null);
-
-    try {
-      // PHASE 2 FIX: Check quota before processing question
-      const { data: quotaCheck, error: quotaError } = await supabase.functions.invoke('check-quota', {
-        body: { userId: profile.id }
-      });
-
-      if (quotaError) {
-        console.error('Quota check failed:', quotaError);
-        toast.error("Failed to verify quota. Please try again.");
-        setLoading(false);
-        return;
-      }
-
-      if (!quotaCheck.allowed) {
-        const used = quotaCheck.subscription?.questions_used ?? 0;
-        const limit = quotaCheck.subscription?.questions_limit ?? 0;
-        toast.error(
-          `Question limit reached! You've used ${used} of ${limit} questions. ` +
-          `Please upgrade your plan to continue learning.`,
-          { duration: 6000 }
-        );
-        setLoading(false);
-        setActiveTab('upgrade'); // Redirect to upgrade tab
-        return;
-      }
-
-      // Log remaining quota for user awareness
-      const remaining = (quotaCheck.subscription?.questions_limit ?? 0) - (quotaCheck.subscription?.questions_used ?? 0);
-      if (remaining <= 5 && remaining > 0) {
-        toast.warning(`${remaining} questions remaining in your plan`, { duration: 4000 });
-      }
-      let imageUrl = null;
-      if (imageFile) {
-        imageUrl = await uploadImage();
-        if (!imageUrl) {
-          setLoading(false);
-          return;
-        }
-      }
-
-      const { data: classificationData, error: classificationError } = await supabase.functions.invoke('classify-question', {
-        body: {
-          questionText,
-          selectedSubject: subject,
-          academicLevel
-        }
-      });
-
-      if (classificationError) throw classificationError;
-
-      if (classificationData.warning) {
-        setClassificationWarning(classificationData.warning);
-      }
-
-      // Use specialized tutor routing from classification
-      const detectedSubject = classificationData.detected_subject || subject;
-      const recommendedTutor = classificationData.tutor_recommendation || detectedSubject;
-      
-      // Map tutor recommendation to function name
-      const tutorFunctionName = `tutor-${recommendedTutor.toLowerCase().replace(/\s+/g, '-')}`;
-      
-      // Show redirection message if classified differently
-      if (classificationData.needs_redirection && classificationData.redirection_message) {
-        toast.info(classificationData.redirection_message, { duration: 5000 });
-      }
-
-      const { data: questionData, error: questionError } = await supabase
-        .from('questions')
-        .insert({
-          student_id: profile.id,
-          subject: detectedSubject,
-          question_text: questionText,
-          image_url: imageUrl,
-          academic_level: academicLevel,
-          detected_topic: classificationData.topic,
-          difficulty_level: classificationData.difficulty,
-          tutor_type: tutorFunctionName
-        })
-        .select()
-        .single();
-
-      if (questionError) throw questionError;
-
-      // Phase 2: Start teaching session with classified tutor
-      console.log('Starting teaching session with:', tutorFunctionName, '(classified from:', subject, ')');
-      
-      let tutorResponse;
-      let tutorName = 'Your Tutor';
-      let conversationId;
-      
-      try {
-        const { data, error: tutorError } = await supabase.functions.invoke(tutorFunctionName, {
-          body: {
-            questionId: questionData.id,
-            questionText,
-            topic: classificationData.topic,
-            academicLevel,
-            imageUrl,
-            conversationId: null, // New session
-            userMessage: null // First message
-          }
-        });
-
-        if (tutorError) {
-          console.warn(`Specialized tutor ${tutorFunctionName} failed:`, tutorError);
-          throw tutorError;
-        }
-        
-        tutorResponse = data.tutorResponse;
-        tutorName = data.tutorName || 'Your Tutor';
-        conversationId = data.conversationId;
-        
-      } catch (error) {
-        console.error('Tutor invocation failed, rolling back question credit:', error);
-        // Rollback the consumed question credit since tutor failed
-        try {
-          await supabase.functions.invoke('rollback-question');
-          console.log('Question credit rolled back successfully');
-        } catch (rollbackErr) {
-          console.error('Failed to rollback question credit:', rollbackErr);
-        }
-        throw error;
-      }
-
-      setCurrentQuestion(questionData);
-      toast.success(`${tutorName} is ready to teach! Open the chat to learn.`);
-      setRevealedLevel(0);
-      setAnswerVerified(false);
-      setShowChat(true); // Automatically open chat for teaching session
-
-    } catch (error: any) {
-      console.error('Error submitting question:', error);
-      
-      // Provide specific error messages based on error type
-      if (error.message?.includes('429')) {
-        toast.error("Too many requests. Please wait a moment and try again.");
-      } else if (error.message?.includes('402')) {
-        toast.error("AI service quota exceeded. Please contact support to add credits.");
-      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        toast.error("Network error. Please check your connection and try again.");
-      } else if (error.message?.includes('quota')) {
-        toast.error("Daily question limit reached. Upgrade your plan for unlimited questions.");
-      } else if (error.message?.includes('storage')) {
-        toast.error("Failed to upload image. Please try a smaller file or contact support.");
-      } else {
-        toast.error(error.message || "Failed to submit question. Please try again or contact support if the issue persists.");
-      }
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const revealNextHint = () => {
-    if (revealedLevel < hints.length) {
-      setRevealedLevel(prev => prev + 1);
-      toast.success(`Hint ${revealedLevel + 1} revealed!`);
-    }
-  };
-
-  const startNewQuestion = () => {
-    setCurrentQuestion(null);
-    setQuestionText('');
-    setImageFile(null);
-    setImagePreview(null);
-    setHints([]);
-    setRevealedLevel(0);
-    setClassificationWarning(null);
-    setShowChat(false);
-    setCurrentTutor('');
-    setShowExamMode(false);
-    setAnswerVerified(false);
-  };
-
-  const handleExamModeSelect = (examType: string, tutorType: string) => {
-    setCurrentTutor(tutorType);
-    setShowExamMode(false);
-    toast.success(`${examType} mode activated! You'll get exam-specific guidance.`);
-  };
 
   const getQuotaBadgeColor = () => {
     if (!subscription) return "secondary";
@@ -583,8 +204,6 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     if (percentUsed >= 70) return "default";
     return "secondary";
   };
-
-  const revealedHints = hints.slice(0, revealedLevel);
 
   const [showEduCoinsWallet, setShowEduCoinsWallet] = useState(false);
 
@@ -970,326 +589,14 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
         </TabsContent>
 
         <TabsContent value="questions" className="space-y-6">
-          {!currentQuestion ? (
-            <Card variant="glass" className="shadow-lg">
-              <CardHeader className="space-y-2">
-                <CardTitle className="flex items-center gap-3 text-2xl">
-                  <div className="p-2 rounded-lg bg-gradient-to-br from-primary/10 to-secondary/10">
-                    <HelpCircle className="w-6 h-6 text-primary" />
-                  </div>
-                  {t('dashboard.askYourQuestion')}
-                </CardTitle>
-                <CardDescription className="text-base">
-                  {learningMode === 'learning' 
-                    ? t('dashboard.askQuestionDesc')
-                    : t('dashboard.askQuestionDescTest')}
-                </CardDescription>
-              </CardHeader>
-              <CardContent className="space-y-6">
-                {!currentTutor && !showExamMode ? (
-                  <>
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="subject">{t('dashboard.subject')}</Label>
-                        <Select value={subject} onValueChange={setSubject}>
-                          <SelectTrigger>
-                            <SelectValue />
-                          </SelectTrigger>
-                          <SelectContent>
-                            {subjects.map(s => (
-                              <SelectItem key={s} value={s}>{t(`subjects.${s}`)}</SelectItem>
-                            ))}
-                          </SelectContent>
-                        </Select>
-                      </div>
-                    </div>
-
-                    <div className="space-y-2">
-                      <Label>{t('dashboard.chooseYourTutor')}</Label>
-                      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5">
-                        {subjects.map(s => (
-                          <TutorCard
-                            key={s}
-                            subject={s}
-                            isSelected={subject === s}
-                            onClick={() => setSubject(s)}
-                          />
-                        ))}
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                      <Button 
-                        onClick={() => setCurrentTutor(subject)} 
-                        disabled={!subject}
-                        className="w-full"
-                        size="lg"
-                      >
-                        {t('dashboard.continueWithTutor').replace('{subject}', t(`subjects.${subject}`))}
-                      </Button>
-
-                      {/* Only show exam mode for Grade 11+, college, and professional students */}
-                      {(profile.grade >= 11 || profile.education_level === 'college' || 
-                        profile.education_level === 'professional' || 
-                        profile.education_level === 'competitive_exam' || profile.education_level === 'competitive-exam') && (
-                        <>
-                          <div className="relative">
-                            <div className="absolute inset-0 flex items-center">
-                              <span className="w-full border-t" />
-                            </div>
-                            <div className="relative flex justify-center text-xs uppercase">
-                              <span className="bg-background px-2 text-muted-foreground">
-                                {t('dashboard.or')}
-                              </span>
-                            </div>
-                          </div>
-
-                          <Button 
-                            onClick={() => setShowExamMode(true)} 
-                            variant="outline"
-                            className="w-full"
-                          >
-                            {t('dashboard.chooseExamMode')}
-                          </Button>
-                        </>
-                      )}
-                    </div>
-                  </>
-                ) : showExamMode ? (
-                  <>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => setShowExamMode(false)}
-                      className="mb-4"
-                    >
-                      {t('dashboard.backToTutorSelection')}
-                    </Button>
-                    <ExamModeSelector 
-                      onSelectMode={handleExamModeSelect}
-                      subject={subject}
-                    />
-                  </>
-                ) : (
-                  <>
-                    <Button 
-                      variant="ghost" 
-                      onClick={() => {
-                        setCurrentTutor('');
-                        setShowExamMode(false);
-                      }}
-                      className="mb-4"
-                    >
-                      {t('dashboard.changeTutor')}
-                    </Button>
-
-                    <div className="space-y-4">
-                      <div className="space-y-2">
-                        <Label htmlFor="question">{t('dashboard.yourQuestion')}</Label>
-                        <Textarea
-                          id="question"
-                          placeholder={t('dashboard.questionPlaceholder')}
-                          value={questionText}
-                          onChange={(e) => setQuestionText(e.target.value)}
-                          className="min-h-[120px]"
-                        />
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label htmlFor="image-upload">{t('dashboard.uploadImage')}</Label>
-                        <div className="flex items-center gap-2">
-                          <Input
-                            id="image-upload"
-                            type="file"
-                            accept="image/*"
-                            onChange={handleImageSelect}
-                            disabled={uploading || loading}
-                          />
-                          <Button
-                            variant="outline"
-                            size="icon"
-                            onClick={() => document.getElementById('image-upload')?.click()}
-                            disabled={uploading || loading}
-                          >
-                            <ImageIcon className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </div>
-
-                      {imagePreview && (
-                        <div className="border rounded-lg p-4">
-                          <img src={imagePreview} alt="Preview" className="max-h-48 mx-auto" />
-                        </div>
-                      )}
-
-                      {classificationWarning && (
-                        <Alert>
-                          <AlertCircle className="w-4 h-4" />
-                          <AlertDescription>{classificationWarning}</AlertDescription>
-                        </Alert>
-                      )}
-
-                      <Button 
-                        onClick={handleSubmitQuestion}
-                        disabled={loading || uploading || !questionText.trim()}
-                        className="w-full"
-                      >
-                        {loading ? t('dashboard.processing') : learningMode === 'learning' ? t('dashboard.startLearningSession') : t('dashboard.submitQuestion')}
-                      </Button>
-                    </div>
-                  </>
-                )}
-              </CardContent>
-            </Card>
-          ) : (
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <div className="flex items-start justify-between">
-                    <div className="flex-1">
-                      <CardTitle>Your Question</CardTitle>
-                      <Badge variant="secondary" className="mt-2">{currentQuestion.subject}</Badge>
-                    </div>
-                    <Button variant="outline" size="sm" onClick={startNewQuestion}>
-                      Ask New Question
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <p className="text-sm">{currentQuestion.question_text}</p>
-                  {currentQuestion.image_url && (
-                    <img 
-                      src={currentQuestion.image_url} 
-                      alt="Question" 
-                      className="max-w-full rounded-lg border"
-                    />
-                  )}
-                </CardContent>
-              </Card>
-
-              {!showChat && learningMode === 'test' && (
-                <TestModeInterface 
-                  questionId={currentQuestion.id}
-                  onRequestHints={() => loadHints()}
-                  onAskTutor={() => setShowChat(true)}
-                />
-              )}
-
-              {!showChat && learningMode === 'learning' && (
-                <>
-                  <Card>
-                    <CardHeader>
-                      <CardTitle className="flex items-center justify-between">
-                        <span>💡 Teaching with {
-                          currentQuestion.tutor_type === 'tutor-math' ? 'Prof. Akash' :
-                          currentQuestion.tutor_type === 'tutor-physics' ? 'Dr. Priya Sharma' :
-                          currentQuestion.tutor_type === 'tutor-chemistry' ? 'Prof. Rajesh Kumar' :
-                          currentQuestion.tutor_type === 'tutor-biology' ? 'Dr. Meera Patel' :
-                          currentQuestion.tutor_type === 'tutor-computer-science' ? 'Arjun Singh' :
-                          currentQuestion.tutor_type === 'tutor-jee-math' ? 'Prof. Anand Kumar' :
-                          currentQuestion.tutor_type === 'tutor-neet-biology' ? 'Dr. Sunita Reddy' :
-                          currentQuestion.tutor_type === 'tutor-english' ? 'Prof. Sarah Williams' :
-                          currentQuestion.tutor_type === 'tutor-hindi' ? 'Prof. Ravi Sharma' :
-                          currentQuestion.tutor_type === 'tutor-history' ? 'Prof. Arjun Desai' :
-                          currentQuestion.tutor_type === 'tutor-geography' ? 'Dr. Kavita Nair' :
-                          currentQuestion.tutor_type === 'tutor-economics' ? 'Prof. Vikram Malhotra' :
-                          currentQuestion.tutor_type === 'tutor-social-science' ? 'Dr. Anjali Verma' :
-                          currentQuestion.tutor_type === 'tutor-accountancy' ? 'CA Priya Singh' :
-                          currentQuestion.tutor_type === 'tutor-business-studies' ? 'Prof. Rahul Gupta' :
-                          currentQuestion.tutor_type === 'tutor-environmental-studies' ? 'Dr. Maya Reddy' :
-                          currentQuestion.tutor_type === 'tutor-general-knowledge' ? 'Prof. Suresh Kumar' :
-                          currentQuestion.tutor_type === 'tutor-cat' ? 'Prof. Amit Agarwal' :
-                          currentQuestion.tutor_type === 'tutor-company-secretary' ? 'CS Ramesh Iyer' :
-                          currentQuestion.tutor_type === 'tutor-cma' ? 'CMA Sunil Kapoor' :
-                          currentQuestion.tutor_type === 'tutor-cfa' ? 'Dr. Michael Chen' :
-                          currentQuestion.tutor_type === 'tutor-anatomy' ? 'Dr. Pradeep Nair' :
-                          currentQuestion.tutor_type === 'tutor-pharmacology' ? 'Dr. Smita Rao' :
-                          currentQuestion.tutor_type === 'tutor-data-structures' ? 'Prof. Karan Mehta' :
-                          currentQuestion.tutor_type === 'tutor-operating-systems' ? 'Prof. Deepak Shah' :
-                          currentQuestion.tutor_type === 'tutor-taxation' ? 'CA Rajesh Khanna' :
-                          currentQuestion.tutor_type === 'tutor-financial-accounting' ? 'Prof. Neha Gupta' :
-                          currentQuestion.tutor_type === 'tutor-art-concepts' ? 'Prof. Anjali Bose' :
-                          'Your Tutor'
-                        }</span>
-                        <Badge variant="secondary">{currentQuestion.subject}</Badge>
-                      </CardTitle>
-                      <CardDescription>
-                        Reveal hints progressively to build understanding ({revealedHints.length}/{hints.length})
-                      </CardDescription>
-                    </CardHeader>
-                    <CardContent className="space-y-4">
-                      {revealedHints.map((hint, index) => (
-                        <div key={hint.id} className="p-4 bg-secondary/20 rounded-lg">
-                          <div className="flex items-start gap-2">
-                            <Badge variant="outline">Hint {index + 1}</Badge>
-                            <p className="text-sm flex-1">{hint.hint_text}</p>
-                          </div>
-                        </div>
-                      ))}
-
-                      {revealedLevel < hints.length ? (
-                        <Button onClick={revealNextHint} variant="outline" className="w-full">
-                          Reveal Next Hint
-                        </Button>
-                      ) : (
-                        <Alert className="bg-success/10">
-                          <CheckCircle2 className="w-4 h-4" />
-                          <AlertDescription>
-                            All hints revealed! Now you can chat with the tutor or verify your answer.
-                          </AlertDescription>
-                        </Alert>
-                      )}
-                    </CardContent>
-                  </Card>
-
-                  {revealedLevel === hints.length && !answerVerified && (
-                    <AnswerVerification
-                      questionId={currentQuestion.id}
-                      questionText={currentQuestion.question_text}
-                      subject={currentQuestion.subject}
-                      topic={currentQuestion.detected_topic}
-                      onVerified={(isCorrect) => setAnswerVerified(true)}
-                    />
-                  )}
-
-                  {revealedLevel >= 3 && (
-                    <div className="flex gap-2">
-                      <Tooltip>
-                        <TooltipTrigger asChild>
-                          <Button
-                            onClick={() => setShowChat(true)}
-                            disabled={revealedLevel < 3}
-                            className="flex-1"
-                            variant={revealedLevel >= 3 ? "default" : "secondary"}
-                          >
-                            <MessageCircle className="w-4 h-4 mr-2" />
-                            {revealedLevel >= 3 ? "Chat with Tutor" : "Chat (Locked)"}
-                          </Button>
-                        </TooltipTrigger>
-                        {revealedLevel < 3 && (
-                          <TooltipContent>
-                            Reveal {3 - revealedLevel} more hints to unlock chat
-                          </TooltipContent>
-                        )}
-                      </Tooltip>
-                    </div>
-                  )}
-                </>
-              )}
-
-              {showChat && (
-                <ErrorBoundary>
-                  <TutorChat
-                    questionId={currentQuestion.id}
-                    tutorType={currentQuestion.tutor_type}
-                    tutorName={`${currentQuestion.subject} Tutor`}
-                    topic={currentQuestion.detected_topic || currentQuestion.subject}
-                    academicLevel={currentQuestion.academic_level}
-                    onClose={() => setShowChat(false)}
-                  />
-                </ErrorBoundary>
-              )}
-            </div>
-          )}
+          <QuestionsTab
+            profile={profile}
+            subjects={subjects}
+            academicLevel={academicLevel}
+            learningMode={learningMode}
+            subscription={subscription}
+            onTabChange={setActiveTab}
+          />
         </TabsContent>
 
         <TabsContent value="roadmap" className="space-y-6">
@@ -1324,30 +631,8 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
               sessionId={selectedSessionId}
               onBack={() => setSelectedSessionId(null)}
               onResume={async () => {
-                // Load the question associated with this session
-                try {
-                  const { data: sessionData } = await supabase
-                    .from('teaching_sessions')
-                    .select('question_id')
-                    .eq('id', selectedSessionId)
-                    .maybeSingle();
-                  
-                  if (sessionData?.question_id) {
-                    const { data: questionData } = await supabase
-                      .from('questions')
-                      .select('*')
-                      .eq('id', sessionData.question_id)
-                      .maybeSingle();
-                    
-                    if (questionData) {
-                      setCurrentQuestion(questionData);
-                    }
-                  }
-                } catch (err) {
-                  console.error('Error loading session question:', err);
-                }
                 setActiveTab('questions');
-                setShowChat(true);
+                toast.info('Navigate to the Questions tab to continue learning.');
               }}
             />
           ) : (
