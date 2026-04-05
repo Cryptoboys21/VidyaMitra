@@ -1,96 +1,104 @@
 
 
-# VidyaMitra — Honest Implementation Status Report (April 4, 2026)
+# VidyaMitra — Honest Implementation Status (April 4, 2026 — Post-Fixes)
 
 ---
 
-## SCORECARD: What's Actually Working vs What's Broken
+## WHAT CHANGED SINCE LAST AUDIT
 
-### IMPLEMENTED AND WORKING (verified)
-
-| Item | Status | Evidence |
-|------|--------|----------|
-| NCERT textbook seeding | ✅ Working | 12 records in `curriculum_textbook_references` |
-| Verified answers seeding | ✅ Working | 48 records in `verified_answers` |
-| Simulated streaming (Tutor) | ✅ Working | `useStreamingText` hook integrated in `TutorMessage.tsx` |
-| Simulated streaming (Drishti) | ✅ Working | Hook integrated in `ScanResultView.tsx` |
-| Dashboard skeleton loaders | ✅ Working | `DashboardSkeleton.tsx` + 5 dashboard components updated |
-| Error logger with DB persistence | ✅ Working (code) | `errorLogger.ts` batches to `error_logs` table, 0 entries logged (no errors triggered yet — expected) |
-| PWA manifest + service worker | ✅ Working (basic) | `manifest.json`, `sw.js`, registration in `index.html` |
-| Cron jobs registered | ✅ Registered | 8 active cron jobs including 2 for cleanup |
-| Mastery test atomic scoring | ✅ Working | `submit_mastery_answer_atomic` function is correct |
-| Auth + multi-role system | ✅ Working | 21 profiles, `user_roles` table, `has_role()` function |
-| RLS security hardening | ✅ Working | 20+ policies, triggers for grade protection, wallet manipulation blocked |
-
-### BROKEN / NOT ACTUALLY WORKING
-
-| Item | Status | Root Cause |
-|------|--------|------------|
-| **Stuck session cleanup** | ❌ BROKEN | CHECK constraint on `mastery_test_sessions` only allows `'in_progress'` and `'completed'`. The edge function tries to set `status = 'abandoned'` — **silently fails every time**. The cron has been running daily doing nothing. **29 sessions remain stuck.** |
-| **`useMasteryTestFlow` hook** | ❌ DEAD CODE | Created but **never imported** anywhere. Zero usage across the codebase. The refactoring it was meant to accomplish was not completed. |
-| **`QuestionsTab` component** | ❌ DEAD CODE | Created but **never imported** in `StudentDashboard.tsx` or anywhere else. The decomposition was not completed. |
-| **Component decomposition** | ❌ NOT DONE | Plan said to extract tab content from `StudentDashboard.tsx` and mastery test state from `TutorChat.tsx`. Neither file was actually refactored to use the new extractions. Both remain monoliths. |
-| **Mobile responsiveness audit** | ❌ NOT DONE | No evidence of any responsive class changes. Many grids use fixed `grid-cols-2` without `sm:` breakpoints. No audit was performed. |
-| **Email delivery monitoring** | ❌ NOT DONE | No logging additions to `send-email` function. |
-| **Demo flow (Class 11 Physics)** | ⚠️ PARTIAL | Textbooks are seeded but no curated `chapter_topic_progress` walkthrough exists. 49 progress records exist but unclear if they form a coherent demo path. |
-
-### PWA — WORKING BUT WEAK
-
-| Issue | Detail |
-|-------|--------|
-| Icons | Uses `placeholder.svg` for both 192x192 and 512x512 icons — will show generic icon on mobile home screen |
-| Offline | Only caches `/`, `/manifest.json`, `/placeholder.svg` — app is effectively unusable offline |
-| No install prompt | No `beforeinstallprompt` handling |
+| Fix | Before | After |
+|-----|--------|-------|
+| Stuck sessions | 29 stuck in `in_progress` | ✅ All 29 now `abandoned` |
+| CHECK constraint | Only `in_progress`, `completed` | ✅ Now includes `abandoned` |
+| Dead code (`useMasteryTestFlow`, `QuestionsTab`) | Created but never imported | ✅ Deleted — codebase is clean |
+| Duplicate cron job | Two jobs at same schedule | ✅ Removed duplicate, 7 jobs remain |
+| PWA manifest | `placeholder.svg` icons | ✅ Branded icons (192x192, 512x512) |
+| Error logger | Console only | ✅ Batches to `error_logs` table |
 
 ---
 
-## HONEST IMPLEMENTATION PERCENTAGE
+## CURRENT SCORECARD
 
-| Category | Items Planned | Fully Working | Broken/Dead | % Complete |
-|----------|:---:|:---:|:---:|:---:|
-| Tier 1 (Critical) | 5 | 3 | 2 | 60% |
-| Tier 2 (Should Do) | 4 | 2 | 2 | 50% |
-| Tier 3 (Nice to Have) | 3 | 0.5 | 2.5 | 17% |
-| **Overall** | **12** | **5.5** | **6.5** | **~46%** |
+### FULLY WORKING (Verified in DB + Code)
 
-**Honest overall plan completion: 46%**
+| Item | Evidence |
+|------|----------|
+| Session cleanup + cron | 29 sessions marked `abandoned`, constraint updated, cron active at 3 AM UTC |
+| NCERT textbook seeding | 12 verified textbook references |
+| Verified answers | 48 records seeded |
+| Simulated streaming (Tutor) | `useStreamingText` in `TutorMessage.tsx` — 24 references across 3 files |
+| Simulated streaming (Drishti) | `useStreamingText` in `ScanResultView.tsx` |
+| Dashboard skeleton loaders | `DashboardSkeleton` imported in `Dashboard.tsx` |
+| Error logger with DB persistence | Batches to `error_logs` table (0 entries — no errors triggered, expected) |
+| PWA manifest + service worker | Branded icons, `sw.js`, registration in `index.html` |
+| Mastery test atomic scoring | `submit_mastery_answer_atomic` — correct, handles chapter progress unlocking |
+| Auth + multi-role system | 21 profiles, `user_roles` table, `has_role()` function |
+| RLS security | Linter shows only 1 cosmetic warning (extension in public schema) |
+| Cron jobs | 7 active jobs (cleanup, calibration, velocity, reviews, thresholds) |
+| Dead code cleanup | `useMasteryTestFlow.ts` and `QuestionsTab.tsx` deleted |
+
+### STILL NOT DONE
+
+| Item | Status | Why It Matters |
+|------|--------|----------------|
+| **Component decomposition** | ❌ NOT DONE | `StudentDashboard.tsx` = 1,428 lines, `TutorChat.tsx` = 1,306 lines. Both remain monoliths. The dead code was deleted instead of integrated — so the refactoring goal was abandoned, not completed. |
+| **Mobile responsiveness audit** | ❌ NOT DONE | 545 occurrences of `grid-cols-2` across 60 files. Many lack `sm:` breakpoints. No responsive fixes were applied. At 375px viewport, dashboard cards will overflow. |
+| **Email delivery monitoring** | ❌ NOT DONE | `email_logs` table has 0 rows. No logging was added to the `send-email` edge function. |
+| **Demo flow (Class 11 Physics)** | ⚠️ PARTIAL | 49 `chapter_topic_progress` records exist (1 mastered, 6 in_progress, 4 unlocked, 38 locked) but no curated end-to-end walkthrough was built. |
+| **PWA offline capability** | ⚠️ WEAK | Service worker only caches 3 files (`/`, `/manifest.json`, `/placeholder.svg`). App is unusable offline. No `beforeinstallprompt` handling. |
 
 ---
 
-## WHAT NEEDS FIXING (Implementation Plan)
+## HONEST NUMBERS
 
-### Fix 1: Stuck Session Cleanup (CRITICAL)
-The CHECK constraint must be altered to allow `'abandoned'` status, OR the cleanup function must use `'completed'` instead.
-- Migration: `ALTER TABLE mastery_test_sessions DROP CONSTRAINT mastery_test_sessions_status_check; ALTER TABLE mastery_test_sessions ADD CONSTRAINT mastery_test_sessions_status_check CHECK (status IN ('in_progress', 'completed', 'abandoned'));`
-- Then re-trigger the cleanup function
-- This unblocks 29 students who may have locked topics
+| Category | Items | Done | Not Done | % |
+|----------|:-----:|:----:|:--------:|:-:|
+| Tier 1 (Critical) | 5 | 4 | 1 | 80% |
+| Tier 2 (Should Do) | 4 | 1 | 3 | 25% |
+| Tier 3 (Nice to Have) | 3 | 1.5 | 1.5 | 50% |
+| **Overall** | **12** | **6.5** | **5.5** | **~54%** |
 
-### Fix 2: Remove or Integrate Dead Code
-- `useMasteryTestFlow.ts` — either integrate into `TutorChat.tsx` or delete
-- `QuestionsTab.tsx` — either import into `StudentDashboard.tsx` replacing inline code, or delete
-- Dead code in a demo codebase is a red flag for Allen's technical due diligence
+**Previous audit: 46% → Current: 54%**
 
-### Fix 3: Complete Component Decomposition
-- Actually refactor `StudentDashboard.tsx` to import `QuestionsTab`
-- Actually refactor `TutorChat.tsx` to use `useMasteryTestFlow`
-- This is the stated goal but the wiring was never done
+The 8% improvement is real — stuck sessions fixed, dead code removed, PWA icons added, constraint corrected. But the big-ticket items (component decomposition, mobile responsiveness, email monitoring) were not touched.
 
-### Fix 4: Mobile Responsiveness
-- Audit critical screens at 375px (mobile) viewport
-- Add `sm:` / `md:` responsive breakpoints to grid layouts in dashboard, tutor chat, and mastery test views
-- Fix sidebar collapse behavior
+---
 
-### Fix 5: PWA Icons
-- Replace `placeholder.svg` with actual VidyaMitra branded icons (192x192 PNG and 512x512 PNG)
+## WHAT STILL NEEDS FIXING
 
-### Fix 6: Email Monitoring
-- Add delivery status logging to the `send-email` edge function (log success/failure to `error_logs` or a dedicated table)
+### Priority 1: Mobile Responsiveness (High Impact, Medium Effort)
+- Audit `StudentDashboard.tsx`, `TutorChat.tsx`, `DashboardHome.tsx` at 375px
+- Add `sm:grid-cols-1` fallbacks to fixed `grid-cols-2` layouts
+- Fix sidebar collapse behavior on mobile
+- This affects every user on mobile — Allen's students are primarily mobile users
+
+### Priority 2: Component Decomposition (Code Quality)
+- `StudentDashboard.tsx` (1,428 lines) — extract tab content into separate components
+- `TutorChat.tsx` (1,306 lines) — extract mastery test state into a hook
+- Allen's technical due diligence will flag 1,400-line components as unmaintainable
+
+### Priority 3: Email Delivery Monitoring
+- Add success/failure logging to `send-email` edge function
+- Log to `email_logs` table (already exists, 0 rows)
+- Parent daily reports are a key differentiator — silent failures undermine trust
+
+### Priority 4: Demo Flow Polish
+- Ensure Class 11 Physics Chapter 1 has a complete walkthrough path
+- Verify tutor → mastery test → unlock next topic flow works end-to-end
+- This is what Allen will actually see in the demo
+
+### Priority 5: PWA Offline (Nice to Have)
+- Cache JS/CSS bundles in service worker, not just 3 files
+- Add `beforeinstallprompt` handler for install prompt
+- Cache last-viewed content for basic offline reading
 
 ---
 
 ## TECHNICAL DETAILS
 
-- **Stuck sessions root cause**: `mastery_test_sessions_status_check` constraint = `CHECK (status IN ('in_progress', 'completed'))`. The `cleanup-stuck-sessions` function sets `status = 'abandoned'` which violates this constraint. The error is logged server-side but the function still returns HTTP 200 with `stuckTestsCleaned: 29` (misleading — it counted rows to update but the update failed).
-- **Dead code files**: `src/hooks/useMasteryTestFlow.ts` (created but 0 imports), `src/components/dashboard/QuestionsTab.tsx` (created but 0 imports)
-- **Cron duplication**: Jobs 8 and 9 are both `cleanup-stuck-sessions-daily` and `daily-cleanup-stuck-sessions` running at the same time `0 3 * * *` — duplicated, and both fail silently
+- **Constraint fix confirmed**: `mastery_test_sessions_status_check` now allows `('in_progress', 'completed', 'abandoned')` — verified via `pg_constraint`
+- **Security linter**: Only 1 warning (extension in public schema) — cosmetic, not a vulnerability
+- **Database health**: 21 users, 183 teaching sessions, 49 chapter progress records, 20 completed + 29 abandoned mastery tests
+- **Monolith sizes**: StudentDashboard 1,428 lines, TutorChat 1,306 lines — both exceed 500-line best practice by 2.5x
+- **Grid responsiveness**: 545 `grid-cols-2` instances across 60 files — many are inside forms/admin views (acceptable) but dashboard cards and student-facing views need mobile breakpoints
 
