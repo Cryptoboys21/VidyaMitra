@@ -166,6 +166,36 @@ export default function StudentDashboard({ profile }: StudentDashboardProps) {
     }
   };
 
+  const checkTextbookStatus = async () => {
+    try {
+      const { data: textbooks, error } = await supabase
+        .from('textbook_indices').select('id').eq('student_id', profile.id).eq('processing_status', 'completed');
+      if (error) throw error;
+      if (textbooks && textbooks.length > 0) {
+        setHasTextbook(true);
+        setTextbookIndexId(textbooks[0].id);
+        const { data: timeline } = await supabase
+          .from('learning_timeline').select('id').eq('student_id', profile.id).eq('textbook_index_id', textbooks[0].id).maybeSingle();
+        setHasTimeline(!!timeline);
+      }
+    } catch (error: any) { console.error('Error checking textbook status:', error); }
+  };
+
+  const loadSubscription = async () => {
+    try {
+      let { data, error } = await supabase.from('subscriptions').select('*').eq('user_id', profile.id).maybeSingle();
+      if (error) throw error;
+      if (!data) {
+        const { data: newSub, error: createError } = await supabase.from('subscriptions')
+          .insert({ user_id: profile.id, plan_type: 'free', questions_limit: 10, questions_used: 0, status: 'active' })
+          .select().single();
+        if (createError) throw createError;
+        data = newSub;
+      }
+      setSubscription(data);
+    } catch (error: any) { console.error('Error loading subscription:', error); toast.error("Failed to load subscription."); }
+  };
+
 
   const getQuotaBadgeColor = () => {
     if (!subscription) return "secondary";
