@@ -251,7 +251,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 text-center">
               <TrendingUp className="w-5 h-5 mx-auto mb-1 text-white/80" />
               <p className="text-lg font-bold">{wallet?.lifetime_earned?.toLocaleString() || 0}</p>
