@@ -338,26 +338,20 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     if (mastery.waitingForComprehension) {
       const result = mastery.handleComprehensionResponse(messageToSend, messages.length);
       if (result === 'show_test_button' || result === 'ask_clarity') return;
-      if (result === 'continue_teaching') {
-        mastery.setReteachingMessageCount(prev => prev);
-        // Fall through to normal message handling
-      }
+      // 'continue_teaching' falls through to normal message handling
     }
     
     setLoading(true);
     const tutorFunctionName = tutorType;
 
     try {
-      if (!mastery.waitingForComprehension) {
-        const newUserMsg: Message = {
-          role: 'user',
-          content: messageToSend,
-          timestamp: new Date().toISOString()
-        };
-        setMessages(prev => [...prev, newUserMsg]);
-      } else {
-        mastery.setReteachingMessageCount(prev => prev + 1);
-      }
+      // Add user message to UI
+      const newUserMsg: Message = {
+        role: 'user',
+        content: messageToSend,
+        timestamp: new Date().toISOString()
+      };
+      setMessages(prev => [...prev, newUserMsg]);
       
       const { data, error } = await supabase.functions.invoke(tutorFunctionName, {
         body: {
