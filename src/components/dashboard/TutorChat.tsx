@@ -2,7 +2,6 @@ import { useState, useRef, useEffect, useCallback } from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Send, Loader2, MessageCircle, ThumbsUp, HelpCircle, Lightbulb, Save, Globe, Mic, MicOff, CheckSquare, Award, ArrowRight } from "lucide-react";
@@ -19,6 +18,7 @@ import { useSessionTimer } from "@/hooks/useSessionTimer";
 import { useLiveProgress } from "@/hooks/useLiveProgress";
 import { useSessionAutoSave } from "@/hooks/useSessionAutoSave";
 import { useDNASessionTracking } from "@/hooks/useDNASessionTracking";
+import { useMasteryTestFlow } from "@/hooks/useMasteryTestFlow";
 import { useAchievements } from "./AchievementToast";
 import { useLanguage } from "@/contexts/LanguageContext";
 import { useTranslation } from "@/hooks/useTranslation";
@@ -62,28 +62,12 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   const [voiceMode, setVoiceMode] = useState(false);
   const [isProcessingVoice, setIsProcessingVoice] = useState(false);
   const [transcribingAudioBlob, setTranscribingAudioBlob] = useState<Blob | null>(null);
-  const [showMasteryTestButton, setShowMasteryTestButton] = useState(false);
-  const [masteryTestTopic, setMasteryTestTopic] = useState('');
-  const [startingMasteryTest, setStartingMasteryTest] = useState(false);
   const [isInitializingTeaching, setIsInitializingTeaching] = useState(false);
-  
-  // Mastery test states - using MasteryTestInterface component
-  const [showMasteryTestInterface, setShowMasteryTestInterface] = useState(false);
-  const [masteryTestSessionId, setMasteryTestSessionId] = useState<string | null>(null);
-  const [masteryQuestions, setMasteryQuestions] = useState<any[]>([]);
-  const [testCompleted, setTestCompleted] = useState(false);
-  const [suggestedTopics, setSuggestedTopics] = useState<string[]>([]);
-  const [incorrectQuestions, setIncorrectQuestions] = useState<any[]>([]);
-  const [isReteaching, setIsReteaching] = useState(false);
-  const [lastTestScore, setLastTestScore] = useState<number>(0); // Track last test score for reteaching
-  const [waitingForComprehension, setWaitingForComprehension] = useState(false);
-  const [reteachingMessageCount, setReteachingMessageCount] = useState(0);
-  const [showComprehensionButtons, setShowComprehensionButtons] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const timerStartedRef = useRef(false);
   const autoTeachingTriggeredRef = useRef(false);
 
-  // Get language metadata for display
+  // Language metadata
   const languages = [
     { code: 'English', name: 'English', flag: '🇬🇧' },
     { code: 'Hindi', name: 'हिन्दी', flag: '🇮🇳' },
@@ -113,7 +97,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   // Live progress hook
   const liveProgress = useLiveProgress(studentId, tutorType);
 
-  // 🧬 DNA Session Tracking hook - automatically tracks session start/end
+  // 🧬 DNA Session Tracking hook
   const dnaTracking = useDNASessionTracking({
     enabled: !!studentId,
     sessionId: conversationId,
@@ -121,6 +105,19 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     subject: tutorType.replace('tutor-', '').replace(/-/g, ' '),
     topic: topic,
     academicLevel: academicLevel
+  });
+
+  // Mastery test flow hook - extracts ~400 lines of state management
+  const mastery = useMasteryTestFlow({
+    tutorType,
+    topic,
+    academicLevel,
+    questionId,
+    conversationId,
+    currentLanguage,
+    onMessagesUpdate: setMessages,
+    onLoadingChange: setLoading,
+    dnaTracking,
   });
 
   // Auto-save hook
@@ -167,20 +164,15 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         const parsedMessages = (data.messages as unknown as Message[]) || [];
         setMessages(parsedMessages);
       } else {
-        // NEW: Show personalized loading message instead of generic one
         setMessages([{
           role: 'assistant',
           content: `👋 Preparing your lesson on **${topic}**...\n\n_Your tutor is getting ready to teach you!_`,
           timestamp: new Date().toISOString()
         }]);
-        
-        // Set flag to auto-start teaching
         setIsInitializingTeaching(true);
       }
-
     } catch (error: any) {
       console.error('Error loading conversation:', error);
-      
       if (error.message?.includes('network') || error.message?.includes('fetch')) {
         toast.error("Network error loading conversation. Please check your connection.");
       } else if (error.message?.includes('authenticated')) {
@@ -192,7 +184,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   }, [questionId, topic]);
 
   useEffect(() => {
-    // Get student ID and load conversation
     const init = async () => {
       const { data: { session } } = await supabase.auth.getSession();
       if (session?.user) {
@@ -203,84 +194,57 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     init();
   }, [loadConversation]);
 
-  // NEW: Auto-trigger teaching when initialization flag is set
+  // Auto-trigger teaching
   useEffect(() => {
     if (isInitializingTeaching && studentId && !loading && !autoTeachingTriggeredRef.current) {
       autoTeachingTriggeredRef.current = true;
-      
       const autoStartTeaching = async () => {
-        // Build auto-teaching request with student name
         const teachRequest = studentName 
           ? `START_TEACHING_TOPIC: ${topic} | STUDENT_NAME: ${studentName}`
           : `START_TEACHING_TOPIC: ${topic}`;
-        
         await sendMessage(teachRequest);
         setIsInitializingTeaching(false);
       };
-      
-      // Small delay to ensure UI is ready
       const timer = setTimeout(autoStartTeaching, 500);
       return () => clearTimeout(timer);
     }
   }, [isInitializingTeaching, studentId, loading, topic, studentName]);
 
   useEffect(() => {
-    // Auto-scroll to bottom when new messages arrive
     if (scrollRef.current) {
       scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
     }
   }, [messages]);
 
-  // Start timer when conversation starts (only once)
   useEffect(() => {
     if (conversationId && !timerStartedRef.current) {
-      console.log('[TutorChat] Starting session timer');
       sessionTimer.start();
       timerStartedRef.current = true;
     }
   }, [conversationId, sessionTimer.start]);
 
-  // IMPORTANT: Do NOT mark sessions completed on component unmount.
-  // In React 18 dev/preview, StrictMode can mount/unmount components twice,
-  // which was prematurely completing sessions and could cause the UI to disappear.
-  // We only complete/close a session when the user explicitly clicks "Close".
   useEffect(() => {
-    return () => {
-      // no-op
-    };
+    return () => { /* no-op */ };
   }, []);
 
   const handleVoiceRecording = async (audioBlob: Blob, mimeType: string) => {
-    console.log('[TutorChat] Voice recording received, starting transcription...');
     setIsProcessingVoice(true);
     setTranscribingAudioBlob(audioBlob);
   };
 
   const handleTranscriptComplete = async (transcribedText: string) => {
-    console.log('[TutorChat] Transcription complete:', transcribedText);
     setTranscribingAudioBlob(null);
-    
     try {
-      // Add user message with transcribed text
       const newUserMsg: Message = {
         role: 'user',
         content: `🎤 "${transcribedText}"`,
         timestamp: new Date().toISOString()
       };
       setMessages(prev => [...prev, newUserMsg]);
-
-      // Send transcribed text to tutor (using existing text-based function)
       await sendMessage(transcribedText);
-
     } catch (error: any) {
-      console.error('Error sending transcribed message:', error);
-      
       if (error.message?.includes('429')) {
         toast.error('Too many requests. Please wait before sending another message.');
-      } else if (error.message?.includes('402')) {
-        toast.error('AI service quota exceeded. Please contact support.');
-      } else if (error.message?.includes('network')) {
-        toast.error('Network error. Your voice message was not sent. Please try again.');
       } else {
         toast.error('Failed to send voice message. Please try text input instead.');
       }
@@ -290,7 +254,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
   };
 
   const handleTranscriptError = (errorMessage: string) => {
-    console.error('[TutorChat] Transcription error:', errorMessage);
     setTranscribingAudioBlob(null);
     setIsProcessingVoice(false);
     toast.error(errorMessage);
@@ -300,34 +263,26 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     const messageToSend = messageOverride || userInput.trim();
     if (!messageToSend || loading) return;
 
-    // Clear input and hide comprehension buttons
     if (!messageOverride) {
       setUserInput('');
     }
-    setShowComprehensionButtons(false);
+    mastery.setShowComprehensionButtons(false);
     onMessageSent?.();
     
-    let activeConversationId = conversationId; // Track the active conversation ID
+    let activeConversationId = conversationId;
     
-    // CONVERSATION AUTO-CONTINUATION: Archive old messages and start new conversation when approaching limit
+    // Conversation auto-continuation at 180 messages
     if (messages.length >= 180 && !loading) {
       try {
         setLoading(true);
-        
-        // Archive first 100 messages in current conversation
         const messagesToArchive = messages.slice(0, 100);
         const remainingMessages = messages.slice(100);
         
-        // Update current conversation with archived messages
         await supabase
           .from('teaching_sessions')
-          .update({ 
-            archived_messages: messagesToArchive as any,
-            is_active: false 
-          })
+          .update({ archived_messages: messagesToArchive as any, is_active: false })
           .eq('id', conversationId);
         
-        // Get current conversation part number
         const { data: currentSession } = await supabase
           .from('teaching_sessions')
           .select('conversation_part')
@@ -336,7 +291,6 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         
         const nextPart = (currentSession?.conversation_part || 1) + 1;
         
-        // Create new linked conversation
         const { data: newSession, error: newSessionError } = await supabase
           .from('teaching_sessions')
           .insert({
@@ -357,21 +311,17 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         
         if (newSessionError) throw newSessionError;
         
-        // Create transition message
         const transitionMsg: Message = {
           role: 'assistant',
           content: `📚 **Conversation Continued (Part ${nextPart})**\n\nWe've had a great discussion so far! I've saved our earlier conversation and we're starting a fresh thread to keep things running smoothly.\n\nI remember everything we discussed, so let's continue where we left off! What would you like to explore next?`,
           timestamp: new Date().toISOString()
         };
         
-        // Update state with new conversation
         setConversationId(newSession.id);
-        activeConversationId = newSession.id; // Use new ID for this message
+        activeConversationId = newSession.id;
         setMessages([transitionMsg]);
-        
         toast.success(`Conversation continued! (Part ${nextPart})`, { duration: 3000 });
         setLoading(false);
-        
       } catch (error) {
         console.error('Error creating continuation conversation:', error);
         toast.error('Failed to continue conversation. Please start a new session.');
@@ -380,88 +330,25 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       }
     }
     
-    // Soft warning at 150 messages
     if (messages.length >= 150 && messages.length < 180) {
-      toast.info(
-        "This conversation will automatically continue soon to maintain optimal performance.",
-        { duration: 4000 }
-      );
+      toast.info("This conversation will automatically continue soon to maintain optimal performance.", { duration: 4000 });
     }
     
-    // COMPREHENSION CHECK: If we're waiting for student understanding confirmation
-    if (waitingForComprehension) {
-      const lowerMsg = messageToSend.toLowerCase();
-      
-      // Check for affirmative responses (understanding confirmed)
-      const affirmativeKeywords = ['yes', 'understand', 'got it', 'clear', 'ready', 'makes sense', 
-                                   'i get it', "let's test", 'test me', 'ready to test', 'try again',
-                                   'समझ गया', 'समझ गयी', 'ठीक है', 'हाँ', 'तयार हूँ'];
-      const isAffirmative = affirmativeKeywords.some(keyword => lowerMsg.includes(keyword));
-      
-      // Check for negative responses (still confused)
-      const negativeKeywords = ['no', 'confused', "don't understand", "didn't get", 'not clear', 
-                                'explain again', 'still confused', 'need help', 'not ready',
-                                'नहीं समझा', 'समझ नहीं आया', 'फिर से समझाओ'];
-      const isNegative = negativeKeywords.some(keyword => lowerMsg.includes(keyword));
-      
-      // Require at least 1 exchange during re-teaching before allowing test
-      if (isAffirmative && reteachingMessageCount >= 1) {
-        // Student confirmed understanding after engaging with content
-        setWaitingForComprehension(false);
-        setIsReteaching(false);
-        setReteachingMessageCount(0);
-        
-        // Add confirmation message
-        const confirmMsg: Message = {
-          role: 'user',
-          content: messageToSend,
-          timestamp: new Date().toISOString()
-        };
-        setMessages(prev => [...prev, confirmMsg]);
-        
-        // Show success message and test button
-        const readyMsg: Message = {
-          role: 'assistant',
-          content: `✅ **Great! I can see you're ready.**\n\nYou've worked hard to understand these concepts. Click the "Start Mastery Test" button below when you're ready to prove your mastery of **${masteryTestTopic || topic}**!\n\n💪 You've got this!`,
-          timestamp: new Date().toISOString()
-        };
-        setMessages(prev => [...prev, readyMsg]);
-        setShowMasteryTestButton(true);
-        
-        toast.success('Ready to test! Click the button below when you\'re prepared.');
-        return;
-        
-      } else if (isNegative || reteachingMessageCount < 1) {
-        // Student still confused OR hasn't engaged enough - continue teaching
-        setReteachingMessageCount(prev => prev + 1);
-        // Fall through to normal message handling to continue conversation
-      } else {
-        // Ambiguous response - ask for clarity
-        const clarifyMsg: Message = {
-          role: 'user',
-          content: messageToSend,
-          timestamp: new Date().toISOString()
-        };
-        setMessages(prev => [...prev, clarifyMsg]);
-        
-        const askAgainMsg: Message = {
-          role: 'assistant',
-          content: `I want to make sure you're truly ready! 🤔\n\n**Do you feel confident you understand the concepts we just reviewed?**\n\nRespond with:\n- "Yes, I'm ready to test" if you understand\n- "No, please explain more" if you need help\n\nTake your time - mastery is more important than speed! 📚`,
-          timestamp: new Date().toISOString()
-        };
-        setMessages(prev => [...prev, askAgainMsg]);
-        return;
+    // Comprehension check via mastery hook
+    if (mastery.waitingForComprehension) {
+      const result = mastery.handleComprehensionResponse(messageToSend, messages.length);
+      if (result === 'show_test_button' || result === 'ask_clarity') return;
+      if (result === 'continue_teaching') {
+        mastery.setReteachingMessageCount(prev => prev);
+        // Fall through to normal message handling
       }
     }
     
     setLoading(true);
-
-    // Call the subject-specific tutor function directly
-    const tutorFunctionName = tutorType; // Already has correct format like "tutor-chemistry"
+    const tutorFunctionName = tutorType;
 
     try {
-      // Optimistically add user message to UI (if not already added by comprehension check)
-      if (!waitingForComprehension) {
+      if (!mastery.waitingForComprehension) {
         const newUserMsg: Message = {
           role: 'user',
           content: messageToSend,
@@ -469,8 +356,7 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         };
         setMessages(prev => [...prev, newUserMsg]);
       } else {
-        // We're in re-teaching mode, increment counter
-        setReteachingMessageCount(prev => prev + 1);
+        mastery.setReteachingMessageCount(prev => prev + 1);
       }
       
       const { data, error } = await supabase.functions.invoke(tutorFunctionName, {
@@ -478,25 +364,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
           questionId,
           conversationId: activeConversationId,
           userMessage: messageToSend,
-          questionText: messageToSend, // For backward compatibility
+          questionText: messageToSend,
           topic,
           academicLevel,
           language: currentLanguage,
-          imageUrl: null // Explicitly null for follow-ups
+          imageUrl: null
         }
       });
 
       if (error) {
-        console.error('Edge function error:', {
-          error: error.message,
-          tutorFunction: tutorFunctionName,
-          conversationId: activeConversationId,
-          questionId
-        });
-        
-        // Provide specific error messages based on error type
         let errorMessage = 'Failed to send message. Please try again.';
-        
         if (error.message?.includes('rate limit') || error.message?.includes('429')) {
           errorMessage = 'Too many requests. Please wait a moment and try again.';
         } else if (error.message?.includes('quota') || error.message?.includes('limit exceeded')) {
@@ -508,22 +385,12 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         } else if (error.message?.includes('unauthorized') || error.message?.includes('401')) {
           errorMessage = 'Session expired. Please refresh the page and log in again.';
         }
-        
         throw new Error(errorMessage);
       }
 
-      // Check if response contains mastery test trigger
-      const masteryTriggerMatch = data.tutorResponse.match(/\[TRIGGER_MASTERY_TEST:([^\]]+)\]/);
-      if (masteryTriggerMatch) {
-        const testTopic = masteryTriggerMatch[1];
-        setMasteryTestTopic(testTopic);
-        setShowComprehensionButtons(true); // Show interactive buttons instead
-        
-        // Remove the trigger marker from the display
-        data.tutorResponse = data.tutorResponse.replace(/\[TRIGGER_MASTERY_TEST:[^\]]+\]/, '').trim();
-      }
+      // Check for mastery test trigger in response
+      data.tutorResponse = mastery.handleMasteryTrigger(data.tutorResponse);
 
-      // Add tutor response to messages
       const tutorMsg: Message = {
         role: 'assistant',
         content: data.tutorResponse,
@@ -535,66 +402,49 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
         setConversationId(data.conversationId);
       }
 
-      // ANALYTICS FIX: Detect if this is an auto-teaching start message (NOT a real student question)
+      // Analytics tracking
       const isAutoTeachingMessage = messageToSend.startsWith('START_TEACHING_TOPIC:');
       const lowerMessage = messageToSend.toLowerCase();
       
-      // Only track analytics for REAL student messages (not auto-teaching prompts)
       if (!isAutoTeachingMessage) {
-        // Update live progress (UI state only)
         liveProgress.incrementQuestions();
-
-        // Check if user is asking for hints
         const isHintRequest = lowerMessage.includes('hint') || 
                               lowerMessage.includes('help me understand') ||
                               lowerMessage.includes('give me a clue') ||
                               lowerMessage.includes('i don\'t understand') ||
                               lowerMessage.includes('explain again');
         
-        const hintsForThisMessage = isHintRequest ? 1 : 0;
         if (isHintRequest) {
           liveProgress.incrementHints();
         }
 
-        // Track the actual question in the database
         try {
           await supabase.functions.invoke('track-student-activity', {
             body: {
               question_id: data.conversationId || activeConversationId,
               subject: mapTutorTypeToSubject(tutorType),
               topic: topic,
-              hints_used: hintsForThisMessage,
-              time_spent_minutes: 0,  // Time is tracked by the timer hook
+              hints_used: isHintRequest ? 1 : 0,
+              time_spent_minutes: 0,
               concepts: [],
-              is_time_sync: false  // This IS a real question
+              is_time_sync: false
             }
           });
         } catch (trackError) {
           console.error('Error tracking question activity:', trackError);
-          // Don't throw - tracking failure shouldn't break the chat
         }
         
-        // 🧬 DNA: Track question asked with cognitive preferences (only for real questions)
         dnaTracking.trackQuestionAsked({
-          messageCount: messages.length + 2, // +2 for user msg and tutor response
+          messageCount: messages.length + 2,
           prefersVisual: lowerMessage.includes('diagram') || lowerMessage.includes('draw') || lowerMessage.includes('show me'),
           prefersExample: lowerMessage.includes('example') || lowerMessage.includes('for instance'),
           prefersStepByStep: lowerMessage.includes('step by step') || lowerMessage.includes('step-by-step'),
           hasImage: false
         });
-      } else {
-        console.log('[TutorChat] Skipping analytics for auto-teaching message');
       }
 
     } catch (error: any) {
-      console.error('Error sending message:', {
-        error: error.message,
-        tutorFunction: tutorFunctionName,
-        conversationId: activeConversationId,
-        questionId
-      });
-      
-      // User-friendly error messages
+      console.error('Error sending message:', error);
       if (error.message?.includes('conversation session') || error.message?.includes('not found')) {
         toast.error('Session expired. Please start a new conversation.');
       } else if (error.message?.includes('Rate limit') || error.message?.includes('429')) {
@@ -604,12 +454,8 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
       } else {
         toast.error('Failed to send message. Please try again.');
       }
-      
-      // DON'T remove message on error - just show error toast and restore input
-      // Keep the chat history intact to prevent blank screen
-      toast.error('Failed to send message. Please try again.');
       if (!messageOverride) {
-        setUserInput(messageToSend); // Restore user input only if not quick reply
+        setUserInput(messageToSend);
       }
     } finally {
       setLoading(false);
@@ -623,363 +469,16 @@ export default function TutorChat({ questionId, tutorType, tutorName, topic, aca
     }
   };
 
-  // Track last test generation time for rate limit pre-check
-  const lastTestGenerationRef = useRef<number | null>(null);
-  const [testGenerationStep, setTestGenerationStep] = useState<string>('');
-
-  const handleStartMasteryTest = async () => {
-    console.log('[MasteryTest] handleStartMasteryTest clicked');
-    
-    // Rate limit pre-check (60 second cooldown between test generation attempts)
-    const now = Date.now();
-    if (lastTestGenerationRef.current) {
-      const timeSinceLastAttempt = now - lastTestGenerationRef.current;
-      const cooldownMs = 60000; // 1 minute
-      
-      if (timeSinceLastAttempt < cooldownMs) {
-        const secondsRemaining = Math.ceil((cooldownMs - timeSinceLastAttempt) / 1000);
-        toast.warning(`Please wait ${secondsRemaining} seconds before generating a new test.`);
-        return;
-      }
-    }
-    
-    lastTestGenerationRef.current = now;
-    
-    // FIXED: Only set loading state - do NOT set showMasteryTestInterface yet
-    // This keeps the chat visible with a loading indicator
-    setStartingMasteryTest(true);
-    setTestGenerationStep('Preparing your test...');
-    setShowComprehensionButtons(false);
-    setWaitingForComprehension(false);
-    
-    // Add a loading message to chat so user sees feedback
-    const loadingMsg: Message = {
-      role: 'assistant',
-      content: `📝 **Generating your mastery test...**\n\nPreparing 5 questions on **${masteryTestTopic || topic}**. This may take a few seconds.`,
-      timestamp: new Date().toISOString()
-    };
-    setMessages(prev => [...prev, loadingMsg]);
-    
-    let attempts = 0;
-    const maxAttempts = 2;
-    
-    while (attempts < maxAttempts) {
-      try {
-        attempts++;
-        setTestGenerationStep(attempts === 1 ? 'Generating questions...' : 'Retrying question generation...');
-        console.log(`[MasteryTest] Attempt ${attempts} - calling generate-mastery-test`);
-        
-        // Normalize subject - strip "tutor-" prefix for consistency
-        const normalizedSubject = tutorType.startsWith('tutor-') 
-          ? tutorType.replace('tutor-', '').replace(/-/g, ' ')
-          : tutorType;
-        
-        const { data, error } = await supabase.functions.invoke('generate-mastery-test', {
-          body: {
-            subject: normalizedSubject,
-            topic: masteryTestTopic || topic,
-            // Fresh session is always created - no regenerate flag needed
-          }
-        });
-
-        console.log('[MasteryTest] Response received:', { data: !!data, error: !!error });
-
-        // IMPROVED ERROR EXTRACTION: Get detailed error from FunctionsHttpError context
-        let errorMessage = error?.message || '';
-        if (error?.context) {
-          try {
-            if (typeof error.context.body === 'string') {
-              const errorBody = JSON.parse(error.context.body);
-              errorMessage = errorBody.error || errorMessage;
-            } else if (error.context.body?.error) {
-              errorMessage = error.context.body.error;
-            }
-          } catch (e) {
-            console.log('[MasteryTest] Could not parse error context:', e);
-          }
-        }
-
-        // Check for non-retryable errors - exit immediately
-        const isNonRetryable = 
-          errorMessage.includes('429') || 
-          errorMessage.includes('Rate limit') ||
-          errorMessage.includes('401') ||
-          errorMessage.includes('Unauthorized') ||
-          errorMessage.includes('402') ||
-          errorMessage.includes('quota') ||
-          errorMessage.includes('Maximum regeneration');
-          
-        if (isNonRetryable) {
-          console.log('[MasteryTest] Non-retryable error:', errorMessage);
-          setStartingMasteryTest(false);
-          setTestGenerationStep('');
-          
-          // Remove the loading message and add error message
-          setMessages(prev => {
-            const filtered = prev.filter(m => !m.content.includes('Generating your mastery test'));
-            return [...filtered, {
-              role: 'assistant' as const,
-              content: `❌ **Test Generation Failed**\n\n${
-                errorMessage.includes('429') || errorMessage.includes('Rate limit') 
-                  ? 'Too many requests. Please wait 1 minute and try again.' 
-                  : errorMessage.includes('401') || errorMessage.includes('Unauthorized')
-                  ? 'Session expired. Please refresh the page.'
-                  : errorMessage.includes('402') || errorMessage.includes('quota')
-                  ? 'AI service quota exceeded. Please contact support.'
-                  : 'Maximum test attempts reached. Please try a different topic.'
-              }\n\n💡 You can continue asking questions in the meantime.`,
-              timestamp: new Date().toISOString()
-            }];
-          });
-          
-          toast.error('Failed to generate test. See message above.');
-          return;
-        }
-
-        if (error) throw new Error(errorMessage || error.message);
-
-        // HARD VALIDATION: prevent blank screens due to missing payload
-        const sessionId = data?.testSessionId;
-        const questions = Array.isArray(data?.questions) ? data.questions : [];
-
-        console.log('[MasteryTest] Validation:', { sessionId: !!sessionId, questionsCount: questions.length });
-
-        if (!sessionId) {
-          throw new Error('Test generation succeeded but no test session was returned. Please try again.');
-        }
-
-        if (questions.length === 0) {
-          throw new Error('Test generation succeeded but no questions were returned. Please try again.');
-        }
-
-        // SUCCESS: Now we can show the test interface
-        console.log('[MasteryTest] SUCCESS - showing test interface');
-        
-        // Remove loading message
-        setMessages(prev => prev.filter(m => !m.content.includes('Generating your mastery test')));
-        
-        // Set test data FIRST, then show interface
-        setMasteryTestSessionId(sessionId);
-        setMasteryQuestions(questions);
-        setShowMasteryTestInterface(true); // Only set true AFTER we have valid data
-        setShowMasteryTestButton(false);
-        setStartingMasteryTest(false);
-        setTestGenerationStep('');
-        return; // Success, exit the loop
-        
-      } catch (error: any) {
-        console.error(`[MasteryTest] Attempt ${attempts} failed:`, error);
-        
-        if (attempts >= maxAttempts) {
-          setStartingMasteryTest(false);
-          setTestGenerationStep('');
-          
-          const errorMsg = error.message || 'Unknown error';
-          
-          // Remove loading message and add error message
-          setMessages(prev => {
-            const filtered = prev.filter(m => !m.content.includes('Generating your mastery test'));
-            return [...filtered, {
-              role: 'assistant' as const,
-              content: `❌ **Test Generation Failed**\n\n${errorMsg}\n\n💡 Click "Take Mastery Test" to try again, or continue learning with more questions.`,
-              timestamp: new Date().toISOString()
-            }];
-          });
-          
-          toast.error('Failed to generate test. See message above.');
-        } else {
-          setTestGenerationStep('Retrying in a moment...');
-          await new Promise(resolve => setTimeout(resolve, 1500));
-        }
-      }
-    }
-    
-    setStartingMasteryTest(false);
-    setTestGenerationStep('');
-  };
-
-  // Handle mastery test completion from MasteryTestInterface
-  const handleMasteryTestComplete = async (score: number, passed: boolean) => {
-    setShowMasteryTestInterface(false);
-    
-    if (passed) {
-      setTestCompleted(true);
-      const topics = [
-        `Advanced ${masteryTestTopic || topic}`,
-        `Applications of ${masteryTestTopic || topic}`,
-        `Problem Solving in ${masteryTestTopic || topic}`
-      ];
-      setSuggestedTopics(topics);
-      
-      const completionMsg: Message = {
-        role: 'assistant',
-        content: `🎉 **Excellent Work!**\n\nYou've mastered **${masteryTestTopic || topic}** with a score of **${score}%**!\n\n**You're now ready for:**\n${topics.map((t, i) => `${i + 1}. ${t}`).join('\n')}\n\n✨ This conversation is now complete. Click a topic above to start a new learning session!`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, completionMsg]);
-      
-      // Update database
-      await supabase
-        .from('teaching_sessions')
-        .update({ 
-          completed_at: new Date().toISOString(),
-          is_active: false 
-        })
-        .eq('id', conversationId);
-        
-      toast.success(`🎉 Congratulations! You've mastered ${masteryTestTopic || topic}!`);
-    } else {
-      // Student failed - store score and trigger re-teaching
-      setLastTestScore(score);
-      
-      const failedMsg: Message = {
-        role: 'assistant',
-        content: `📚 **Let's Review Together!**\n\nYou scored **${score}%**. You need 70% to master this topic.\n\n💡 Don't worry! I'll re-teach these concepts step-by-step. Let's strengthen your understanding...`,
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, failedMsg]);
-      
-      toast.info('Let\'s review the concepts you missed together!');
-      
-      // Trigger re-teaching
-      setTimeout(() => {
-        startReteaching();
-      }, 2000);
-    }
-  };
-
-  const startReteaching = async () => {
-    if (incorrectQuestions.length === 0) {
-      toast.error('No incorrect questions found for review');
-      return;
-    }
-    
-    setIsReteaching(true);
-    setLoading(true);
-    setReteachingMessageCount(0); // Reset counter
-    
-    try {
-      // Build detailed re-teaching request
-      const reteachingContext = incorrectQuestions.map((q, index) => 
-        `**Question ${index + 1}:**\n${q.questionText}\n\n**My Answer:** ${q.studentAnswer}\n\n**Feedback:** ${q.aiFeedback}\n\n---`
-      ).join('\n\n');
-      
-      const reteachPrompt = `I just completed a mastery test on "${masteryTestTopic || topic}" and scored ${lastTestScore}%. I got ${incorrectQuestions.length} question${incorrectQuestions.length > 1 ? 's' : ''} wrong.
-
-Here are the questions I answered incorrectly:
-
-${reteachingContext}
-
-Please help me understand these concepts better. For each incorrect answer:
-1. Explain why my answer was wrong
-2. Teach me the correct concept clearly
-3. Show me an example
-4. Give me tips to remember this
-
-After you finish re-teaching, I want to try the mastery test again on this same topic: "${masteryTestTopic || topic}"`;
-
-      // Add system message about re-teaching
-      const reteachingStartMsg: Message = {
-        role: 'user',
-        content: '🔄 *Starting focused review on areas that need improvement...*',
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, reteachingStartMsg]);
-      
-      // Call tutor with re-teaching context
-      const { data, error } = await supabase.functions.invoke(tutorType, {
-        body: {
-          questionId,
-          conversationId,
-          userMessage: reteachPrompt,
-          questionText: reteachPrompt,
-          topic: masteryTestTopic || topic,
-          academicLevel,
-          language: currentLanguage,
-          isReteaching: true,
-          previousTestScore: lastTestScore,
-          incorrectCount: incorrectQuestions.length
-        }
-      });
-      
-      if (error) throw error;
-      
-      // Display tutor's re-teaching response
-      const tutorResponse: Message = {
-        role: 'assistant',
-        content: data.response || 'Let me help you understand these concepts better...',
-        timestamp: new Date().toISOString()
-      };
-      setMessages(prev => [...prev, tutorResponse]);
-      
-      // Clear incorrect questions (they've been processed)
-      setIncorrectQuestions([]);
-      
-      // CRITICAL: Instead of showing test button immediately, ask for comprehension
-      setWaitingForComprehension(true);
-      
-      // Add comprehension check message
-      setTimeout(() => {
-        const comprehensionMsg: Message = {
-          role: 'assistant',
-          content: `\n\n---\n\n🤔 **Comprehension Check**\n\nBefore you retry the test, I want to make sure you truly understand these concepts.\n\n**Please tell me:**\n- Do these explanations make sense now?\n- Can you explain back to me what you learned?\n- Do you feel ready to test again, or do you need me to clarify anything?\n\n💡 *Take your time - understanding is more important than rushing!*`,
-          timestamp: new Date().toISOString()
-        };
-        setMessages(prev => [...prev, comprehensionMsg]);
-      }, 1500);
-      
-      toast.info('Review complete! Let me know if you understand or need more help.');
-      
-    } catch (error: any) {
-      console.error('Error during re-teaching:', error);
-      
-      if (error.message?.includes('429')) {
-        toast.error('Too many requests. Please wait a moment before requesting review.');
-      } else if (error.message?.includes('402')) {
-        toast.error('AI service quota exceeded. Please contact support to continue learning.');
-      } else if (error.message?.includes('network') || error.message?.includes('fetch')) {
-        toast.error('Network error during review. Please check your connection and try again.');
-      } else if (error.message?.includes('session')) {
-        toast.error('Session expired. Please start a new conversation to continue learning.');
-      } else {
-        toast.error('Failed to start review. You can ask me questions about the concepts you missed instead.');
-      }
-      
-      setWaitingForComprehension(false);
-      setIsReteaching(false);
-    } finally {
-      setLoading(false);
-      // Don't set isReteaching to false here - keep it true until comprehension confirmed
-    }
-  };
-
-  // Handle close with state cleanup - PHASE 2 FIX: Comprehensive cleanup
   const handleCloseChat = useCallback(() => {
-    // Reset ALL states that could cause issues
-    setShowMasteryTestInterface(false);
-    setMasteryQuestions([]);
-    setMasteryTestSessionId(null);
-    setShowMasteryTestButton(false);
-    setShowComprehensionButtons(false);
-    setWaitingForComprehension(false);
-    setTestCompleted(false);
-    setSuggestedTopics([]);
+    mastery.resetAll();
     setLoading(false);
-    setStartingMasteryTest(false);
-    setIsReteaching(false);
-    
-    // Stop timer
     sessionTimer.stop();
-    
-    // Force unmount by calling onClose with slight delay
-    setTimeout(() => {
-      onClose();
-    }, 0);
-  }, [onClose, sessionTimer]);
+    setTimeout(() => onClose(), 0);
+  }, [onClose, sessionTimer, mastery]);
 
   return createPortal(
     <div className="fixed inset-0 z-[100] flex flex-col bg-background">
-      {/* Compact Header - Full Screen Chat */}
+      {/* Header */}
       <div className="flex-shrink-0 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
         <div className="max-w-4xl mx-auto flex items-center justify-between px-4 md:px-8 py-2.5">
           <div className="flex items-center gap-3">
@@ -1005,7 +504,6 @@ After you finish re-teaching, I want to try the mastery test again on this same 
             </div>
           </div>
           <div className="flex items-center gap-2">
-            {/* Compact Progress Stats */}
             {sessionTimer.isActive && (
               <div className="hidden md:flex items-center gap-3 text-xs text-muted-foreground mr-2">
                 <span className="flex items-center gap-1">
@@ -1023,20 +521,19 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         </div>
       </div>
 
-      {/* Show MasteryTestInterface when test is fully ready, otherwise show chat */}
-      {showMasteryTestInterface && masteryTestSessionId && masteryQuestions.length > 0 ? (
+      {/* Main Content */}
+      {mastery.showMasteryTestInterface && mastery.masteryTestSessionId && mastery.masteryQuestions.length > 0 ? (
         <div className="flex-1 overflow-y-auto min-h-0 p-4">
           <MasteryTestInterface
-            testSessionId={masteryTestSessionId}
-            questions={masteryQuestions}
+            testSessionId={mastery.masteryTestSessionId}
+            questions={mastery.masteryQuestions}
             subject={tutorType.replace('tutor-', '').replace(/-/g, ' ')}
-            topic={masteryTestTopic || topic}
-            onComplete={handleMasteryTestComplete}
-            onClose={() => setShowMasteryTestInterface(false)}
+            topic={mastery.masteryTestTopic}
+            onComplete={mastery.handleMasteryTestComplete}
+            onClose={() => mastery.setShowMasteryTestInterface(false)}
           />
         </div>
       ) : (
-        /* Scrollable Messages Area - Full Width ChatGPT Style - ALWAYS visible unless test is fully ready */
         <div className="flex-1 overflow-y-auto min-h-0" ref={scrollRef}>
           <div className="max-w-4xl mx-auto px-4 md:px-8 py-6 space-y-6">
             {messages.map((msg, idx) => (
@@ -1059,8 +556,7 @@ After you finish re-teaching, I want to try the mastery test again on this same 
               </div>
             ))}
             
-            {/* Show loading state when preparing mastery test */}
-            {showMasteryTestInterface && (!masteryTestSessionId || masteryQuestions.length === 0) && (
+            {mastery.showMasteryTestInterface && (!mastery.masteryTestSessionId || mastery.masteryQuestions.length === 0) && (
               <div className="flex justify-center py-8">
                 <div className="bg-secondary text-secondary-foreground rounded-2xl px-6 py-5 flex flex-col items-center gap-3 shadow-sm">
                   <div className="flex gap-1.5">
@@ -1069,14 +565,14 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                     <span className="w-2.5 h-2.5 bg-primary rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
                   </div>
                   <span className="text-sm font-medium text-foreground">
-                    {testGenerationStep || 'Preparing your mastery test...'}
+                    {mastery.testGenerationStep || 'Preparing your mastery test...'}
                   </span>
                   <span className="text-xs text-muted-foreground">This may take a few seconds</span>
                 </div>
               </div>
             )}
             
-            {loading && !showMasteryTestInterface && (
+            {loading && !mastery.showMasteryTestInterface && (
               <div className="flex justify-start">
                 <div className="bg-secondary text-secondary-foreground rounded-2xl px-5 py-4 flex items-center gap-3 shadow-sm">
                   <div className="flex gap-1.5">
@@ -1092,15 +588,13 @@ After you finish re-teaching, I want to try the mastery test again on this same 
         </div>
       )}
 
-      {/* Fixed Input Area at Bottom - ChatGPT Style - Show unless mastery test is fully active */}
-      {!(showMasteryTestInterface && masteryTestSessionId && masteryQuestions.length > 0) && (
+      {/* Input Area */}
+      {!(mastery.showMasteryTestInterface && mastery.masteryTestSessionId && mastery.masteryQuestions.length > 0) && (
       <div className="flex-shrink-0 border-t bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 pb-safe">
         <div className="max-w-4xl mx-auto px-4 md:px-8 py-4 space-y-3">
 
-        {/* Quick Reply Buttons - ALWAYS visible (never hidden during test generation) */}
-        {!loading && messages.length > 1 && !showMasteryTestInterface && !testCompleted && (
+        {!loading && messages.length > 1 && !mastery.showMasteryTestInterface && !mastery.testCompleted && (
           <div className="flex flex-wrap gap-2">
-            {/* Standard quick replies - Explain again, Show example */}
             {QUICK_REPLIES.map((reply, idx) => {
               const Icon = reply.icon;
               return (
@@ -1110,26 +604,25 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                   size="sm"
                   onClick={() => sendMessage(reply.message)}
                   className="flex items-center gap-1.5"
-                  disabled={startingMasteryTest || loading}
+                  disabled={mastery.startingMasteryTest || loading}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {reply.text}
                 </Button>
               );
             })}
-            {/* Take Mastery Test - ALWAYS visible as quick reply when tutor is ready */}
-            {(waitingForComprehension || showComprehensionButtons || showMasteryTestButton) && (
+            {(mastery.waitingForComprehension || mastery.showComprehensionButtons || mastery.showMasteryTestButton) && (
               <Button
                 variant="default"
                 size="sm"
                 onClick={() => {
-                  dnaTracking.trackUnderstanding(masteryTestTopic || topic, 'high');
-                  handleStartMasteryTest();
+                  dnaTracking.trackUnderstanding(mastery.masteryTestTopic, 'high');
+                  mastery.handleStartMasteryTest();
                 }}
                 className="flex items-center gap-1.5 bg-green-600 hover:bg-green-700"
-                disabled={startingMasteryTest}
+                disabled={mastery.startingMasteryTest}
               >
-                {startingMasteryTest ? (
+                {mastery.startingMasteryTest ? (
                   <>
                     <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     Generating...
@@ -1145,22 +638,20 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           </div>
         )}
         
-        {/* Loading indicator while generating test - shows alongside quick replies */}
-        {startingMasteryTest && (
+        {mastery.startingMasteryTest && (
           <div className="flex items-center gap-3 p-3 bg-primary/10 rounded-lg border border-primary/20">
             <Loader2 className="w-5 h-5 animate-spin text-primary" />
-            <span className="text-sm font-medium">{testGenerationStep || 'Generating mastery test...'}</span>
+            <span className="text-sm font-medium">{mastery.testGenerationStep || 'Generating mastery test...'}</span>
           </div>
         )}
         
-        {/* "I Have Doubts" quick option - only shown when test is available */}
-        {(waitingForComprehension || showComprehensionButtons) && !loading && !startingMasteryTest && !showMasteryTestInterface && (
+        {(mastery.waitingForComprehension || mastery.showComprehensionButtons) && !loading && !mastery.startingMasteryTest && !mastery.showMasteryTestInterface && (
           <Button
             variant="outline"
             size="sm"
             onClick={() => {
-              setShowComprehensionButtons(false);
-              dnaTracking.trackConfusion(masteryTestTopic || topic, messages.length);
+              mastery.setShowComprehensionButtons(false);
+              dnaTracking.trackConfusion(mastery.masteryTestTopic, messages.length);
               sendMessage("I have doubts about this topic. Can you ask me what specific part I'm confused about so you can help me better?");
             }}
             className="gap-2 border-orange-500 text-orange-600 hover:bg-orange-50"
@@ -1170,12 +661,11 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           </Button>
         )}
         
-        {/* Suggested Topics After Mastery */}
-        {testCompleted && suggestedTopics.length > 0 && (
+        {mastery.testCompleted && mastery.suggestedTopics.length > 0 && (
           <div className="space-y-2">
             <p className="text-sm font-medium text-muted-foreground">Start a new topic:</p>
             <div className="flex flex-wrap gap-2">
-              {suggestedTopics.map((topic, idx) => (
+              {mastery.suggestedTopics.map((suggestedTopic, idx) => (
                 <Button
                   key={idx}
                   variant="secondary"
@@ -1187,24 +677,20 @@ After you finish re-teaching, I want to try the mastery test again on this same 
                   className="flex items-center gap-1.5"
                 >
                   <ArrowRight className="w-3.5 h-3.5" />
-                  {topic}
+                  {suggestedTopic}
                 </Button>
               ))}
             </div>
           </div>
         )}
 
-        {/* Real World Examples */}
         <RealWorldExamples 
           subject={tutorType}
           topic={topic}
           academicLevel={academicLevel}
         />
 
-        {/* Note: Removed duplicate mastery test button - now using quick reply button only */}
-
-        {/* Chat Input Area */}
-        {testCompleted ? (
+        {mastery.testCompleted ? (
           <div className="p-4 border rounded-lg bg-muted/30 text-center">
             <Award className="w-8 h-8 mx-auto mb-2 text-primary" />
             <p className="text-sm font-medium">This conversation is complete!</p>
@@ -1212,25 +698,21 @@ After you finish re-teaching, I want to try the mastery test again on this same 
           </div>
         ) : (
           <div className="space-y-2">
-            {/* Math Keyboard - Only shown for math-related tutors */}
             {tutorRequiresMathKeyboard(tutorType) && !voiceMode && (
               <MathKeyboard 
                 onInsert={(symbol) => {
-                  // Insert at cursor position in the input
                   const input = document.querySelector('input[placeholder="Ask your question or share your thoughts..."]') as HTMLInputElement;
                   if (input) {
                     const start = input.selectionStart || userInput.length;
                     const end = input.selectionEnd || userInput.length;
                     const newValue = userInput.substring(0, start) + symbol + userInput.substring(end);
                     setUserInput(newValue);
-                    // Restore focus after insertion
                     requestAnimationFrame(() => {
                       input.focus();
                       const newPos = start + symbol.length;
                       input.setSelectionRange(newPos, newPos);
                     });
                   } else {
-                    // Fallback: append to end
                     setUserInput(prev => prev + symbol);
                   }
                 }}
@@ -1291,7 +773,6 @@ After you finish re-teaching, I want to try the mastery test again on this same 
       </div>
       )}
 
-      {/* Whisper Transcription Component */}
       {transcribingAudioBlob && (
         <WhisperTranscription
           audioBlob={transcribingAudioBlob}
