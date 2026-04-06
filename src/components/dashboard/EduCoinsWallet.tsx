@@ -358,7 +358,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="all" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 mb-4">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 mb-4">
               <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
               <TabsTrigger value="earn" className="text-xs">Earned</TabsTrigger>
               <TabsTrigger value="redeem" className="text-xs">Redeemed</TabsTrigger>
