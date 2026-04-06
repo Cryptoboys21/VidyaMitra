@@ -253,7 +253,7 @@ export default function LearningStreaks({ profile }: LearningStreaksProps) {
               <Coins className="h-5 w-5 text-amber-500" />
               <span className="font-semibold">Streak Rewards</span>
             </div>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
               {[
                 { days: 3, coins: 45, label: '3 Days' },
                 { days: 7, coins: 105, label: '7 Days' },

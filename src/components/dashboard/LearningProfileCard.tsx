@@ -109,7 +109,7 @@ export function LearningProfileCard({ className }: LearningProfileCardProps) {
         </div>
 
         {/* Stats Grid */}
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           {/* Accuracy */}
           <div className="bg-muted/50 rounded-lg p-3">
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-1">

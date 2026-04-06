@@ -251,7 +251,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
           </div>
 
           {/* Quick Stats */}
-          <div className="grid grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="bg-white/10 backdrop-blur-sm rounded-xl p-3 text-center">
               <TrendingUp className="w-5 h-5 mx-auto mb-1 text-white/80" />
               <p className="text-lg font-bold">{wallet?.lifetime_earned?.toLocaleString() || 0}</p>
@@ -358,7 +358,7 @@ export const EduCoinsWallet: React.FC<EduCoinsWalletProps> = ({ userId, onRedeem
         </CardHeader>
         <CardContent>
           <Tabs defaultValue="all" className="w-full">
-            <TabsList className="grid w-full grid-cols-4 mb-4">
+            <TabsList className="grid w-full grid-cols-2 sm:grid-cols-4 mb-4">
               <TabsTrigger value="all" className="text-xs">All</TabsTrigger>
               <TabsTrigger value="earn" className="text-xs">Earned</TabsTrigger>
               <TabsTrigger value="redeem" className="text-xs">Redeemed</TabsTrigger>
