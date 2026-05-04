@@ -22,7 +22,7 @@ interface TutorMessageProps {
 mermaid.initialize({
   startOnLoad: true,
   theme: 'neutral',
-  securityLevel: 'loose',
+  securityLevel: 'strict',
   fontFamily: 'inherit',
   themeVariables: {
     primaryColor: '#6366f1',
