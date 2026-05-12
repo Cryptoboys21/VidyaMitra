@@ -17,14 +17,21 @@ serve(async (req) => {
     Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
   );
 
-  const TEST_USER_ID = "00000000-0000-0000-0000-00000000aaaa";
   const LIMIT = 30;
   const PARALLEL = 50;
   const report: Record<string, unknown> = {};
+  let TEST_USER_ID = "";
+  const TEST_EMAIL = `regression-quota-${crypto.randomUUID()}@test.local`;
 
   try {
-    // Cleanup any prior test row
-    await supabase.from("subscriptions").delete().eq("user_id", TEST_USER_ID);
+    // Create a synthetic auth user (FK target for subscriptions.user_id)
+    const { data: created, error: userErr } = await supabase.auth.admin.createUser({
+      email: TEST_EMAIL,
+      password: crypto.randomUUID() + "Aa1!",
+      email_confirm: true,
+    });
+    if (userErr || !created.user) throw new Error(`user create failed: ${userErr?.message}`);
+    TEST_USER_ID = created.user.id;
 
     // Seed a synthetic subscription row
     const { data: sub, error: insErr } = await supabase
