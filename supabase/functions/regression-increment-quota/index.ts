@@ -92,13 +92,17 @@ serve(async (req) => {
 
     // Cleanup
     await supabase.from("subscriptions").delete().eq("user_id", TEST_USER_ID);
+    if (TEST_USER_ID) await supabase.auth.admin.deleteUser(TEST_USER_ID);
 
     return new Response(JSON.stringify(report, null, 2), {
       status: report.pass ? 200 : 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    await supabase.from("subscriptions").delete().eq("user_id", TEST_USER_ID);
+    if (TEST_USER_ID) {
+      await supabase.from("subscriptions").delete().eq("user_id", TEST_USER_ID);
+      await supabase.auth.admin.deleteUser(TEST_USER_ID);
+    }
     return new Response(
       JSON.stringify({ pass: false, error: (e as Error).message, report }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
