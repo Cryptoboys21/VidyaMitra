@@ -21,19 +21,40 @@ serve(async (req) => {
   const PARALLEL = 50;
   const report: Record<string, unknown> = {};
   let TEST_USER_ID = "";
+  let TEST_SUB_ID = "";
   const TEST_EMAIL = `regression-quota-${crypto.randomUUID()}@test.local`;
 
+  const cleanup = async () => {
+    try {
+      if (TEST_SUB_ID) {
+        await supabase.from("subscriptions").delete().eq("id", TEST_SUB_ID);
+      }
+      if (TEST_USER_ID) {
+        // Defensive: also clear any subscription rows tied to this synthetic user
+        await supabase.from("subscriptions").delete().eq("user_id", TEST_USER_ID);
+        await supabase.auth.admin.deleteUser(TEST_USER_ID);
+      }
+    } catch (cleanupErr) {
+      console.error("cleanup failed:", (cleanupErr as Error).message);
+    }
+  };
+
   try {
-    // Create a synthetic auth user (FK target for subscriptions.user_id)
+    // 1) Create a synthetic auth user — REQUIRED because subscriptions.user_id
+    //    has a foreign-key constraint to auth.users(id). Without this, the
+    //    subscription insert will fail with a 23503 FK violation.
     const { data: created, error: userErr } = await supabase.auth.admin.createUser({
       email: TEST_EMAIL,
       password: crypto.randomUUID() + "Aa1!",
       email_confirm: true,
+      user_metadata: { regression_test: true },
     });
-    if (userErr || !created.user) throw new Error(`user create failed: ${userErr?.message}`);
+    if (userErr || !created?.user?.id) {
+      throw new Error(`auth user create failed: ${userErr?.message ?? "no user returned"}`);
+    }
     TEST_USER_ID = created.user.id;
 
-    // Seed a synthetic subscription row
+    // 2) Seed a synthetic subscription row owned by the synthetic user
     const { data: sub, error: insErr } = await supabase
       .from("subscriptions")
       .insert({
@@ -43,30 +64,30 @@ serve(async (req) => {
         questions_used: 0,
         status: "active",
       })
-      .select()
+      .select("id")
       .single();
-    if (insErr) throw new Error(`seed failed: ${insErr.message}`);
+    if (insErr || !sub?.id) {
+      throw new Error(`subscription seed failed: ${insErr?.message ?? "no row returned"}`);
+    }
+    TEST_SUB_ID = sub.id;
 
-    // Fire PARALLEL concurrent increment calls
+    // 3) Fire PARALLEL concurrent increment calls
     const results = await Promise.all(
       Array.from({ length: PARALLEL }, () =>
-        supabase.rpc("increment_question_count", { p_subscription_id: sub.id })
+        supabase.rpc("increment_question_count", { p_subscription_id: TEST_SUB_ID })
           .then((r) => ({ ok: !r.error, error: r.error?.message, row: r.data?.[0] })),
       ),
     );
 
-    const ambiguous = results.filter((r) =>
-      r.error && /ambiguous/i.test(r.error)
-    );
+    const ambiguous = results.filter((r) => r.error && /ambiguous/i.test(r.error));
     const errors = results.filter((r) => !r.ok);
     const allowed = results.filter((r) => r.ok && r.row?.allowed === true).length;
     const denied = results.filter((r) => r.ok && r.row?.allowed === false).length;
 
-    // Read final counter from DB
     const { data: finalSub } = await supabase
       .from("subscriptions")
       .select("questions_used, questions_limit")
-      .eq("id", sub.id)
+      .eq("id", TEST_SUB_ID)
       .single();
 
     const noAmbiguous = ambiguous.length === 0;
@@ -90,19 +111,14 @@ serve(async (req) => {
     };
     report.pass = noAmbiguous && noErrors && exactCap && noOvershoot;
 
-    // Cleanup
-    await supabase.from("subscriptions").delete().eq("user_id", TEST_USER_ID);
-    if (TEST_USER_ID) await supabase.auth.admin.deleteUser(TEST_USER_ID);
+    await cleanup();
 
     return new Response(JSON.stringify(report, null, 2), {
       status: report.pass ? 200 : 500,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (e) {
-    if (TEST_USER_ID) {
-      await supabase.from("subscriptions").delete().eq("user_id", TEST_USER_ID);
-      await supabase.auth.admin.deleteUser(TEST_USER_ID);
-    }
+    await cleanup();
     return new Response(
       JSON.stringify({ pass: false, error: (e as Error).message, report }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } },
