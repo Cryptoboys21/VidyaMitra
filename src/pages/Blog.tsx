@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Footer } from "@/components/shared/Footer";
 import { useTranslation } from "@/hooks/useTranslation";
+import SEOHead from "@/components/shared/SEOHead";
 
 export default function Blog() {
   const navigate = useNavigate();
@@ -53,8 +54,29 @@ export default function Blog() {
     }
   ];
 
+  const blogSchema = {
+    "@context": "https://schema.org",
+    "@type": "Blog",
+    name: "VidyaMitra Blog",
+    url: "https://tutorai-flow.lovable.app/blog",
+    blogPost: blogPosts.map((p) => ({
+      "@type": "BlogPosting",
+      headline: p.title,
+      description: p.excerpt,
+      datePublished: p.date,
+      author: { "@type": "Person", name: p.author },
+      image: p.image
+    }))
+  };
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+      <SEOHead
+        title="VidyaMitra Blog — AI Learning Insights & Study Strategies"
+        description="Articles on AI-powered learning, educational psychology, parent guides, and exam preparation strategies."
+        canonical="https://tutorai-flow.lovable.app/blog"
+        schema={blogSchema}
+      />
       <div className="container mx-auto px-4 py-8 max-w-6xl">
         <Button
           variant="ghost"

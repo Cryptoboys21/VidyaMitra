@@ -4,12 +4,18 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Footer } from "@/components/shared/Footer";
 import { Navigation } from "@/components/landing/Navigation";
+import SEOHead from "@/components/shared/SEOHead";
 
 export default function About() {
   const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="About VidyaMitra — The Accountability Layer for Education"
+        description="VidyaMitra builds the accountability infrastructure for education: AI tutors, verified outcomes, and digital twins for institutions."
+        canonical="https://tutorai-flow.lovable.app/about"
+      />
       <Navigation />
       <div className="container mx-auto px-4 py-8 max-w-4xl pt-24">
         <Button

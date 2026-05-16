@@ -11,9 +11,9 @@ interface SEOHeadProps {
 
 export default function SEOHead({
   title = "VidyaMitra - Your AI Companion for Learning",
-  description = "From School to PhD - Your AI Tutors for Every Subject. Upload your syllabus and get personalized learning paths with intelligent AI tutors.",
-  canonical = window.location.href,
-  ogImage = "https://lovable.dev/opengraph-image-p98pqg.png",
+  description = "From School to PhD — your AI tutors for every subject. Upload your syllabus and get personalized learning paths.",
+  canonical = typeof window !== "undefined" ? window.location.href : undefined,
+  ogImage,
   ogType = "website",
   schema
 }: SEOHeadProps) {
@@ -32,7 +32,7 @@ export default function SEOHead({
       <meta property="og:url" content={canonical} />
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
-      <meta property="og:image" content={ogImage} />
+      {ogImage && <meta property="og:image" content={ogImage} />}
       <meta property="og:site_name" content="VidyaMitra" />
 
       {/* Twitter */}
@@ -40,7 +40,7 @@ export default function SEOHead({
       <meta property="twitter:url" content={canonical} />
       <meta property="twitter:title" content={fullTitle} />
       <meta property="twitter:description" content={description} />
-      <meta property="twitter:image" content={ogImage} />
+      {ogImage && <meta property="twitter:image" content={ogImage} />}
 
       {/* Additional SEO */}
       <meta name="robots" content="index, follow" />
