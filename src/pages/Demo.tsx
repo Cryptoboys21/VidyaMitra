@@ -1,10 +1,16 @@
 import { Navigation } from "@/components/landing/Navigation";
 import { Footer } from "@/components/shared/Footer";
 import QuickStartDemo from "@/components/landing/QuickStartDemo";
+import SEOHead from "@/components/shared/SEOHead";
 
 const Demo = () => {
   return (
     <div className="min-h-screen">
+      <SEOHead
+        title="Try the VidyaMitra AI Tutor — Free Interactive Demo"
+        description="Experience VidyaMitra's Socratic AI tutor with 3 free questions. No credit card required."
+        canonical="https://tutorai-flow.lovable.app/demo"
+      />
       <Navigation />
       
       <main className="pt-32 pb-16">

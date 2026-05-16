@@ -5,6 +5,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Footer } from "@/components/shared/Footer";
 import { useTranslation } from "@/hooks/useTranslation";
+import SEOHead from "@/components/shared/SEOHead";
 
 export default function Blog() {
   const navigate = useNavigate();
