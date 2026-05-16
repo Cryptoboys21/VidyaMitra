@@ -12,3 +12,7 @@ Allow: /
 
 User-agent: *
 Allow: /
+Disallow: /auth
+Disallow: /dashboard
+
+Sitemap: https://tutorai-flow.lovable.app/sitemap.xml

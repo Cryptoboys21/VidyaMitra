@@ -1,0 +1,26 @@
+# VidyaMitra
+
+> The AI OS for learning and accountability — Socratic AI tutors, verified outcomes for parents, and digital twins for institutions.
+
+VidyaMitra is an education infrastructure platform. It combines adaptive AI tutors that teach via the Socratic method, a Learning DNA engine that personalizes practice, the Drishti notebook scanner for handwritten work, and Pratibimb digital twins for schools and coaching institutes. The platform supports 15+ languages with priority for Hindi and Marathi.
+
+## Pages
+- [Home](/): Product overview and primary entry point
+- [Features](/features): AI tutors, Learning DNA, Drishti scanner, EduCoins, voice mode
+- [How It Works](/how-it-works): Step-by-step learning loop and Socratic teaching protocol
+- [Pricing](/pricing): Free plan and tier comparison
+- [Demo](/demo): Interactive AI tutor demo with 3 free questions
+- [For Students](/for-students): Student-focused capabilities and outcomes
+- [For Parents](/for-parents): Accountability dashboard, verified outcomes, daily reports
+- [Pratibimb](/pratibimb): Institutional digital twin for schools and coaching centers
+- [EduCoins](/educoins): Gamification and rewards system
+- [Become an Expert](/become-expert): Apply to contribute curriculum or tutoring expertise
+- [API Docs](/docs/api): Developer documentation for Drishti and Learning DNA APIs
+- [About](/about): Mission and product philosophy
+- [FAQ](/faq): Frequently asked questions
+- [Blog](/blog): Articles on AI-powered learning and educational psychology
+- [Contact](/contact): Support and partnership inquiries
+
+## Optional
+- [Terms](/terms): Terms of service
+- [Privacy](/privacy): Privacy policy
