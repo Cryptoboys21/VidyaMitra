@@ -6,6 +6,17 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+function escapeHtml(s: string): string {
+  return String(s)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -100,13 +111,13 @@ serve(async (req) => {
             from: 'LearnAI Contact <noreply@learnai.com>',
             to: ['support@learnai.com'],
             reply_to: email,
-            subject: `[Contact Form] ${subject}`,
+            subject: `[Contact Form] ${escapeHtml(subject)}`,
             html: `
               <h2>New Contact Form Submission</h2>
-              <p><strong>From:</strong> ${name} (${email})</p>
-              <p><strong>Subject:</strong> ${subject}</p>
+              <p><strong>From:</strong> ${escapeHtml(name)} (${escapeHtml(email)})</p>
+              <p><strong>Subject:</strong> ${escapeHtml(subject)}</p>
               <p><strong>Message:</strong></p>
-              <p>${message.replace(/\n/g, '<br>')}</p>
+              <p>${escapeHtml(message).replace(/\n/g, '<br>')}</p>
               <hr>
               <p><small>Submission ID: ${submission.id}</small></p>
               <p><small>User ID: ${userId || 'Not authenticated'}</small></p>

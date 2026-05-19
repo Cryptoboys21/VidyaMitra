@@ -67,11 +67,15 @@ serve(async (req) => {
         .from('tutor_conversations')
         .select('*')
         .eq('id', conversationId)
-        .single();
+        .eq('student_id', user.id)
+        .maybeSingle();
       
-      if (error) {
-        console.error('Error fetching conversation:', error);
-        throw new Error('Could not load conversation history');
+      if (error || !data) {
+        console.error('Error fetching conversation or unauthorized:', error);
+        return new Response(JSON.stringify({ error: 'Conversation not found' }), {
+          status: 404,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
       }
       conversation = data;
     } else {

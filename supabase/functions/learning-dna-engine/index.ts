@@ -94,8 +94,27 @@ serve(async (req) => {
       );
     }
     
-    // Use provided student_id or fall back to authenticated user
-    const targetStudentId = student_id || userId;
+    // SECURITY: Always derive student ID from the authenticated user.
+    // Reject any request where the client supplies a different student_id,
+    // unless the caller is using the service role key for internal use.
+    const isServiceRoleCall = authHeader?.replace('Bearer ', '') === supabaseServiceKey;
+
+    if (!isServiceRoleCall) {
+      if (!userId) {
+        return new Response(
+          JSON.stringify({ error: 'Unauthorized' }),
+          { status: 401, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+      if (student_id && student_id !== userId) {
+        return new Response(
+          JSON.stringify({ error: 'Forbidden: cannot access another student\'s DNA' }),
+          { status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+        );
+      }
+    }
+
+    const targetStudentId = isServiceRoleCall ? (student_id || userId) : userId;
     
     if (!targetStudentId) {
       return new Response(
