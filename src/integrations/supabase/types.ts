@@ -422,6 +422,13 @@ export type Database = {
             foreignKeyName: "api_keys_institute_id_fkey"
             columns: ["institute_id"]
             isOneToOne: false
+            referencedRelation: "institutes_member_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "api_keys_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
             referencedRelation: "institutes_public_info"
             referencedColumns: ["id"]
           },
@@ -455,6 +462,13 @@ export type Database = {
             columns: ["institute_id"]
             isOneToOne: false
             referencedRelation: "institutes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "api_student_mappings_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
+            referencedRelation: "institutes_member_view"
             referencedColumns: ["id"]
           },
           {
@@ -818,6 +832,13 @@ export type Database = {
             columns: ["institute_id"]
             isOneToOne: false
             referencedRelation: "institutes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "classrooms_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
+            referencedRelation: "institutes_member_view"
             referencedColumns: ["id"]
           },
           {
@@ -2429,6 +2450,13 @@ export type Database = {
             foreignKeyName: "homework_question_bank_institute_id_fkey"
             columns: ["institute_id"]
             isOneToOne: false
+            referencedRelation: "institutes_member_view"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "homework_question_bank_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
             referencedRelation: "institutes_public_info"
             referencedColumns: ["id"]
           },
@@ -2590,6 +2618,13 @@ export type Database = {
             columns: ["institute_id"]
             isOneToOne: false
             referencedRelation: "institutes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "institute_members_institute_id_fkey"
+            columns: ["institute_id"]
+            isOneToOne: false
+            referencedRelation: "institutes_member_view"
             referencedColumns: ["id"]
           },
           {
@@ -5860,6 +5895,36 @@ export type Database = {
       }
     }
     Views: {
+      institutes_member_view: {
+        Row: {
+          city: string | null
+          created_at: string | null
+          id: string | null
+          institute_type: string | null
+          is_active: boolean | null
+          name: string | null
+          state: string | null
+        }
+        Insert: {
+          city?: string | null
+          created_at?: string | null
+          id?: string | null
+          institute_type?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          state?: string | null
+        }
+        Update: {
+          city?: string | null
+          created_at?: string | null
+          id?: string | null
+          institute_type?: string | null
+          is_active?: boolean | null
+          name?: string | null
+          state?: string | null
+        }
+        Relationships: []
+      }
       institutes_public_info: {
         Row: {
           address: string | null
