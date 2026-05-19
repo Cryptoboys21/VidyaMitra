@@ -53,6 +53,41 @@ serve(async (req) => {
       });
     }
 
+    // SECURITY: Authorize the caller. Only the submitting student, the assigning
+    // teacher, the classroom's teachers, or an admin may trigger AI grading.
+    const hwForAuth = submission.homework_assignments;
+    const isStudentOwner = submission.student_id === user.id;
+    const isAssigningTeacher = hwForAuth?.teacher_id === user.id;
+
+    let isClassroomTeacher = false;
+    let isAdmin = false;
+    if (!isStudentOwner && !isAssigningTeacher && hwForAuth?.classroom_id) {
+      const { data: ctRow } = await supabase
+        .from("classroom_teachers")
+        .select("teacher_id")
+        .eq("classroom_id", hwForAuth.classroom_id)
+        .eq("teacher_id", user.id)
+        .eq("is_active", true)
+        .maybeSingle();
+      isClassroomTeacher = !!ctRow;
+    }
+    if (!isStudentOwner && !isAssigningTeacher && !isClassroomTeacher) {
+      const { data: adminRow } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .maybeSingle();
+      isAdmin = !!adminRow;
+    }
+
+    if (!isStudentOwner && !isAssigningTeacher && !isClassroomTeacher && !isAdmin) {
+      return new Response(JSON.stringify({ error: "Forbidden" }), {
+        status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+
     const hw = submission.homework_assignments;
     const submissionType = submission.submission_type || "online";
 
