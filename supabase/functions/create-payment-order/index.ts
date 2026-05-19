@@ -22,7 +22,23 @@ serve(async (req) => {
     }
 
     const supabase = createClient(supabaseUrl, supabaseKey);
-    const { amount, planId } = await req.json();
+    const { planId } = await req.json();
+
+    // SECURITY: Price is determined server-side by planId. The client-supplied
+    // amount (if any) is ignored to prevent payment-amount tampering.
+    const PLAN_PRICES_PAISE: Record<string, number> = {
+      basic: 4900,
+      pro: 9900,
+      premium: 29900,
+    };
+
+    if (!planId || typeof planId !== 'string' || !(planId in PLAN_PRICES_PAISE)) {
+      return new Response(
+        JSON.stringify({ error: 'Invalid plan' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const amount = PLAN_PRICES_PAISE[planId];
 
     // Get user from JWT
     const authHeader = req.headers.get('Authorization')!;
