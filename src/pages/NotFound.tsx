@@ -14,6 +14,11 @@ const NotFound = () => {
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-background">
+      <SEOHead
+        title="Page Not Found — VidyaMitra"
+        description="The page you're looking for doesn't exist. Return to VidyaMitra home."
+        noIndex
+      />
       <div className="text-center space-y-6 p-8">
         <h1 className="text-6xl font-bold text-primary">{t('notFound.title')}</h1>
         <p className="text-xl text-muted-foreground">{t('notFound.description')}</p>
