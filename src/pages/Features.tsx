@@ -14,6 +14,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { motion } from "framer-motion";
 import { useRef } from "react";
 import { Progress } from "@/components/ui/progress";
+import SEOHead from "@/components/shared/SEOHead";
 
 // Stats for the hero section
 const heroStats = [
