@@ -3,12 +3,18 @@ import { Button } from "@/components/ui/button";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft } from "lucide-react";
 import { Footer } from "@/components/shared/Footer";
+import SEOHead from "@/components/shared/SEOHead";
 
 export default function Privacy() {
   const navigate = useNavigate();
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="Privacy Policy — VidyaMitra"
+        description="How VidyaMitra collects, uses, and protects student, parent, and institution data across our learning platform."
+        canonical="https://tutorai-flow.lovable.app/privacy"
+      />
       <div className="container mx-auto px-4 py-8 max-w-4xl">
         <Button 
           variant="ghost" 
