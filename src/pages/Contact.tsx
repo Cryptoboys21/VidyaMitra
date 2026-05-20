@@ -83,6 +83,11 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+      <SEOHead
+        title="Contact VidyaMitra — Support & Partnerships"
+        description="Get in touch with VidyaMitra for support, partnership inquiries, or institutional onboarding."
+        canonical="https://tutorai-flow.lovable.app/contact"
+      />
       <div className="container mx-auto px-4 py-8 max-w-5xl">
         <Button
           variant="ghost"
