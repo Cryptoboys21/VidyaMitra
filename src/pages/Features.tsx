@@ -103,6 +103,11 @@ const Features = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="Features — AI Tutors, Learning DNA & Drishti Scanner"
+        description="Explore VidyaMitra's AI tutors, Learning DNA personalization, voice mode, Drishti notebook scanner, EduCoins rewards, and parent accountability."
+        canonical="https://tutorai-flow.lovable.app/features"
+      />
       <Navigation />
       <main className="pt-24 pb-16">
 
