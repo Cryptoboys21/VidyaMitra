@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
+import SEOHead from "@/components/shared/SEOHead";
 
 const stepIcons = [
   <Camera className="h-8 w-8" />,
