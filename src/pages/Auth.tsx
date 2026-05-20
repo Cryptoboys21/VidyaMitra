@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
 import { INDIAN_STATES_AND_UTS, getStateBoardName, getStatesGroupedByRegion } from "@/lib/indianStatesBoards";
+import SEOHead from "@/components/shared/SEOHead";
 
 export default function Auth() {
   const navigate = useNavigate();
