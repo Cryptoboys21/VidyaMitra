@@ -14,6 +14,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { motion } from "framer-motion";
 import { useRef } from "react";
 import { Progress } from "@/components/ui/progress";
+import SEOHead from "@/components/shared/SEOHead";
 
 // Stats for the hero section
 const heroStats = [
@@ -103,6 +104,11 @@ const Features = () => {
 
   return (
     <div className="min-h-screen bg-background">
+      <SEOHead
+        title="Features — AI Tutors, Learning DNA & Drishti Scanner"
+        description="Explore VidyaMitra's AI tutors, Learning DNA personalization, voice mode, Drishti notebook scanner, EduCoins rewards, and parent accountability."
+        canonical="https://tutorai-flow.lovable.app/features"
+      />
       <Navigation />
       <main className="pt-24 pb-16">
 

@@ -11,6 +11,7 @@ import { useTranslation } from "@/hooks/useTranslation";
 import { supabase } from "@/integrations/supabase/client";
 import { useState } from "react";
 import { z } from "zod";
+import SEOHead from "@/components/shared/SEOHead";
 
 const contactSchema = z.object({
   name: z.string().trim().min(1, "Name is required").max(100, "Name must be less than 100 characters"),
@@ -82,6 +83,11 @@ export default function Contact() {
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-background via-background to-accent/5">
+      <SEOHead
+        title="Contact VidyaMitra — Support & Partnerships"
+        description="Get in touch with VidyaMitra for support, partnership inquiries, or institutional onboarding."
+        canonical="https://tutorai-flow.lovable.app/contact"
+      />
       <div className="container mx-auto px-4 py-8 max-w-5xl">
         <Button
           variant="ghost"

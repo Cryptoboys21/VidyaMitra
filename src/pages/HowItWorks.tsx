@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { useTranslation } from "@/hooks/useTranslation";
+import SEOHead from "@/components/shared/SEOHead";
 
 const stepIcons = [
   <Camera className="h-8 w-8" />,
@@ -364,6 +365,11 @@ const HowItWorks = () => {
 
   return (
     <div className="min-h-screen">
+      <SEOHead
+        title="How It Works — The VidyaMitra Learning Loop"
+        description="See how upload, Socratic tutoring, mastery testing, and parent reports come together in the VidyaMitra accountability loop."
+        canonical="https://tutorai-flow.lovable.app/how-it-works"
+      />
       <Navigation />
       <main className="pt-32">
         <section className="relative">

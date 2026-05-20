@@ -7,6 +7,7 @@ interface SEOHeadProps {
   ogImage?: string;
   ogType?: string;
   schema?: any;
+  noIndex?: boolean;
 }
 
 export default function SEOHead({
@@ -15,44 +16,37 @@ export default function SEOHead({
   canonical = typeof window !== "undefined" ? window.location.href : undefined,
   ogImage,
   ogType = "website",
-  schema
+  schema,
+  noIndex = false,
 }: SEOHeadProps) {
   const fullTitle = title.includes("VidyaMitra") ? title : `${title} | VidyaMitra`;
 
   return (
     <Helmet>
-      {/* Primary Meta Tags */}
       <title>{fullTitle}</title>
       <meta name="title" content={fullTitle} />
       <meta name="description" content={description} />
-      <link rel="canonical" href={canonical} />
+      {canonical && <link rel="canonical" href={canonical} />}
 
-      {/* Open Graph / Facebook */}
       <meta property="og:type" content={ogType} />
-      <meta property="og:url" content={canonical} />
+      {canonical && <meta property="og:url" content={canonical} />}
       <meta property="og:title" content={fullTitle} />
       <meta property="og:description" content={description} />
       {ogImage && <meta property="og:image" content={ogImage} />}
       <meta property="og:site_name" content="VidyaMitra" />
 
-      {/* Twitter */}
       <meta property="twitter:card" content="summary_large_image" />
-      <meta property="twitter:url" content={canonical} />
+      {canonical && <meta property="twitter:url" content={canonical} />}
       <meta property="twitter:title" content={fullTitle} />
       <meta property="twitter:description" content={description} />
       {ogImage && <meta property="twitter:image" content={ogImage} />}
 
-      {/* Additional SEO */}
-      <meta name="robots" content="index, follow" />
+      <meta name="robots" content={noIndex ? "noindex, nofollow" : "index, follow"} />
       <meta name="language" content="English" />
-      <meta name="revisit-after" content="7 days" />
       <meta name="author" content="VidyaMitra" />
 
-      {/* Schema.org Structured Data */}
       {schema && (
-        <script type="application/ld+json">
-          {JSON.stringify(schema)}
-        </script>
+        <script type="application/ld+json">{JSON.stringify(schema)}</script>
       )}
     </Helmet>
   );

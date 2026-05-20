@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import { toast } from "sonner";
 import { useTranslation } from "@/hooks/useTranslation";
 import { INDIAN_STATES_AND_UTS, getStateBoardName, getStatesGroupedByRegion } from "@/lib/indianStatesBoards";
+import SEOHead from "@/components/shared/SEOHead";
 
 export default function Auth() {
   const navigate = useNavigate();
@@ -445,6 +446,12 @@ export default function Auth() {
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-background p-4">
+      <SEOHead
+        title="Sign in or Sign up — VidyaMitra"
+        description="Sign in or create your VidyaMitra account to access AI tutors, Learning DNA, and parent dashboards."
+        canonical="https://tutorai-flow.lovable.app/auth"
+        noIndex
+      />
       {/* Subtle background pattern */}
       <div className="fixed inset-0 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-primary/5 via-transparent to-transparent pointer-events-none" />
       
