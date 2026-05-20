@@ -19,6 +19,7 @@ import OnboardingFlow from "@/components/dashboard/OnboardingFlow";
 import LanguageSwitcher from "@/components/shared/LanguageSwitcher";
 import { useTranslation } from '@/hooks/useTranslation';
 import { LayoutDashboard, FileCheck } from "lucide-react";
+import SEOHead from "@/components/shared/SEOHead";
 
 export default function Dashboard() {
   const { t } = useTranslation();
