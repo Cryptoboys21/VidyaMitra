@@ -2,6 +2,7 @@ import { useLocation } from "react-router-dom";
 import { useEffect } from "react";
 import { useTranslation } from "@/hooks/useTranslation";
 import { Button } from "@/components/ui/button";
+import SEOHead from "@/components/shared/SEOHead";
 
 const NotFound = () => {
   const location = useLocation();
