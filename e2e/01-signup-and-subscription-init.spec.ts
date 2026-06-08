@@ -1,16 +1,28 @@
 import { test, expect } from '@playwright/test';
-import { admin, anonClient, uniqueEmail, deleteUser } from './helpers/supabaseAdmin';
+import {
+  anonClient,
+  uniqueEmail,
+  cleanupUser,
+  callEdge,
+  SeededUser,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+} from './helpers/supabaseClient';
 
 /**
- * Journey 1: Anonymous user signs up, profile row is auto-created via
- * handle_new_user(), and the first call to check-quota auto-initializes
- * a free-tier subscription with limit=10, used=0.
+ * Journey 1: Anonymous user signs up via supabase.auth.signUp (the same
+ * code path the /auth page uses). The handle_new_user() trigger creates
+ * the profile row. The first call to check-quota initializes a free
+ * subscription with limit=10.
+ *
+ * No service-role key is used; the user signs themselves up and reads
+ * their own rows under RLS.
  */
 test.describe('signup → profile → subscription init', () => {
-  let userId: string | null = null;
+  let user: SeededUser | null = null;
 
   test.afterAll(async () => {
-    if (userId) await deleteUser(userId);
+    await cleanupUser(user);
   });
 
   test('signup creates profile and free subscription on first quota check', async () => {
@@ -34,25 +46,37 @@ test.describe('signup → profile → subscription init', () => {
     });
     expect(signUpErr).toBeNull();
     expect(signUp.user).toBeTruthy();
-    userId = signUp.user!.id;
 
-    // Profile auto-created by handle_new_user trigger
-    const { data: profile } = await admin
+    const { data: session, error: signInErr } =
+      await client.auth.signInWithPassword({ email, password });
+    test.skip(
+      !!signInErr || !session.session,
+      'Email confirmation appears required; enable auto-confirm for the test domain to run this journey.'
+    );
+
+    user = {
+      id: signUp.user!.id,
+      email,
+      password,
+      client,
+      accessToken: session.session!.access_token,
+    };
+
+    // Profile readable by the owning user under RLS
+    const { data: profile, error: pErr } = await client
       .from('profiles')
       .select('id, role, grade, curriculum_type')
-      .eq('id', userId)
+      .eq('id', user.id)
       .maybeSingle();
+    expect(pErr).toBeNull();
     expect(profile).toMatchObject({ role: 'student', grade: 10, curriculum_type: 'CBSE' });
 
-    // Authenticate as the user, hit check-quota edge function
-    const { data: session } = await client.auth.signInWithPassword({ email, password });
-    expect(session.session?.access_token).toBeTruthy();
-
-    const res = await fetch(`${process.env.SUPABASE_URL}/functions/v1/check-quota`, {
+    // First check-quota call initializes the free subscription
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/check-quota`, {
       method: 'POST',
       headers: {
-        Authorization: `Bearer ${session.session!.access_token}`,
-        apikey: process.env.SUPABASE_ANON_KEY!,
+        Authorization: `Bearer ${user.accessToken}`,
+        apikey: SUPABASE_ANON_KEY,
       },
     });
     const body = await res.json();
@@ -60,6 +84,6 @@ test.describe('signup → profile → subscription init', () => {
     expect(body.allowed).toBe(true);
     expect(body.subscription.plan_type).toBe('free');
     expect(body.subscription.questions_limit).toBe(10);
-    expect(body.subscription.questions_used).toBe(1); // increment fired
+    expect(body.subscription.questions_used).toBe(1);
   });
 });
