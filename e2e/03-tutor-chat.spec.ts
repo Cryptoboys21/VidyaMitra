@@ -1,89 +1,92 @@
 import { test, expect } from '@playwright/test';
-import { admin, anonClient, createUser, deleteUser, SeededUser } from './helpers/supabaseAdmin';
+import {
+  signUpUser,
+  cleanupUser,
+  callEdge,
+  SeededUser,
+  SUPABASE_URL,
+  SUPABASE_ANON_KEY,
+} from './helpers/supabaseClient';
 
 /**
  * Journey 3: Tutor chat — verify chat-with-tutor edge function
  *   (a) requires auth
- *   (b) creates tutor_conversations row scoped to the calling student
+ *   (b) creates a tutor_conversations row scoped to the calling student
  *   (c) prevents cross-user conversation access (IDOR regression)
+ *
+ * No service-role: studentA reads their own conversation via RLS; the
+ * cross-user check fires through the function which validates ownership.
  */
 test.describe('tutor chat', () => {
-  let studentA: SeededUser;
-  let studentB: SeededUser;
+  let studentA: SeededUser | null = null;
+  let studentB: SeededUser | null = null;
 
   test.beforeAll(async () => {
-    studentA = await createUser('student');
-    studentB = await createUser('student');
+    studentA = await signUpUser('student');
+    studentB = await signUpUser('student');
   });
   test.afterAll(async () => {
-    await deleteUser(studentA.id);
-    await deleteUser(studentB.id);
+    await cleanupUser(studentA);
+    await cleanupUser(studentB);
   });
 
-  async function tokenFor(u: SeededUser) {
-    const c = anonClient();
-    const { data } = await c.auth.signInWithPassword({ email: u.email, password: u.password });
-    return data.session!.access_token;
-  }
-
   test('unauthenticated request is rejected', async () => {
-    const res = await fetch(`${process.env.SUPABASE_URL}/functions/v1/chat-with-tutor`, {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/chat-with-tutor`, {
       method: 'POST',
-      headers: { apikey: process.env.SUPABASE_ANON_KEY! },
-      body: JSON.stringify({ userMessage: 'hi', tutorType: 'math', topic: 'Algebra', academicLevel: 'school' }),
+      headers: { apikey: SUPABASE_ANON_KEY },
+      body: JSON.stringify({
+        userMessage: 'hi',
+        tutorType: 'math',
+        topic: 'Algebra',
+        academicLevel: 'school',
+      }),
     });
     expect(res.status).toBe(401);
   });
 
   test('authenticated student gets a conversation and a response', async () => {
-    const token = await tokenFor(studentA);
-    const res = await fetch(`${process.env.SUPABASE_URL}/functions/v1/chat-with-tutor`, {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${token}`,
-        apikey: process.env.SUPABASE_ANON_KEY!,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        userMessage: 'How do I start with linear equations?',
-        tutorType: 'math',
-        topic: 'Linear Equations',
-        academicLevel: 'school',
-      }),
+    test.skip(!studentA || !studentB, 'Sign-up flow blocked.');
+    const sA = studentA!;
+    const sB = studentB!;
+
+    const { status, json } = await callEdge(sA, 'chat-with-tutor', {
+      userMessage: 'How do I start with linear equations?',
+      tutorType: 'math',
+      topic: 'Linear Equations',
+      academicLevel: 'school',
     });
-    expect([200, 429, 503]).toContain(res.status); // rate-limited responses are acceptable
-    if (res.status === 200) {
-      const body = await res.json();
-      expect(body.conversationId).toBeTruthy();
-      expect(typeof body.tutorResponse).toBe('string');
-      expect(body.tutorResponse.length).toBeGreaterThan(0);
+    expect([200, 429, 503]).toContain(status);
+    test.skip(status !== 200, `Edge function returned ${status} (rate-limit / quota).`);
 
-      // Conversation row exists and is owned by studentA
-      const { data: conv } = await admin
-        .from('tutor_conversations')
-        .select('student_id')
-        .eq('id', body.conversationId)
-        .single();
-      expect(conv?.student_id).toBe(studentA.id);
+    expect(json.conversationId).toBeTruthy();
+    expect(typeof json.tutorResponse).toBe('string');
+    expect(json.tutorResponse.length).toBeGreaterThan(0);
 
-      // IDOR regression: studentB cannot continue studentA's conversation
-      const tokenB = await tokenFor(studentB);
-      const cross = await fetch(`${process.env.SUPABASE_URL}/functions/v1/chat-with-tutor`, {
-        method: 'POST',
-        headers: {
-          Authorization: `Bearer ${tokenB}`,
-          apikey: process.env.SUPABASE_ANON_KEY!,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          conversationId: body.conversationId,
-          userMessage: 'continue please',
-          tutorType: 'math',
-          topic: 'Linear Equations',
-          academicLevel: 'school',
-        }),
-      });
-      expect(cross.status).toBe(404);
-    }
+    // RLS: studentA can read their own conversation
+    const { data: conv, error: convErr } = await sA.client
+      .from('tutor_conversations')
+      .select('student_id')
+      .eq('id', json.conversationId)
+      .maybeSingle();
+    expect(convErr).toBeNull();
+    expect(conv?.student_id).toBe(sA.id);
+
+    // IDOR: studentB cannot continue studentA's conversation
+    const cross = await callEdge(sB, 'chat-with-tutor', {
+      conversationId: json.conversationId,
+      userMessage: 'continue please',
+      tutorType: 'math',
+      topic: 'Linear Equations',
+      academicLevel: 'school',
+    });
+    expect(cross.status).toBe(404);
+
+    // RLS: studentB cannot read studentA's conversation directly
+    const { data: leak } = await sB.client
+      .from('tutor_conversations')
+      .select('id')
+      .eq('id', json.conversationId)
+      .maybeSingle();
+    expect(leak).toBeNull();
   });
 });
